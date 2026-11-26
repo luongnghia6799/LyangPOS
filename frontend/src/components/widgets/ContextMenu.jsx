@@ -55,6 +55,10 @@ const ContextMenu = () => {
     const isAccounting = location.pathname.startsWith('/accounting');
 
     const [isSyncingMisa, setIsSyncingMisa] = useState(false);
+    const [accountingEnabled, setAccountingEnabled] = useState(() => {
+        if (import.meta.env.VITE_FEATURE_ACCOUNTING_ENABLED === 'false') return false;
+        return localStorage.getItem('feature_accounting_enabled') !== 'false';
+    });
 
     const handleQuickSyncMisa = async () => {
         setIsVisible(false);
@@ -87,7 +91,7 @@ const ContextMenu = () => {
     }, []);
     const isAdmin = checkIsAdmin(currentUser?.role);
 
-    // Synchronize current mascot
+    // Synchronize current mascot & accounting feature
     useEffect(() => {
         const handleMascotUpdate = () => {
             try {
@@ -95,11 +99,22 @@ const ContextMenu = () => {
                 if (saved) setMascotConfig({ ...DEFAULT_MASCOT_CONFIG, ...JSON.parse(saved) });
             } catch (e) { }
         };
+        const handleAccountingUpdate = () => {
+            if (import.meta.env.VITE_FEATURE_ACCOUNTING_ENABLED === 'false') {
+                setAccountingEnabled(false);
+            } else {
+                setAccountingEnabled(localStorage.getItem('feature_accounting_enabled') !== 'false');
+            }
+        };
         window.addEventListener('storage', handleMascotUpdate);
+        window.addEventListener('storage', handleAccountingUpdate);
         window.addEventListener('lyang_mascot_config_changed', handleMascotUpdate);
+        window.addEventListener('settings_updated', handleAccountingUpdate);
         return () => {
             window.removeEventListener('storage', handleMascotUpdate);
+            window.removeEventListener('storage', handleAccountingUpdate);
             window.removeEventListener('lyang_mascot_config_changed', handleMascotUpdate);
+            window.removeEventListener('settings_updated', handleAccountingUpdate);
         };
     }, []);
 
@@ -162,6 +177,13 @@ const ContextMenu = () => {
         }
 
         e.preventDefault();
+
+        // Check latest accounting enabled state
+        if (import.meta.env.VITE_FEATURE_ACCOUNTING_ENABLED === 'false') {
+            setAccountingEnabled(false);
+        } else {
+            setAccountingEnabled(localStorage.getItem('feature_accounting_enabled') !== 'false');
+        }
 
         // Calculate position to prevent overflow
         let x = e.clientX;
@@ -426,28 +448,32 @@ const ContextMenu = () => {
                                 <m.div variants={itemVariants} className="h-px bg-slate-300/60 dark:bg-white/10 my-1.5 mx-1" />
 
                                 {/* Đồng bộ tồn kho MISA & Tiện ích kho */}
-                                <div className="space-y-0.5">
-                                    <MenuItem
-                                        variants={itemVariants}
-                                        icon={Cloud}
-                                        label={isSyncingMisa ? "Đang đồng bộ MISA..." : "Đồng bộ nhanh MISA"}
-                                        highlight
-                                        badge="MISA"
-                                        onClick={handleQuickSyncMisa}
-                                        disabled={isSyncingMisa}
-                                    />
-                                    {isAdmin && (
-                                        <MenuItem
-                                            variants={itemVariants}
-                                            icon={Landmark}
-                                            label="Sổ Kho Kế Toán"
-                                            active={isAccounting}
-                                            onClick={() => handleAction('accounting')}
-                                        />
-                                    )}
-                                </div>
+                                {accountingEnabled && (
+                                    <>
+                                        <div className="space-y-0.5">
+                                            <MenuItem
+                                                variants={itemVariants}
+                                                icon={Cloud}
+                                                label={isSyncingMisa ? "Đang đồng bộ MISA..." : "Đồng bộ nhanh MISA"}
+                                                highlight
+                                                badge="MISA"
+                                                onClick={handleQuickSyncMisa}
+                                                disabled={isSyncingMisa}
+                                            />
+                                            {isAdmin && (
+                                                <MenuItem
+                                                    variants={itemVariants}
+                                                    icon={Landmark}
+                                                    label="Sổ Kho Kế Toán"
+                                                    active={isAccounting}
+                                                    onClick={() => handleAction('accounting')}
+                                                />
+                                            )}
+                                        </div>
 
-                                <m.div variants={itemVariants} className="h-px bg-slate-300/60 dark:bg-white/10 my-1.5 mx-1" />
+                                        <m.div variants={itemVariants} className="h-px bg-slate-300/60 dark:bg-white/10 my-1.5 mx-1" />
+                                    </>
+                                )}
 
                                 <div className="space-y-0.5">
                                     <MenuItem

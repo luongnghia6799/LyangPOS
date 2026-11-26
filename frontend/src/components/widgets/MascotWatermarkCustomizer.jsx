@@ -105,8 +105,9 @@ const MascotWatermarkCustomizer = React.memo(function MascotWatermarkCustomizer(
             <div className="flex items-center gap-2.5">
               <div className="w-12 h-12 rounded-xl bg-white dark:bg-slate-900 border border-[#8b6f47]/20 dark:border-white/10 p-1 flex items-center justify-center shrink-0 shadow-inner overflow-hidden relative">
                 <img 
-                  src={customImage || "/assets/images/user_mascot.png"} 
+                  src={customImage || "/mascots/avatar-lyang.webp"} 
                   alt="Mascot Thumbnail" 
+                  onError={(e) => { e.currentTarget.src = '/mascots/avatar-lyang.webp'; }}
                   className="w-full h-full object-contain filter grayscale contrast-150"
                 />
                 {isCompressing && (

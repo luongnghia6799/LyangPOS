@@ -100,6 +100,7 @@ export default function ActionContextMenu({
 }) {
   const menuRef = useRef(null);
   const [copied, setCopied] = useState(false);
+  const isAccountingEnabled = import.meta.env.VITE_FEATURE_ACCOUNTING_ENABLED !== 'false' && localStorage.getItem('feature_accounting_enabled') !== 'false';
   const [mascotConfig, setMascotConfig] = useState(() => {
     try {
       const saved = localStorage.getItem('lyang_mascot_config');
@@ -319,7 +320,7 @@ export default function ActionContextMenu({
               )}
 
               {/* MISA Quick Sync */}
-              {!isPartner && (
+              {!isPartner && isAccountingEnabled && (
                 <m.button
                   type="button"
                   variants={itemVariants}

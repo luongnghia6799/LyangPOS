@@ -143,6 +143,121 @@ const SearchableProductSelect = ({ value, onChange, products }) => {
     );
 };
 
+const PurchaseProductSearchItem = React.memo(function PurchaseProductSearchItem({
+    product: p,
+    index: idx,
+    isActive,
+    onHover,
+    onSelect,
+    onContextMenu
+}) {
+    return (
+        <div
+            onMouseEnter={() => onHover(idx)}
+            onMouseDown={(e) => {
+                e.preventDefault();
+                onSelect(p);
+            }}
+            onContextMenu={(e) => {
+                if (onContextMenu) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    onContextMenu(e, p);
+                }
+            }}
+            className={cn(
+                "dropdown-item flex justify-between items-center",
+                isActive && "active"
+            )}
+        >
+            <div className="flex-1 flex flex-col gap-1.5 relative z-10 min-w-0 overflow-hidden mr-3">
+                <div className="flex items-center gap-3 min-w-0">
+                    <div className="min-w-0 flex-1 overflow-hidden">
+                        <MarqueeText
+                            text={p.name}
+                            isActive={isActive}
+                            className="font-black tracking-tight leading-relaxed"
+                            style={{
+                                fontSize: "16px",
+                                transform: isActive ? "translateX(4px)" : "none",
+                                transition: "transform 140ms ease, color 140ms ease"
+                            }}
+                        />
+                    </div>
+                    {p.is_combo && (
+                        <span className="shrink-0 px-2.5 py-0.5 rounded-lg bg-amber-500 text-white text-[10px] font-black tracking-widest">COMBO</span>
+                    )}
+                </div>
+                <div className="flex items-center gap-5">
+                    {p.active_ingredient && (
+                        <span className={cn("text-[11px] font-black italic tracking-wide transition-colors", isActive ? "text-white/80" : "text-primary dark:text-emerald-400")}>
+                            {p.active_ingredient}
+                        </span>
+                    )}
+                    <div className="flex items-center gap-2 text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">
+                        {p.code && (
+                            <span className={cn(
+                                "shrink-0 px-2 py-0.5 rounded-md font-mono text-[9.5px] font-black tabular-nums transition-colors",
+                                isActive ? "bg-white/20 text-white" : "bg-slate-900/10 dark:bg-white/10 text-slate-600 dark:text-slate-300"
+                            )}>
+                                {p.code}
+                            </span>
+                        )}
+                        <span className={cn(
+                            "px-2.5 py-0.5 rounded-md transition-colors font-bold",
+                            isActive ? "bg-white/20 text-white" : "bg-black/[0.05] dark:bg-white/[0.08] text-slate-700 dark:text-slate-300"
+                        )}>
+                            {normalizeUOM(p.unit)}
+                        </span>
+                        {p.multiplier > 1 && (
+                            <span className={isActive ? "text-white/60" : "text-slate-500 opacity-60"}>
+                                / {normalizeUOM(p.secondary_unit)} (x{p.multiplier})
+                            </span>
+                        )}
+                    </div>
+                </div>
+            </div>
+
+            <div className="flex items-center gap-8 relative z-10">
+                <div
+                    className={cn(
+                        "px-3 py-1.5 rounded-full text-xs font-black transition-all flex items-center gap-2 select-none shadow-xs shrink-0",
+                        p.stock <= 0
+                            ? "bg-rose-600 text-white"
+                            : p.stock < 10
+                                ? "bg-amber-500 text-slate-950"
+                                : isActive
+                                    ? "bg-white/25 text-white"
+                                    : "bg-[#8b6f47]/15 text-[#8b6f47] dark:text-[#d4a574]"
+                    )}
+                    title="Tồn kho thực tế"
+                >
+                    <div className="flex items-center gap-1.5 tabular-nums">
+                        <Package size={14} strokeWidth={2.5} />
+                        <span className="tabular-nums font-black">{p.stock}</span>
+                    </div>
+                </div>
+
+                <div className="flex flex-col items-end gap-1 shrink-0">
+                    <div className={cn(
+                        "text-[22px] font-black tracking-tighter tabular-nums",
+                        isActive ? "text-white" : "text-[#2d5016] dark:text-[#d4a574]"
+                    )}>
+                        {formatNumber(p.cost_price)}
+                    </div>
+                    <div className={cn(
+                        "text-[10px] font-black uppercase tracking-widest opacity-80 flex items-center gap-1",
+                        isActive ? "text-white/80" : "text-slate-500 dark:text-slate-400"
+                    )}>
+                        <History size={10} strokeWidth={2.5} />
+                        NHẬP CUỐI: {formatNumber(p.latest_cost_price || 0)}
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+});
+
 export default function Purchase() {
     const location = useLocation();
     const { data: productsData, isLoading: isLoadingProducts } = useProductData();
@@ -990,17 +1105,21 @@ export default function Purchase() {
     const partnerInputRef = React.useRef(null);
 
     const [workingSearchCoords, setWorkingSearchCoords] = useState({ top: 0, left: 0, width: 600 });
+    const isWorkingSearchDropdownOpen = Boolean(searchTerm && !workingItem?.product);
     React.useLayoutEffect(() => {
-        if (searchTerm && !workingItem?.product) {
+        if (isWorkingSearchDropdownOpen) {
             const updateCoords = () => {
                 if (searchInputRef.current) {
                     const rect = searchInputRef.current.getBoundingClientRect();
                     if (rect.width > 0 && rect.bottom > 0) {
-                        setWorkingSearchCoords({
-                            top: rect.bottom + 6,
-                            left: rect.left,
-                            width: Math.max(rect.width, 600)
-                        });
+                        const nextTop = rect.bottom + 6;
+                        const nextLeft = rect.left;
+                        const nextWidth = Math.max(rect.width, 600);
+                        setWorkingSearchCoords(prev =>
+                            prev.top === nextTop && prev.left === nextLeft && prev.width === nextWidth
+                                ? prev
+                                : { top: nextTop, left: nextLeft, width: nextWidth }
+                        );
                     }
                 }
             };
@@ -1012,7 +1131,7 @@ export default function Purchase() {
                 window.removeEventListener('scroll', updateCoords, true);
             };
         }
-    }, [searchTerm, workingItem?.product]);
+    }, [isWorkingSearchDropdownOpen]);
 
     const [isPartnerEditModalOpen, setIsPartnerEditModalOpen] = useState(false);
     const [editingPartner, setEditingPartner] = useState(null);
@@ -1845,45 +1964,102 @@ export default function Purchase() {
 
     const handleRemoveHeld = (id) => setHeldPurchases(heldPurchases.filter(h => h.id !== id));
 
-    const filteredProducts = useMemo(() => {
-        const s = searchTerm.toLowerCase();
+    const normalizedProducts = useMemo(() => {
+        return products.map(p => {
+            const lowName = (p.name || "").toLowerCase();
+            const lowCode = (p.code || "").toLowerCase();
+            const lowActive = (p.active_ingredient || "").toLowerCase();
+            return {
+                ...p,
+                _lowName: lowName,
+                _normName: removeAccents(lowName),
+                _lowCode: lowCode,
+                _normCode: removeAccents(lowCode),
+                _lowActive: lowActive,
+                _normActive: removeAccents(lowActive)
+            };
+        });
+    }, [products]);
+
+    const filterAndSortNormalizedProducts = useCallback((query) => {
+        const s = (query || "").toLowerCase().trim();
+        if (!s) return normalizedProducts.slice(0, 20);
         const sNoAccent = removeAccents(s);
-        return products
+        const tokens = s.split(/\s+/).filter(Boolean);
+        const normTokens = sNoAccent.split(/\s+/).filter(Boolean);
+
+        const getScore = (p) => {
+            if (p._lowCode === s || p._normCode === sNoAccent) return -1;
+            if (p._lowName.startsWith(s)) return 0;
+            if (p._normName.startsWith(sNoAccent)) return 1;
+            if (p._lowName.includes(s)) return 2;
+            if (p._normName.includes(sNoAccent)) return 3;
+            if (p._lowCode.startsWith(s)) return 4;
+            if (p._normCode.startsWith(sNoAccent)) return 5;
+            if (p._lowCode.includes(s) || p._normCode.includes(sNoAccent)) return 6;
+            if (p._lowActive.startsWith(s) || p._normActive.startsWith(sNoAccent)) return 7;
+            if (p._lowActive.includes(s) || p._normActive.includes(sNoAccent)) return 8;
+            return 9;
+        };
+
+        return normalizedProducts
             .filter(p => {
-                const name = (p.name || "").toLowerCase();
-                const code = (p.code || "").toLowerCase();
-                const active = (p.active_ingredient || "").toLowerCase();
-                return !s ||
-                    name.includes(s) || removeAccents(name).includes(sNoAccent) ||
-                    code.includes(s) || removeAccents(code).includes(sNoAccent) ||
-                    active.includes(s) || removeAccents(active).includes(sNoAccent);
+                if (
+                    p._lowName.includes(s) || p._normName.includes(sNoAccent) ||
+                    p._lowCode.includes(s) || p._normCode.includes(sNoAccent) ||
+                    p._lowActive.includes(s) || p._normActive.includes(sNoAccent)
+                ) {
+                    return true;
+                }
+                return tokens.every((tok, i) => {
+                    const ntok = normTokens[i] || tok;
+                    return (
+                        p._lowName.includes(tok) || p._normName.includes(ntok) ||
+                        p._lowCode.includes(tok) || p._normCode.includes(ntok) ||
+                        p._lowActive.includes(tok) || p._normActive.includes(ntok)
+                    );
+                });
             })
             .sort((a, b) => {
-                const aName = (a.name || "").toLowerCase();
-                const bName = (b.name || "").toLowerCase();
+                const scoreA = getScore(a);
+                const scoreB = getScore(b);
+                if (scoreA !== scoreB) return scoreA - scoreB;
+                return a._lowName.localeCompare(b._lowName, 'vi', { sensitivity: 'base' });
+            })
+            .slice(0, 20);
+    }, [normalizedProducts]);
 
-                if (s) {
-                    const aStarts = aName.startsWith(s);
-                    const bStarts = bName.startsWith(s);
-                    if (aStarts && !bStarts) return -1;
-                    if (!aStarts && bStarts) return 1;
-                    if (a.code?.toLowerCase() === s && b.code?.toLowerCase() !== s) return -1;
-                    if (a.code?.toLowerCase() !== s && b.code?.toLowerCase() === s) return 1;
-                }
+    const filteredProducts = useMemo(() => {
+        return filterAndSortNormalizedProducts(searchTerm);
+    }, [filterAndSortNormalizedProducts, searchTerm]);
 
-                return aName.localeCompare(bName, 'vi', { sensitivity: 'base' });
-            });
-    }, [products, searchTerm]);
+    const rowFilteredProducts = useMemo(() => {
+        return filterAndSortNormalizedProducts(rowSearchTerm);
+    }, [filterAndSortNormalizedProducts, rowSearchTerm]);
+
+    const normalizedPartners = useMemo(() => {
+        return partners.map(p => {
+            const lowName = (p.name || "").toLowerCase();
+            return {
+                ...p,
+                _lowName: lowName,
+                _normName: removeAccents(lowName),
+                _phone: p.phone || ""
+            };
+        });
+    }, [partners]);
 
     const filteredPartners = useMemo(() => {
         const s = (partnerSearch || "").toLowerCase().trim();
-        if (!s) return partners.slice(0, 50);
+        if (!s) return normalizedPartners.slice(0, 25);
         const searchId = parseInt(s);
         const sNoAccent = removeAccents(s);
         const spaceS = ' ' + s;
         const spaceNoAccent = ' ' + sNoAccent;
 
-        const getPartnerScore = (name, norm, p) => {
+        const getPartnerScore = (p) => {
+            const name = p._lowName;
+            const norm = p._normName;
             if (name === s) return -40;
             if (name.startsWith(s)) return -30;
             if (name.includes(spaceS)) return -20;
@@ -1892,37 +2068,32 @@ export default function Purchase() {
             if (norm.startsWith(sNoAccent)) return 20;
             if (norm.includes(spaceNoAccent)) return 30;
             if (norm.includes(sNoAccent)) return 40;
-            if (p.phone && p.phone.startsWith(s)) return 50;
-            if (p.phone && p.phone.includes(s)) return 60;
+            if (p._phone && p._phone.startsWith(s)) return 50;
+            if (p._phone && p._phone.includes(s)) return 60;
             return 99;
         };
 
-        return partners
+        return normalizedPartners
             .filter(p => {
                 const matchesId = !isNaN(searchId) && p.id === searchId;
-                const pNameNorm = (p.name || "").toLowerCase();
                 return matchesId ||
-                    pNameNorm.includes(s) ||
-                    removeAccents(pNameNorm).includes(sNoAccent) ||
-                    (p.phone || "").includes(s);
+                    p._lowName.includes(s) ||
+                    p._normName.includes(sNoAccent) ||
+                    p._phone.includes(s);
             })
             .sort((a, b) => {
                 if (!isNaN(searchId)) {
                     if (a.id === searchId) return -1;
                     if (b.id === searchId) return 1;
                 }
-                const aName = (a.name || "").toLowerCase();
-                const bName = (b.name || "").toLowerCase();
-                const aNorm = removeAccents(aName);
-                const bNorm = removeAccents(bName);
-                const scoreA = getPartnerScore(aName, aNorm, a);
-                const scoreB = getPartnerScore(bName, bNorm, b);
+                const scoreA = getPartnerScore(a);
+                const scoreB = getPartnerScore(b);
                 if (scoreA !== scoreB) return scoreA - scoreB;
-                if (aName.length !== bName.length) return aName.length - bName.length;
-                return aName.localeCompare(bName, 'vi');
+                if (a._lowName.length !== b._lowName.length) return a._lowName.length - b._lowName.length;
+                return a._lowName.localeCompare(b._lowName, 'vi');
             })
-            .slice(0, 50);
-    }, [partners, partnerSearch]);
+            .slice(0, 25);
+    }, [normalizedPartners, partnerSearch]);
 
     useEffect(() => {
         const handleKeyDown = (e) => {
@@ -2941,11 +3112,14 @@ export default function Purchase() {
                                                                             if (searchInputRef.current) {
                                                                                 const rect = searchInputRef.current.getBoundingClientRect();
                                                                                 if (rect.width > 0 && rect.bottom > 0) {
-                                                                                    setWorkingSearchCoords({
-                                                                                        top: rect.bottom + 6,
-                                                                                        left: rect.left,
-                                                                                        width: Math.max(rect.width, 600)
-                                                                                    });
+                                                                                    const nextTop = rect.bottom + 6;
+                                                                                    const nextLeft = rect.left;
+                                                                                    const nextWidth = Math.max(rect.width, 600);
+                                                                                    setWorkingSearchCoords(prev =>
+                                                                                        prev.top === nextTop && prev.left === nextLeft && prev.width === nextWidth
+                                                                                            ? prev
+                                                                                            : { top: nextTop, left: nextLeft, width: nextWidth }
+                                                                                    );
                                                                                 }
                                                                             }
                                                                             // if user edits, clear current product to show dropdown
@@ -3053,116 +3227,33 @@ export default function Purchase() {
                                                                                     {filteredProducts.length > 0 && (
                                                                                         <div className="max-h-[440px] overflow-y-auto overscroll-contain custom-scrollbar p-0" ref={productDropdownRef}>
                                                                                             {filteredProducts.map((p, idx) => (
-                                                                                                <div
+                                                                                                <PurchaseProductSearchItem
                                                                                                     key={p.id}
-                                                                                                    onMouseMove={() => { if (activeIndex !== idx) setActiveIndex(idx); }}
-                                                                                                    onClick={() => {
+                                                                                                    product={p}
+                                                                                                    index={idx}
+                                                                                                    isActive={idx === activeIndex}
+                                                                                                    onHover={(i) => {
+                                                                                                        if (activeIndex !== i) setActiveIndex(i);
+                                                                                                    }}
+                                                                                                    onSelect={(selectedProd) => {
                                                                                                         const currentQty = workingItem.quantity > 0 ? workingItem.quantity : 1;
                                                                                                         setWorkingItem({
-                                                                                                            product: p,
+                                                                                                            product: selectedProd,
                                                                                                             quantity: currentQty,
-                                                                                                            price: p.latest_cost_price || p.cost_price,
-                                                                                                            secondary_qty: currentQty / (p.multiplier || 1),
-                                                                                                            name: p.name
+                                                                                                            price: selectedProd.latest_cost_price || selectedProd.cost_price,
+                                                                                                            secondary_qty: currentQty / (selectedProd.multiplier || 1),
+                                                                                                            name: selectedProd.name
                                                                                                         });
-                                                                                                        setSearchTerm(p.name);
+                                                                                                        setSearchTerm(selectedProd.name);
                                                                                                     }}
-                                                                                                    onContextMenu={(e) => {
-                                                                                                        e.preventDefault();
-                                                                                                        e.stopPropagation();
+                                                                                                    onContextMenu={(e, selectedProd) => {
                                                                                                         setItemContextMenu({
                                                                                                             type: 'product',
-                                                                                                            data: p,
+                                                                                                            data: selectedProd,
                                                                                                             position: { x: e.clientX, y: e.clientY }
                                                                                                         });
                                                                                                     }}
-                                                                                                    className={cn(
-                                                                                                        "dropdown-item flex justify-between items-center",
-                                                                                                        idx === activeIndex && "active"
-                                                                                                    )}
-                                                                                                >
-                                                                                                    <div className="flex-1 flex flex-col gap-1.5 relative z-10 min-w-0 overflow-hidden mr-3">
-                                                                                                        <div className="flex items-center gap-3 min-w-0">
-                                                                                                            <div className="min-w-0 flex-1 overflow-hidden">
-                                                                                                                <MarqueeText
-                                                                                                                    text={p.name}
-                                                                                                                    isActive={idx === activeIndex}
-                                                                                                                    className="font-black tracking-tight transition-all duration-300 leading-relaxed"
-                                                                                                                    style={{
-                                                                                                                        fontSize: idx === activeIndex ? "18px" : "16px",
-                                                                                                                        paddingLeft: idx === activeIndex ? '12px' : '0px'
-                                                                                                                    }}
-                                                                                                                />
-                                                                                                            </div>
-                                                                                                            {p.is_combo && (
-                                                                                                                <span className="shrink-0 px-2.5 py-0.5 rounded-lg bg-amber-500 text-white text-[10px] font-black tracking-widest">COMBO</span>
-                                                                                                            )}
-                                                                                                        </div>
-                                                                                                        <div className="flex items-center gap-5">
-                                                                                                            <span className={cn("text-[11px] font-black italic tracking-wide transition-colors", idx === activeIndex ? "text-white/80" : "text-primary dark:text-emerald-400")}>
-                                                                                                                {p.active_ingredient || ""}
-                                                                                                            </span>
-                                                                                                            <div className="flex items-center gap-2 text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">
-                                                                                                                {p.code && (
-                                                                                                                    <span className={cn(
-                                                                                                                        "shrink-0 px-2 py-0.5 rounded-md font-mono text-[9.5px] font-black tabular-nums transition-colors",
-                                                                                                                        idx === activeIndex ? "bg-white/20 text-white" : "bg-slate-900/10 dark:bg-white/10 text-slate-600 dark:text-slate-300"
-                                                                                                                    )}>
-                                                                                                                        {p.code}
-                                                                                                                    </span>
-                                                                                                                )}
-                                                                                                                <span className={cn(
-                                                                                                                    "px-2.5 py-0.5 rounded-md transition-colors font-bold",
-                                                                                                                    idx === activeIndex ? "bg-white/20 text-white" : "bg-black/[0.05] dark:bg-white/[0.08] text-slate-700 dark:text-slate-300"
-                                                                                                                )}>
-                                                                                                                    {normalizeUOM(p.unit)}
-                                                                                                                </span>
-                                                                                                                {p.multiplier > 1 && (
-                                                                                                                    <span className={idx === activeIndex ? "text-white/60" : "text-slate-500 opacity-60"}>
-                                                                                                                        / {normalizeUOM(p.secondary_unit)} (x{p.multiplier})
-                                                                                                                    </span>
-                                                                                                                )}
-                                                                                                            </div>
-                                                                                                        </div>
-                                                                                                    </div>
-
-                                                                                                    <div className="flex items-center gap-8 relative z-10">
-                                                                                                        <div
-                                                                                                            className={cn(
-                                                                                                                "px-3 py-1.5 rounded-full text-xs font-black transition-all flex items-center gap-2 select-none shadow-xs shrink-0",
-                                                                                                                p.stock <= 0
-                                                                                                                    ? "bg-rose-600 text-white"
-                                                                                                                    : p.stock < 10
-                                                                                                                        ? "bg-amber-500 text-slate-950"
-                                                                                                                        : idx === activeIndex
-                                                                                                                            ? "bg-white/25 text-white"
-                                                                                                                            : "bg-[#8b6f47]/15 text-[#8b6f47] dark:text-[#d4a574]"
-                                                                                                            )}
-                                                                                                            title="Tồn kho thực tế"
-                                                                                                        >
-                                                                                                            <div className="flex items-center gap-1.5 tabular-nums">
-                                                                                                                <Package size={14} strokeWidth={2.5} />
-                                                                                                                <span className="tabular-nums font-black">{p.stock}</span>
-                                                                                                            </div>
-                                                                                                        </div>
-
-                                                                                                        <div className="flex flex-col items-end gap-1 shrink-0">
-                                                                                                            <div className={cn(
-                                                                                                                "text-[22px] font-black tracking-tighter tabular-nums",
-                                                                                                                idx === activeIndex ? "text-white" : "text-[#2d5016] dark:text-[#d4a574]"
-                                                                                                            )}>
-                                                                                                                {formatNumber(p.cost_price)}
-                                                                                                            </div>
-                                                                                                            <div className={cn(
-                                                                                                                "text-[10px] font-black uppercase tracking-widest opacity-80 flex items-center gap-1",
-                                                                                                                idx === activeIndex ? "text-white/80" : "text-slate-500 dark:text-slate-400"
-                                                                                                            )}>
-                                                                                                                <History size={10} strokeWidth={2.5} />
-                                                                                                                NHẬP CUỐI: {formatNumber(p.latest_cost_price || 0)}
-                                                                                                            </div>
-                                                                                                        </div>
-                                                                                                    </div>
-                                                                                                </div>
+                                                                                                />
                                                                                             ))}
                                                                                         </div>
                                                                                     )}
@@ -3516,25 +3607,7 @@ export default function Purchase() {
                                                                                         }, 200);
                                                                                     }}
                                                                                     onKeyDown={(e) => {
-                                                                                        const filtered = products.filter(p => {
-                                                                                            const s = rowSearchTerm.toLowerCase();
-                                                                                            return (p.name || "").toLowerCase().includes(s) ||
-                                                                                                (p.code || "").toLowerCase().includes(s) ||
-                                                                                                (p.active_ingredient || "").toLowerCase().includes(s);
-                                                                                        })
-                                                                                            .sort((a, b) => {
-                                                                                                const s = rowSearchTerm.toLowerCase();
-                                                                                                const aName = (a.name || "").toLowerCase();
-                                                                                                const bName = (b.name || "").toLowerCase();
-                                                                                                const aStarts = aName.startsWith(s);
-                                                                                                const bStarts = bName.startsWith(s);
-                                                                                                if (aStarts && !bStarts) return -1;
-                                                                                                if (!aStarts && bStarts) return 1;
-                                                                                                if (a.code?.toLowerCase() === s && b.code?.toLowerCase() !== s) return -1;
-                                                                                                if (a.code?.toLowerCase() !== s && b.code?.toLowerCase() === s) return 1;
-                                                                                                return aName.localeCompare(bName, 'vi', { sensitivity: 'base' });
-                                                                                            })
-                                                                                            .slice(0, 50);
+                                                                                        const filtered = rowFilteredProducts;
                                                                                         if (e.key === 'ArrowDown') {
                                                                                             if (rowSearchIdx === idx && filtered.length > 0) {
                                                                                                 e.preventDefault();
@@ -3854,141 +3927,42 @@ export default function Purchase() {
                                                                                     className="dropdown-premium backdrop-blur-2xl absolute top-full left-0 mt-2 !z-[3000] w-[560px] md:w-[600px] max-w-[95vw] shadow-2xl rounded-2xl border border-[#8b6f47]/30 dark:border-white/10 overflow-hidden"
                                                                                 >
                                                                                     <div ref={rowSearchDropdownRef} className="max-h-[380px] overflow-y-auto custom-scrollbar p-0 ">
-                                                                                        {products.filter(p => {
-                                                                                            const s = rowSearchTerm.toLowerCase();
-                                                                                            return (p.name || "").toLowerCase().includes(s) ||
-                                                                                                (p.code || "").toLowerCase().includes(s) ||
-                                                                                                (p.active_ingredient || "").toLowerCase().includes(s);
-                                                                                        })
-                                                                                            .sort((a, b) => {
-                                                                                                const s = rowSearchTerm.toLowerCase();
-                                                                                                const aName = (a.name || "").toLowerCase();
-                                                                                                const bName = (b.name || "").toLowerCase();
-                                                                                                if (aName.startsWith(s) && !bName.startsWith(s)) return -1;
-                                                                                                if (!aName.startsWith(s) && bName.startsWith(s)) return 1;
-                                                                                                if (a.code?.toLowerCase() === s && b.code?.toLowerCase() !== s) return -1;
-                                                                                                if (a.code?.toLowerCase() !== s && b.code?.toLowerCase() === s) return 1;
-                                                                                                return aName.localeCompare(bName, 'vi', { sensitivity: 'base' });
-                                                                                            })
-                                                                                            .slice(0, 50).map((p, pIdx) => (
-                                                                                                <div
-                                                                                                    key={p.id}
-                                                                                                    onMouseMove={() => { if (rowActiveIndex !== pIdx) setRowActiveIndex(pIdx); }}
-                                                                                                    onClick={() => {
-                                                                                                        let newCart = [...cart];
-                                                                                                        const currentQty = newCart[idx].quantity;
-                                                                                                        const existingIdx = newCart.findIndex((item, i) => i !== idx && item.product_id === p.id);
-                                                                                                        if (existingIdx > -1) {
-                                                                                                            newCart[existingIdx].quantity += currentQty;
-                                                                                                            newCart[existingIdx].secondary_qty = newCart[existingIdx].quantity / (newCart[existingIdx].multiplier || 1);
-                                                                                                            newCart.splice(idx, 1);
-                                                                                                        } else {
-                                                                                                            newCart[idx] = {
-                                                                                                                ...newCart[idx],
-                                                                                                                product_id: p.id,
-                                                                                                                product_name: p.name,
-                                                                                                                unit: p.unit,
-                                                                                                                secondary_unit: p.secondary_unit,
-                                                                                                                multiplier: p.multiplier || 1,
-                                                                                                                price: p.cost_price,
-                                                                                                                stock: p.stock,
-                                                                                                                secondary_qty: currentQty / (p.multiplier || 1),
-                                                                                                                active_ingredient: p.active_ingredient
-                                                                                                            };
-                                                                                                        }
-                                                                                                        setCart(newCart);
-                                                                                                        setRowSearchIdx(null);
-                                                                                                    }}
-                                                                                                    className={cn(
-                                                                                                        "dropdown-item flex justify-between items-center",
-                                                                                                        pIdx === rowActiveIndex && "active"
-                                                                                                    )}
-                                                                                                >
-                                                                                                    <div className="flex-1 flex flex-col gap-1.5 relative z-10 min-w-0 overflow-hidden mr-3">
-                                                                                                        <div className="flex items-center gap-3 min-w-0">
-                                                                                                            <div className="min-w-0 flex-1 overflow-hidden">
-                                                                                                                <MarqueeText
-                                                                                                                    text={p.name}
-                                                                                                                    isActive={pIdx === rowActiveIndex}
-                                                                                                                    className="font-black tracking-tight transition-all duration-300 leading-relaxed"
-                                                                                                                    style={{
-                                                                                                                        fontSize: pIdx === rowActiveIndex ? "18px" : "16px",
-                                                                                                                        paddingLeft: pIdx === rowActiveIndex ? '12px' : '0px'
-                                                                                                                    }}
-                                                                                                                />
-                                                                                                            </div>
-                                                                                                            {p.is_combo && (
-                                                                                                                <span className="shrink-0 px-2.5 py-0.5 rounded-lg bg-amber-500 text-white text-[10px] font-black tracking-widest">COMBO</span>
-                                                                                                            )}
-                                                                                                        </div>
-                                                                                                        <div className="flex items-center gap-5">
-                                                                                                            {p.active_ingredient && (
-                                                                                                                <span className={cn("text-[11px] font-black italic tracking-wide transition-colors", pIdx === rowActiveIndex ? "text-white/80" : "text-primary dark:text-emerald-400")}>
-                                                                                                                    {p.active_ingredient}
-                                                                                                                </span>
-                                                                                                            )}
-                                                                                                            <div className="flex items-center gap-2 text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">
-                                                                                                                {p.code && (
-                                                                                                                    <span className={cn(
-                                                                                                                        "shrink-0 px-2 py-0.5 rounded-md font-mono text-[9.5px] font-black tabular-nums transition-colors",
-                                                                                                                        pIdx === rowActiveIndex ? "bg-white/20 text-white" : "bg-slate-900/10 dark:bg-white/10 text-slate-600 dark:text-slate-300"
-                                                                                                                    )}>
-                                                                                                                        {p.code}
-                                                                                                                    </span>
-                                                                                                                )}
-                                                                                                                <span className={cn(
-                                                                                                                    "px-2.5 py-0.5 rounded-md transition-colors font-bold",
-                                                                                                                    pIdx === rowActiveIndex ? "bg-white/20 text-white" : "bg-black/[0.05] dark:bg-white/[0.08] text-slate-700 dark:text-slate-300"
-                                                                                                                )}>
-                                                                                                                    {normalizeUOM(p.unit)}
-                                                                                                                </span>
-                                                                                                                {p.multiplier > 1 && (
-                                                                                                                    <span className={pIdx === rowActiveIndex ? "text-white/60" : "text-slate-500 opacity-60"}>
-                                                                                                                        / {normalizeUOM(p.secondary_unit)} (x{p.multiplier})
-                                                                                                                    </span>
-                                                                                                                )}
-                                                                                                            </div>
-                                                                                                        </div>
-                                                                                                    </div>
-
-                                                                                                    <div className="flex items-center gap-8 relative z-10">
-                                                                                                        <div
-                                                                                                            className={cn(
-                                                                                                                "px-3 py-1.5 rounded-full text-xs font-black transition-all flex items-center gap-2 select-none shadow-xs shrink-0",
-                                                                                                                p.stock <= 0
-                                                                                                                    ? "bg-rose-600 text-white"
-                                                                                                                    : p.stock < 10
-                                                                                                                        ? "bg-amber-500 text-slate-950"
-                                                                                                                        : pIdx === rowActiveIndex
-                                                                                                                            ? "bg-white/25 text-white"
-                                                                                                                            : "bg-[#8b6f47]/15 text-[#8b6f47] dark:text-[#d4a574]"
-                                                                                                            )}
-                                                                                                            title="Tồn kho thực tế"
-                                                                                                        >
-                                                                                                            <div className="flex items-center gap-1.5 tabular-nums">
-                                                                                                                <Package size={14} strokeWidth={2.5} />
-                                                                                                                <span className="tabular-nums font-black">{p.stock}</span>
-                                                                                                            </div>
-                                                                                                        </div>
-
-                                                                                                        <div className="flex flex-col items-end gap-1 shrink-0">
-                                                                                                            <div className={cn(
-                                                                                                                "text-[22px] font-black tracking-tighter tabular-nums",
-                                                                                                                pIdx === rowActiveIndex ? "text-white" : "text-[#2d5016] dark:text-[#d4a574]"
-                                                                                                            )}>
-                                                                                                                {formatNumber(p.cost_price)}
-                                                                                                            </div>
-                                                                                                            <div className={cn(
-                                                                                                                "text-[10px] font-black uppercase tracking-widest opacity-80 flex items-center gap-1",
-                                                                                                                pIdx === rowActiveIndex ? "text-white/80" : "text-slate-500 dark:text-slate-400"
-                                                                                                            )}>
-                                                                                                                <History size={10} strokeWidth={2.5} />
-                                                                                                                NHẬP CUỐI: {formatNumber(p.latest_cost_price || 0)}
-                                                                                                            </div>
-                                                                                                        </div>
-                                                                                                    </div>
-                                                                                                </div>
-                                                                                            ))}
+                                                                                        {rowFilteredProducts.map((p, pIdx) => (
+                                                                                            <PurchaseProductSearchItem
+                                                                                                key={p.id}
+                                                                                                product={p}
+                                                                                                index={pIdx}
+                                                                                                isActive={pIdx === rowActiveIndex}
+                                                                                                onHover={(i) => {
+                                                                                                    if (rowActiveIndex !== i) setRowActiveIndex(i);
+                                                                                                }}
+                                                                                                onSelect={(selectedProd) => {
+                                                                                                    let newCart = [...cart];
+                                                                                                    const currentQty = newCart[idx].quantity;
+                                                                                                    const existingIdx = newCart.findIndex((item, i) => i !== idx && item.product_id === selectedProd.id);
+                                                                                                    if (existingIdx > -1) {
+                                                                                                        newCart[existingIdx].quantity += currentQty;
+                                                                                                        newCart[existingIdx].secondary_qty = newCart[existingIdx].quantity / (newCart[existingIdx].multiplier || 1);
+                                                                                                        newCart.splice(idx, 1);
+                                                                                                    } else {
+                                                                                                        newCart[idx] = {
+                                                                                                            ...newCart[idx],
+                                                                                                            product_id: selectedProd.id,
+                                                                                                            product_name: selectedProd.name,
+                                                                                                            unit: selectedProd.unit,
+                                                                                                            secondary_unit: selectedProd.secondary_unit,
+                                                                                                            multiplier: selectedProd.multiplier || 1,
+                                                                                                            price: selectedProd.cost_price,
+                                                                                                            stock: selectedProd.stock,
+                                                                                                            secondary_qty: currentQty / (selectedProd.multiplier || 1),
+                                                                                                            active_ingredient: selectedProd.active_ingredient
+                                                                                                        };
+                                                                                                    }
+                                                                                                    setCart(newCart);
+                                                                                                    setRowSearchIdx(null);
+                                                                                                }}
+                                                                                            />
+                                                                                        ))}
                                                                                     </div>
                                                                                 </m.div>
                                                                             )}

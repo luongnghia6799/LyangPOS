@@ -89,6 +89,8 @@ async fn main() -> anyhow::Result<()> {
         // TTS Text-to-Speech Endpoint
         .route("/api/tts", get(routes::tts::get_tts))
         .route("/api/tts/clear", post(routes::tts::clear_tts_cache).delete(routes::tts::clear_tts_cache))
+        .route("/api/tts/cit/health", get(routes::tts::get_cit_health))
+        .route("/api/tts/cit/voices", get(routes::tts::get_cit_voices))
         // System & Maintenance endpoints
         .route("/api/ping", get(routes::system::ping))
         .route("/api/heartbeat", post(routes::system::heartbeat))

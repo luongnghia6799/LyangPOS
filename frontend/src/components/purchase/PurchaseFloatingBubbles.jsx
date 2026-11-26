@@ -523,20 +523,20 @@ function PurchaseFloatingBubbles({
         {canScrollDown && (
           <m.button
             type="button"
-            initial={{ opacity: 0, y: 16, scale: 0.9 }}
+            initial={{ opacity: 0, y: 16, scale: 0.8 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 16, scale: 0.9 }}
-            transition={{ type: "spring", stiffness: 450, damping: 28 }}
-            whileHover={{ scale: 1.05, y: -2 }}
+            exit={{ opacity: 0, y: 16, scale: 0.8 }}
+            transition={{ type: "spring", stiffness: 450, damping: 25 }}
+            whileHover={{ scale: 1.1, y: -2 }}
             whileTap={{ scale: 0.95 }}
             onClick={onScrollDownCart}
-            className="absolute bottom-3.5 left-1/2 -translate-x-1/2 z-[115] cursor-pointer flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#fbf9f4] dark:bg-[#1a1e17] border-2 border-[#8b6f47]/50 dark:border-[#d4a574]/50 shadow-[0_8px_20px_-2px_rgba(139,111,71,0.22)] dark:shadow-[0_10px_22px_-2px_rgba(0,0,0,0.6)] text-[#2d5016] dark:text-emerald-400 text-[10px] font-black uppercase tracking-wider hover:border-[#2d5016] dark:hover:border-emerald-400 transition-colors select-none group pointer-events-auto"
-            title="Bấm để cuộn xuống xem các sản phẩm tiếp theo"
+            className="absolute bottom-3 left-1/2 -translate-x-1/2 z-[115] cursor-pointer flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#fbf9f4]/95 dark:bg-[#1a1e17]/95 backdrop-blur-md border border-[#8b6f47]/40 dark:border-[#d4a574]/40 shadow-[0_4px_14px_rgba(0,0,0,0.12)] text-[#2d5016] dark:text-emerald-400 hover:border-[#2d5016] dark:hover:border-emerald-400 transition-colors select-none group pointer-events-auto"
+            title="Còn sản phẩm bên dưới - Bấm để cuộn xuống"
           >
-            <span className="relative flex h-2 w-2">
-              <span className="inline-flex rounded-full h-2 w-2 bg-[#2d5016] dark:bg-emerald-400" />
+            <span className="relative flex h-2 w-2 shrink-0">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-[#2d5016] dark:bg-emerald-400" />
             </span>
-            <span>Còn sản phẩm bên dưới</span>
             <ChevronDown size={13} strokeWidth={3} className="text-[#8b6f47] dark:text-[#d4a574] group-hover:translate-y-0.5 transition-transform" />
           </m.button>
         )}

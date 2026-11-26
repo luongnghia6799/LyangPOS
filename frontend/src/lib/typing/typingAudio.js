@@ -170,11 +170,15 @@ class TTSEngine {
     getAudioUrls(word) {
         const encodedText = encodeURIComponent(word);
         const rate = (typeof localStorage !== 'undefined' && localStorage.getItem("pos_speech_rate")) || "1";
-        const pitch = (typeof localStorage !== 'undefined' && localStorage.getItem("pos_speech_pitch")) || "0";
-        const selectedVoice = (typeof localStorage !== 'undefined' && (localStorage.getItem("pos_selected_voice") || (localStorage.getItem("pos_tts_mode") === "male" ? "edge-vi-male" : "edge-vi-female"))) || "edge-vi-female";
-        const voiceParam = (selectedVoice === 'edge-vi-male' || (typeof localStorage !== 'undefined' && localStorage.getItem("pos_tts_mode") === "male")) ? 'edge-vi-male' : 'edge-vi-female';
+        const mode = (typeof localStorage !== 'undefined' && localStorage.getItem("pos_tts_mode")) || "female";
+        const selectedVoice = (typeof localStorage !== 'undefined' && localStorage.getItem("pos_selected_voice")) || "";
+        const isCit = mode === "cit" || selectedVoice.startsWith("cit:");
+        const pitch = isCit ? "0" : ((typeof localStorage !== 'undefined' && localStorage.getItem("pos_speech_pitch")) || "0");
+        const voiceParam = isCit
+            ? (selectedVoice.startsWith("cit:") ? selectedVoice : `cit:${(typeof localStorage !== 'undefined' && localStorage.getItem("pos_cit_voice_id")) || "Hải Đăng"}`)
+            : ((selectedVoice === 'edge-vi-male' || mode === "male") ? 'edge-vi-male' : 'edge-vi-female');
         const baseUrl = this.getBaseUrl();
-        const localApiUrl = `${baseUrl.replace(/\/+$/, '')}/api/tts?text=${encodedText}&voice=${voiceParam}&rate=${rate}&pitch=${encodeURIComponent(pitch)}`;
+        const localApiUrl = `${baseUrl.replace(/\/+$/, '')}/api/tts?text=${encodedText}&voice=${encodeURIComponent(voiceParam)}&rate=${rate}&pitch=${encodeURIComponent(pitch)}`;
 
         return [
             localApiUrl,

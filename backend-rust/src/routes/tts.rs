@@ -16,7 +16,16 @@ pub struct TtsParams {
     pub voice: Option<String>,
     pub rate: Option<String>,
     pub pitch: Option<String>,
+    pub temp: Option<String>,
     pub category: Option<String>,
+    pub cit_url: Option<String>,
+    pub cit_key: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CitQueryParams {
+    pub base_url: Option<String>,
+    pub api_key: Option<String>,
 }
 
 fn sanitize_category(cat: &str) -> &'static str {
@@ -542,7 +551,392 @@ fn resolve_tts_dir() -> PathBuf {
     let base = get_base_dir();
     let dir = base.join("tts_cache");
     let _ = std::fs::create_dir_all(&dir);
+    migrate_legacy_tts_cache_once(&dir);
     dir
+}
+
+fn slugify_identifier(input: &str) -> String {
+    let clean = remove_accents(input);
+    let mut slug = String::new();
+    for c in clean.chars() {
+        if c.is_alphanumeric() {
+            slug.push(c.to_ascii_lowercase());
+        } else if !slug.ends_with('_') {
+            slug.push('_');
+        }
+    }
+    let trimmed = slug.trim_matches('_');
+    if trimmed.is_empty() {
+        "default".to_string()
+    } else if trimmed.len() > 36 {
+        trimmed[..36].to_string()
+    } else {
+        trimmed.to_string()
+    }
+}
+
+pub fn resolve_speaker_folder(is_cit: bool, cit_voice_id: &str, voice_type: &str) -> String {
+    if is_cit {
+        let slug = slugify_identifier(cit_voice_id);
+        if slug == "hoai_my" || slug == "nam_minh" {
+            format!("cit_{}", slug)
+        } else {
+            slug
+        }
+    } else if voice_type.to_lowercase().contains("male") && !voice_type.to_lowercase().contains("female") {
+        "nam_minh".to_string()
+    } else {
+        "hoai_my".to_string()
+    }
+}
+
+fn detect_legacy_file_speaker_and_category(filename: &str, parent_cat: Option<&str>) -> (String, &'static str) {
+    let stem = filename
+        .trim_end_matches(".mp3")
+        .trim_end_matches(".wav")
+        .to_lowercase();
+
+    // 1. Determine speaker folder from filename
+    let speaker = if let Some(cit_pos) = stem.find("_cit_") {
+        let after_cit = &stem[cit_pos + 5..];
+        // Format: <slug>_<4char_hash>_<rate>_<pitch>
+        let parts: Vec<&str> = after_cit.split('_').collect();
+        if parts.len() >= 4 {
+            let slug_parts = &parts[..parts.len() - 3];
+            let s = slug_parts.join("_");
+            if s.is_empty() { "hai_dang".to_string() } else { s }
+        } else {
+            "hai_dang".to_string()
+        }
+    } else if stem.ends_with("_nam") || stem.contains("_nam_p") || stem.contains("_nam_m") {
+        "nam_minh".to_string()
+    } else {
+        "hoai_my".to_string()
+    };
+
+    // 2. Determine category folder
+    if let Some(cat) = parent_cat {
+        return (speaker, sanitize_category(cat));
+    }
+
+    if stem.starts_with("so_tien_")
+        || stem.starts_with("da_")
+        || stem.starts_with("tong_tien_")
+        || stem.contains("_dong_")
+    {
+        return (speaker, "so_tien");
+    }
+
+    if stem.starts_with("cam_on")
+        || stem.starts_with("da_xoa")
+        || stem.starts_with("da_soan")
+        || stem.starts_with("soan_hang")
+        || stem.starts_with("tra_hang")
+    {
+        return (speaker, "he_thong");
+    }
+
+    // Strip trailing _nu / _nam and rate/pitch suffixes to check if all words are Vietnamese number words
+    let base_part = stem
+        .split("_nu")
+        .next()
+        .unwrap_or(&stem)
+        .split("_nam")
+        .next()
+        .unwrap_or(&stem);
+    let words: Vec<&str> = base_part.split('_').filter(|w| !w.is_empty()).collect();
+    let is_all_num_words = !words.is_empty()
+        && words.iter().all(|w| {
+            matches!(
+                *w,
+                "khong"
+                    | "mot"
+                    | "hai"
+                    | "ba"
+                    | "bon"
+                    | "tu"
+                    | "nam"
+                    | "sau"
+                    | "bay"
+                    | "tam"
+                    | "chin"
+                    | "muoi"
+                    | "lam"
+                    | "le"
+                    | "tram"
+                    | "nghin"
+                    | "trieu"
+                    | "ty"
+            )
+        });
+
+    if is_all_num_words {
+        (speaker, "so_luong")
+    } else {
+        (speaker, "alias")
+    }
+}
+
+pub fn migrate_legacy_tts_cache_dir(tts_dir: &Path) {
+    let legacy_cats = ["so_luong", "alias", "so_tien", "he_thong"];
+
+    // 1. Migrate loose files directly inside tts_cache/
+    if let Ok(entries) = std::fs::read_dir(tts_dir) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_file() {
+                if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
+                    if ext.eq_ignore_ascii_case("mp3") || ext.eq_ignore_ascii_case("wav") {
+                        if let Some(fname) = path.file_name().and_then(|n| n.to_str()) {
+                            let (speaker, cat) = detect_legacy_file_speaker_and_category(fname, None);
+                            let dest_dir = tts_dir.join(&speaker).join(cat);
+                            let _ = std::fs::create_dir_all(&dest_dir);
+                            let dest_file = dest_dir.join(fname);
+                            if !dest_file.exists() {
+                                let _ = std::fs::rename(&path, &dest_file);
+                            } else {
+                                let _ = std::fs::remove_file(&path);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // 2. Migrate files inside legacy top-level category folders: tts_cache/{so_luong,alias,so_tien,he_thong}
+    for &cat in &legacy_cats {
+        let legacy_cat_dir = tts_dir.join(cat);
+        if legacy_cat_dir.is_dir() {
+            if let Ok(entries) = std::fs::read_dir(&legacy_cat_dir) {
+                for entry in entries.flatten() {
+                    let path = entry.path();
+                    if path.is_file() {
+                        if let Some(fname) = path.file_name().and_then(|n| n.to_str()) {
+                            let (speaker, target_cat) =
+                                detect_legacy_file_speaker_and_category(fname, Some(cat));
+                            let dest_dir = tts_dir.join(&speaker).join(target_cat);
+                            let _ = std::fs::create_dir_all(&dest_dir);
+                            let dest_file = dest_dir.join(fname);
+                            if !dest_file.exists() {
+                                let _ = std::fs::rename(&path, &dest_file);
+                            } else {
+                                let _ = std::fs::remove_file(&path);
+                            }
+                        }
+                    }
+                }
+            }
+            // Remove the old flat category folder if it is now empty
+            let _ = std::fs::remove_dir(&legacy_cat_dir);
+        }
+    }
+}
+
+fn migrate_legacy_tts_cache_once(tts_dir: &Path) {
+    static MIGRATE_ONCE: std::sync::Once = std::sync::Once::new();
+    MIGRATE_ONCE.call_once(|| {
+        migrate_legacy_tts_cache_dir(tts_dir);
+    });
+}
+
+fn parse_rate_to_speed(raw_rate: &str) -> f32 {
+    let r = raw_rate.trim();
+    if r.is_empty() || r == "+0%" || r == "0%" {
+        return 1.0;
+    }
+    if r.ends_with('%') {
+        let num_part = r.trim_end_matches('%').trim_start_matches('+');
+        if let Ok(pct) = num_part.parse::<f32>() {
+            return (1.0 + pct / 100.0).clamp(0.5, 2.0);
+        }
+    }
+    if let Ok(val) = r.parse::<f32>() {
+        return val.clamp(0.5, 2.0);
+    }
+    1.0
+}
+
+pub async fn fetch_cit_voice_studio_tts(
+    text: &str,
+    voice_id: &str,
+    speed: f32,
+    temperature: f32,
+    base_url: &str,
+    api_key: Option<&str>,
+) -> anyhow::Result<Vec<u8>> {
+    let clean_base = base_url.trim().trim_end_matches('/');
+    let clean_base = if clean_base.is_empty() {
+        "http://127.0.0.1:8001"
+    } else {
+        clean_base
+    };
+    let url = format!("{}/api/tts/generate", clean_base);
+
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(120))
+        .build()?;
+
+    let clamped_temp = (temperature.clamp(0.1, 1.5) * 100.0).round() / 100.0;
+
+    let mut payload = serde_json::json!({
+        "text": text,
+        "speed": (speed * 100.0).round() / 100.0,
+        "temperature": clamped_temp,
+        "format": "mp3",
+        "use_pronunciation_dict": true
+    });
+
+    if !voice_id.trim().is_empty() && voice_id.trim() != "default" {
+        payload["voice_id"] = serde_json::Value::String(voice_id.trim().to_string());
+    }
+
+    let mut req = client.post(&url).json(&payload);
+    if let Some(key) = api_key {
+        let k = key.trim();
+        if !k.is_empty() {
+            req = req.header("X-API-Key", k);
+        }
+    }
+
+    let res = req.send().await?;
+    let status = res.status();
+    if !status.is_success() {
+        let err_body = res.text().await.unwrap_or_default();
+        anyhow::bail!("CIT Voice Studio HTTP {}: {}", status, err_body);
+    }
+
+    let bytes = res.bytes().await?.to_vec();
+    if bytes.len() < 100 {
+        anyhow::bail!("CIT Voice Studio returned empty or invalid audio data");
+    }
+    Ok(bytes)
+}
+
+pub async fn get_cit_health(Query(params): Query<CitQueryParams>) -> impl IntoResponse {
+    let base_url = params
+        .base_url
+        .unwrap_or_else(|| "http://127.0.0.1:8001".to_string());
+    let clean_base = base_url.trim().trim_end_matches('/');
+    let clean_base = if clean_base.is_empty() {
+        "http://127.0.0.1:8001"
+    } else {
+        clean_base
+    };
+    let url = format!("{}/health", clean_base);
+
+    let client = match reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(4))
+        .build()
+    {
+        Ok(c) => c,
+        Err(e) => {
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(serde_json::json!({"status": "error", "message": e.to_string()})),
+            )
+                .into_response()
+        }
+    };
+
+    let mut req = client.get(&url);
+    if let Some(ref key) = params.api_key {
+        let k = key.trim();
+        if !k.is_empty() {
+            req = req.header("X-API-Key", k);
+        }
+    }
+
+    match req.send().await {
+        Ok(res) => {
+            let status_code = res.status();
+            match res.json::<serde_json::Value>().await {
+                Ok(json_val) => {
+                    let axum_status = StatusCode::from_u16(status_code.as_u16())
+                        .unwrap_or(StatusCode::OK);
+                    (axum_status, Json(json_val)).into_response()
+                }
+                Err(e) => (
+                    StatusCode::BAD_GATEWAY,
+                    Json(serde_json::json!({
+                        "status": "error",
+                        "message": format!("Phản hồi không hợp lệ từ CIT Voice Studio: {}", e)
+                    })),
+                )
+                    .into_response(),
+            }
+        }
+        Err(e) => (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(serde_json::json!({
+                "status": "offline",
+                "message": format!("Không kết nối được CIT Voice Studio tại {}: {}", clean_base, e)
+            })),
+        )
+            .into_response(),
+    }
+}
+
+pub async fn get_cit_voices(Query(params): Query<CitQueryParams>) -> impl IntoResponse {
+    let base_url = params
+        .base_url
+        .unwrap_or_else(|| "http://127.0.0.1:8001".to_string());
+    let clean_base = base_url.trim().trim_end_matches('/');
+    let clean_base = if clean_base.is_empty() {
+        "http://127.0.0.1:8001"
+    } else {
+        clean_base
+    };
+    let url = format!("{}/voices", clean_base);
+
+    let client = match reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(5))
+        .build()
+    {
+        Ok(c) => c,
+        Err(e) => {
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(serde_json::json!({"error": e.to_string()})),
+            )
+                .into_response()
+        }
+    };
+
+    let mut req = client.get(&url);
+    if let Some(ref key) = params.api_key {
+        let k = key.trim();
+        if !k.is_empty() {
+            req = req.header("X-API-Key", k);
+        }
+    }
+
+    match req.send().await {
+        Ok(res) => {
+            let status_code = res.status();
+            match res.json::<serde_json::Value>().await {
+                Ok(json_val) => {
+                    let axum_status = StatusCode::from_u16(status_code.as_u16())
+                        .unwrap_or(StatusCode::OK);
+                    (axum_status, Json(json_val)).into_response()
+                }
+                Err(e) => (
+                    StatusCode::BAD_GATEWAY,
+                    Json(serde_json::json!({
+                        "error": format!("Phản hồi danh sách giọng không hợp lệ: {}", e)
+                    })),
+                )
+                    .into_response(),
+            }
+        }
+        Err(e) => (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(serde_json::json!({
+                "error": format!("Không kết nối được CIT Voice Studio tại {}: {}", clean_base, e)
+            })),
+        )
+            .into_response(),
+    }
 }
 
 pub async fn get_tts(Query(params): Query<TtsParams>) -> impl IntoResponse {
@@ -563,14 +957,32 @@ pub async fn get_tts(Query(params): Query<TtsParams>) -> impl IntoResponse {
     };
 
     let voice_type = params.voice.unwrap_or_else(|| "edge-vi-female".to_string());
-    let voice_suffix = if voice_type.to_lowercase().contains("male") && !voice_type.to_lowercase().contains("female") {
-        "nam"
+    let is_cit = voice_type.starts_with("cit:");
+    let cit_voice_id = if is_cit {
+        voice_type.trim_start_matches("cit:").trim().to_string()
     } else {
-        "nu"
+        String::new()
+    };
+
+    let voice_suffix = if is_cit {
+        let mut vh = Md5::new();
+        vh.update(cit_voice_id.as_bytes());
+        let vh_hex = format!("{:x}", vh.finalize());
+        format!("cit_{}_{}", slugify_identifier(&cit_voice_id), &vh_hex[..4])
+    } else if voice_type.to_lowercase().contains("male") && !voice_type.to_lowercase().contains("female") {
+        "nam".to_string()
+    } else {
+        "nu".to_string()
     };
 
     let raw_rate = params.rate.unwrap_or_else(|| "+0%".to_string());
     let raw_pitch = params.pitch.unwrap_or_else(|| "+0Hz".to_string());
+    let cit_temp: f32 = params
+        .temp
+        .as_deref()
+        .and_then(|t| t.trim().parse::<f32>().ok())
+        .unwrap_or(0.8)
+        .clamp(0.1, 1.5);
 
     let ssml_rate = if raw_rate.is_empty() || raw_rate == "+0%" || raw_rate == "1" || raw_rate == "1.0" {
         "+0%".to_string()
@@ -583,7 +995,10 @@ pub async fn get_tts(Query(params): Query<TtsParams>) -> impl IntoResponse {
         "+0%".to_string()
     };
 
-    let ssml_pitch = if raw_pitch.is_empty() || raw_pitch == "+0Hz" || raw_pitch == "0" {
+    // For CIT Voice Studio, store temperature in the pitch slot of the cache key/filename
+    let ssml_pitch = if is_cit {
+        format!("temp_{:.2}", cit_temp)
+    } else if raw_pitch.is_empty() || raw_pitch == "+0Hz" || raw_pitch == "0" {
         "+0Hz".to_string()
     } else if raw_pitch.starts_with('+') || raw_pitch.starts_with('-') {
         raw_pitch.to_string()
@@ -592,9 +1007,13 @@ pub async fn get_tts(Query(params): Query<TtsParams>) -> impl IntoResponse {
         if p_val >= 0 { format!("+{}Hz", p_val) } else { format!("{}Hz", p_val) }
     };
 
-    // Slugify rate and pitch for filename (e.g. rate_p40_pitch_0hz or r1_4_p0)
+    // Slugify rate and pitch/temperature for filename
     let rate_slug = ssml_rate.replace('+', "p").replace('-', "m").replace('%', "pct");
-    let pitch_slug = ssml_pitch.replace('+', "p").replace('-', "m").replace("Hz", "hz").replace("hz", "hz");
+    let pitch_slug = if is_cit {
+        format!("t{}", (cit_temp * 100.0).round() as i32)
+    } else {
+        ssml_pitch.replace('+', "p").replace('-', "m").replace("Hz", "hz").replace("hz", "hz")
+    };
     let is_default_params = ssml_rate == "+0%" && ssml_pitch == "+0Hz";
 
     let clean = remove_accents(text);
@@ -611,19 +1030,27 @@ pub async fn get_tts(Query(params): Query<TtsParams>) -> impl IntoResponse {
     let safe_slug = if safe_slug.len() > 40 { &safe_slug[..40] } else { safe_slug };
 
     let tts_dir = resolve_tts_dir();
-    let category_dir = tts_dir.join(category);
+    let speaker_folder = resolve_speaker_folder(is_cit, &cit_voice_id, &voice_type);
+    let speaker_dir = tts_dir.join(&speaker_folder);
+    let category_dir = speaker_dir.join(category);
     let _ = std::fs::create_dir_all(&category_dir);
 
     let base_dir = get_base_dir();
     let cache_dirs = [
         category_dir.clone(),
-        tts_dir.join("so_luong"),
-        tts_dir.join("alias"),
-        tts_dir.join("so_tien"),
-        tts_dir.join("he_thong"),
+        speaker_dir.join("so_luong"),
+        speaker_dir.join("alias"),
+        speaker_dir.join("so_tien"),
+        speaker_dir.join("he_thong"),
+        speaker_dir.clone(),
+        // Legacy fallback dirs
+        tts_dir.join(category),
         tts_dir.clone(),
+        base_dir.join("tts").join(&speaker_folder).join(category),
         base_dir.join("tts"),
+        base_dir.join("resources").join("tts_cache").join(&speaker_folder).join(category),
         base_dir.join("resources").join("tts_cache"),
+        base_dir.join("_up_").join("tts_cache").join(&speaker_folder).join(category),
         base_dir.join("_up_").join("tts_cache"),
     ];
 
@@ -695,10 +1122,18 @@ pub async fn get_tts(Query(params): Query<TtsParams>) -> impl IntoResponse {
     if let Some(path) = found_path {
         match tokio::fs::read(&path).await {
             Ok(bytes) => {
+                let content_type = if bytes.starts_with(b"RIFF") {
+                    "audio/wav"
+                } else {
+                    "audio/mpeg"
+                };
                 let mut headers = HeaderMap::new();
-                headers.insert(header::CONTENT_TYPE, "audio/mpeg".parse().unwrap());
+                headers.insert(header::CONTENT_TYPE, content_type.parse().unwrap());
                 headers.insert(header::CACHE_CONTROL, "public, max-age=86400".parse().unwrap());
                 headers.insert(header::ACCESS_CONTROL_ALLOW_ORIGIN, "*".parse().unwrap());
+                if is_cit {
+                    headers.insert("X-AI-Generated", "true".parse().unwrap());
+                }
                 return (StatusCode::OK, headers, bytes).into_response();
             }
             Err(e) => {
@@ -708,6 +1143,68 @@ pub async fn get_tts(Query(params): Query<TtsParams>) -> impl IntoResponse {
     }
 
     let target_file = category_dir.join(&unique_human_name);
+
+    if is_cit {
+        let cit_base_url = params
+            .cit_url
+            .unwrap_or_else(|| "http://127.0.0.1:8001".to_string());
+        let speed_val = parse_rate_to_speed(&raw_rate);
+        match fetch_cit_voice_studio_tts(
+            text,
+            &cit_voice_id,
+            speed_val,
+            cit_temp,
+            &cit_base_url,
+            params.cit_key.as_deref(),
+        )
+        .await
+        {
+            Ok(bytes) if bytes.len() >= 100 => {
+                tracing::info!(
+                    "CIT Voice Studio synthesized successfully for voice: {}",
+                    cit_voice_id
+                );
+                let _ = tokio::fs::write(&target_file, &bytes).await;
+                let content_type = if bytes.starts_with(b"RIFF") {
+                    "audio/wav"
+                } else {
+                    "audio/mpeg"
+                };
+                let mut headers = HeaderMap::new();
+                headers.insert(header::CONTENT_TYPE, content_type.parse().unwrap());
+                headers.insert(header::CACHE_CONTROL, "public, max-age=86400".parse().unwrap());
+                headers.insert(header::ACCESS_CONTROL_ALLOW_ORIGIN, "*".parse().unwrap());
+                headers.insert("X-AI-Generated", "true".parse().unwrap());
+                return (StatusCode::OK, headers, bytes).into_response();
+            }
+            Ok(_) => {
+                tracing::warn!(
+                    "CIT Voice Studio returned empty or too short data for voice: {}",
+                    cit_voice_id
+                );
+            }
+            Err(e) => {
+                tracing::error!(
+                    "Failed to fetch CIT Voice Studio TTS for voice {}: {:?}",
+                    cit_voice_id,
+                    e
+                );
+                return (
+                    StatusCode::BAD_GATEWAY,
+                    Json(serde_json::json!({
+                        "error": format!("Không thể tạo giọng CIT Voice Studio ({}): {}", cit_voice_id, e)
+                    })),
+                )
+                    .into_response();
+            }
+        }
+
+        return (
+            StatusCode::BAD_GATEWAY,
+            Json(serde_json::json!({"error": "Failed to synthesize CIT Voice Studio audio"})),
+        )
+            .into_response();
+    }
 
     let edge_voice = if voice_suffix == "nam" {
         "vi-VN-NamMinhNeural"
@@ -753,7 +1250,7 @@ pub async fn clear_tts_cache() -> impl IntoResponse {
                     remove_mp3s_recursive(&path, count);
                 } else if path.is_file() {
                     if let Some(ext) = path.extension() {
-                        if ext == "mp3" && std::fs::remove_file(&path).is_ok() {
+                        if (ext == "mp3" || ext == "wav") && std::fs::remove_file(&path).is_ok() {
                             *count += 1;
                         }
                     }

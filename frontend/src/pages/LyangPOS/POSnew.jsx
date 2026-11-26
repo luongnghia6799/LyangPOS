@@ -260,28 +260,69 @@ const Ls = (v, N) => {
     }
 
     let isStopped = false;
+    let isPaused = false;
+    let currentLoopIndex = 1;
+
     window.currentPackingQueue = {
+      isPaused: false,
+      isStopped: false,
+      pause: () => {
+        isPaused = true;
+        if (window.currentPackingQueue) window.currentPackingQueue.isPaused = true;
+        stopAllTTS();
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new CustomEvent("pos_packing_tts_status", {
+            detail: { isPlaying: true, isPaused: true, currentLoop: currentLoopIndex, totalLoops }
+          }));
+        }
+      },
+      resume: () => {
+        isPaused = false;
+        if (window.currentPackingQueue) window.currentPackingQueue.isPaused = false;
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new CustomEvent("pos_packing_tts_status", {
+            detail: { isPlaying: true, isPaused: false, currentLoop: currentLoopIndex, totalLoops }
+          }));
+        }
+      },
+      togglePause: () => {
+        if (isPaused) {
+          window.currentPackingQueue.resume();
+        } else {
+          window.currentPackingQueue.pause();
+        }
+      },
       stop: () => {
         isStopped = true;
+        if (window.currentPackingQueue) window.currentPackingQueue.isStopped = true;
         stopAllTTS();
         window.currentPackingQueue = null;
         if (typeof window !== "undefined") {
           window.dispatchEvent(new CustomEvent("pos_packing_tts_status", {
-            detail: { isPlaying: false, currentLoop: 0, totalLoops }
+            detail: { isPlaying: false, isPaused: false, currentLoop: 0, totalLoops }
           }));
         }
       }
     };
 
-    const S = localStorage.getItem("pos_tts_cart_speech_order") || "name_first";
-    const itemGap = parseFloat(localStorage.getItem("pos_speech_gap") || "150");
+    const waitIfPaused = async () => {
+      while (isPaused && !isStopped) {
+        await new Promise(res => setTimeout(res, 200));
+      }
+    };
+
+    const S = localStorage.getItem("pos_packing_speech_format") || "qty_unit_name";
+    const packingItemGap = parseFloat(localStorage.getItem("pos_packing_item_gap") || "2000");
+    const readUnit = localStorage.getItem("pos_packing_read_unit") !== "false";
+    const repeatEachItem = parseInt(localStorage.getItem("pos_packing_repeat_item") || "1", 10) || 1;
 
     let loop = 0;
     while (!isStopped && loop < totalLoops) {
       loop++;
+      currentLoopIndex = loop;
       if (typeof window !== "undefined") {
         window.dispatchEvent(new CustomEvent("pos_packing_tts_status", {
-          detail: { isPlaying: true, currentLoop: loop, totalLoops }
+          detail: { isPlaying: true, isPaused: false, currentLoop: loop, totalLoops }
         }));
       }
 
@@ -292,27 +333,70 @@ const Ls = (v, N) => {
 
       await speakAudioSequence(["Soạn hàng"]);
       if (isStopped) break;
-      await new Promise(res => setTimeout(res, Math.max(100, itemGap)));
+      await new Promise(res => setTimeout(res, Math.max(250, packingItemGap * 0.4)));
 
       for (let i = 0; i < v.length; i++) {
         if (isStopped) break;
+        await waitIfPaused();
+        if (isStopped) break;
+
         const B = v[i];
         const ue = B.quantity || 0;
         const Ie = N.find(Le => Le.id === B.product_id) || B;
         const dt = (Ie && Ie.alias && Ie.alias.trim()) || (B.alias && B.alias.trim()) || B.product_name;
+        const uom = (B.unit || Ie.unit || "").trim();
 
-        const tokens = [];
-        if (S === "qty_first") {
-          if (ue) tokens.push(ue);
-          if (dt) tokens.push(dt);
-        } else {
-          if (dt) tokens.push(dt);
-          if (ue) tokens.push(ue);
+        // Dispatch progress
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new CustomEvent("pos_packing_item_progress", {
+            detail: {
+              itemIndex: i + 1,
+              totalItems: v.length,
+              itemName: dt,
+              quantity: ue,
+              unit: uom
+            }
+          }));
         }
 
-        await speakAudioSequence(tokens);
+        const repeatCount = repeatEachItem > 1 ? 2 : 1;
+        for (let r = 0; r < repeatCount; r++) {
+          if (isStopped) break;
+          await waitIfPaused();
+          if (isStopped) break;
+
+          const tokens = [];
+          if (S === "name_qty_unit") {
+            if (dt) tokens.push(dt);
+            if (ue) tokens.push(ue);
+            if (readUnit && uom) tokens.push(uom);
+          } else if (S === "repeat_qty") {
+            if (dt) tokens.push(dt);
+            if (ue) tokens.push(ue);
+            if (readUnit && uom) tokens.push(uom);
+            if (ue) tokens.push(ue);
+            if (readUnit && uom) tokens.push(uom);
+          } else {
+            // Default: qty_unit_name (e.g. 5 chai - Anvil)
+            if (ue) tokens.push(ue);
+            if (readUnit && uom) tokens.push(uom);
+            if (dt) tokens.push(dt);
+          }
+
+          await speakAudioSequence(tokens);
+          if (isStopped) break;
+
+          if (r < repeatCount - 1) {
+            await new Promise(res => setTimeout(res, 600));
+          }
+        }
+
         if (isStopped) break;
-        await new Promise(res => setTimeout(res, Math.max(150, itemGap * 1.5)));
+        await waitIfPaused();
+        if (isStopped) break;
+
+        // Custom gap between items for warehouse workers to take product
+        await new Promise(res => setTimeout(res, Math.max(300, packingItemGap)));
       }
     }
 
@@ -320,7 +404,7 @@ const Ls = (v, N) => {
       window.currentPackingQueue = null;
       if (typeof window !== "undefined") {
         window.dispatchEvent(new CustomEvent("pos_packing_tts_status", {
-          detail: { isPlaying: false, currentLoop: 0, totalLoops }
+          detail: { isPlaying: false, isPaused: false, currentLoop: 0, totalLoops }
         }));
       }
     }
@@ -742,22 +826,27 @@ function POSPage({
       if (t === "female") {
         Fs("edge-vi-female");
         localStorage.setItem("pos_selected_voice", "edge-vi-female");
+        setTimeout(() => Ss(T), 50);
       } else if (t === "male") {
         Fs("edge-vi-male");
         localStorage.setItem("pos_selected_voice", "edge-vi-male");
+        setTimeout(() => Ss(T), 50);
+      } else if (t === "cit") {
+        const citVoice = `cit:${localStorage.getItem("pos_cit_voice_id") || "Hải Đăng"}`;
+        Fs(citVoice);
+        localStorage.setItem("pos_selected_voice", citVoice);
       }
-      setTimeout(() => Ss(T), 50);
     },
     [ki, Fs] = i.useState(() => {
       const t = localStorage.getItem("pos_selected_voice") || "edge-vi-female";
-      return t === "native-vi" || !t.startsWith("edge") && t !== "google" ? (localStorage.setItem("pos_selected_voice", "edge-vi-female"), "edge-vi-female") : t;
+      return t === "native-vi" || (!t.startsWith("edge") && !t.startsWith("cit:") && t !== "google") ? (localStorage.setItem("pos_selected_voice", "edge-vi-female"), "edge-vi-female") : t;
     });
   // Precache audio initial
   i.useEffect(() => {
     // Chỉ kích hoạt precache một lần sau khi dữ liệu sản phẩm đã nạp xong, không trigger re-render
     if (T && T.length > 0) {
       const timer = setTimeout(() => {
-        Ss(T);
+        Ss(T, { isAutoInit: true });
       }, 500);
       return () => clearTimeout(timer);
     }
@@ -801,7 +890,9 @@ function POSPage({
     [mascotWatermarkOffsetY, setMascotWatermarkOffsetY] = i.useState(() => parseFloat(localStorage.getItem("pos_mascot_watermark_offset_y") || "10")),
     [mascotWatermarkCustomImage, setMascotWatermarkCustomImage] = i.useState(() => {
       try {
-        return localStorage.getItem("pos_mascot_watermark_custom_image") || null;
+        const saved = localStorage.getItem("pos_mascot_watermark_custom_image");
+        if (!saved || saved === 'null' || saved === 'undefined' || saved.includes('user_mascot')) return null;
+        return saved;
       } catch (e) {
         return null;
       }
@@ -1949,6 +2040,27 @@ function POSPage({
     return () => {
       window.removeEventListener('pos_packing_tts_status', handleTtsStatus);
     };
+  }, []);
+
+  i.useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.code === "Space" && window.currentPackingQueue && !window.currentPackingQueue.isStopped) {
+        const tag = e.target?.tagName;
+        if (tag !== "INPUT" && tag !== "TEXTAREA" && !e.target?.isContentEditable) {
+          if (localStorage.getItem("pos_packing_spacebar_control") !== "false") {
+            e.preventDefault();
+            window.currentPackingQueue.togglePause();
+            if (window.currentPackingQueue.isPaused) {
+              Ve.success("⏸ Đã tạm dừng đọc soạn hàng (Bấm Space để tiếp tục)");
+            } else {
+              Ve.success("▶ Đang tiếp tục đọc soạn hàng");
+            }
+          }
+        }
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
   i.useEffect(() => {
     localStorage.setItem("pos_new_style", JSON.stringify(Je));
@@ -4357,24 +4469,6 @@ function POSPage({
                         Ct(!1), ba(!0);
                       }} className="flex items-center gap-3 px-3 py-2 text-xs font-black text-slate-700 dark:text-slate-200 hover:bg-emerald-500/10 hover:text-primary dark:hover:text-emerald-400 rounded-2xl transition-all group/menu-item cursor-pointer"><div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-primary dark:text-emerald-400 flex items-center justify-center group-hover/menu-item:scale-110 transition-transform"><Comp_la size={16} strokeWidth={2.5} /></div><span className="uppercase tracking-tight">Cài đặt giọng đọc (Loa)</span></button>
 
-                      {/* Đồng bộ tồn kho MISA */}
-                      <button 
-                        onClick={handleSyncMisaStock} 
-                        disabled={isSyncingMisa} 
-                        className="flex items-center gap-3 px-3 py-2 text-xs font-black text-slate-700 dark:text-slate-200 hover:bg-blue-500/10 hover:text-blue-600 dark:hover:text-blue-400 rounded-2xl transition-all group/menu-item w-full text-left cursor-pointer disabled:opacity-50"
-                        title="Đồng bộ tồn kho MISA AMIS tự động vào Sổ Kế Toán"
-                      >
-                        <div className="w-8 h-8 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center group-hover/menu-item:scale-110 transition-transform shrink-0">
-                          {isSyncingMisa ? <ai size={16} className="animate-spin" strokeWidth={2.5} /> : <Cloud size={16} strokeWidth={2.5} />}
-                        </div>
-                        <div className="flex flex-col text-left overflow-hidden">
-                          <span className="uppercase tracking-tight text-left">Đồng bộ tồn kho MISA</span>
-                          <span className="text-[9px] font-bold text-slate-400 dark:text-slate-500 lowercase tracking-normal">
-                            {isSyncingMisa ? "đang đồng bộ..." : "tự động vào kho kế toán"}
-                          </span>
-                        </div>
-                      </button>
-
                       {/* Phân cách Cài đặt hoạt động */}
                       <div className="pt-2 border-t border-black/5 dark:border-white/10 mt-1">
                         <span className="text-[9px] font-black uppercase tracking-widest text-[#8b6f47] dark:text-[#d4a574] px-2 block mb-1">Cài đặt hoạt động & Bảo vệ</span>
@@ -4582,8 +4676,13 @@ function POSPage({
                 style={{ opacity: (mascotWatermarkOpacity || 15) / 100 }}
               >
                 <img
-                  src={mascotWatermarkCustomImage || "/assets/images/user_mascot.png"}
+                  src={mascotWatermarkCustomImage || "/mascots/avatar-lyang.webp"}
                   alt="Lyang Mascot"
+                  onError={(e) => {
+                    if (e.currentTarget.src !== window.location.origin + '/mascots/avatar-lyang.webp') {
+                      e.currentTarget.src = '/mascots/avatar-lyang.webp';
+                    }
+                  }}
                   style={{
                     width: `${Math.round(360 * ((mascotWatermarkScale || 100) / 100))}px`,
                     height: `${Math.round(360 * ((mascotWatermarkScale || 100) / 100))}px`,

@@ -886,8 +886,9 @@ export default function CartColorCustomizerModal({
                             style={{ opacity: (mascotWatermarkOpacity || 15) / 100 }}
                         >
                             <img
-                                src={mascotWatermarkCustomImage || "/assets/images/user_mascot.png"}
+                                src={mascotWatermarkCustomImage || "/mascots/avatar-lyang.webp"}
                                 alt="Watermark Preview"
+                                onError={(e) => { e.currentTarget.src = '/mascots/avatar-lyang.webp'; }}
                                 className="object-contain"
                                 style={{
                                     width: `${(mascotWatermarkScale || 100) * 0.7}px`,
@@ -2096,8 +2097,9 @@ export default function CartColorCustomizerModal({
                                                         <div className="flex items-center gap-3">
                                                             <div className="w-16 h-16 rounded-2xl bg-white dark:bg-slate-900 border border-black/10 dark:border-white/10 p-1 flex items-center justify-center shrink-0 shadow-inner overflow-hidden relative">
                                                                 <img 
-                                                                    src={mascotWatermarkCustomImage || "/assets/images/user_mascot.png"} 
+                                                                    src={mascotWatermarkCustomImage || "/mascots/avatar-lyang.webp"} 
                                                                     alt="Current Mascot" 
+                                                                    onError={(e) => { e.currentTarget.src = '/mascots/avatar-lyang.webp'; }}
                                                                     className="w-full h-full object-contain filter grayscale contrast-150"
                                                                 />
                                                                 {isCompressingMascot && (

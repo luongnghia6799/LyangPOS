@@ -39,14 +39,15 @@ async fn main() -> anyhow::Result<()> {
     tracing::info!("Starting LyangPOS Rust Backend on {}:{}", config.host, config.port);
     tracing::info!("Target database: {}", config.database_url);
 
-    // Initialize Database Pool
+    // Initialize Database Pool (reloadable on restore so old WAL/mmap handles never corrupt restored files)
     let pool = db::create_pool(&config.database_url).await?;
+    let app_db = db::AppDb::new(pool.clone(), config.database_url.clone());
 
-    // Start auto-backup background service (Rolling 5 latest backups)
-    routes::backup::start_auto_backup_task(pool.clone());
+    // Start auto-backup background service (Rolling 2 latest backups)
+    routes::backup::start_auto_backup_task(app_db.clone());
 
     // Start reminder scheduler background service (Every 5s check and real-time alert)
-    routes::reminder::start_reminder_scheduler_task(pool.clone());
+    routes::reminder::start_reminder_scheduler_task(app_db.clone());
 
     // Initialize researched active ingredients knowledge base in background
     let pool_ai = pool.clone();
@@ -428,7 +429,7 @@ async fn main() -> anyhow::Result<()> {
         .fallback(static_web_handler);
 
     let app = app
-        .with_state(pool.clone())
+        .with_state(app_db.clone())
         .merge(pos_router)
         .layer(cors)
         .layer(TraceLayer::new_for_http());
@@ -437,12 +438,13 @@ async fn main() -> anyhow::Result<()> {
     tracing::info!("🚀 LyangPOS Rust Backend is actively listening on http://{}", addr);
 
     let listener = tokio::net::TcpListener::bind(addr).await?;
-    let pool_shutdown = pool.clone();
+    let db_shutdown = app_db.clone();
 
     axum::serve(listener, app)
         .with_graceful_shutdown(async move {
             let _ = tokio::signal::ctrl_c().await;
             tracing::info!("Shutdown signal received. Running WAL checkpoint truncate...");
+            let pool_shutdown = db_shutdown.pool();
             let _ = sqlx::query("PRAGMA wal_checkpoint(TRUNCATE);").execute(&pool_shutdown).await;
             let _ = sqlx::query("PRAGMA optimize;").execute(&pool_shutdown).await;
             tracing::info!("WAL checkpoint completed. Clean exit.");
@@ -450,7 +452,8 @@ async fn main() -> anyhow::Result<()> {
         .await?;
 
     // Đảm bảo chạy checkpoint khi kết thúc
-    let _ = sqlx::query("PRAGMA wal_checkpoint(TRUNCATE);").execute(&pool).await;
+    let final_pool = app_db.pool();
+    let _ = sqlx::query("PRAGMA wal_checkpoint(TRUNCATE);").execute(&final_pool).await;
 
     Ok(())
 }

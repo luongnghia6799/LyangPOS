@@ -1419,8 +1419,8 @@ input[type="number"],
   border-radius: 50%;
   pointer-events: none;
   z-index: 2147483647 !important;
-  top: -100px;
-  left: -100px;
+  top: 0;
+  left: 0;
   box-shadow: 0 0 10px 2px rgba(16, 185, 129, 0.5);
   will-change: transform;
 }
@@ -1434,8 +1434,8 @@ input[type="number"],
   border-radius: 50%;
   pointer-events: none;
   z-index: 2147483646 !important;
-  top: -100px;
-  left: -100px;
+  top: 0;
+  left: 0;
   opacity: 0.8;
   box-shadow:
     0 0 12px rgba(16, 185, 129, 0.2);
@@ -1445,6 +1445,8 @@ input[type="number"],
 
 .cursor-icon {
   position: fixed;
+  top: 0;
+  left: 0;
   pointer-events: none;
   z-index: 2147483647 !important;
   will-change: transform;

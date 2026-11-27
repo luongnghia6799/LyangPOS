@@ -7,10 +7,12 @@ use axum::{
 };
 use chrono::Local;
 use serde_json::json;
-use sqlx::SqlitePool;
+use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions};
+use sqlx::{Row, SqlitePool};
 use std::path::PathBuf;
 use tokio::fs;
 
+use crate::db::AppDb;
 use crate::error::AppError;
 
 fn get_base_dir() -> PathBuf {
@@ -21,20 +23,43 @@ fn resolve_db_path() -> PathBuf {
     get_base_dir().join("easypos.db")
 }
 
+fn resolve_db_path_from_url(database_url: &str) -> PathBuf {
+    let stripped = database_url
+        .strip_prefix("sqlite://")
+        .or_else(|| database_url.strip_prefix("sqlite:"))
+        .unwrap_or(database_url);
+    let clean = stripped.split('?').next().unwrap_or(stripped).trim();
+    if clean.is_empty() || clean == ":memory:" {
+        resolve_db_path()
+    } else {
+        PathBuf::from(clean)
+    }
+}
+
+fn sidecar_paths(db_path: &std::path::Path) -> (PathBuf, PathBuf, PathBuf) {
+    let base = db_path.to_string_lossy();
+    (
+        PathBuf::from(format!("{}-wal", base)),
+        PathBuf::from(format!("{}-shm", base)),
+        PathBuf::from(format!("{}-journal", base)),
+    )
+}
+
 pub fn resolve_backup_dir() -> PathBuf {
     let dir = get_base_dir().join("backups");
     let _ = std::fs::create_dir_all(&dir);
     dir
 }
 
-pub fn start_auto_backup_task(pool: SqlitePool) {
-    let checkpoint_pool = pool.clone();
-    // 1. Tự động checkpoint dồn và gộp sạch WAL vào file .db chính mỗi 30 giây để file WAL và SHM thu gọn về 0/biến mất
+pub fn start_auto_backup_task(db: AppDb) {
+    // 1. Tự động checkpoint dồn và gộp sạch WAL vào file .db chính mỗi 30 giây
+    let checkpoint_db = db.clone();
     tokio::spawn(async move {
         loop {
             tokio::time::sleep(tokio::time::Duration::from_secs(30)).await;
+            let pool = checkpoint_db.pool();
             let _ = sqlx::query("PRAGMA wal_checkpoint(TRUNCATE);")
-                .execute(&checkpoint_pool)
+                .execute(&pool)
                 .await;
         }
     });
@@ -42,7 +67,7 @@ pub fn start_auto_backup_task(pool: SqlitePool) {
     // 2. Tiến trình tự động sao lưu định kỳ mỗi 10 phút (chỉ giữ đúng 2 bản mới nhất)
     tokio::spawn(async move {
         let backup_dir = resolve_backup_dir();
-        let db_path = resolve_db_path();
+        let db_path = resolve_db_path_from_url(&db.database_url);
         let mut last_mtime: Option<std::time::SystemTime> = None;
 
         if let Ok(meta) = std::fs::metadata(&db_path) {
@@ -66,16 +91,27 @@ pub fn start_auto_backup_task(pool: SqlitePool) {
                     };
 
                     if should_backup {
-                        // 1. Checkpoint WAL
-                        let _ = sqlx::query("PRAGMA wal_checkpoint(TRUNCATE);")
-                            .execute(&pool)
-                            .await;
-
-                        // 2. Tạo bản sao lưu
+                        let pool = db.pool();
                         let timestamp = Local::now().format("%Y%m%d_%H%M%S").to_string();
                         let backup_file = backup_dir.join(format!("lyangpos_backup_{}.db", timestamp));
 
-                        if let Ok(_) = tokio::fs::copy(&db_path, &backup_file).await {
+                        // Use SQLite online VACUUM INTO for a 100% consistent standalone backup
+                        let vacuum_ok = sqlx::query("VACUUM INTO ?")
+                            .bind(backup_file.to_string_lossy().as_ref())
+                            .execute(&pool)
+                            .await
+                            .is_ok();
+
+                        let copied_ok = if vacuum_ok {
+                            true
+                        } else {
+                            let _ = sqlx::query("PRAGMA wal_checkpoint(TRUNCATE);")
+                                .execute(&pool)
+                                .await;
+                            tokio::fs::copy(&db_path, &backup_file).await.is_ok()
+                        };
+
+                        if copied_ok {
                             tracing::info!("Auto-backup created: {:?}", backup_file.file_name());
                             last_mtime = Some(curr);
 
@@ -115,21 +151,43 @@ pub fn start_auto_backup_task(pool: SqlitePool) {
 }
 
 
-pub async fn download_backup(State(pool): State<SqlitePool>) -> Result<Response<Body>, AppError> {
-    // 1. Flush WAL checkpoint to ensure all data is in the main sqlite db file
-    let _ = sqlx::query("PRAGMA wal_checkpoint(TRUNCATE);")
-        .execute(&pool)
-        .await;
-
-    // 2. Identify db path
-    let db_path = resolve_db_path();
+pub async fn download_backup(State(db): State<AppDb>) -> Result<Response<Body>, AppError> {
+    let pool = db.pool();
+    let db_path = resolve_db_path_from_url(&db.database_url);
     if !db_path.exists() {
         return Err(AppError::NotFound("Không tìm thấy file database easypos.db".into()));
     }
 
-    let file_bytes = fs::read(&db_path)
+    // Use atomic VACUUM INTO so the downloaded .db is always self-contained, WAL-free, and valid
+    let temp_export_path = resolve_backup_dir().join(format!(
+        "_export_snapshot_{}.db",
+        chrono::Utc::now().timestamp_millis()
+    ));
+    let _ = fs::remove_file(&temp_export_path).await;
+
+    let file_bytes = match sqlx::query("VACUUM INTO ?")
+        .bind(temp_export_path.to_string_lossy().as_ref())
+        .execute(&pool)
         .await
-        .map_err(|e| AppError::Internal(anyhow::anyhow!("Không thể đọc file db: {}", e)))?;
+    {
+        Ok(_) => {
+            let bytes = fs::read(&temp_export_path)
+                .await
+                .map_err(|e| AppError::Internal(anyhow::anyhow!("Không thể đọc file snapshot: {}", e)))?;
+            let _ = fs::remove_file(&temp_export_path).await;
+            bytes
+        }
+        Err(e) => {
+            tracing::warn!("VACUUM INTO fallback to checkpoint + copy: {:?}", e);
+            let _ = fs::remove_file(&temp_export_path).await;
+            let _ = sqlx::query("PRAGMA wal_checkpoint(TRUNCATE);")
+                .execute(&pool)
+                .await;
+            fs::read(&db_path)
+                .await
+                .map_err(|e| AppError::Internal(anyhow::anyhow!("Không thể đọc file db: {}", e)))?
+        }
+    };
 
     let timestamp = Local::now().format("%Y%m%d_%H%M%S").to_string();
     let filename = format!("easypos_local_backup_{}.db", timestamp);
@@ -148,7 +206,7 @@ pub async fn download_backup(State(pool): State<SqlitePool>) -> Result<Response<
 }
 
 pub async fn restore_backup(
-    State(pool): State<SqlitePool>,
+    State(db): State<AppDb>,
     mut multipart: Multipart,
 ) -> Result<impl IntoResponse, AppError> {
     let mut file_data: Option<Vec<u8>> = None;
@@ -173,41 +231,141 @@ pub async fn restore_backup(
     if data.is_empty() {
         return Err(AppError::BadRequest("File khôi phục rỗng".into()));
     }
+    if data.len() < 16 || &data[..16] != b"SQLite format 3\0" {
+        return Err(AppError::BadRequest("File không đúng định dạng database SQLite (.db)!".into()));
+    }
 
-    // 1. Lưu file backup tạm thời
-    let temp_restore_path = resolve_backup_dir().join("_restore_temp.db");
+    let _restore_guard = db.restore_lock.lock().await;
+
+    // 1. Lưu & kiểm tra toàn vẹn trên file tạm trước khi đụng vào database đang chạy
+    let backup_dir = resolve_backup_dir();
+    let temp_restore_path = backup_dir.join(format!(
+        "_restore_temp_{}.db",
+        chrono::Utc::now().timestamp_millis()
+    ));
     fs::write(&temp_restore_path, &data)
         .await
         .map_err(|e| AppError::Internal(anyhow::anyhow!("Lỗi lưu file tạm: {}", e)))?;
 
-    // 2. Chuyển đổi trạng thái database sang WAL Checkpoint
-    let _ = sqlx::query("PRAGMA wal_checkpoint(TRUNCATE);").execute(&pool).await;
+    let cleanup_temp = |p: PathBuf| async move {
+        let (w, s, j) = sidecar_paths(&p);
+        let _ = fs::remove_file(&p).await;
+        let _ = fs::remove_file(w).await;
+        let _ = fs::remove_file(s).await;
+        let _ = fs::remove_file(j).await;
+    };
 
-    // 3. Khôi phục dữ liệu bằng cách ghi đè trực tiếp vào easypos.db
-    let db_path = resolve_db_path();
-    
-    // Đảm bảo ghi đè an toàn vào easypos.db
-    if let Err(e) = fs::write(&db_path, &data).await {
-        let _ = fs::remove_file(&temp_restore_path).await;
-        return Err(AppError::Internal(anyhow::anyhow!("Lỗi ghi file database: {}", e)));
+    // Validate uploaded DB using an isolated single-connection DELETE-mode pool
+    let temp_opts = SqliteConnectOptions::new()
+        .filename(&temp_restore_path)
+        .journal_mode(SqliteJournalMode::Delete);
+
+    let temp_pool = match SqlitePoolOptions::new()
+        .max_connections(1)
+        .connect_with(temp_opts)
+        .await
+    {
+        Ok(p) => p,
+        Err(e) => {
+            cleanup_temp(temp_restore_path).await;
+            return Err(AppError::BadRequest(format!("Không thể mở file SQLite đã tải lên: {}", e)));
+        }
+    };
+
+    let integrity: String = match sqlx::query_scalar("PRAGMA integrity_check;")
+        .fetch_one(&temp_pool)
+        .await
+    {
+        Ok(res) => res,
+        Err(e) => {
+            temp_pool.close().await;
+            cleanup_temp(temp_restore_path).await;
+            return Err(AppError::BadRequest(format!(
+                "File sao lưu bị hỏng hoặc không phải database hợp lệ: {}",
+                e
+            )));
+        }
+    };
+
+    if integrity.trim().to_lowercase() != "ok" {
+        temp_pool.close().await;
+        cleanup_temp(temp_restore_path).await;
+        return Err(AppError::BadRequest(format!(
+            "File sao lưu bị lỗi cấu trúc SQLite (integrity_check: {}). Hãy xuất lại bản backup mới từ máy chính!",
+            integrity
+        )));
     }
 
-    // Xóa file tạm
-    let _ = fs::remove_file(&temp_restore_path).await;
+    let has_user_table: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='user'",
+    )
+    .fetch_one(&temp_pool)
+    .await
+    .unwrap_or(0);
 
-    // Xóa cache WAL và SHM cũ nếu có để SQLite nạp lại file mới 100%
-    let wal_path = db_path.with_extension("db-wal");
-    let shm_path = db_path.with_extension("db-shm");
-    let _ = fs::remove_file(wal_path).await;
-    let _ = fs::remove_file(shm_path).await;
+    if has_user_table == 0 {
+        temp_pool.close().await;
+        cleanup_temp(temp_restore_path).await;
+        return Err(AppError::BadRequest(
+            "File .db này thiếu bảng hệ thống (user) của LyangPOS!".into(),
+        ));
+    }
 
-    // 4. Nạp lại schema (tự động chạy migration nếu file backup cũ thiếu cột) và tối ưu database
-    let _ = sqlx::query("PRAGMA wal_checkpoint(TRUNCATE);").execute(&pool).await;
-    let _ = crate::db::ensure_schema(&pool).await;
-    let _ = sqlx::query("PRAGMA optimize;").execute(&pool).await;
+    // Migrate old backup schemas cleanly inside the temp DB while it's in DELETE mode
+    if let Err(e) = crate::db::ensure_schema(&temp_pool).await {
+        tracing::warn!("ensure_schema on restored temp db warning: {:?}", e);
+    }
+    let _ = sqlx::query("PRAGMA journal_mode = DELETE;").execute(&temp_pool).await;
+    temp_pool.close().await;
+
+    // 2. Chuẩn bị file staging cạnh easypos.db để rename nguyên tử (atomic)
+    let db_path = resolve_db_path_from_url(&db.database_url);
+    if let Some(parent) = db_path.parent() {
+        let _ = fs::create_dir_all(parent).await;
+    }
+    let staging_path = db_path.with_extension("db.restoring");
+    fs::copy(&temp_restore_path, &staging_path)
+        .await
+        .map_err(|e| {
+            AppError::Internal(anyhow::anyhow!("Lỗi sao chép file staging: {}", e))
+        })?;
+    cleanup_temp(temp_restore_path).await;
+
+    // 3. Đóng toàn bộ connection pool cũ trước khi đụng vào file trên đĩa (tránh lệch WAL/SHM fd -> code: 11 malformed!)
+    let old_pool = db.pool();
+    let _ = sqlx::query("PRAGMA wal_checkpoint(TRUNCATE);").execute(&old_pool).await;
+    old_pool.close().await;
+
+    // 4. Xóa sạch db cũ + sidecar (-wal, -shm, -journal) rồi thay bằng file mới sạch sẽ
+    let (wal_path, shm_path, journal_path) = sidecar_paths(&db_path);
+    let _ = fs::remove_file(&wal_path).await;
+    let _ = fs::remove_file(&shm_path).await;
+    let _ = fs::remove_file(&journal_path).await;
+    let _ = fs::remove_file(&db_path).await;
+
+    if let Err(rename_err) = fs::rename(&staging_path, &db_path).await {
+        tracing::warn!("Atomic rename failed ({:?}), falling back to fs::copy", rename_err);
+        if let Err(copy_err) = fs::copy(&staging_path, &db_path).await {
+            let _ = fs::remove_file(&staging_path).await;
+            return Err(AppError::Internal(anyhow::anyhow!(
+                "Lỗi thay thế file database: {}",
+                copy_err
+            )));
+        }
+        let _ = fs::remove_file(&staging_path).await;
+    }
+
+    // 5. Mở lại SqlitePool hoàn toàn mới trên easypos.db vừa khôi phục và swap vào AppDb
+    let new_pool = crate::db::create_pool(&db.database_url)
+        .await
+        .map_err(|e| AppError::Internal(anyhow::anyhow!("Lỗi khởi tạo lại pool sau khi khôi phục: {}", e)))?;
+    let _ = sqlx::query("PRAGMA optimize;").execute(&new_pool).await;
+    db.swap_pool(new_pool);
+
+    tracing::info!("✅ Database restored safely without WAL/fd corruption at {:?}", db_path);
 
     Ok(Json(json!({
-        "message": "Dữ liệu đã được khôi phục thành công! Toàn bộ file database đã được cập nhật."
+        "message": "Dữ liệu đã được khôi phục an toàn và đồng bộ lại kết nối thành công!"
     })))
 }
 

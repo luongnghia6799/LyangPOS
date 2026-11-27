@@ -360,11 +360,12 @@ pub async fn delete_reminder(
 }
 
 // Background Task: Tự động quét kiểm tra nhắc nhở đến hạn mỗi 5 giây và gửi WebSocket REMINDER_DUE
-pub fn start_reminder_scheduler_task(pool: SqlitePool) {
+pub fn start_reminder_scheduler_task(db: crate::db::AppDb) {
     tokio::spawn(async move {
         tracing::info!("Reminder scheduler background task started (every 5s)");
         loop {
             tokio::time::sleep(tokio::time::Duration::from_secs(5)).await;
+            let pool = db.pool();
             let now = Local::now().naive_local();
 
             // Lấy các nhắc nhở pending đã tới hạn

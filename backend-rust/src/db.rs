@@ -1,7 +1,40 @@
 use sqlx::sqlite::{SqliteConnectOptions, SqlitePoolOptions};
 use sqlx::{Row, SqlitePool};
 use std::str::FromStr;
+use std::sync::{Arc, RwLock};
 use std::time::Duration;
+
+#[derive(Clone)]
+pub struct AppDb {
+    pool: Arc<RwLock<SqlitePool>>,
+    pub database_url: String,
+    pub restore_lock: Arc<tokio::sync::Mutex<()>>,
+}
+
+impl AppDb {
+    pub fn new(pool: SqlitePool, database_url: String) -> Self {
+        Self {
+            pool: Arc::new(RwLock::new(pool)),
+            database_url,
+            restore_lock: Arc::new(tokio::sync::Mutex::new(())),
+        }
+    }
+
+    pub fn pool(&self) -> SqlitePool {
+        self.pool.read().unwrap().clone()
+    }
+
+    pub fn swap_pool(&self, new_pool: SqlitePool) -> SqlitePool {
+        let mut guard = self.pool.write().unwrap();
+        std::mem::replace(&mut *guard, new_pool)
+    }
+}
+
+impl axum::extract::FromRef<AppDb> for SqlitePool {
+    fn from_ref(db: &AppDb) -> Self {
+        db.pool()
+    }
+}
 
 pub async fn create_pool(database_url: &str) -> anyhow::Result<SqlitePool> {
     let options = SqliteConnectOptions::from_str(database_url)?

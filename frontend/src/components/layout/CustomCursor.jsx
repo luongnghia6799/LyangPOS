@@ -214,10 +214,12 @@ const CustomCursor = () => {
         <motion.div
           className="cursor-follower fixed top-0 left-0 pointer-events-none select-none will-change-transform"
           style={{
+            top: 0,
+            left: 0,
             x: followerX,
             y: followerY,
-            marginLeft: -16,
-            marginTop: -16,
+            marginLeft: -17,
+            marginTop: -17,
             borderColor: followerBorderColor,
             boxShadow: (cursorGlowDisabled || isHoveringColor) ? 'none' : followerShadow,
             zIndex: 2147483646,
@@ -235,6 +237,8 @@ const CustomCursor = () => {
         <motion.div
           className="cursor-icon fixed top-0 left-0 pointer-events-none flex items-center justify-center select-none will-change-transform"
           style={{
+            top: 0,
+            left: 0,
             x: mouseX,
             y: mouseY,
             marginLeft: -halfIcon,
@@ -260,6 +264,8 @@ const CustomCursor = () => {
         <motion.div
           className="cursor-dot fixed top-0 left-0 pointer-events-none flex items-center justify-center rounded-full select-none will-change-transform"
           style={{
+            top: 0,
+            left: 0,
             x: mouseX,
             y: mouseY,
             marginLeft: -4,

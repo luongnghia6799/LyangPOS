@@ -507,14 +507,16 @@ export default function MobileDashboard() {
                     className="flex flex-col items-center justify-end h-full gap-1.5 group"
                   >
                     <div className="w-full flex-1 flex items-end justify-center">
-                      <div
+                      <m.div
+                        initial={{ height: 0 }}
+                        animate={{ height: `${pct}%` }}
+                        transition={{ duration: 0.38, delay: idx * 0.03, ease: [0.32, 0.72, 0, 1] }}
                         className={cn(
-                          'w-full max-w-[26px] rounded-t-lg rounded-b-sm transition-all duration-300',
+                          'w-full max-w-[26px] rounded-t-lg rounded-b-sm transition-colors duration-200',
                           isSelected
                             ? 'bg-primary dark:bg-emerald-500 shadow-sm shadow-primary/30'
                             : 'bg-slate-200/90 dark:bg-slate-800'
                         )}
-                        style={{ height: `${pct}%` }}
                       />
                     </div>
                     <span

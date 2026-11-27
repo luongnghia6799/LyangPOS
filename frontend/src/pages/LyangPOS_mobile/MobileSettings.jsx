@@ -227,7 +227,7 @@ export default function MobileSettings() {
                         initial={{ opacity: 0, y: '100%' }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: '100%' }}
-                        transition={{ type: 'spring', bounce: 0, duration: 0.3 }}
+                        transition={{ duration: 0.26, ease: [0.32, 0.72, 0, 1] }}
                         className="fixed inset-0 z-[60] bg-[#f6f7f5] dark:bg-black flex flex-col"
                     >
                         <div className="flex items-center justify-between p-4 pt-8">
@@ -287,7 +287,7 @@ export default function MobileSettings() {
                         initial={{ opacity: 0, y: '100%' }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: '100%' }}
-                        transition={{ type: 'spring', bounce: 0, duration: 0.3 }}
+                        transition={{ duration: 0.26, ease: [0.32, 0.72, 0, 1] }}
                         className="fixed inset-0 z-[60] bg-[#f6f7f5] dark:bg-black flex flex-col"
                     >
                         <div className="flex items-center justify-between p-4 pt-8">

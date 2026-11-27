@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { m, AnimatePresence } from 'framer-motion';
 import {
     Sun, Moon, ShoppingCart, ChevronDown, SlidersHorizontal,
     TrendingUp, Tags, ListChecks, Package, Users, ClipboardList,
@@ -129,7 +130,10 @@ export default function MobileLayout({ children }) {
                         <span className="font-black text-[13.5px] tracking-tight text-slate-900 dark:text-slate-100 truncate">
                             {pageTitle}
                         </span>
-                        <span className="w-5 h-5 rounded-full bg-[#2d5016]/8 dark:bg-white/10 flex items-center justify-center text-slate-600 dark:text-slate-300 shrink-0">
+                        <span className={cn(
+                            "w-5 h-5 rounded-full bg-[#2d5016]/8 dark:bg-white/10 flex items-center justify-center text-slate-600 dark:text-slate-300 shrink-0 transition-transform duration-200",
+                            isMenuOpen && "rotate-180"
+                        )}>
                             <ChevronDown size={13} />
                         </span>
                     </button>
@@ -159,7 +163,18 @@ export default function MobileLayout({ children }) {
                             className="w-8 h-8 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-90 transition-all android-touchable"
                             aria-label="Toggle Theme"
                         >
-                            {isDarkMode ? <Sun size={18} className="text-amber-400" /> : <Moon size={17} className="text-slate-600" />}
+                            <AnimatePresence mode="wait" initial={false}>
+                                <m.span
+                                    key={isDarkMode ? 'sun' : 'moon'}
+                                    initial={{ opacity: 0, rotate: -45, scale: 0.7 }}
+                                    animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                                    exit={{ opacity: 0, rotate: 45, scale: 0.7 }}
+                                    transition={{ duration: 0.16, ease: [0.32, 0.72, 0, 1] }}
+                                    className="flex items-center justify-center"
+                                >
+                                    {isDarkMode ? <Sun size={18} className="text-amber-400" /> : <Moon size={17} className="text-slate-600" />}
+                                </m.span>
+                            </AnimatePresence>
                         </button>
 
                         {!isPOSPage && (
@@ -190,7 +205,16 @@ export default function MobileLayout({ children }) {
                 )}
                 style={isFullHeightPage ? undefined : { WebkitOverflowScrolling: 'touch' }}
             >
-                {children}
+                <m.div
+                    key={location.pathname}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                    className={isFullHeightPage ? 'flex-1 min-h-0 flex flex-col h-full' : 'min-h-full'}
+                    style={{ willChange: 'transform, opacity' }}
+                >
+                    {children}
+                </m.div>
             </main>
 
             {/* Material 3 Bottom Sheet Menu Drawer */}

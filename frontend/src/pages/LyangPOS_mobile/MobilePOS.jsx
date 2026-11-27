@@ -9,6 +9,11 @@ import { useProductData } from '../../queries/useProductData';
 import { checkIsAdmin } from '../../lib/auth';
 import MobileMenu from '../../components/mobile/MobileMenu';
 import MobileBottomSheet from '../../components/mobile/MobileBottomSheet';
+import SwipeToDeleteRow from '../../components/mobile/SwipeToDeleteRow';
+
+let _posCartUidSeq = 0;
+const nextCartUid = () => `pos_${Date.now()}_${++_posCartUidSeq}`;
+const ensureCartUids = (items) => (Array.isArray(items) ? items.map(it => (it._uid ? it : { ...it, _uid: nextCartUid() })) : []);
 import MobilePartnerSelector from '../../components/mobile/MobilePartnerSelector';
 import MobileBarcodeScannerModal from '../../components/mobile/MobileBarcodeScannerModal';
 import ConfirmModal from '../../components/modals/ConfirmModal';
@@ -150,7 +155,7 @@ export default function MobilePOS() {
     };
     const [cart, setCart] = useState(() => {
         const saved = localStorage.getItem('mobile_pos_cart');
-        return saved ? JSON.parse(saved) : [];
+        return saved ? ensureCartUids(JSON.parse(saved)) : [];
     });
     const [searchTerm, setSearchTerm] = useState(() => localStorage.getItem('mobile_pos_search') || '');
     const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -378,6 +383,7 @@ export default function MobilePOS() {
             ));
         } else {
             const newItem = {
+                _uid: nextCartUid(),
                 product_id: product.id,
                 product_name: product.name,
                 price: appliedPrice,
@@ -434,7 +440,7 @@ export default function MobilePOS() {
 
     const handleRestoreHold = (hold) => {
         triggerHaptic('light');
-        setCart(hold.cart);
+        setCart(ensureCartUids(hold.cart));
         setSelectedPartner(hold.partner);
         setPaymentMethod(hold.paymentMethod || 'Cash');
         setHeldOrders(prev => prev.filter(h => h.id !== hold.id));
@@ -455,6 +461,7 @@ export default function MobilePOS() {
                 fullOrder = res.data || orderInput;
             }
             const mappedCart = (fullOrder.details || []).map(d => ({
+                _uid: nextCartUid(),
                 product_id: d.product_id ?? null,
                 product_name: d.product_name || d.product_name_override || 'Sản phẩm',
                 price: Number(d.price) || 0,
@@ -902,11 +909,13 @@ export default function MobilePOS() {
             <AnimatePresence>
                 {cart.length > 0 && (
                     <m.div
+                        key="pos-floating-cart-pill"
                         initial={{ y: 80, opacity: 0 }}
                         animate={{ y: 0, opacity: 1 }}
                         exit={{ y: 80, opacity: 0 }}
-                        transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-                        className="fixed bottom-4 left-3 right-3 max-w-md mx-auto z-40"
+                        transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
+                        style={{ transform: 'translateZ(0)' }}
+                        className="fixed bottom-4 left-3 right-3 max-w-md mx-auto z-40 will-change-transform"
                     >
                         <div
                             onClick={() => {
@@ -914,7 +923,7 @@ export default function MobilePOS() {
                                 setIsCartExpanded(true);
                             }}
                             className={cn(
-                                "rounded-[22px] p-2.5 pl-3 flex items-center justify-between cursor-pointer relative overflow-hidden active:scale-[0.985] transition-transform android-touchable text-white ring-1 ring-white/15",
+                                "rounded-[22px] p-2.5 pl-3 flex items-center justify-between cursor-pointer relative overflow-hidden active:scale-[0.98] transition-transform duration-150 android-touchable text-white ring-1 ring-white/15",
                                 editingOrder
                                     ? "bg-gradient-to-r from-amber-600 via-amber-500 to-orange-500 shadow-[0_14px_32px_-8px_rgba(217,119,6,0.55)]"
                                     : "bg-gradient-to-r from-[#1f3b11] via-[#2b4f18] to-[#3a6823] dark:from-[#0f291a] dark:via-[#163a25] dark:to-[#1d4c31] shadow-[0_14px_34px_-8px_rgba(45,80,22,0.55)]"
@@ -924,11 +933,17 @@ export default function MobilePOS() {
                             <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/35 to-transparent pointer-events-none" />
 
                             <div className="flex items-center gap-3 min-w-0">
-                                <div className="relative w-11 h-11 rounded-2xl bg-white/14 backdrop-blur-md border border-white/15 flex items-center justify-center shrink-0">
+                                <div className="relative w-11 h-11 rounded-2xl bg-white/15 border border-white/15 flex items-center justify-center shrink-0">
                                     <ShoppingCart size={20} className="text-white" strokeWidth={2.2} />
-                                    <span className="absolute -top-1.5 -right-1.5 bg-[#f0c27b] text-[#1f3b11] font-black text-[10px] min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center shadow-sm ring-2 ring-[#234212]">
+                                    <m.span
+                                        key={cart.reduce((sum, item) => sum + item.quantity, 0)}
+                                        initial={{ scale: 0.65 }}
+                                        animate={{ scale: 1 }}
+                                        transition={{ type: 'spring', stiffness: 520, damping: 24 }}
+                                        className="absolute -top-1.5 -right-1.5 bg-[#f0c27b] text-[#1f3b11] font-black text-[10px] min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center shadow-sm ring-2 ring-[#234212]"
+                                    >
                                         {cart.reduce((sum, item) => sum + item.quantity, 0)}
-                                    </span>
+                                    </m.span>
                                 </div>
                                 <div className="flex flex-col min-w-0">
                                     <span className="text-[11px] text-white/75 font-semibold truncate">
@@ -990,30 +1005,21 @@ export default function MobilePOS() {
                             </div>
 
                             {/* Cart Items Scroll List */}
-                            <div className="flex-1 overflow-y-auto p-4 space-y-3">
-                                {cart.map((item, idx) => (
-                                    <div key={idx} className="relative overflow-hidden rounded-2xl group">
-                                        {/* Swipe Left Delete Background Action */}
-                                        <div className="absolute inset-y-0 right-0 w-28 bg-rose-600 rounded-2xl flex items-center justify-end pr-4 text-white font-extrabold text-xs gap-1 shadow-inner">
-                                            <Trash2 size={18} />
-                                            <span>XÓA</span>
-                                        </div>
-
-                                        {/* Touch Draggable Cart Item Card */}
-                                        <m.div
-                                            drag="x"
-                                            dragConstraints={{ left: -85, right: 0 }}
-                                            dragElastic={0.1}
-                                            onDragEnd={(e, info) => {
-                                                if (info.offset.x < -60 || info.velocity.x < -250) {
-                                                    triggerHaptic('medium');
-                                                    setCart(prev => prev.filter((_, i) => i !== idx));
-                                                    setToast({ message: 'Đã xóa sản phẩm khỏi giỏ', type: 'info' });
-                                                    setTimeout(() => setToast(null), 1200);
-                                                }
-                                            }}
-                                            className="bg-slate-50 dark:bg-slate-800/90 p-3.5 rounded-2xl border border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between gap-3 relative z-10 touch-pan-y"
-                                        >
+                            <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
+                                <AnimatePresence initial={false}>
+                                {cart.map((item, idx) => {
+                                    const rowKey = item._uid || `${item.product_id || item.id}_${item.unit || ''}_${item.price}_${idx}`;
+                                    return (
+                                    <SwipeToDeleteRow
+                                        key={rowKey}
+                                        onDelete={() => {
+                                            triggerHaptic('medium');
+                                            setCart(prev => prev.filter(it => (it._uid ? it._uid !== item._uid : it !== item)));
+                                            setToast({ message: 'Đã xóa sản phẩm khỏi giỏ', type: 'info' });
+                                            setTimeout(() => setToast(null), 1200);
+                                        }}
+                                        cardClassName="bg-slate-50 dark:bg-slate-800/95 p-3.5 rounded-2xl border border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between gap-3"
+                                    >
                                             <div className="flex-1 min-w-0">
                                                 <div className="flex items-center gap-2 flex-wrap">
                                                     <h4 className="font-bold text-sm text-slate-900 dark:text-slate-100 truncate">
@@ -1120,19 +1126,20 @@ export default function MobilePOS() {
                                                     onClick={(e) => {
                                                         e.stopPropagation();
                                                         triggerHaptic('medium');
-                                                        setCart(prev => prev.filter((_, i) => i !== idx));
+                                                        setCart(prev => prev.filter(it => (it._uid ? it._uid !== item._uid : it !== item)));
                                                         setToast({ message: 'Đã xóa sản phẩm', type: 'info' });
                                                         setTimeout(() => setToast(null), 1200);
                                                     }}
-                                                    className="p-1.5 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl transition-colors ml-0.5"
+                                                    className="p-1.5 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl transition-colors ml-0.5 active:scale-90"
                                                     title="Xóa khỏi giỏ"
                                                 >
                                                     <Trash2 size={16} />
                                                 </button>
                                             </div>
-                                        </m.div>
-                                    </div>
-                                ))}
+                                    </SwipeToDeleteRow>
+                                    );
+                                })}
+                                </AnimatePresence>
                             </div>
 
                             {/* Payment Method Selector & Checkout Summary */}
@@ -1414,16 +1421,20 @@ export default function MobilePOS() {
             <AnimatePresence>
                 {showSuccessModal && printData && (
                     <m.div
+                        key="pos-success-modal"
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[100] flex items-center justify-center p-4 no-print android-webview"
+                        transition={{ duration: 0.2 }}
+                        className="fixed inset-0 bg-slate-950/60 z-[100] flex items-center justify-center p-4 no-print android-webview"
                     >
                         <m.div
-                            initial={{ scale: 0.9, y: 20 }}
-                            animate={{ scale: 1, y: 0 }}
-                            exit={{ scale: 0.9, y: 20 }}
-                            className="bg-white dark:bg-slate-900 w-full max-w-sm rounded-[24px] p-6 shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col items-center text-center"
+                            initial={{ opacity: 0, scale: 0.92, y: 16 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.92, y: 16 }}
+                            transition={{ duration: 0.24, ease: [0.32, 0.72, 0, 1] }}
+                            style={{ transform: 'translateZ(0)' }}
+                            className="bg-white dark:bg-slate-900 w-full max-w-sm rounded-[24px] p-6 shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col items-center text-center will-change-transform"
                         >
                             <div className="w-16 h-16 bg-emerald-500/10 text-emerald-500 rounded-full flex items-center justify-center mb-4">
                                 <Check size={36} strokeWidth={3} />
@@ -1482,16 +1493,26 @@ export default function MobilePOS() {
             </AnimatePresence>
 
             {/* Quantity Input Modal */}
-            <AnimatePresence>
-                {qtyModalProduct && (
-                    <Portal>
-                        <div className="fixed inset-0 z-[500000] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm android-webview">
+            <Portal>
+                <AnimatePresence>
+                    {qtyModalProduct && (
+                        <m.div
+                            key="pos-qty-modal"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 0.18 }}
+                            onClick={() => setQtyModalProduct(null)}
+                            className="fixed inset-0 z-[500000] flex items-center justify-center p-4 bg-slate-950/55 android-webview"
+                        >
                             <m.div
-                                initial={{ opacity: 0, scale: 0.95, y: 10 }}
+                                initial={{ opacity: 0, scale: 0.93, y: 12 }}
                                 animate={{ opacity: 1, scale: 1, y: 0 }}
-                                exit={{ opacity: 0, scale: 0.95, y: 10 }}
-                                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                                className="bg-white dark:bg-slate-900 w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 text-slate-900 dark:text-white"
+                                exit={{ opacity: 0, scale: 0.93, y: 12 }}
+                                transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
+                                onClick={(e) => e.stopPropagation()}
+                                style={{ transform: 'translateZ(0)' }}
+                                className="bg-white dark:bg-slate-900 w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 text-slate-900 dark:text-white will-change-transform"
                             >
                                 <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800/80 pb-3">
                                     <div className="flex flex-col min-w-0 pr-2">
@@ -1572,10 +1593,10 @@ export default function MobilePOS() {
                                     </button>
                                 </form>
                             </m.div>
-                        </div>
-                    </Portal>
-                )}
-            </AnimatePresence>
+                        </m.div>
+                    )}
+                </AnimatePresence>
+            </Portal>
 
             {/* Hidden Print Template */}
             {printData && printData.details && printData.details.length > 0 && (

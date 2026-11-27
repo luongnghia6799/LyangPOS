@@ -46,6 +46,9 @@ const CustomCursor = () => {
   });
 
   const isVisibleRef = useRef(false);
+  const isHoveringRef = useRef(false);
+  const isHoveringColorRef = useRef(false);
+  const lastTargetRef = useRef(null);
 
   // Settings listener
   useEffect(() => {
@@ -105,11 +108,11 @@ const CustomCursor = () => {
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
+  const isLite = typeof window !== 'undefined' && window.location.pathname.includes('lite');
+  const shouldDisable = isMobile || gpuDisabled || cursorDisabled || isLite;
+
   // Toggle global class on <html> ONCE per setting change (prevents flickering native cursor)
   useEffect(() => {
-    const isLite = window.location.pathname.includes('lite');
-    const shouldDisable = isMobile || gpuDisabled || cursorDisabled || isLite;
-    
     if (!shouldDisable) {
       document.documentElement.classList.add('custom-cursor-active');
     } else {
@@ -119,10 +122,12 @@ const CustomCursor = () => {
     return () => {
       document.documentElement.classList.remove('custom-cursor-active');
     };
-  }, [isMobile, gpuDisabled, cursorDisabled]);
+  }, [shouldDisable]);
 
-  // Mouse movement & hover listener
+  // Mouse movement & hover listener (strictly skipped when disabled -> 0% CPU/GPU)
   useEffect(() => {
+    if (shouldDisable) return;
+
     const handleMouseMove = (e) => {
       if (!isVisibleRef.current) {
         isVisibleRef.current = true;
@@ -133,47 +138,49 @@ const CustomCursor = () => {
     };
 
     const handleMouseLeave = () => {
-      isVisibleRef.current = false;
-      setIsVisible(false);
+      if (isVisibleRef.current) {
+        isVisibleRef.current = false;
+        setIsVisible(false);
+      }
     };
 
     const handleMouseEnter = () => {
-      isVisibleRef.current = true;
-      setIsVisible(true);
+      if (!isVisibleRef.current) {
+        isVisibleRef.current = true;
+        setIsVisible(true);
+      }
     };
 
     const handleOver = (e) => {
       const target = e.target;
-      if (!target || !(target instanceof HTMLElement)) return;
+      if (!target || !(target instanceof HTMLElement) || target === lastTargetRef.current) return;
+      lastTargetRef.current = target;
 
       const isClickable = Boolean(
-        target.tagName === 'BUTTON' || 
-        target.tagName === 'A' || 
+        target.tagName === 'BUTTON' ||
+        target.tagName === 'A' ||
         target.tagName === 'INPUT' ||
         target.tagName === 'SELECT' ||
         target.tagName === 'TEXTAREA' ||
         target.getAttribute('role') === 'button' ||
         target.classList.contains('cursor-pointer') ||
-        target.closest('button') || 
-        target.closest('a') ||
-        target.closest('.cursor-pointer') ||
-        target.closest('[role="button"]')
+        target.closest('button, a, .cursor-pointer, [role="button"]')
       );
-      
+
       const isColorTarget = Boolean(
         target.type === 'color' ||
-        target.closest('input[type="color"]') ||
-        target.closest('.color-swatch') ||
-        target.closest('[data-color-picker]') ||
-        target.closest('[data-color]') ||
-        target.closest('.cursor-color-btn') ||
-        (target.getAttribute('style')?.includes('background') ?? false) ||
-        (target.closest('button')?.getAttribute('style')?.includes('background') ?? false) ||
+        target.closest('input[type="color"], .color-swatch, [data-color-picker], [data-color], .cursor-color-btn') ||
         (target.getAttribute('title')?.startsWith('#') ?? false)
       );
 
-      setIsHovering(isClickable);
-      setIsHoveringColor(isColorTarget);
+      if (isClickable !== isHoveringRef.current) {
+        isHoveringRef.current = isClickable;
+        setIsHovering(isClickable);
+      }
+      if (isColorTarget !== isHoveringColorRef.current) {
+        isHoveringColorRef.current = isColorTarget;
+        setIsHoveringColor(isColorTarget);
+      }
     };
 
     window.addEventListener('mousemove', handleMouseMove, { passive: true });
@@ -187,94 +194,92 @@ const CustomCursor = () => {
       window.removeEventListener('mouseenter', handleMouseEnter);
       window.removeEventListener('mouseover', handleOver);
     };
-  }, [mouseX, mouseY]);
+  }, [shouldDisable, mouseX, mouseY]);
 
-  const isLite = window.location.pathname.includes('lite');
-  if (isMobile || gpuDisabled || cursorDisabled || isLite) return null;
+  if (shouldDisable) return null;
 
   const followerBorderColor = isHovering ? hexToRgba(cursorColor, 0.75) : hexToRgba(cursorColor, 0.45);
-  const followerShadow = isHovering 
-    ? `0 0 20px ${hexToRgba(cursorColor, 0.4)}` 
-    : `0 0 12px ${hexToRgba(cursorColor, 0.25)}`;
+  const followerShadow = isHovering
+    ? `0 0 14px ${hexToRgba(cursorColor, 0.35)}`
+    : `0 0 8px ${hexToRgba(cursorColor, 0.2)}`;
 
   if (typeof document === 'undefined' || !document.body) return null;
 
+  const halfIcon = cursorIconSize / 2;
+
   return createPortal(
-    <div 
-      id="custom-cursor-container" 
-      className="pointer-events-none fixed inset-0 select-none transition-opacity duration-200"
-      style={{ opacity: isVisible ? 1 : 0, zIndex: 2147483647 }}
-    >
-      {/* Follower Ring */}
+    <>
+      {/* Follower Ring — Pure GPU translate3d (NO left/top layout thrash!) */}
       {!cursorRingDisabled && (
         <motion.div
-          className="cursor-follower pointer-events-none"
+          className="cursor-follower fixed top-0 left-0 pointer-events-none select-none will-change-transform"
           style={{
-            left: followerX,
-            top: followerY,
-            x: "-50%",
-            y: "-50%",
+            x: followerX,
+            y: followerY,
+            marginLeft: -16,
+            marginTop: -16,
             borderColor: followerBorderColor,
             boxShadow: (cursorGlowDisabled || isHoveringColor) ? 'none' : followerShadow,
             zIndex: 2147483646,
+            opacity: isVisible ? (isHoveringColor ? 0 : 0.8) : 0,
           }}
           animate={{
-            scale: isHoveringColor ? 0 : (isHovering ? 1.6 : 1),
-            opacity: isHoveringColor ? 0 : 0.8,
+            scale: isHoveringColor ? 0 : (isHovering ? 1.55 : 1),
           }}
-          transition={{ type: "spring", stiffness: 350, damping: 25 }}
+          transition={{ type: "spring", stiffness: 360, damping: 28 }}
         />
       )}
-      
-      {/* Core: Custom Icon or Default Glowing Dot */}
+
+      {/* Core: Custom Icon or Default Glowing Dot — Pure GPU translate3d */}
       {IconComponent ? (
         <motion.div
-          className="cursor-icon fixed pointer-events-none flex items-center justify-center select-none"
+          className="cursor-icon fixed top-0 left-0 pointer-events-none flex items-center justify-center select-none will-change-transform"
           style={{
-            position: 'fixed',
-            left: mouseX,
-            top: mouseY,
-            x: "-50%",
-            y: "-50%",
+            x: mouseX,
+            y: mouseY,
+            marginLeft: -halfIcon,
+            marginTop: -halfIcon,
             width: cursorIconSize,
             height: cursorIconSize,
             color: cursorColor,
             zIndex: 2147483647,
-            filter: cursorGlowDisabled 
-              ? 'none' 
-              : `drop-shadow(0 0 6px ${hexToRgba(cursorColor, 0.85)}) drop-shadow(0 1px 3px rgba(0,0,0,0.6))`,
+            opacity: isVisible ? 1 : 0,
+            filter: cursorGlowDisabled
+              ? 'none'
+              : `drop-shadow(0 0 4px ${hexToRgba(cursorColor, 0.65)})`,
           }}
           animate={{
-            scale: isHovering ? 1.3 : 1,
+            scale: isHovering ? 1.25 : 1,
             rotate: isHovering ? 8 : 0,
           }}
-          transition={{ type: "spring", stiffness: 450, damping: 22 }}
+          transition={{ type: "spring", stiffness: 450, damping: 24 }}
         >
           <IconComponent size={cursorIconSize} strokeWidth={2.4} color={cursorColor} stroke={cursorColor} className="shrink-0" />
         </motion.div>
       ) : (
         <motion.div
-          className="cursor-dot pointer-events-none flex items-center justify-center rounded-full"
+          className="cursor-dot fixed top-0 left-0 pointer-events-none flex items-center justify-center rounded-full select-none will-change-transform"
           style={{
-            left: mouseX,
-            top: mouseY,
-            x: "-50%",
-            y: "-50%",
+            x: mouseX,
+            y: mouseY,
+            marginLeft: -4,
+            marginTop: -4,
             width: 8,
             height: 8,
             backgroundColor: cursorColor,
-            boxShadow: (cursorGlowDisabled || isHoveringColor) 
-              ? 'none' 
-              : `0 0 12px ${hexToRgba(cursorColor, 0.85)}`,
+            boxShadow: (cursorGlowDisabled || isHoveringColor)
+              ? 'none'
+              : `0 0 10px ${hexToRgba(cursorColor, 0.75)}`,
             zIndex: 2147483647,
+            opacity: isVisible ? 1 : 0,
           }}
           animate={{
-            scale: isHovering ? 1.6 : 1,
+            scale: isHovering ? 1.55 : 1,
           }}
-          transition={{ type: "spring", stiffness: 450, damping: 22 }}
+          transition={{ type: "spring", stiffness: 450, damping: 24 }}
         />
       )}
-    </div>,
+    </>,
     document.body
   );
 };

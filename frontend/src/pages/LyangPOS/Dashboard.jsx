@@ -350,11 +350,22 @@ export default function Dashboard() {
         const opacity = (cardGlassOpacity ?? 40) / 100;
         const blur = cardGlassBlur ?? 16;
 
-        const style = {};
-        // Only engage GPU backdrop blur if a wallpaper image is actually present and card glass is enabled
+        // Default Minimal Botanical Gradient for all Dashboard cards
+        const style = {
+            backgroundColor: isDark ? 'rgba(13, 20, 14, 0.92)' : 'rgba(255, 255, 255, 0.9)',
+            backgroundImage: isDark
+                ? 'radial-gradient(circle at 0% 0%, rgba(74, 222, 128, 0.11) 0%, transparent 48%), radial-gradient(circle at 100% 100%, rgba(212, 165, 116, 0.10) 0%, transparent 52%)'
+                : 'radial-gradient(circle at 0% 0%, rgba(45, 80, 22, 0.10) 0%, transparent 48%), radial-gradient(circle at 100% 100%, rgba(212, 165, 116, 0.15) 0%, transparent 52%)',
+            borderColor: isDark ? 'rgba(74, 222, 128, 0.16)' : 'rgba(45, 80, 22, 0.13)',
+            boxShadow: isDark
+                ? '0 16px 38px -16px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.06)'
+                : '0 12px 32px -14px rgba(45, 80, 22, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.85)',
+        };
+
+        // Engage translucent glass mode if a wallpaper image is active and card glass is enabled
         if (cardGlassEnabled && appWallpaper.image) {
             style.backgroundColor = isDark
-                ? `rgba(20, 24, 18, ${Math.min(1, opacity * 0.9)})`
+                ? `rgba(14, 20, 15, ${Math.min(1, opacity * 0.9)})`
                 : `rgba(255, 255, 255, ${opacity})`;
             if (blur > 0) {
                 style.backdropFilter = `blur(${blur}px)`;
@@ -1745,7 +1756,7 @@ export default function Dashboard() {
                                                 animate={{ opacity: 1, y: 0 }}
                                                 transition={{ delay: idx * 0.03 }}
                                                 whileHover={{ x: 4, backgroundColor: 'rgba(255,255,255,0.1)' }}
-                                                className="flex items-center justify-between p-3 bg-white/50 dark:bg-white/[0.03] rounded-2xl border border-[var(--border-color)] hover:border-primary/40 transition-all shadow-none group"
+                                                className="flex items-center justify-between p-3 bg-white/80 dark:bg-slate-900/70 rounded-2xl border border-[#2d5016]/12 dark:border-emerald-500/15 hover:border-primary/40 hover:shadow-xs transition-all group"
                                             >
                                                 <div className="flex items-center gap-3 min-w-0">
                                                     <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary font-black text-xs border border-primary/20 flex items-center justify-center shrink-0">
@@ -1796,7 +1807,7 @@ export default function Dashboard() {
                                                 animate={{ opacity: 1, y: 0 }}
                                                 transition={{ delay: idx * 0.03 }}
                                                 whileHover={{ x: 4, backgroundColor: 'rgba(255,255,255,0.1)' }}
-                                                className="flex items-center justify-between p-3 bg-white/50 dark:bg-white/[0.03] rounded-2xl border border-[var(--border-color)] hover:border-rose-500/40 transition-all shadow-none group"
+                                                className="flex items-center justify-between p-3 bg-white/80 dark:bg-slate-900/70 rounded-2xl border border-rose-500/15 dark:border-rose-500/20 hover:border-rose-500/40 hover:shadow-xs transition-all group"
                                             >
                                                 <div className="flex items-center gap-3 min-w-0">
                                                     <div className="w-9 h-9 rounded-xl bg-rose-500/10 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400 font-black text-xs border border-rose-500/20 flex items-center justify-center shrink-0">

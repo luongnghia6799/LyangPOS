@@ -1034,82 +1034,106 @@ const ComboBreakdownPopout = React.memo(function ComboBreakdownPopout({
     <Portal>
       <AnimatePresence>
         {isOpen && comboDetails && (
-          <div className="fixed inset-0 z-[999998] flex items-center justify-center pointer-events-auto" onClick={onClose}>
-            {/* Backdrop */}
-            <m.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.15 }}
-              className="fixed inset-0 bg-slate-950/40 backdrop-blur-[2px]"
-            />
+          <m.div
+            key="combo-stock-modal"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            className="fixed inset-0 z-[999998] flex items-center justify-center pointer-events-auto"
+            onClick={onClose}
+          >
+            {/* Pure-opacity scrim */}
+            <div className="fixed inset-0 bg-slate-950/50" />
 
-            {/* Popout Box */}
+            {/* Minimal Botanical Popout Box */}
             <m.div
               ref={containerRef}
-              initial={{ opacity: 0, scale: 0.96, y: 4 }}
+              initial={{ opacity: 0, scale: 0.95, y: 8 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 4 }}
-              transition={{ duration: 0.15 }}
+              exit={{ opacity: 0, scale: 0.96, y: 6 }}
+              transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
               style={style}
               onClick={(e) => e.stopPropagation()}
-              className="bg-card/98 backdrop-blur-2xl border border-border shadow-2xl rounded-2xl overflow-hidden flex flex-col pointer-events-auto text-foreground"
+              className="botanical-surface rounded-[26px] overflow-hidden flex flex-col pointer-events-auto text-slate-900 dark:text-slate-100"
             >
-              {/* Header */}
-              <div className="px-3.5 py-2.5 border-b border-border/80 bg-primary/[0.03] flex items-center justify-between gap-2.5">
-                <div className="flex items-center gap-2 min-w-0">
-                  <div className="w-6 h-6 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0 border border-primary/20">
-                    <Boxes size={14} />
+              {/* Seamless Header */}
+              <div className="px-4 pt-3.5 pb-2.5 flex items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-8 h-8 rounded-xl bg-[#2d5016]/12 dark:bg-emerald-500/15 text-[#2d5016] dark:text-emerald-400 flex items-center justify-center shrink-0 border border-[#2d5016]/15 dark:border-emerald-500/20">
+                    <Boxes size={16} />
                   </div>
-                  <h3 className="text-xs font-black uppercase text-foreground tracking-wide truncate max-w-[280px]" title={productName}>
-                    {productName}
-                  </h3>
-                  <span className="text-[10px] font-bold text-muted-foreground whitespace-nowrap">
-                    ({comboDetails.components.length} món)
-                  </span>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <h3 className="text-[13px] font-black uppercase text-slate-900 dark:text-white tracking-tight truncate max-w-[270px]" title={productName}>
+                        {productName}
+                      </h3>
+                      <span className="px-2 py-0.5 rounded-full bg-[#2d5016]/10 dark:bg-emerald-500/15 text-[#2d5016] dark:text-emerald-300 text-[10px] font-extrabold whitespace-nowrap shrink-0">
+                        {comboDetails.components.length} món
+                      </span>
+                    </div>
+                  </div>
                 </div>
 
                 <button
                   type="button"
                   onClick={onClose}
-                  className="w-6 h-6 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-all cursor-pointer active:scale-95 shrink-0"
+                  className="w-7 h-7 flex items-center justify-center rounded-full bg-black/5 dark:bg-white/10 text-slate-500 dark:text-slate-300 hover:text-rose-500 hover:bg-black/10 dark:hover:bg-white/15 transition-all cursor-pointer active:scale-90 shrink-0"
                 >
                   <XIcon size={14} strokeWidth={2.5} />
                 </button>
               </div>
 
-              {/* Space-Optimized Summary Mini-Cards (Bright & High-Contrast) */}
-              <div className="p-2 bg-white/70 dark:bg-slate-950/40 border-b border-border/80 space-y-1.5">
-                <div className="grid grid-cols-3 gap-1.5">
+              {/* Botanical Summary Mini-Cards */}
+              <div className="px-3.5 pb-2.5 space-y-2">
+                <div className="grid grid-cols-3 gap-2">
                   {/* Tồn làm được */}
-                  <div className="p-1.5 px-2 rounded-xl bg-white dark:bg-slate-800 border border-emerald-500/40 dark:border-emerald-400/40 shadow-xs flex flex-col justify-center">
-                    <span className="text-[8px] font-black uppercase tracking-wider text-emerald-800 dark:text-emerald-300 leading-none truncate">
+                  <div
+                    style={{
+                      backgroundImage:
+                        'radial-gradient(circle at 0% 0%, rgba(16, 185, 129, 0.14) 0%, transparent 65%), radial-gradient(circle at 100% 100%, rgba(45, 80, 22, 0.08) 0%, transparent 65%)',
+                    }}
+                    className="px-3 py-2 rounded-2xl bg-white/90 dark:bg-slate-900/85 border border-emerald-500/20 dark:border-emerald-500/25 shadow-[0_4px_14px_-8px_rgba(16,185,129,0.22)] flex flex-col justify-center"
+                  >
+                    <span className="text-[8.5px] font-extrabold uppercase tracking-wider text-slate-400 leading-none truncate">
                       Tồn làm được
                     </span>
                     <span className={cn(
-                      "text-xs font-black tabular-nums mt-0.5 leading-tight",
-                      comboDetails.maxCombosTotal <= 0 ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400"
+                      "text-sm font-black tabular-nums mt-1 leading-tight",
+                      comboDetails.maxCombosTotal <= 0 ? "text-rose-600 dark:text-rose-400" : "text-emerald-700 dark:text-emerald-400"
                     )}>
-                      {comboDetails.maxCombosTotal} <span className="text-[9px] font-bold text-muted-foreground uppercase">bộ</span>
+                      {comboDetails.maxCombosTotal} <span className="text-[10px] font-bold text-slate-400 uppercase">bộ</span>
                     </span>
                   </div>
 
-                  {/* Giỏ mua */}
-                  <div className="p-1.5 px-2 rounded-xl bg-white dark:bg-slate-800 border border-sky-500/40 dark:border-sky-400/40 shadow-xs flex flex-col justify-center">
-                    <span className="text-[8px] font-black uppercase tracking-wider text-sky-800 dark:text-sky-300 leading-none truncate">
+                  {/* Khách mua */}
+                  <div
+                    style={{
+                      backgroundImage:
+                        'radial-gradient(circle at 0% 0%, rgba(14, 165, 233, 0.14) 0%, transparent 65%), radial-gradient(circle at 100% 100%, rgba(59, 130, 246, 0.08) 0%, transparent 65%)',
+                    }}
+                    className="px-3 py-2 rounded-2xl bg-white/90 dark:bg-slate-900/85 border border-sky-500/20 dark:border-sky-500/25 shadow-[0_4px_14px_-8px_rgba(14,165,233,0.2)] flex flex-col justify-center"
+                  >
+                    <span className="text-[8.5px] font-extrabold uppercase tracking-wider text-slate-400 leading-none truncate">
                       Khách mua
                     </span>
-                    <span className="text-xs font-black tabular-nums text-sky-600 dark:text-sky-400 mt-0.5 leading-tight">
-                      {cartQuantity} <span className="text-[9px] font-bold text-muted-foreground uppercase">bộ</span>
+                    <span className="text-sm font-black tabular-nums text-sky-600 dark:text-sky-400 mt-1 leading-tight">
+                      {cartQuantity} <span className="text-[10px] font-bold text-slate-400 uppercase">bộ</span>
                     </span>
                   </div>
 
-                  {/* Tổng vốn */}
-                  <div className="p-1.5 px-2 rounded-xl bg-white dark:bg-slate-800 border border-amber-500/40 dark:border-amber-400/40 shadow-xs flex flex-col justify-center">
-                    <span className="text-[8px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-300 leading-none truncate">
+                  {/* Vốn combo */}
+                  <div
+                    style={{
+                      backgroundImage:
+                        'radial-gradient(circle at 0% 0%, rgba(245, 158, 11, 0.15) 0%, transparent 65%), radial-gradient(circle at 100% 100%, rgba(212, 165, 116, 0.14) 0%, transparent 65%)',
+                    }}
+                    className="px-3 py-2 rounded-2xl bg-white/90 dark:bg-slate-900/85 border border-amber-500/20 dark:border-amber-500/25 shadow-[0_4px_14px_-8px_rgba(245,158,11,0.2)] flex flex-col justify-center"
+                  >
+                    <span className="text-[8.5px] font-extrabold uppercase tracking-wider text-slate-400 leading-none truncate">
                       Vốn combo
                     </span>
-                    <span className="text-xs font-black tabular-nums text-amber-600 dark:text-amber-400 mt-0.5 leading-tight truncate" title={`${formatNumber(Math.round(comboDetails.totalCostPerCombo))}đ`}>
+                    <span className="text-sm font-black tabular-nums text-amber-600 dark:text-amber-400 mt-1 leading-tight truncate" title={`${formatNumber(Math.round(comboDetails.totalCostPerCombo))}đ`}>
                       {formatNumber(Math.round(comboDetails.totalCostPerCombo))}đ
                     </span>
                   </div>
@@ -1117,50 +1141,60 @@ const ComboBreakdownPopout = React.memo(function ComboBreakdownPopout({
 
                 {/* Inline Notice for Shortage or Bottleneck */}
                 {comboDetails.shortageItems.length > 0 ? (
-                  <div className="px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-[10px] font-bold flex items-center gap-1.5">
-                    <PackageX size={12} className="text-rose-600 shrink-0" />
+                  <div className="px-3 py-1.5 rounded-full bg-rose-500/10 dark:bg-rose-950/50 border border-rose-500/25 text-rose-700 dark:text-rose-300 text-[10.5px] font-bold flex items-center gap-1.5">
+                    <PackageX size={13} className="text-rose-500 shrink-0" />
                     <span className="truncate">Cảnh báo: Thiếu {comboDetails.shortageItems.length} món trong kho!</span>
                   </div>
                 ) : comboDetails.bottleneck ? (
-                  <div className="px-2.5 py-0.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-300 text-[9.5px] font-medium flex items-center gap-1.5">
-                    <AlertTriangle size={11} className="text-amber-600 shrink-0" />
+                  <div className="px-3 py-1.5 rounded-full bg-amber-500/10 dark:bg-amber-950/40 border border-amber-500/25 text-amber-800 dark:text-amber-300 text-[10px] font-semibold flex items-center gap-1.5">
+                    <AlertTriangle size={12} className="text-amber-500 shrink-0" />
                     <span className="truncate">
-                      Giới hạn: <b>{comboDetails.bottleneck.name}</b> (còn {comboDetails.bottleneck.stock} {comboDetails.bottleneck.unit} → {comboDetails.bottleneck.maxCombos} bộ)
+                      Giới hạn: <b className="font-extrabold">{comboDetails.bottleneck.name}</b> (còn {comboDetails.bottleneck.stock} {comboDetails.bottleneck.unit} → {comboDetails.bottleneck.maxCombos} bộ)
                     </span>
                   </div>
                 ) : null}
               </div>
 
-              {/* Space-Optimized Component Mini-Cards */}
-              <div className="p-2 overflow-y-auto max-h-[330px] space-y-1.5 custom-scrollbar">
+              {/* Component Cards List */}
+              <div className="px-3.5 pb-2 overflow-y-auto max-h-[330px] space-y-2 custom-scrollbar">
                 {comboDetails.components.map((comp, cIdx) => (
                   <div
                     key={cIdx}
+                    style={
+                      !comp.isShortage && !comp.isOutOfStock && !comp.isLowStock
+                        ? {
+                            backgroundImage:
+                              'radial-gradient(circle at 100% 0%, rgba(212, 165, 116, 0.10) 0%, transparent 55%), radial-gradient(circle at 0% 100%, rgba(45, 80, 22, 0.06) 0%, transparent 55%)',
+                          }
+                        : undefined
+                    }
                     className={cn(
-                      "p-2 px-2.5 rounded-xl border transition-all shadow-2xs hover:shadow-xs",
+                      "px-3 py-2.5 rounded-2xl border transition-all shadow-[0_4px_14px_-10px_rgba(45,80,22,0.14)]",
                       comp.isShortage
-                        ? "bg-rose-50/80 dark:bg-rose-950/30 border-rose-400 dark:border-rose-800 text-rose-900 dark:text-rose-200"
+                        ? "bg-rose-50/90 dark:bg-rose-950/40 border-rose-400/50 dark:border-rose-800 text-rose-900 dark:text-rose-200"
                         : comp.isOutOfStock
-                          ? "bg-rose-50/50 dark:bg-rose-950/20 border-rose-300 dark:border-rose-900 text-rose-800 dark:text-rose-300"
+                          ? "bg-rose-50/60 dark:bg-rose-950/25 border-rose-300/60 dark:border-rose-900 text-rose-800 dark:text-rose-300"
                           : comp.isLowStock
-                            ? "bg-amber-50/60 dark:bg-amber-950/20 border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-300"
-                            : "bg-white dark:bg-slate-800/90 border-slate-200/90 dark:border-slate-700/80 hover:border-primary/50"
+                            ? "bg-amber-50/75 dark:bg-amber-950/30 border-amber-300/60 dark:border-amber-800 text-amber-900 dark:text-amber-300"
+                            : "bg-white/90 dark:bg-slate-900/85 border-[#2d5016]/12 dark:border-emerald-500/15 hover:border-[#2d5016]/30"
                     )}
                   >
                     {/* Line 1: Index + Name + Status Badges + Stock Pill */}
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                        <span className="text-[10px] font-mono font-bold text-muted-foreground/80 shrink-0">{cIdx + 1}.</span>
-                        <span className="font-bold text-xs uppercase text-foreground truncate" title={comp.name}>
+                      <div className="flex items-center gap-2 min-w-0 flex-1">
+                        <span className="w-5 h-5 rounded-lg bg-[#2d5016]/10 dark:bg-emerald-500/15 text-[#2d5016] dark:text-emerald-300 text-[10px] font-black flex items-center justify-center shrink-0 tabular-nums">
+                          {cIdx + 1}
+                        </span>
+                        <span className="font-extrabold text-xs uppercase text-slate-900 dark:text-slate-100 truncate" title={comp.name}>
                           {comp.name}
                         </span>
                         {comp.isShortage && (
-                          <span className="px-1.5 py-0.2 rounded bg-rose-600 text-white text-[7.5px] font-black uppercase shrink-0">
+                          <span className="px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[8px] font-black uppercase shrink-0">
                             Thiếu {comp.totalRequired - comp.stock}
                           </span>
                         )}
                         {comp.isOutOfStock && (
-                          <span className="px-1.5 py-0.2 rounded bg-rose-500/20 text-rose-600 dark:text-rose-400 text-[7.5px] font-black uppercase shrink-0">
+                          <span className="px-1.5 py-0.5 rounded-full bg-rose-500/20 text-rose-600 dark:text-rose-400 text-[8px] font-black uppercase shrink-0">
                             Hết
                           </span>
                         )}
@@ -1168,53 +1202,53 @@ const ComboBreakdownPopout = React.memo(function ComboBreakdownPopout({
 
                       {/* Stock Pill Badge */}
                       <span className={cn(
-                        "inline-block px-1.5 py-0.5 rounded-md text-[10.5px] font-black tabular-nums border shrink-0 shadow-2xs",
+                        "inline-block px-2.5 py-0.5 rounded-full text-[10.5px] font-black tabular-nums border shrink-0",
                         comp.isOutOfStock || comp.isShortage
-                          ? "bg-rose-500/15 border-rose-500/30 text-rose-600 dark:text-rose-400"
+                          ? "bg-rose-500/12 border-rose-500/25 text-rose-600 dark:text-rose-400"
                           : comp.isLowStock
-                            ? "bg-amber-500/15 border-amber-500/30 text-amber-700 dark:text-amber-300"
-                            : "bg-emerald-500/15 border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
+                            ? "bg-amber-500/12 border-amber-500/25 text-amber-700 dark:text-amber-300"
+                            : "bg-emerald-500/12 border-emerald-500/25 text-emerald-700 dark:text-emerald-300"
                       )}>
                         Tồn: {comp.stock} {comp.unit}
                       </span>
                     </div>
 
                     {/* Line 2: Breakdown requirement + Cost + Max Combos */}
-                    <div className="flex items-center justify-between gap-2 mt-1 text-[9.5px] font-medium text-muted-foreground pl-3">
+                    <div className="flex items-center justify-between gap-2 mt-1.5 text-[10px] font-medium text-slate-500 dark:text-slate-400 pl-7">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span>1 cb: <b className="text-foreground">{comp.reqPerCombo}</b> {comp.unit}</span>
-                        <span>•</span>
-                        <span>Cần: <b className="text-foreground">{comp.totalRequired}</b> {comp.unit}</span>
-                        <span>•</span>
+                        <span>1 cb: <b className="text-slate-800 dark:text-slate-200">{comp.reqPerCombo}</b> {comp.unit}</span>
+                        <span className="opacity-40">•</span>
+                        <span>Cần: <b className="text-slate-800 dark:text-slate-200">{comp.totalRequired}</b> {comp.unit}</span>
+                        <span className="opacity-40">•</span>
                         <span className="text-emerald-700 dark:text-emerald-400 font-bold tabular-nums">
                           Vốn: {formatNumber(Math.round(comp.effectiveCostPrice))}đ/{comp.unit}
                           {comp.reqPerCombo > 1 && ` (x${comp.reqPerCombo} = ${formatNumber(Math.round(comp.itemCostInCombo))}đ)`}
                         </span>
                       </div>
 
-                      <div className="shrink-0 text-right">
-                        Làm: <b className={comp.maxCombos <= 0 ? "text-rose-600" : "text-foreground"}>{comp.maxCombos}</b> bộ
+                      <div className="shrink-0 text-right tabular-nums">
+                        Làm: <b className={comp.maxCombos <= 0 ? "text-rose-600" : "text-slate-900 dark:text-white"}>{comp.maxCombos}</b> bộ
                       </div>
                     </div>
                   </div>
                 ))}
               </div>
 
-              {/* Footer */}
-              <div className="px-3.5 py-1.5 border-t border-border/80 bg-muted/20 flex items-center justify-between">
-                <span className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">
+              {/* Seamless Minimal Footer */}
+              <div className="px-4 py-2.5 flex items-center justify-between">
+                <span className="text-[9.5px] font-extrabold uppercase tracking-wider text-slate-400">
                   LyangPOS • Kiểm tồn Combo
                 </span>
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-3.5 py-1 rounded-lg font-bold text-[11px] uppercase tracking-wider bg-primary text-primary-foreground hover:bg-primary/90 transition-all cursor-pointer active:scale-95 shadow-2xs"
+                  className="px-4 py-1.5 rounded-full font-extrabold text-[11px] uppercase tracking-wider bg-gradient-to-r from-[#2d5016] to-[#3a6320] text-white hover:brightness-110 transition-all cursor-pointer active:scale-95 shadow-[0_4px_12px_-4px_rgba(45,80,22,0.45)]"
                 >
                   Đóng
                 </button>
               </div>
             </m.div>
-          </div>
+          </m.div>
         )}
       </AnimatePresence>
     </Portal>

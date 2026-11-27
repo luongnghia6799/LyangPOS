@@ -229,11 +229,11 @@ export default function MobilePurchase() {
     };
 
     return (
-        <div className="h-full flex flex-col bg-slate-100 dark:bg-black text-slate-800 dark:text-slate-100 overflow-hidden relative">
+        <div className="h-full flex flex-col bg-[#f6f7f5] dark:bg-black text-slate-800 dark:text-slate-100 overflow-hidden relative">
             <div className="flex-1 flex flex-col overflow-hidden no-print">
 
             {/* Supplier Selector Bar & Search Input */}
-            <div className="bg-white dark:bg-black border-b border-slate-200/80 dark:border-slate-800 p-3 space-y-2 shrink-0 shadow-xs">
+            <div className="bg-transparent p-3 space-y-2 shrink-0">
                 {editingOrder && (
                     <div className="flex items-center justify-between gap-2 px-3 py-2 bg-amber-50 dark:bg-amber-950/50 border border-amber-300/80 dark:border-amber-700/60 rounded-xl">
                         <div className="flex items-center gap-1.5 min-w-0">

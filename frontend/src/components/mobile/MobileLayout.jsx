@@ -43,12 +43,12 @@ export default function MobileLayout({ children }) {
         } else {
             document.documentElement.classList.remove('dark');
             localStorage.setItem('theme', 'light');
-            setStatusBarColor('#ffffff');
+            setStatusBarColor('#f6f7f5');
         }
     };
 
     useEffect(() => {
-        setStatusBarColor(isDarkMode ? '#000000' : '#ffffff');
+        setStatusBarColor(isDarkMode ? '#000000' : '#f6f7f5');
     }, [isDarkMode, setStatusBarColor]);
 
     const [reminderCount, setReminderCount] = useState(0);
@@ -73,9 +73,9 @@ export default function MobileLayout({ children }) {
     const isPOSPage = location.pathname === '/mobile-pos';
 
     return (
-        <div className="h-[100dvh] w-full bg-slate-100 dark:bg-black text-slate-800 dark:text-slate-100 flex flex-col overflow-hidden android-webview selection:bg-primary/20">
-            {/* Android Top App Bar */}
-            <header className="shrink-0 z-40 bg-white dark:bg-black border-b border-slate-200/70 dark:border-slate-800/80 safe-area-pt shadow-xs transition-colors">
+        <div className="h-[100dvh] w-full bg-[#f6f7f5] dark:bg-black text-slate-800 dark:text-slate-100 flex flex-col overflow-hidden android-webview selection:bg-primary/20">
+            {/* Seamless Top App Bar (matches page background across all mobile tabs) */}
+            <header className="shrink-0 z-40 bg-[#f6f7f5] dark:bg-black safe-area-pt transition-colors">
                 <div className="flex items-center justify-between h-14 px-3 max-w-md mx-auto">
                     {/* Clickable Logo & Page Title to Trigger Navigation Menu */}
                     <div 

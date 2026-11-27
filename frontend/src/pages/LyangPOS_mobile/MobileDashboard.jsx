@@ -167,7 +167,7 @@ export default function MobileDashboard() {
     return 'Chào buổi tối';
   }, [currentTime]);
 
-  const formatMoney = (val) => (hideFigures ? '••••••' : `${formatNumber(val || 0)}đ`);
+  const formatMoney = (val) => (hideFigures ? '••••••' : `${formatNumber(Math.round(Number(val) || 0))}đ`);
 
   const maxChartRev = useMemo(() => {
     if (!chartData || chartData.length === 0) return 100000;
@@ -210,129 +210,117 @@ export default function MobileDashboard() {
   ];
 
   return (
-    <div className="p-3.5 space-y-4 no-print font-sans pb-10">
+    <div className="px-3.5 pt-1 pb-10 space-y-3 no-print font-sans">
       <MobileMenu isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)} />
 
-      {/* 1. HERO FINANCIAL / SHIFT COMMAND CARD */}
+      {/* 1. COMPACT MINIMAL OVERVIEW CARD */}
       <m.div
-        initial={{ opacity: 0, y: 10 }}
+        initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
-        className="rounded-[1.75rem] p-5 text-white relative overflow-hidden shadow-xl shadow-primary/20 bg-gradient-to-br from-[#234212] via-[#2d5016] to-[#3f6b25] dark:from-[#0b1f15] dark:via-[#102c1e] dark:to-[#173b29] border border-white/10"
+        className="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800"
       >
-        {/* Subtle Decorative Radial Glow */}
-        <div className="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-amber-300/15 blur-2xl pointer-events-none" />
-        <div className="absolute -bottom-16 -left-16 w-44 h-44 rounded-full bg-emerald-300/10 blur-2xl pointer-events-none" />
-
-        <div className="relative z-10">
-          {/* Top Greeting & Controls */}
-          <div className="flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-white/70">
-                {greetingText} • {currentTime.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
-              </p>
-              <h2 className="text-base font-black tracking-tight truncate mt-0.5">
+        {/* Top Row: Greeting + Controls */}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 truncate">
+              {greetingText},{' '}
+              <span className="text-slate-800 dark:text-slate-200">
                 {currentUser?.display_name || currentUser?.name || currentUser?.username || (isAdmin ? 'Quản trị viên' : 'Nhân viên')}
-              </h2>
-            </div>
-
-            <div className="flex items-center gap-1.5 shrink-0">
-              {isAdmin && (
-                <button
-                  type="button"
-                  onClick={toggleHideFigures}
-                  aria-label={hideFigures ? 'Hiện số tiền' : 'Ẩn số tiền'}
-                  className="w-8 h-8 rounded-full bg-white/12 active:scale-90 transition-transform flex items-center justify-center backdrop-blur-sm"
-                >
-                  {hideFigures ? <EyeOff size={15} /> : <Eye size={15} />}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  triggerHaptic('light');
-                  fetchData();
-                }}
-                aria-label="Làm mới"
-                className="w-8 h-8 rounded-full bg-white/12 active:scale-90 transition-transform flex items-center justify-center backdrop-blur-sm"
-              >
-                <RefreshCw size={14} className={cn(loading && 'animate-spin')} />
-              </button>
-            </div>
+              </span>
+            </span>
           </div>
 
-          {/* Main KPI or Staff CTA */}
-          {isAdmin ? (
-            <div className="mt-4">
-              <div className="flex items-end justify-between gap-3">
-                <div>
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-white/70 block">
-                    Doanh thu hôm nay
-                  </span>
-                  <div className="text-[28px] font-black tracking-tight leading-none mt-1">
-                    {formatMoney(stats.revenue)}
-                  </div>
-                </div>
-
-                <div className="text-right px-3 py-1.5 rounded-2xl bg-white/12 backdrop-blur-sm border border-white/10 shrink-0">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-200 block">
-                    Lợi nhuận
-                  </span>
-                  <span className="text-sm font-black text-white">
-                    {formatMoney(stats.profit)}
-                  </span>
-                </div>
-              </div>
-
-              {/* Cash vs Purchase Micro Strip */}
-              <div className="grid grid-cols-2 gap-2 mt-4 pt-3.5 border-t border-white/15">
-                <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-xl bg-white/12 flex items-center justify-center shrink-0">
-                    <Wallet size={14} className="text-emerald-200" />
-                  </div>
-                  <div className="min-w-0">
-                    <span className="text-[10px] font-semibold text-white/65 block">Thực thu</span>
-                    <span className="text-xs font-extrabold truncate block">
-                      {formatMoney(stats.cash_revenue ?? stats.revenue)}
-                    </span>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-xl bg-white/12 flex items-center justify-center shrink-0">
-                    <Truck size={14} className="text-amber-200" />
-                  </div>
-                  <div className="min-w-0">
-                    <span className="text-[10px] font-semibold text-white/65 block">Nhập hôm nay</span>
-                    <span className="text-xs font-extrabold truncate block">
-                      {formatMoney(todayPurchases)}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="mt-4 pt-3.5 border-t border-white/15 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <Store size={18} className="text-emerald-200" />
-                <span className="text-xs font-bold text-white/90">Sẵn sàng bán hàng</span>
-              </div>
+          <div className="flex items-center gap-1 shrink-0">
+            {isAdmin && (
               <button
                 type="button"
-                onClick={() => {
-                  triggerHaptic('medium');
-                  navigate('/mobile-pos');
-                }}
-                className="px-3.5 py-2 rounded-xl bg-white text-[#2d5016] font-black text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-md active:scale-95 transition-transform"
+                onClick={toggleHideFigures}
+                aria-label={hideFigures ? 'Hiện số tiền' : 'Ẩn số tiền'}
+                className="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 active:scale-90 transition-all flex items-center justify-center"
               >
-                <span>Mở POS</span>
-                <ArrowRight size={14} />
+                {hideFigures ? <EyeOff size={15} /> : <Eye size={15} />}
               </button>
-            </div>
-          )}
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic('light');
+                fetchData();
+              }}
+              aria-label="Làm mới"
+              className="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 active:scale-90 transition-all flex items-center justify-center"
+            >
+              <RefreshCw size={14} className={cn(loading && 'animate-spin')} />
+            </button>
+          </div>
         </div>
+
+        {/* Main Metrics */}
+        {isAdmin ? (
+          <>
+            <div className="grid grid-cols-2 gap-3 mt-3">
+              <div>
+                <span className="text-[11px] font-semibold text-slate-400 block">Doanh thu hôm nay</span>
+                <div className="text-xl font-black tracking-tight text-slate-900 dark:text-white tabular-nums mt-0.5 truncate">
+                  {formatMoney(stats.revenue)}
+                </div>
+              </div>
+              <div className="border-l border-slate-100 dark:border-slate-800 pl-3">
+                <span className="text-[11px] font-semibold text-slate-400 block">Lợi nhuận</span>
+                <div
+                  className={cn(
+                    'text-xl font-black tracking-tight tabular-nums mt-0.5 truncate',
+                    (stats.profit || 0) < 0
+                      ? 'text-rose-600 dark:text-rose-400'
+                      : 'text-emerald-600 dark:text-emerald-400'
+                  )}
+                >
+                  {formatMoney(stats.profit)}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 text-[11px]">
+              <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 min-w-0">
+                <Wallet size={13} className="text-emerald-500 shrink-0" />
+                <span>Thực thu:</span>
+                <span className="font-extrabold text-slate-800 dark:text-slate-200 tabular-nums truncate">
+                  {formatMoney(stats.cash_revenue ?? stats.revenue)}
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 min-w-0">
+                <Truck size={13} className="text-rose-500 shrink-0" />
+                <span>Nhập:</span>
+                <span className="font-extrabold text-slate-800 dark:text-slate-200 tabular-nums truncate">
+                  {formatMoney(todayPurchases)}
+                </span>
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="mt-3 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300">
+              <Store size={16} className="text-primary dark:text-emerald-400" />
+              <span className="text-xs font-bold">Sẵn sàng bán hàng</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic('medium');
+                navigate('/mobile-pos');
+              }}
+              className="px-3.5 py-2 rounded-xl bg-primary dark:bg-emerald-600 text-white font-bold text-xs flex items-center gap-1 active:scale-95 transition-transform"
+            >
+              <span>Mở POS</span>
+              <ArrowRight size={14} />
+            </button>
+          </div>
+        )}
       </m.div>
 
       {/* 2. QUICK ACTIONS ICON DOCK */}
-      <div className="grid grid-cols-5 gap-2">
+      <div className="grid grid-cols-5 gap-1.5 py-0.5">
         {quickActions.map((item) => {
           const IconComp = item.icon;
           return (
@@ -343,12 +331,12 @@ export default function MobileDashboard() {
                 triggerHaptic('light');
                 navigate(item.path);
               }}
-              className="flex flex-col items-center gap-1.5 active:scale-92 transition-transform"
+              className="flex flex-col items-center gap-1 active:scale-92 transition-transform"
             >
-              <div className={cn('w-12 h-12 rounded-2xl flex items-center justify-center', item.bg)}>
-                <IconComp size={20} strokeWidth={2.2} />
+              <div className={cn('w-11 h-11 rounded-2xl flex items-center justify-center', item.bg)}>
+                <IconComp size={18} strokeWidth={2.2} />
               </div>
-              <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 leading-tight text-center">
+              <span className="text-[10.5px] font-bold text-slate-600 dark:text-slate-400 leading-tight text-center">
                 {item.label}
               </span>
             </button>
@@ -365,20 +353,15 @@ export default function MobileDashboard() {
               triggerHaptic('light');
               navigate('/mobile-partners');
             }}
-            className="text-left bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200/80 dark:border-slate-800 shadow-xs active:scale-[0.98] transition-transform"
+            className="text-left bg-white dark:bg-slate-900 rounded-2xl px-3.5 py-3 border border-slate-200/80 dark:border-slate-800 active:scale-[0.98] transition-transform flex items-center justify-between gap-2"
           >
-            <div className="flex items-center justify-between">
-              <div className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center">
-                <TrendingUp size={16} />
-              </div>
-              <ChevronRight size={15} className="text-slate-300 dark:text-slate-600" />
-            </div>
-            <div className="mt-2.5">
-              <span className="text-[11px] font-bold text-slate-400 block">Khách nợ</span>
-              <span className="text-sm font-black text-slate-900 dark:text-white truncate block mt-0.5">
+            <div className="min-w-0">
+              <span className="text-[10.5px] font-semibold text-slate-400 block">Khách nợ</span>
+              <span className="text-sm font-black text-slate-900 dark:text-white tabular-nums truncate block mt-0.5">
                 {formatMoney(stats.customer_debt)}
               </span>
             </div>
+            <ChevronRight size={15} className="text-slate-300 dark:text-slate-600 shrink-0" />
           </button>
 
           <button
@@ -387,30 +370,25 @@ export default function MobileDashboard() {
               triggerHaptic('light');
               navigate('/mobile-partners');
             }}
-            className="text-left bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200/80 dark:border-slate-800 shadow-xs active:scale-[0.98] transition-transform"
+            className="text-left bg-white dark:bg-slate-900 rounded-2xl px-3.5 py-3 border border-slate-200/80 dark:border-slate-800 active:scale-[0.98] transition-transform flex items-center justify-between gap-2"
           >
-            <div className="flex items-center justify-between">
-              <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-                <TrendingDown size={16} />
-              </div>
-              <ChevronRight size={15} className="text-slate-300 dark:text-slate-600" />
-            </div>
-            <div className="mt-2.5">
-              <span className="text-[11px] font-bold text-slate-400 block">Nợ nhà cung cấp</span>
-              <span className="text-sm font-black text-slate-900 dark:text-white truncate block mt-0.5">
+            <div className="min-w-0">
+              <span className="text-[10.5px] font-semibold text-slate-400 block">Nợ NCC</span>
+              <span className="text-sm font-black text-slate-900 dark:text-white tabular-nums truncate block mt-0.5">
                 {formatMoney(stats.supplier_debt)}
               </span>
             </div>
+            <ChevronRight size={15} className="text-slate-300 dark:text-slate-600 shrink-0" />
           </button>
         </div>
       )}
 
       {/* 4. INTERACTIVE 7-DAY REVENUE BAR CHART (Admin Only) */}
       {isAdmin && (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-xs">
-          <div className="flex items-center justify-between gap-2 mb-3">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200/80 dark:border-slate-800">
+          <div className="flex items-center justify-between gap-2 mb-2.5">
             <div className="flex items-center gap-1.5">
-              <BarChart3 size={16} className="text-primary dark:text-emerald-400" />
+              <BarChart3 size={15} className="text-primary dark:text-emerald-400" />
               <span className="text-xs font-extrabold text-slate-800 dark:text-slate-100">
                 Doanh thu 7 ngày
               </span>
@@ -420,7 +398,7 @@ export default function MobileDashboard() {
                 <span className="text-[10px] font-bold text-slate-400 mr-1.5">
                   {activeDay.date.split('-').reverse().slice(0, 2).join('/')}
                 </span>
-                <span className="text-xs font-black text-primary dark:text-emerald-400">
+                <span className="text-xs font-black text-primary dark:text-emerald-400 tabular-nums">
                   {formatMoney(activeDay.revenue)}
                 </span>
               </div>
@@ -428,15 +406,15 @@ export default function MobileDashboard() {
           </div>
 
           {loading && chartData.length === 0 ? (
-            <div className="h-28 flex items-center justify-center text-xs font-bold text-slate-400 animate-pulse">
+            <div className="h-20 flex items-center justify-center text-xs font-bold text-slate-400 animate-pulse">
               Đang tải biểu đồ...
             </div>
           ) : chartData.length === 0 ? (
-            <div className="h-24 flex items-center justify-center text-xs text-slate-400 italic">
+            <div className="h-20 flex items-center justify-center text-xs text-slate-400 italic">
               Chưa có dữ liệu 7 ngày qua
             </div>
           ) : (
-            <div className="grid grid-cols-7 gap-1.5 items-end h-28 pt-2">
+            <div className="grid grid-cols-7 gap-1.5 items-end h-20 pt-1">
               {chartData.map((d, idx) => {
                 const rev = Number(d.revenue) || 0;
                 const pct = Math.max(8, Math.round((rev / maxChartRev) * 100));

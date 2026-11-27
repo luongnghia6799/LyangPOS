@@ -35,7 +35,7 @@ pub async fn preview_archive(
     State(pool): State<SqlitePool>,
     Query(params): Query<ArchivePreviewQuery>,
 ) -> Result<impl IntoResponse, AppError> {
-    let target_year = params.year.unwrap_or_else(|| Local::now().year() - 1);
+    let target_year = params.year.unwrap_or_else(|| crate::utils::vn_now().year() - 1);
     let cutoff_date = format!("{}-12-31 23:59:59", target_year);
 
     // 1. Count orders up to cutoff
@@ -128,7 +128,7 @@ pub async fn execute_archive(
         return Err(AppError::NotFound("Không tìm thấy file database easypos.db".into()));
     }
 
-    let timestamp = Local::now().format("%Y%m%d_%H%M%S").to_string();
+    let timestamp = crate::utils::vn_now().format("%Y%m%d_%H%M%S").to_string();
     let archive_filename = format!("easypos_archive_{}_{}.db", payload.year, timestamp);
     let archive_path = backup_dir.join(&archive_filename);
 

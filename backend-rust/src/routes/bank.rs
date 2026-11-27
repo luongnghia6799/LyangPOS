@@ -276,13 +276,13 @@ pub async fn create_bank_transaction(
     let date_str = payload.date.as_deref().unwrap_or("");
     let formatted_date = if !date_str.is_empty() {
         if date_str.len() <= 10 {
-            let now_time = chrono::Local::now().format("%H:%M:%S").to_string();
+            let now_time = crate::utils::vn_now().format("%H:%M:%S").to_string();
             format!("{} {}", date_str, now_time)
         } else {
             date_str.replace('T', " ")
         }
     } else {
-        chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string()
+        crate::utils::vn_now().format("%Y-%m-%d %H:%M:%S").to_string()
     };
 
     let mut tx = pool.begin().await?;

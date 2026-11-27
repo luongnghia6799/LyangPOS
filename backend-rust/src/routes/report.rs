@@ -57,8 +57,7 @@ pub async fn get_dashboard_stats(
     State(pool): State<SqlitePool>,
     Query(params): Query<DashboardFilterDto>,
 ) -> Result<impl IntoResponse, AppError> {
-    let now = Local::now();
-    let today = now.date_naive();
+    let today = crate::utils::vn_date();
 
     let (filter_year, filter_month, filter_day) = match (&params.year, &params.month, &params.day) {
         (None, None, None) => (
@@ -947,7 +946,7 @@ pub async fn report_unsold(
     State(pool): State<SqlitePool>,
     Query(params): Query<ReportUnsoldQueryDto>,
 ) -> Result<impl IntoResponse, AppError> {
-    let now = Local::now().date_naive();
+    let now = crate::utils::vn_date();
 
     let sql = "SELECT p.id, p.code, p.name, CAST(p.stock AS REAL) as stock, p.unit, \
                       CAST(p.multiplier AS REAL) as multiplier, CAST(p.cost_price AS REAL) as cost_price, \

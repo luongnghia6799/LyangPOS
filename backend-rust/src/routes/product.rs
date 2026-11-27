@@ -94,7 +94,7 @@ pub async fn get_products(
         .map(|v| v.eq_ignore_ascii_case("true"))
         .unwrap_or(false);
 
-    let today = Local::now().date_naive();
+    let today = crate::utils::vn_date();
     let today_str = today.format("%Y-%m-%d").to_string();
     let near_expiry_date = today + chrono::Duration::days(60);
     let near_expiry_str = near_expiry_date.format("%Y-%m-%d").to_string();
@@ -1018,7 +1018,7 @@ pub async fn set_combo_items(
 pub async fn get_product_summary(
     State(pool): State<SqlitePool>,
 ) -> Result<impl IntoResponse, AppError> {
-    let now = Local::now().naive_local();
+    let now = crate::utils::vn_now();
     let today_str = now.format("%Y-%m-%d").to_string();
     let thirty_days_later = (now + chrono::Duration::days(30)).format("%Y-%m-%d").to_string();
 

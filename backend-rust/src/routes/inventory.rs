@@ -71,7 +71,7 @@ pub async fn create_inventory_audit(
     Json(payload): Json<CreateAuditDto>,
 ) -> Result<impl IntoResponse, AppError> {
     let mut tx = pool.begin().await?;
-    let now = Local::now().naive_local();
+    let now = crate::utils::vn_now();
 
     let status = payload.status.unwrap_or_else(|| "Completed".into());
 
@@ -294,7 +294,7 @@ pub async fn convert_inventory(
     }
 
     let mut tx = pool.begin().await?;
-    let now = Local::now().naive_local();
+    let now = crate::utils::vn_now();
 
     // 1. Fetch source product
     let source_row = sqlx::query(

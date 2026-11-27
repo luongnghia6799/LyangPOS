@@ -256,9 +256,10 @@ pub async fn add_remote_scan(Json(payload): Json<AddRemoteScanDto>) -> Result<im
     }
 
     let state = get_lan_state();
-    let now = Local::now().to_rfc3339();
+    let vn_now = crate::utils::vn_datetime();
+    let now = vn_now.to_rfc3339();
     let item = RemoteScanItem {
-        id: Local::now().timestamp_millis(),
+        id: vn_now.timestamp_millis(),
         barcode: payload.barcode.trim().to_string(),
         is_processed: false,
         created_at: now,

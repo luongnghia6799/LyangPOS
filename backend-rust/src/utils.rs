@@ -142,3 +142,19 @@ pub fn get_app_base_dir() -> std::path::PathBuf {
     std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from("."))
 }
 
+/// Current datetime in Vietnam timezone (UTC+7), independent of OS/container TZ.
+pub fn vn_now() -> chrono::NaiveDateTime {
+    (chrono::Utc::now() + chrono::Duration::hours(7)).naive_utc()
+}
+
+/// Current calendar date in Vietnam timezone (UTC+7).
+pub fn vn_date() -> chrono::NaiveDate {
+    vn_now().date()
+}
+
+/// Current datetime with explicit +07:00 fixed offset.
+pub fn vn_datetime() -> chrono::DateTime<chrono::FixedOffset> {
+    let tz = chrono::FixedOffset::east_opt(7 * 3600).expect("valid +07:00 offset");
+    chrono::Utc::now().with_timezone(&tz)
+}
+

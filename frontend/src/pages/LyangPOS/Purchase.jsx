@@ -4111,90 +4111,92 @@ export default function Purchase() {
                                                                     )}
                                                                 </td>
                                                                 <td className="py-2 px-2 relative group/qty">
-                                                                    <input
-                                                                        type="number"
-                                                                        style={{
-                                                                            color: (Number(item.quantity) >= 2 || Number(item.quantity) < 0)
-                                                                                ? undefined
-                                                                                : (cartColorConfig?.cartValuesColor && cartColorConfig.cartValuesColor !== 'default')
-                                                                                    ? cartColorConfig.cartValuesColor
-                                                                                    : undefined,
-                                                                            ...(cartColorConfig?.enableTextPills && Number(item.quantity) === 1 ? getCartTextPillStyle(cartColorConfig, 'qty') : {}),
-                                                                            ...getCartTextShadowStyle(cartColorConfig, cartColorConfig?.cartValuesColor)
-                                                                        }}
-                                                                        className={cn(
-                                                                            "w-full h-10 text-center outline-none font-black transition-all placeholder:text-gray-300 pr-5 rounded-2xl border tabular-nums",
-                                                                            Number(item.quantity) < 0
-                                                                                ? "text-lg bg-rose-500/12 dark:bg-rose-500/20 border-rose-500/45 dark:border-rose-400/50 text-rose-700 dark:text-rose-300 focus:border-rose-500 focus:ring-4 focus:ring-rose-500/15 shadow-[0_2px_10px_-4px_rgba(244,63,94,0.28)]"
-                                                                                : Number(item.quantity) >= 2
-                                                                                    ? "text-xl bg-amber-500/15 dark:bg-amber-500/20 border-amber-500/50 dark:border-amber-400/50 text-amber-900 dark:text-amber-300 focus:border-amber-500 focus:ring-4 focus:ring-amber-500/15 shadow-[0_2px_10px_-4px_rgba(245,158,11,0.3)]"
-                                                                                    : cartColorConfig?.enableTextPills
-                                                                                        ? "text-lg text-primary dark:text-emerald-400 shadow-xs"
-                                                                                        : "text-lg text-primary dark:text-emerald-400 bg-black/[0.025] dark:bg-white/[0.04] border-[#2d5016]/15 dark:border-white/12 focus:bg-transparent focus:border-primary/50 focus:ring-4 focus:ring-primary/10 shadow-none"
-                                                                        )}
-                                                                        value={item.quantity}
-                                                                        onFocus={(e) => {
-                                                                            const el = e.target;
-                                                                            el.select();
-                                                                            requestAnimationFrame(() => { if (document.activeElement === el) el.select(); });
-                                                                        }}
-                                                                        autoComplete="off"
-                                                                        onChange={(e) => updateCartItem(idx, 'quantity', parseFloat(e.target.value) || 0)}
-                                                                        onKeyDown={(e) => {
-                                                                            if (e.key === 'Enter') {
-                                                                                e.preventDefault();
-                                                                                searchInputRef.current?.focus();
-                                                                            } else if (e.key === 'Tab') {
-                                                                                e.preventDefault();
-                                                                                document.getElementById(`price-${idx}`)?.focus();
-                                                                            } else if (e.key === 'ArrowDown') {
-                                                                                e.preventDefault();
-                                                                                const nextIdx = idx + 1;
-                                                                                if (nextIdx < cart.length) {
-                                                                                    document.getElementById(`qty-main-${nextIdx}`)?.focus();
+                                                                    <div className="relative flex items-center gap-1 w-full">
+                                                                        <input
+                                                                            type="number"
+                                                                            style={{
+                                                                                color: (Number(item.quantity) >= 2 || Number(item.quantity) < 0)
+                                                                                    ? undefined
+                                                                                    : (cartColorConfig?.cartValuesColor && cartColorConfig.cartValuesColor !== 'default')
+                                                                                        ? cartColorConfig.cartValuesColor
+                                                                                        : undefined,
+                                                                                ...(cartColorConfig?.enableTextPills && Number(item.quantity) === 1 ? getCartTextPillStyle(cartColorConfig, 'qty') : {}),
+                                                                                ...getCartTextShadowStyle(cartColorConfig, cartColorConfig?.cartValuesColor)
+                                                                            }}
+                                                                            className={cn(
+                                                                                "flex-1 min-w-0 h-10 text-center outline-none font-black transition-all placeholder:text-gray-300 px-1 rounded-2xl border tabular-nums",
+                                                                                Number(item.quantity) < 0
+                                                                                    ? "text-lg bg-rose-500/12 dark:bg-rose-500/20 border-rose-500/45 dark:border-rose-400/50 text-rose-700 dark:text-rose-300 focus:border-rose-500 focus:ring-4 focus:ring-rose-500/15 shadow-[0_2px_10px_-4px_rgba(244,63,94,0.28)]"
+                                                                                    : Number(item.quantity) >= 2
+                                                                                        ? "text-xl bg-amber-500/15 dark:bg-amber-500/20 border-amber-500/50 dark:border-amber-400/50 text-amber-900 dark:text-amber-300 focus:border-amber-500 focus:ring-4 focus:ring-amber-500/15 shadow-[0_2px_10px_-4px_rgba(245,158,11,0.3)]"
+                                                                                        : cartColorConfig?.enableTextPills
+                                                                                            ? "text-lg text-primary dark:text-emerald-400 shadow-xs"
+                                                                                            : "text-lg text-primary dark:text-emerald-400 bg-black/[0.025] dark:bg-white/[0.04] border-[#2d5016]/15 dark:border-white/12 focus:bg-transparent focus:border-primary/50 focus:ring-4 focus:ring-primary/10 shadow-none"
+                                                                            )}
+                                                                            value={item.quantity}
+                                                                            onFocus={(e) => {
+                                                                                const el = e.target;
+                                                                                el.select();
+                                                                                requestAnimationFrame(() => { if (document.activeElement === el) el.select(); });
+                                                                            }}
+                                                                            autoComplete="off"
+                                                                            onChange={(e) => updateCartItem(idx, 'quantity', parseFloat(e.target.value) || 0)}
+                                                                            onKeyDown={(e) => {
+                                                                                if (e.key === 'Enter') {
+                                                                                    e.preventDefault();
+                                                                                    searchInputRef.current?.focus();
+                                                                                } else if (e.key === 'Tab') {
+                                                                                    e.preventDefault();
+                                                                                    document.getElementById(`price-${idx}`)?.focus();
+                                                                                } else if (e.key === 'ArrowDown') {
+                                                                                    e.preventDefault();
+                                                                                    const nextIdx = idx + 1;
+                                                                                    if (nextIdx < cart.length) {
+                                                                                        document.getElementById(`qty-main-${nextIdx}`)?.focus();
+                                                                                    }
+                                                                                } else if (e.key === 'ArrowUp') {
+                                                                                    e.preventDefault();
+                                                                                    const prevIdx = idx - 1;
+                                                                                    if (prevIdx >= 0) {
+                                                                                        document.getElementById(`qty-main-${prevIdx}`)?.focus();
+                                                                                    } else {
+                                                                                        workingQtyRef.current?.focus();
+                                                                                    }
                                                                                 }
-                                                                            } else if (e.key === 'ArrowUp') {
-                                                                                e.preventDefault();
-                                                                                const prevIdx = idx - 1;
-                                                                                if (prevIdx >= 0) {
-                                                                                    document.getElementById(`qty-main-${prevIdx}`)?.focus();
-                                                                                } else {
-                                                                                    workingQtyRef.current?.focus();
-                                                                                }
-                                                                            }
-                                                                        }}
-                                                                        id={`qty-main-${idx}`}
-                                                                    />
-                                                                    <div className="absolute right-3 top-1/2 -translate-y-1/2 flex flex-col gap-0.5 opacity-0 group-hover/qty:opacity-100 group-focus-within/qty:opacity-100 transition-opacity z-20">
+                                                                            }}
+                                                                            id={`qty-main-${idx}`}
+                                                                        />
+                                                                        <div className="shrink-0 flex flex-col gap-0.5 opacity-0 group-hover/qty:opacity-100 group-focus-within/qty:opacity-100 transition-opacity z-20">
+                                                                            <button
+                                                                                type="button"
+                                                                                tabIndex={-1}
+                                                                                onMouseDown={(e) => e.preventDefault()}
+                                                                                onClick={() => updateCartItem(idx, 'quantity', (Number(item.quantity) || 0) + 1)}
+                                                                                className="w-5 h-[15px] rounded-md flex items-center justify-center bg-[#2d5016]/10 dark:bg-emerald-500/15 text-[#2d5016] dark:text-emerald-300 hover:bg-[#2d5016] hover:text-white dark:hover:bg-emerald-500 dark:hover:text-slate-950 active:scale-90 transition-all cursor-pointer"
+                                                                                title="Tăng số lượng (+1)"
+                                                                            >
+                                                                                <ChevronUp size={11} strokeWidth={3} />
+                                                                            </button>
+                                                                            <button
+                                                                                type="button"
+                                                                                tabIndex={-1}
+                                                                                onMouseDown={(e) => e.preventDefault()}
+                                                                                onClick={() => updateCartItem(idx, 'quantity', (Number(item.quantity) || 0) - 1)}
+                                                                                className="w-5 h-[15px] rounded-md flex items-center justify-center bg-[#2d5016]/10 dark:bg-emerald-500/15 text-[#2d5016] dark:text-emerald-300 hover:bg-[#2d5016] hover:text-white dark:hover:bg-emerald-500 dark:hover:text-slate-950 active:scale-90 transition-all cursor-pointer"
+                                                                                title="Giảm số lượng (-1)"
+                                                                            >
+                                                                                <ChevronDown size={11} strokeWidth={3} />
+                                                                            </button>
+                                                                        </div>
                                                                         <button
-                                                                            type="button"
                                                                             tabIndex={-1}
-                                                                            onMouseDown={(e) => e.preventDefault()}
-                                                                            onClick={() => updateCartItem(idx, 'quantity', (Number(item.quantity) || 0) + 1)}
-                                                                            className="w-5 h-[15px] rounded-md flex items-center justify-center bg-[#2d5016]/10 dark:bg-emerald-500/15 text-[#2d5016] dark:text-emerald-300 hover:bg-[#2d5016] hover:text-white dark:hover:bg-emerald-500 dark:hover:text-slate-950 active:scale-90 transition-all cursor-pointer"
-                                                                            title="Tăng số lượng (+1)"
+                                                                            className="absolute -top-2.5 -right-2.5 w-6 h-6 flex items-center justify-center bg-white/40 dark:bg-black/20 text-[#8b6f47] dark:text-emerald-400 rounded-full  border border-white/50 dark:border-white/10 hover:bg-white/60 active:scale-90 z-[70] transition-all hover:scale-110 opacity-0 group-hover/qty:opacity-100"
+                                                                            onClick={() => updateCartItem(idx, 'quantity', item.quantity * -1)}
+                                                                            title="Đổi thành Trả Hàng (Âm)"
                                                                         >
-                                                                            <ChevronUp size={11} strokeWidth={3} />
-                                                                        </button>
-                                                                        <button
-                                                                            type="button"
-                                                                            tabIndex={-1}
-                                                                            onMouseDown={(e) => e.preventDefault()}
-                                                                            onClick={() => updateCartItem(idx, 'quantity', (Number(item.quantity) || 0) - 1)}
-                                                                            className="w-5 h-[15px] rounded-md flex items-center justify-center bg-[#2d5016]/10 dark:bg-emerald-500/15 text-[#2d5016] dark:text-emerald-300 hover:bg-[#2d5016] hover:text-white dark:hover:bg-emerald-500 dark:hover:text-slate-950 active:scale-90 transition-all cursor-pointer"
-                                                                            title="Giảm số lượng (-1)"
-                                                                        >
-                                                                            <ChevronDown size={11} strokeWidth={3} />
+                                                                            <RotateCcw size={10} strokeWidth={3} />
                                                                         </button>
                                                                     </div>
-                                                                    <button
-                                                                        tabIndex={-1}
-                                                                        className="absolute -top-2.5 -right-2.5 w-6 h-6 flex items-center justify-center bg-white/40 dark:bg-black/20 text-[#8b6f47] dark:text-emerald-400 rounded-full  border border-white/50 dark:border-white/10 hover:bg-white/60 active:scale-90 z-[70] transition-all hover:scale-110 opacity-0 group-hover/qty:opacity-100"
-                                                                        onClick={() => updateCartItem(idx, 'quantity', item.quantity * -1)}
-                                                                        title="Đổi thành Trả Hàng (Âm)"
-                                                                    >
-                                                                        <RotateCcw size={10} strokeWidth={3} />
-                                                                    </button>
                                                                 </td>
                                                                 <td className="py-2 px-2 text-right text-slate-900 dark:text-white font-black text-lg relative hover:z-[4000] focus-within:z-[4000]">
                                                                     <div className="flex flex-col items-center gap-1 group/price relative z-[10] group-hover/price:z-[4000] group-focus-within/price:z-[4000]">

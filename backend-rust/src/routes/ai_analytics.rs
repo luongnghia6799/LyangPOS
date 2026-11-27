@@ -322,8 +322,7 @@ fn extract_significant_keywords(q_norm: &str) -> Vec<String> {
 pub async fn build_app_analytics_context(pool: &SqlitePool, user_query: Option<&str>) -> String {
     let mut ctx = String::from("=== HỆ THỐNG SỐ LIỆU TÀI CHÍNH & VẬN HÀNH THỜI GIAN THỰC LYANGPOS ===\n\n");
 
-    let now = chrono::Local::now();
-    let today = now.date_naive();
+    let today = crate::utils::vn_date();
     let today_str = today.format("%Y-%m-%d").to_string();
     let yesterday = today - Duration::days(1);
     let yesterday_str = yesterday.format("%Y-%m-%d").to_string();

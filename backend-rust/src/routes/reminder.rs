@@ -76,7 +76,7 @@ pub async fn get_reminders(
 pub async fn get_reminder_counts(
     State(pool): State<SqlitePool>,
 ) -> Result<impl IntoResponse, AppError> {
-    let today_str = Local::now().format("%Y-%m-%d").to_string();
+    let today_str = crate::utils::vn_now().format("%Y-%m-%d").to_string();
 
     let pending_count: i64 = sqlx::query_scalar(
         "SELECT COUNT(*) FROM reminder WHERE status = 'pending'"
@@ -96,7 +96,7 @@ pub async fn get_reminder_counts(
     let overdue_count: i64 = sqlx::query_scalar(
         "SELECT COUNT(*) FROM reminder WHERE status = 'pending' AND remind_at < ?"
     )
-    .bind(Local::now().naive_local())
+    .bind(crate::utils::vn_now())
     .fetch_one(&pool)
     .await
     .unwrap_or(0);
@@ -122,7 +122,7 @@ pub async fn create_reminder(
     let sound_theme = payload.sound_theme.unwrap_or_else(|| "tts".into());
     let priority = payload.priority.unwrap_or_else(|| "medium".into());
     let color = payload.color.unwrap_or_else(|| "#10b981".into());
-    let now = Local::now().naive_local();
+    let now = crate::utils::vn_now();
 
     let result = sqlx::query(
         "INSERT INTO reminder (title, description, remind_at, repeat_type, sound_theme, tts_message, status, priority, color, created_at) \
@@ -190,7 +190,7 @@ pub async fn update_reminder(
     let color = payload.color.or(existing.color);
 
     let completed_at = if status.as_deref() == Some("completed") {
-        Some(Local::now().naive_local())
+        Some(crate::utils::vn_now())
     } else {
         None
     };
@@ -246,7 +246,7 @@ pub async fn snooze_reminder(
     let existing = existing.ok_or_else(|| AppError::NotFound("Không tìm thấy nhắc nhở".into()))?;
 
     let minutes = if payload.minutes > 0 { payload.minutes } else { 5 };
-    let new_remind_at = Local::now().naive_local() + Duration::minutes(minutes);
+    let new_remind_at = crate::utils::vn_now() + Duration::minutes(minutes);
 
     sqlx::query(
         "UPDATE reminder SET remind_at = ?, status = 'pending', completed_at = NULL WHERE id = ?"
@@ -291,7 +291,7 @@ pub async fn complete_reminder(
 
     let existing = existing.ok_or_else(|| AppError::NotFound("Không tìm thấy nhắc nhở".into()))?;
     let repeat = existing.repeat_type.as_deref().unwrap_or("once");
-    let now = Local::now().naive_local();
+    let now = crate::utils::vn_now();
 
     if repeat == "daily" || repeat == "weekly" || repeat == "monthly" {
         let next_time = match repeat {
@@ -366,7 +366,7 @@ pub fn start_reminder_scheduler_task(db: crate::db::AppDb) {
         loop {
             tokio::time::sleep(tokio::time::Duration::from_secs(5)).await;
             let pool = db.pool();
-            let now = Local::now().naive_local();
+            let now = crate::utils::vn_now();
 
             // Lấy các nhắc nhở pending đã tới hạn
             let due_reminders: Vec<Reminder> = match sqlx::query_as(

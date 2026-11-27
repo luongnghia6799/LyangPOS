@@ -186,7 +186,7 @@ pub async fn create_voucher(
     let v_type = payload.r#type.unwrap_or_else(|| "Payment".to_string());
     let source = payload.source.unwrap_or_else(|| "manual".to_string());
 
-    let now = chrono::Local::now();
+    let now = crate::utils::vn_now();
     let current_time_str = now.format("%H:%M:%S").to_string();
     let date_str = payload.date.as_deref().unwrap_or("");
     let formatted_date = if !date_str.is_empty() {
@@ -248,7 +248,7 @@ pub async fn reconcile_fund(
             date_str.replace('T', " ")
         }
     } else {
-        chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string()
+        crate::utils::vn_now().format("%Y-%m-%d %H:%M:%S").to_string()
     };
 
     if diff.abs() < 0.001 {
@@ -343,7 +343,7 @@ pub async fn update_voucher(
         } else if trimmed.len() <= 10 {
             let time_part = existing.date
                 .map(|dt| dt.format("%H:%M:%S").to_string())
-                .unwrap_or_else(|| chrono::Local::now().format("%H:%M:%S").to_string());
+                .unwrap_or_else(|| crate::utils::vn_now().format("%H:%M:%S").to_string());
             Some(format!("{} {}", trimmed, time_part))
         } else {
             Some(trimmed.replace('T', " "))

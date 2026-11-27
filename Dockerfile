@@ -39,6 +39,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
     libssl3 \
     libgtk-3-0 \
+    tzdata \
+    && ln -snf /usr/share/zoneinfo/Asia/Ho_Chi_Minh /etc/localtime \
+    && echo "Asia/Ho_Chi_Minh" > /etc/timezone \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
@@ -49,6 +52,7 @@ COPY --from=backend-builder /app/backend-rust/target/release/backend-rust /app/b
 RUN mkdir -p /app/data/uploads /app/data/backups /app/data/tts_cache \
     && chmod -R 777 /app/data
 
+ENV TZ=Asia/Ho_Chi_Minh
 ENV LYANG_DATA_DIR=/app/data
 ENV HOST=0.0.0.0
 ENV PORT=7860

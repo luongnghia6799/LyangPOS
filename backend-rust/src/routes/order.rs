@@ -21,7 +21,7 @@ use crate::routes::product::recalculate_product_cost_price;
 use crate::utils::remove_accents;
 
 pub fn get_vn_time() -> NaiveDateTime {
-    Local::now().naive_local()
+    crate::utils::vn_now()
 }
 
 // Adjust negative stock backorder when purchase arrives
@@ -554,11 +554,11 @@ pub async fn get_orders(
     let sort_by = params.sort_by.as_deref().unwrap_or("date");
     let sort_order = params.sort_order.as_deref().unwrap_or("desc");
     let order_clause = match sort_by {
-        "id" => format!(" ORDER BY o.display_id {sort_order}"),
-        "partner_name" => format!(" ORDER BY coalesce(p.name, 'KHÁCH LẺ') {sort_order}"),
-        "total_amount" => format!(" ORDER BY o.total_amount {sort_order}"),
-        "payment_method" => format!(" ORDER BY o.payment_method {sort_order}"),
-        _ => format!(" ORDER BY o.date {sort_order}"),
+        "id" => format!(" ORDER BY o.display_id {sort_order}, o.id {sort_order}"),
+        "partner_name" => format!(" ORDER BY coalesce(p.name, 'KHÁCH LẺ') {sort_order}, o.id {sort_order}"),
+        "total_amount" => format!(" ORDER BY o.total_amount {sort_order}, o.id {sort_order}"),
+        "payment_method" => format!(" ORDER BY o.payment_method {sort_order}, o.id {sort_order}"),
+        _ => format!(" ORDER BY o.date {sort_order}, o.id {sort_order}"),
     };
 
     sql.push_str(&order_clause);

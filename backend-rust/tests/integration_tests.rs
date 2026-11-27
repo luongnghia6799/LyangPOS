@@ -416,6 +416,183 @@ mod tests {
             }
         }
     }
+
+    #[tokio::test]
+    async fn test_restore_and_create_order_persists_to_disk_with_vn_time() {
+        use axum::{
+            extract::{FromRef, Query, State},
+            http::StatusCode,
+            response::IntoResponse,
+            Json,
+        };
+        use backend_rust::db::{create_pool, ensure_schema, AppDb};
+        use backend_rust::models::order::{CreateOrderDetailDto, CreateOrderDto, OrderQueryDto};
+        use backend_rust::routes::order::create_order;
+        use backend_rust::utils::{vn_date, vn_datetime, vn_now};
+        use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions};
+        use sqlx::SqlitePool;
+
+        // 1. Verify VN timezone helper is strictly UTC+7
+        assert_eq!(vn_datetime().offset().local_minus_utc(), 7 * 3600);
+        assert_eq!(vn_date(), vn_now().date());
+
+        // 2. Setup temp dir for live DB + backup snapshot
+        let test_dir = std::env::temp_dir().join(format!(
+            "lyangpos_restore_order_test_{}",
+            chrono::Utc::now().timestamp_millis()
+        ));
+        std::fs::create_dir_all(&test_dir).unwrap();
+        let db_path = test_dir.join("easypos.db");
+        let backup_path = test_dir.join("backup_snapshot.db");
+        let db_url = format!("sqlite://{}", db_path.display());
+
+        // Seed backup DB with 1 product
+        {
+            let seed_url = format!("sqlite://{}", backup_path.display());
+            let seed_pool = create_pool(&seed_url).await.unwrap();
+            sqlx::query(
+                "INSERT OR IGNORE INTO user (username, password_hash, display_name, role) VALUES ('admin', 'hash', 'Admin', 'Admin')"
+            )
+            .execute(&seed_pool)
+            .await
+            .unwrap();
+            sqlx::query(
+                "INSERT INTO product (name, code, unit, sale_price, cost_price, stock, is_active) \
+                 VALUES ('Phân bón A', 'PBA', 'Bao', 150000, 100000, 20, 1)"
+            )
+            .execute(&seed_pool)
+            .await
+            .unwrap();
+            sqlx::query("PRAGMA wal_checkpoint(TRUNCATE);")
+                .execute(&seed_pool)
+                .await
+                .unwrap();
+            seed_pool.close().await;
+        }
+
+        // Start AppDb with an initial empty live DB
+        let initial_pool = create_pool(&db_url).await.unwrap();
+        let app_db = AppDb::new(initial_pool, db_url.clone());
+
+        // Simulate restore sequence: validate temp copy in DELETE mode, close old pool, swap file, create new pool, swap AppDb
+        let staging_path = db_path.with_extension("db.restoring");
+        std::fs::copy(&backup_path, &staging_path).unwrap();
+        {
+            let temp_opts = SqliteConnectOptions::new()
+                .filename(&staging_path)
+                .journal_mode(SqliteJournalMode::Delete);
+            let temp_pool = SqlitePoolOptions::new()
+                .max_connections(1)
+                .connect_with(temp_opts)
+                .await
+                .unwrap();
+            let integrity: String = sqlx::query_scalar("PRAGMA integrity_check;")
+                .fetch_one(&temp_pool)
+                .await
+                .unwrap();
+            assert_eq!(integrity, "ok");
+            ensure_schema(&temp_pool).await.unwrap();
+            let _ = sqlx::query("PRAGMA journal_mode = DELETE;")
+                .execute(&temp_pool)
+                .await;
+            temp_pool.close().await;
+        }
+
+        let old_pool = app_db.pool();
+        let _ = sqlx::query("PRAGMA wal_checkpoint(TRUNCATE);")
+            .execute(&old_pool)
+            .await;
+        old_pool.close().await;
+
+        for suffix in ["-wal", "-shm", "-journal", ""] {
+            let p = std::path::PathBuf::from(format!("{}{}", db_path.to_string_lossy(), suffix));
+            let _ = std::fs::remove_file(p);
+        }
+        std::fs::rename(&staging_path, &db_path).unwrap();
+
+        let new_pool = create_pool(&app_db.database_url).await.unwrap();
+        app_db.swap_pool(new_pool);
+
+        // 3. Extract pool via FromRef<AppDb> (same as Axum handlers) and call create_order
+        let active_pool = SqlitePool::from_ref(&app_db);
+        let prod_id: i64 = sqlx::query_scalar("SELECT id FROM product WHERE code = 'PBA'")
+            .fetch_one(&active_pool)
+            .await
+            .unwrap();
+
+        let resp = create_order(
+            State(active_pool.clone()),
+            Json(CreateOrderDto {
+                partner_id: None,
+                r#type: "Sale".to_string(),
+                payment_method: "Cash".to_string(),
+                date: None,
+                note: Some("Test post-restore order".to_string()),
+                amount_paid: Some(300_000.0),
+                cash_given: Some(300_000.0),
+                status: None,
+                shipping_status: None,
+                shipping_address: None,
+                shipping_phone: None,
+                created_by: Some("admin".to_string()),
+                is_consignment: None,
+                bank_account_id: None,
+                details: vec![CreateOrderDetailDto {
+                    product_id: Some(prod_id),
+                    product_name: Some("Phân bón A".to_string()),
+                    name: None,
+                    quantity: 2.0,
+                    price: 150_000.0,
+                }],
+            }),
+        )
+        .await
+        .unwrap()
+        .into_response();
+
+        assert_eq!(resp.status(), StatusCode::CREATED);
+
+        // Checkpoint & close AppDb pool, then re-open brand new pool from disk to verify durable persistence
+        let _ = sqlx::query("PRAGMA wal_checkpoint(TRUNCATE);")
+            .execute(&active_pool)
+            .await;
+        app_db.pool().close().await;
+
+        let disk_pool = create_pool(&db_url).await.unwrap();
+        let saved_count: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM \"order\" WHERE note = 'Test post-restore order'",
+        )
+        .fetch_one(&disk_pool)
+        .await
+        .unwrap();
+        assert_eq!(saved_count, 1);
+
+        let expected_suffix = vn_now().format("%d/%m/%y").to_string();
+        let saved_display_id: String = sqlx::query_scalar(
+            "SELECT display_id FROM \"order\" WHERE note = 'Test post-restore order'",
+        )
+        .fetch_one(&disk_pool)
+        .await
+        .unwrap();
+        assert!(
+            saved_display_id.ends_with(&expected_suffix),
+            "expected display_id {} to end with VN date {}",
+            saved_display_id,
+            expected_suffix
+        );
+
+        let updated_stock: f64 = sqlx::query_scalar("SELECT stock FROM product WHERE id = ?")
+            .bind(prod_id)
+            .fetch_one(&disk_pool)
+            .await
+            .unwrap();
+        assert_eq!(updated_stock, 18.0);
+
+        // Cleanup unused Query type check via OrderQueryDto
+        let _ = std::any::type_name::<Query<OrderQueryDto>>();
+        disk_pool.close().await;
+        let _ = std::fs::remove_dir_all(&test_dir);
+    }
 }
 
 

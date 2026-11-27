@@ -147,7 +147,7 @@ pub async fn get_daily_invoices(
     Query(query): Query<DailyInvoicesQueryDto>,
 ) -> Result<impl IntoResponse, AppError> {
     let scope = query.scope.unwrap_or_else(|| "daily".to_string());
-    let date_str = query.date.unwrap_or_else(|| Local::now().format("%Y-%m-%d").to_string());
+    let date_str = query.date.unwrap_or_else(|| crate::utils::vn_now().format("%Y-%m-%d").to_string());
     let search = query.search.unwrap_or_default().trim().to_lowercase();
     let filter_status = query.status.unwrap_or_else(|| "all".to_string());
 
@@ -437,7 +437,7 @@ pub async fn update_order_invoice_status(
     let is_inv = payload.is_invoiced.unwrap_or(true);
     let invoice_no = payload.invoice_no.unwrap_or_default();
     let invoice_note = payload.invoice_note.unwrap_or_default();
-    let now = Local::now().naive_local();
+    let now = crate::utils::vn_now();
 
     let mut tx = pool.begin().await?;
 
@@ -517,7 +517,7 @@ pub async fn update_order_detail_invoice_status(
         let all_done = !all_details.is_empty() && all_details.iter().all(|d| d.try_get::<i64, _>("is_invoiced").unwrap_or(0) == 1);
         if all_done {
             sqlx::query("UPDATE \"order\" SET is_invoiced = 1, invoice_date = ? WHERE id = ? AND is_invoiced = 0")
-                .bind(Local::now().naive_local())
+                .bind(crate::utils::vn_now())
                 .bind(ord_id)
                 .execute(&mut *tx)
                 .await?;
@@ -536,7 +536,7 @@ pub async fn batch_invoice_partner(
     let is_inv = payload.is_invoiced.unwrap_or(true);
     let invoice_no = payload.invoice_no.unwrap_or_default();
     let invoice_note = payload.invoice_note.unwrap_or_default();
-    let now = Local::now().naive_local();
+    let now = crate::utils::vn_now();
 
     let mut tx = pool.begin().await?;
 
@@ -601,7 +601,7 @@ pub async fn bulk_batch_invoice_partners(
     let is_inv = payload.is_invoiced.unwrap_or(true);
     let invoice_no = payload.invoice_no.unwrap_or_default();
     let invoice_note = payload.invoice_note.unwrap_or_default();
-    let now = Local::now().naive_local();
+    let now = crate::utils::vn_now();
 
     let mut tx = pool.begin().await?;
     let mut updated_count = 0;
@@ -716,7 +716,7 @@ pub async fn update_partner_items_invoice(
         });
 
         if all_invoiced {
-            let now = Local::now().naive_local();
+            let now = crate::utils::vn_now();
             sqlx::query("UPDATE \"order\" SET is_invoiced = 1, invoice_date = COALESCE(invoice_date, ?) WHERE id = ?")
                 .bind(now)
                 .bind(ord_id)

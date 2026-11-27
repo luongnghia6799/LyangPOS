@@ -92,7 +92,7 @@ pub fn start_auto_backup_task(db: AppDb) {
 
                     if should_backup {
                         let pool = db.pool();
-                        let timestamp = Local::now().format("%Y%m%d_%H%M%S").to_string();
+                        let timestamp = crate::utils::vn_now().format("%Y%m%d_%H%M%S").to_string();
                         let backup_file = backup_dir.join(format!("lyangpos_backup_{}.db", timestamp));
 
                         // Use SQLite online VACUUM INTO for a 100% consistent standalone backup
@@ -189,7 +189,7 @@ pub async fn download_backup(State(db): State<AppDb>) -> Result<Response<Body>, 
         }
     };
 
-    let timestamp = Local::now().format("%Y%m%d_%H%M%S").to_string();
+    let timestamp = crate::utils::vn_now().format("%Y%m%d_%H%M%S").to_string();
     let filename = format!("easypos_local_backup_{}.db", timestamp);
 
     let response = Response::builder()

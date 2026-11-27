@@ -29,7 +29,7 @@ pub async fn create_event(
         return Err(AppError::BadRequest("Tên sự kiện không được để trống".into()));
     }
 
-    let now = Local::now().naive_local();
+    let now = crate::utils::vn_now();
     let result = sqlx::query(
         "INSERT INTO event (name, date, is_active, gift_types, icon) VALUES (?, ?, 1, ?, ?)"
     )
@@ -174,7 +174,7 @@ pub async fn toggle_event_log(
             status = false;
         }
     } else {
-        let now = Local::now().naive_local();
+        let now = crate::utils::vn_now();
         sqlx::query(
             "INSERT INTO event_log (event_id, partner_id, completed_at, note, gift_type) VALUES (?, ?, ?, ?, ?)"
         )

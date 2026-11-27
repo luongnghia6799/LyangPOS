@@ -49,7 +49,7 @@ pub async fn get_partners(
     }
 
     // Yearly revenue map
-    let current_year = Local::now().format("%Y").to_string();
+    let current_year = crate::utils::vn_now().format("%Y").to_string();
     let rev_rows = sqlx::query(
         "SELECT partner_id, CAST(SUM(total_amount) AS REAL) as revenue \
          FROM \"order\" WHERE type = 'Sale' AND strftime('%Y', date) = ? AND partner_id IS NOT NULL \
@@ -650,9 +650,9 @@ pub async fn quick_debt(
     let now = if let Some(ds) = date_str {
         NaiveDate::parse_from_str(ds, "%Y-%m-%d")
             .map(|d| NaiveDateTime::new(d, NaiveTime::from_hms_opt(12, 0, 0).unwrap()))
-            .unwrap_or_else(|_| Local::now().naive_local())
+            .unwrap_or_else(|_| crate::utils::vn_now())
     } else {
-        Local::now().naive_local()
+        crate::utils::vn_now()
     };
 
     let mut tx = pool.begin().await?;

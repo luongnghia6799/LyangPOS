@@ -652,7 +652,7 @@ const CartTableRow = React.memo(function CartTableRow({
 
       {/* 6. Số lượng (Quantity) */}
       <td className="py-2 px-2 group/qty">
-        <div className="relative w-full">
+        <div className="relative flex items-center gap-1 w-full">
           <input
             type="number"
             style={{
@@ -665,7 +665,7 @@ const CartTableRow = React.memo(function CartTableRow({
               ...getCartTextShadowStyle(cartColorConfig, cartColorConfig?.cartValuesColor)
             }}
             className={cn(
-              "w-full h-10 text-center outline-none font-black transition-all pr-5 rounded-2xl border tabular-nums",
+              "flex-1 min-w-0 h-10 text-center outline-none font-black transition-all px-1 rounded-2xl border tabular-nums",
               Number(item.quantity) < 0
                 ? "text-lg bg-rose-500/12 dark:bg-rose-500/20 border-rose-500/45 dark:border-rose-400/50 text-rose-700 dark:text-rose-300 focus:border-rose-500 focus:ring-4 focus:ring-rose-500/15 shadow-[0_2px_10px_-4px_rgba(244,63,94,0.28)]"
                 : Number(item.quantity) >= 2
@@ -717,7 +717,7 @@ const CartTableRow = React.memo(function CartTableRow({
             }}
           />
           {!isReadOnly && (
-            <div className="absolute right-1 top-1/2 -translate-y-1/2 flex flex-col gap-0.5 opacity-0 group-hover/qty:opacity-100 group-focus-within/qty:opacity-100 transition-opacity z-20">
+            <div className="shrink-0 flex flex-col gap-0.5 opacity-0 group-hover/qty:opacity-100 group-focus-within/qty:opacity-100 transition-opacity z-20">
               <button
                 type="button"
                 tabIndex={-1}

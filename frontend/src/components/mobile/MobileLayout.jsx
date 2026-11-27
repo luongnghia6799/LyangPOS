@@ -73,9 +73,9 @@ export default function MobileLayout({ children }) {
     const isPOSPage = location.pathname === '/mobile-pos';
 
     return (
-        <div className="min-h-screen w-full bg-slate-100 dark:bg-black text-slate-800 dark:text-slate-100 flex flex-col android-webview selection:bg-primary/20">
+        <div className="h-[100dvh] w-full bg-slate-100 dark:bg-black text-slate-800 dark:text-slate-100 flex flex-col overflow-hidden android-webview selection:bg-primary/20">
             {/* Android Top App Bar */}
-            <header className="sticky top-0 z-40 bg-white dark:bg-black border-b border-slate-200/70 dark:border-slate-800/80 safe-area-pt shadow-xs transition-colors">
+            <header className="shrink-0 z-40 bg-white dark:bg-black border-b border-slate-200/70 dark:border-slate-800/80 safe-area-pt shadow-xs transition-colors">
                 <div className="flex items-center justify-between h-14 px-3 max-w-md mx-auto">
                     {/* Clickable Logo & Page Title to Trigger Navigation Menu */}
                     <div 
@@ -121,7 +121,10 @@ export default function MobileLayout({ children }) {
             </header>
 
             {/* Main WebView Content Area */}
-            <main className="flex-1 w-full max-w-md mx-auto pb-6 overflow-x-hidden">
+            <main
+                className="flex-1 min-h-0 w-full max-w-md mx-auto pb-6 overflow-y-auto overflow-x-hidden overscroll-y-contain touch-pan-y"
+                style={{ WebkitOverflowScrolling: 'touch' }}
+            >
                 {children}
             </main>
 

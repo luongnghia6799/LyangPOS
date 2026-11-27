@@ -229,7 +229,7 @@ export default function MobilePurchase() {
     };
 
     return (
-        <div className="h-full min-h-screen flex flex-col bg-slate-100 dark:bg-black text-slate-800 dark:text-slate-100 overflow-hidden relative">
+        <div className="h-full flex flex-col bg-slate-100 dark:bg-black text-slate-800 dark:text-slate-100 overflow-hidden relative">
             <div className="flex-1 flex flex-col overflow-hidden no-print">
 
             {/* Supplier Selector Bar & Search Input */}

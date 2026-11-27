@@ -9,6 +9,22 @@ import StandbyScreensaver from './StandbyScreensaver';
  * - Handles optional auto idle timeout from localStorage.
  */
 export default function GlobalScreensaver() {
+    const [isMobileViewport, setIsMobileViewport] = useState(() =>
+        typeof window !== 'undefined' && (window.innerWidth < 1024 || window.location.hash.includes('/mobile-'))
+    );
+
+    useEffect(() => {
+        const checkMobile = () => {
+            setIsMobileViewport(window.innerWidth < 1024 || window.location.hash.includes('/mobile-'));
+        };
+        window.addEventListener('resize', checkMobile);
+        window.addEventListener('hashchange', checkMobile);
+        return () => {
+            window.removeEventListener('resize', checkMobile);
+            window.removeEventListener('hashchange', checkMobile);
+        };
+    }, []);
+
     const [isOpen, setIsOpen] = useState(false);
     const [theme, setTheme] = useState(() => localStorage.getItem('pos_theme') || 'agri');
     const [isDark, setIsDark] = useState(() => {
@@ -53,18 +69,20 @@ export default function GlobalScreensaver() {
     }, []);
 
     const handleOpen = useCallback(() => {
+        if (isMobileViewport) return;
         refreshState();
         setIsOpen(true);
-    }, [refreshState]);
+    }, [refreshState, isMobileViewport]);
 
     const handleClose = useCallback(() => {
         setIsOpen(false);
     }, []);
 
     const handleToggle = useCallback(() => {
+        if (isMobileViewport) return;
         refreshState();
         setIsOpen(prev => !prev);
-    }, [refreshState]);
+    }, [refreshState, isMobileViewport]);
 
     // Global Shortcut F7 Handler (Capture phase to precede local handlers)
     useEffect(() => {
@@ -93,9 +111,9 @@ export default function GlobalScreensaver() {
         };
     }, [handleOpen, handleClose, handleToggle]);
 
-    // Auto idle timeout handler
+    // Auto idle timeout handler (disabled on mobile)
     useEffect(() => {
-        if (timeoutSec <= 0 || isOpen) return;
+        if (isMobileViewport || timeoutSec <= 0 || isOpen) return;
 
         let timer = null;
         const resetTimer = () => {
@@ -113,7 +131,9 @@ export default function GlobalScreensaver() {
             if (timer) clearTimeout(timer);
             events.forEach(evt => window.removeEventListener(evt, resetTimer));
         };
-    }, [timeoutSec, isOpen, handleOpen]);
+    }, [isMobileViewport, timeoutSec, isOpen, handleOpen]);
+
+    if (isMobileViewport) return null;
 
     return (
         <StandbyScreensaver

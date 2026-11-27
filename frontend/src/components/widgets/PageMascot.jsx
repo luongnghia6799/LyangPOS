@@ -59,10 +59,18 @@ function wrapAngle(angle) {
 
 const PageMascot = ({ onOpenSettings, onPosChange, onOpenAiConsultant }) => {
   const [currentHash, setCurrentHash] = useState(() => (typeof window !== 'undefined' ? window.location.hash : ''));
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 1024 : false
+  );
   useEffect(() => {
     const handleHash = () => setCurrentHash(window.location.hash || '');
+    const handleResize = () => setIsMobileViewport(window.innerWidth < 1024);
     window.addEventListener('hashchange', handleHash);
-    return () => window.removeEventListener('hashchange', handleHash);
+    window.addEventListener('resize', handleResize);
+    return () => {
+      window.removeEventListener('hashchange', handleHash);
+      window.removeEventListener('resize', handleResize);
+    };
   }, []);
 
   const [config, setConfig] = useState(() => {
@@ -502,8 +510,8 @@ const PageMascot = ({ onOpenSettings, onPosChange, onOpenAiConsultant }) => {
     return false;
   };
 
-  const isHiddenRoute = currentHash.includes('bacsisauquy') || currentHash.includes('packing-display') || currentHash.includes('print-only');
-  if (!config.enabled || isHiddenRoute) return null;
+  const isHiddenRoute = currentHash.includes('bacsisauquy') || currentHash.includes('packing-display') || currentHash.includes('print-only') || currentHash.includes('/mobile-');
+  if (!config.enabled || isHiddenRoute || isMobileViewport) return null;
 
   const size = config.size || 110;
 

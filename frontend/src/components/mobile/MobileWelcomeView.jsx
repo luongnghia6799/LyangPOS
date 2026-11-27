@@ -5,7 +5,7 @@ import {
     Sun, Moon, ShieldCheck, Wifi, X, Eye, EyeOff,
     Shield, ChevronRight, Palette, CheckCircle2, KeyRound,
     Delete, Keyboard, Grid3X3, Lock, Check
-} from 'lucide-react';
+} from './SolarIcons';
 import { cn } from '../../lib/utils';
 import InteractiveMascotAvatar from '../widgets/InteractiveMascotAvatar';
 

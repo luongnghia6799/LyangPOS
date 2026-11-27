@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import axios from 'axios';
 import { m, AnimatePresence } from 'framer-motion';
-import { Search, Plus, Minus, X, Menu, ChevronRight, ClipboardList, Trash2, ArrowLeft, Save, AlertCircle, History, WifiOff, Filter, Calendar } from 'lucide-react';
+import { Search, Plus, Minus, X, Menu, ChevronRight, ClipboardList, Trash2, ArrowLeft, Save, AlertCircle, History, WifiOff, Filter, Calendar } from '../../components/mobile/SolarIcons';
 import { formatNumber } from '../../lib/utils';
 import { cn } from '../../lib/utils';
 import { useNavigate } from 'react-router-dom';
@@ -318,9 +318,9 @@ export default function MobileInventory() {
             </AnimatePresence>
 
             {/* Controls & Search Card */}
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm p-3 space-y-3">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-3 space-y-2.5">
                 {/* Mode Switcher */}
-                <div className="flex bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl gap-1">
+                <div className="flex bg-[#f6f7f5] dark:bg-slate-800/80 p-1 rounded-xl gap-1">
                     <button
                         onClick={() => { triggerHaptic('light'); setMode('audit'); setSelectedAudit(null); }}
                         className={cn(

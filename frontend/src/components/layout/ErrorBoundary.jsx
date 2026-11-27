@@ -92,15 +92,32 @@ export default class ErrorBoundary extends React.Component {
         }
     };
 
-    handleCopyError = () => {
+    handleCopyError = async () => {
         const errorText = `
 Error Message: ${this.state.error?.message || 'N/A'}
 Stack Trace: ${this.state.error?.stack || 'N/A'}
 Component Stack: ${this.state.errorInfo?.componentStack || 'N/A'}
 Event Info: ${JSON.stringify(this.state.eventError || {})}
-        `;
-        navigator.clipboard.writeText(errorText.trim());
-        alert("Đã sao chép mã lỗi vào bộ nhớ tạm!");
+        `.trim();
+        try {
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                await navigator.clipboard.writeText(errorText);
+            } else {
+                const ta = document.createElement('textarea');
+                ta.value = errorText;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.focus();
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+            }
+            alert("Đã sao chép mã lỗi vào bộ nhớ tạm!");
+        } catch (err) {
+            console.error("Copy error failed:", err);
+            alert("Không thể sao chép tự động trên kết nối HTTP.");
+        }
     };
 
     render() {

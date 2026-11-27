@@ -431,7 +431,7 @@ const AppLayout = () => {
     }
   }, [isMobile, location.pathname]);
 
-  const isMobilePage = ['/mobile-pos', '/mobile-purchase', '/mobile-orders', '/mobile-settings', '/mobile-inventory', '/mobile-dashboard', '/mobile-history', '/mobile-products', '/mobile-partners'].includes(location.pathname);
+  const isMobilePage = ['/mobile-pos', '/mobile-purchase', '/mobile-orders', '/mobile-settings', '/mobile-inventory', '/mobile-dashboard', '/mobile-history', '/mobile-products', '/mobile-partners', '/mobile-ai-consultant'].includes(location.pathname);
 
   return (
     <>
@@ -446,6 +446,7 @@ const AppLayout = () => {
                 <Route path="/mobile-history" element={<MobileHistory />} />
                 <Route path="/mobile-products" element={<MobileProducts />} />
                 <Route path="/mobile-partners" element={<MobilePartners />} />
+                <Route path="/mobile-ai-consultant" element={<AiConsultant />} />
 
                 {/* Admin Only Mobile Routes */}
                 <Route path="/mobile-settings" element={<RoleProtectedRoute allowedRoles={['admin']}><MobileSettings /></RoleProtectedRoute>} />

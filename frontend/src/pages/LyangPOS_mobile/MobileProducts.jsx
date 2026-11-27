@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { m, AnimatePresence } from 'framer-motion';
-import { Search, Plus, Edit2, Trash2, X, AlertTriangle } from 'lucide-react';
+import { Search, Plus, Edit2, Trash2, X, AlertTriangle } from '../../components/mobile/SolarIcons';
 import { formatNumber, cn } from '../../lib/utils';
 import MobileMenu from '../../components/mobile/MobileMenu';
 import MobileProductEditModal from '../../components/mobile/MobileProductEditModal';
@@ -122,32 +122,32 @@ export default function MobileProducts() {
     };
 
     return (
-        <div className="p-3 space-y-3 no-print font-sans pb-6">
+        <div className="px-3.5 pt-1 pb-20 space-y-3 no-print font-sans">
             <MobileMenu isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)} />
 
             {/* Search Bar & Filter Controls */}
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm p-3 space-y-3">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-3 space-y-2.5">
                 <div className="relative flex items-center">
-                    <Search className="absolute left-3.5 text-slate-400" size={20} />
+                    <Search className="absolute left-3.5 text-slate-400" size={18} />
                     <input
-                        className="w-full bg-slate-100 dark:bg-slate-800/80 rounded-xl py-2.5 pl-11 pr-10 outline-none font-semibold text-sm text-slate-900 dark:text-white placeholder:text-slate-400 transition-all"
+                        className="w-full bg-[#f6f7f5] dark:bg-slate-800/80 rounded-xl py-2.5 pl-10 pr-9 outline-none font-semibold text-sm text-slate-900 dark:text-white placeholder:text-slate-400 transition-all"
                         placeholder="Tìm sản phẩm theo tên, mã SKU..."
                         value={searchTerm}
                         onChange={e => setSearchTerm(e.target.value)}
                     />
                     {searchTerm && (
-                        <button className="absolute right-3 text-slate-400 p-1 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700" onClick={() => setSearchTerm('')}>
-                            <X size={18} />
+                        <button className="absolute right-2.5 text-slate-400 p-1 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700" onClick={() => setSearchTerm('')}>
+                            <X size={16} />
                         </button>
                     )}
                 </div>
 
                 {/* Filter Segmented Control */}
-                <div className="flex bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl gap-1">
+                <div className="flex bg-[#f6f7f5] dark:bg-slate-800/80 p-1 rounded-xl gap-1">
                     {[
                         { id: 'all', label: 'Tất cả' },
-                        { id: 'warning', label: 'Sắp hết hàng' },
-                        { id: 'near_expiry', label: 'Cận hạn dùng' }
+                        { id: 'warning', label: 'Sắp hết' },
+                        { id: 'near_expiry', label: 'Cận hạn' }
                     ].map(f => (
                         <button
                             key={f.id}
@@ -156,10 +156,10 @@ export default function MobileProducts() {
                                 setFilterType(f.id);
                             }}
                             className={cn(
-                                "flex-1 py-2 text-center text-xs font-bold rounded-lg transition-all android-touchable",
+                                "flex-1 py-1.5 text-center text-xs font-bold rounded-lg transition-all android-touchable",
                                 filterType === f.id
-                                    ? "bg-white dark:bg-slate-900 text-primary dark:text-emerald-400 shadow-xs"
-                                    : "text-slate-600 dark:text-slate-400"
+                                    ? "bg-white dark:bg-slate-900 text-primary dark:text-emerald-400"
+                                    : "text-slate-500 dark:text-slate-400"
                             )}
                         >
                             {f.label}
@@ -168,14 +168,14 @@ export default function MobileProducts() {
                 </div>
 
                 {/* Categories Slider */}
-                <div className="flex gap-2 overflow-x-auto no-scrollbar pt-1">
+                <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
                     <button
                         onClick={() => setSelectedCategory('')}
                         className={cn(
-                            "px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all border android-touchable",
+                            "px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all android-touchable",
                             selectedCategory === '' 
-                                ? "bg-primary text-white border-primary shadow-xs dark:bg-emerald-600 dark:border-emerald-500" 
-                                : "bg-slate-100 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+                                ? "bg-primary text-white dark:bg-emerald-600" 
+                                : "bg-[#f6f7f5] dark:bg-slate-800/70 text-slate-600 dark:text-slate-300"
                         )}
                     >
                         Tất cả loại
@@ -185,10 +185,10 @@ export default function MobileProducts() {
                             key={cat.id}
                             onClick={() => setSelectedCategory(cat.id)}
                             className={cn(
-                                "px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all border android-touchable",
+                                "px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all android-touchable",
                                 selectedCategory === cat.id
-                                    ? "bg-primary text-white border-primary shadow-xs dark:bg-emerald-600 dark:border-emerald-500" 
-                                    : "bg-slate-100 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+                                    ? "bg-primary text-white dark:bg-emerald-600" 
+                                    : "bg-[#f6f7f5] dark:bg-slate-800/70 text-slate-600 dark:text-slate-300"
                             )}
                         >
                             {cat.name}
@@ -198,66 +198,64 @@ export default function MobileProducts() {
             </div>
 
             {/* Product Items List */}
-            <div className="space-y-2.5">
+            <div className="space-y-2">
                 {loading ? (
                     <div className="text-center py-10 text-xs font-bold text-slate-400 uppercase animate-pulse">Đang tải danh sách...</div>
                 ) : products.length === 0 ? (
-                    <div className="text-center py-12 text-slate-400 font-medium">Không tìm thấy sản phẩm nào</div>
+                    <div className="text-center py-12 text-xs font-semibold text-slate-400">Không tìm thấy sản phẩm nào</div>
                 ) : (
                     products.map(prod => (
                         <div 
                             key={prod.id}
-                            className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm flex items-center justify-between gap-3"
+                            className="bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-3"
                         >
                             <div className="min-w-0 flex-1">
-                                <div className="flex items-center gap-2 mb-1">
+                                <div className="flex items-center gap-1.5 mb-1">
                                     <span className="font-bold text-sm text-slate-900 dark:text-slate-100 truncate">{prod.name}</span>
                                     {prod.stock <= (prod.min_stock || 5) && (
-                                        <span className="text-amber-500 shrink-0"><AlertTriangle size={16} /></span>
+                                        <span className="text-amber-500 shrink-0"><AlertTriangle size={14} /></span>
                                     )}
                                 </div>
-                                <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mb-2">
+                                <div className="flex items-center gap-1.5 text-[11px] text-slate-400 mb-2">
                                     <span>Mã: {prod.sku || prod.code || '---'}</span>
                                     <span>•</span>
-                                    <span className="bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded font-semibold text-slate-600 dark:text-slate-300">{prod.unit}</span>
+                                    <span className="bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded font-semibold text-slate-600 dark:text-slate-300">{prod.unit}</span>
                                 </div>
-                                <div className="flex items-center gap-4 text-xs">
+                                <div className="flex items-center gap-3 text-xs">
                                     <div>
-                                        <span className="text-slate-400 text-[10px] uppercase font-bold block">Giá bán</span>
-                                        <span className="font-extrabold text-sm text-emerald-600 dark:text-emerald-400">{formatNumber(prod.sale_price)}đ</span>
+                                        <span className="text-slate-400 text-[10px] font-semibold block">Giá bán</span>
+                                        <span className="font-black text-sm text-emerald-600 dark:text-emerald-400 tabular-nums">{formatNumber(Math.round(Number(prod.sale_price) || 0))}đ</span>
                                     </div>
-                                    <div className="border-l border-slate-200 dark:border-slate-800 pl-4">
-                                        <span className="text-slate-400 text-[10px] uppercase font-bold block">Giá vốn</span>
-                                        <span className="font-semibold text-slate-600 dark:text-slate-300">{formatNumber(prod.cost_price)}đ</span>
+                                    <div className="border-l border-slate-100 dark:border-slate-800 pl-3">
+                                        <span className="text-slate-400 text-[10px] font-semibold block">Giá vốn</span>
+                                        <span className="font-bold text-slate-600 dark:text-slate-300 tabular-nums">{formatNumber(Math.round(Number(prod.cost_price) || 0))}đ</span>
                                     </div>
                                 </div>
                             </div>
 
-                            <div className="flex flex-col items-end gap-3 shrink-0">
-                                <div className="text-right">
-                                    <span className={cn(
-                                        "font-extrabold text-sm px-2.5 py-1 rounded-xl inline-block",
-                                        prod.stock <= 0
-                                            ? "bg-red-50 text-red-600 dark:bg-red-950/40 dark:text-red-400"
-                                            : prod.stock <= (prod.min_stock || 5)
-                                                ? "bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400"
-                                                : "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
-                                    )}>
-                                        Tồn: {prod.stock}
-                                    </span>
-                                </div>
-                                <div className="flex gap-2">
+                            <div className="flex flex-col items-end gap-2.5 shrink-0">
+                                <span className={cn(
+                                    "font-extrabold text-xs px-2 py-0.5 rounded-lg inline-block tabular-nums",
+                                    prod.stock <= 0
+                                        ? "bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400"
+                                        : prod.stock <= (prod.min_stock || 5)
+                                            ? "bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400"
+                                            : "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
+                                )}>
+                                    Tồn: {prod.stock}
+                                </span>
+                                <div className="flex gap-1.5">
                                     <button 
                                         onClick={() => openEdit(prod)}
-                                        className="p-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-700 android-touchable"
+                                        className="p-2 bg-[#f6f7f5] dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl active:scale-95 transition-transform android-touchable"
                                     >
-                                        <Edit2 size={16} />
+                                        <Edit2 size={15} />
                                     </button>
                                     <button 
                                         onClick={() => handleDelete(prod)}
-                                        className="p-2 bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 rounded-xl hover:bg-red-100 android-touchable"
+                                        className="p-2 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 rounded-xl active:scale-95 transition-transform android-touchable"
                                     >
-                                        <Trash2 size={16} />
+                                        <Trash2 size={15} />
                                     </button>
                                 </div>
                             </div>

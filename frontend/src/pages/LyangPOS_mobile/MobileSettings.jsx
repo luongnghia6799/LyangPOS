@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Printer, Lock, Globe, Store, Moon, ChevronRight, Monitor, Menu, Github, Check, Upload, X } from 'lucide-react';
+import { Printer, Lock, Globe, Store, Moon, ChevronRight, Monitor, Menu, Github, Check, Upload, X } from '../../components/mobile/SolarIcons';
 import MobileMenu from '../../components/mobile/MobileMenu';
 import { cn } from '../../lib/utils';
 import axios from 'axios';
@@ -125,122 +125,99 @@ export default function MobileSettings() {
 
     const activeTemplate = templates.find(t => t.is_default) || templates[0];
 
-    const SettingItem = ({ icon: Icon, label, value, onClick, colorClass = "bg-transparent text-gray-500", rightElement }) => (
+    const SettingItem = ({ icon: Icon, label, value, onClick, colorClass = "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300", rightElement }) => (
         <motion.button
             whileTap={{ scale: 0.98 }}
             onClick={onClick}
-            className="w-full flex items-center justify-between p-4 bg-transparent border-b border-gray-50 dark:border-slate-800/50 last:border-0 transition-all hover:bg-transparent dark:hover:bg-slate-800/50"
+            className="w-full flex items-center justify-between px-3.5 py-3 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800/80 last:border-0 transition-all"
         >
-            <div className="flex items-center gap-4">
-                <div className={cn("w-11 h-11 rounded-[1.25rem] flex items-center justify-center shadow-inner", colorClass)}>
-                    {Icon && <Icon size={20} />}
+            <div className="flex items-center gap-3 min-w-0">
+                <div className={cn("w-9 h-9 rounded-xl flex items-center justify-center shrink-0", colorClass)}>
+                    {Icon && <Icon size={17} />}
                 </div>
-                <div className="flex flex-col items-start text-left">
-                    <span className="font-black text-[13px] uppercase tracking-wider text-gray-800 dark:text-gray-100">{label}</span>
-                    {value && <span className="text-[10px] font-bold text-gray-400 mt-0.5">{value}</span>}
+                <div className="flex flex-col items-start text-left min-w-0">
+                    <span className="font-bold text-xs text-slate-900 dark:text-slate-100 truncate">{label}</span>
+                    {value && <span className="text-[11px] font-medium text-slate-400 mt-0.5 truncate">{value}</span>}
                 </div>
             </div>
-            {rightElement ? rightElement : <ChevronRight size={18} className="text-gray-300 dark:text-gray-600" />}
+            {rightElement ? rightElement : <ChevronRight size={16} className="text-slate-300 dark:text-slate-600 shrink-0" />}
         </motion.button>
     );
 
     return (
-        <div className="h-[100dvh] bg-transparent dark:bg-slate-950 flex flex-col overflow-hidden font-sans">
-            <div className="flex-1 flex flex-col overflow-hidden no-print">
+        <div className="px-3.5 pt-1 pb-10 space-y-4 font-sans no-print">
             <MobileMenu isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)} />
 
-            {/* Elegant Header */}
-            <div className="bg-transparent backdrop-blur-md border-b border-gray-150 dark:border-slate-800/80 px-4 py-3 flex items-center justify-between z-20 shrink-0 relative">
-                <div className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-primary/30 via-emerald-500/30 to-primary/30"></div>
-                <button 
-                    onClick={() => setIsMenuOpen(true)} 
-                    className="p-2.5 rounded-2xl bg-gradient-to-r from-primary to-emerald-600 text-white shadow-md shadow-primary/20 active:scale-95 transition-all"
-                >
-                    <Menu size={20} strokeWidth={2.5} />
-                </button>
-                <div className="flex flex-col items-center text-center flex-1 mx-4">
-                    <h1 className="font-extrabold text-sm uppercase tracking-wide font-['Be_Vietnam_Pro'] bg-gradient-to-r from-primary to-emerald-600 bg-clip-text text-transparent">
-                        Cài Đặt
-                    </h1>
-                    <div className="text-[9px] font-black text-gray-450 dark:text-gray-400 uppercase tracking-widest mt-0.5 opacity-80">
-                        Cấu hình hệ thống
-                    </div>
+            {/* Compact Store Profile Card */}
+            <div className="flex items-center gap-3.5 p-3.5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+                <div className="w-14 h-14 rounded-2xl bg-primary/10 dark:bg-emerald-500/15 flex items-center justify-center overflow-hidden shrink-0">
+                    {storeForm.invoice_logo_url ? (
+                        <img src={storeForm.invoice_logo_url} alt="Logo" className="w-full h-full object-cover" />
+                    ) : (
+                        <span className="text-primary dark:text-emerald-400 font-black text-lg">
+                            {storeForm.shop_name?.substring(0, 2).toUpperCase() || 'LY'}
+                        </span>
+                    )}
                 </div>
-                <div className="w-[42px] h-[42px]"></div>
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-4 space-y-6 pb-32">
-                {/* Profile Section */}
-                <div className="flex flex-col items-center py-6 bg-transparent rounded-[2rem] shadow-sm shadow-black/5 border border-gray-100 dark:border-slate-800 relative">
-                    <div className="w-24 h-24 rounded-full bg-gradient-to-tr from-primary to-green-300 p-1 mb-4 relative overflow-hidden shadow-lg shadow-primary/20">
-                        {storeForm.invoice_logo_url ? (
-                            <img src={storeForm.invoice_logo_url} alt="Logo" className="w-full h-full object-cover rounded-full bg-white border-2 border-white dark:border-slate-900" />
-                        ) : (
-                            <div className="w-full h-full rounded-full bg-transparent flex items-center justify-center text-primary font-black text-3xl border-2 border-white dark:border-slate-900">
-                                {storeForm.shop_name?.substring(0,2).toUpperCase() || 'LY'}
-                            </div>
-                        )}
-                    </div>
-                    <span className="font-black text-xl text-gray-800 dark:text-gray-100 italic">{storeForm.shop_name || 'Lyang Store'}</span>
-                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-[0.2em] mt-1">{storeForm.shop_phone || 'Admin Account'}</span>
-                </div>
-
-                {/* Groups */}
-                <div className="space-y-6">
-                    <div>
-                        <div className="text-[10px] font-black text-gray-400 uppercase tracking-[0.15em] mb-2 pl-2">Vận hành</div>
-                        <div className="bg-transparent rounded-[2rem] overflow-hidden shadow-sm shadow-black/5 border border-gray-100 dark:border-slate-800/60 p-1">
-                            <SettingItem 
-                                icon={Store} 
-                                label="Thông tin cửa hàng" 
-                                value="Sửa tên, địa chỉ, logo" 
-                                colorClass="bg-gradient-to-br from-blue-400 to-cyan-500 text-white shadow-blue-500/20" 
-                                onClick={() => setActiveModal('store')}
-                            />
-                            <SettingItem 
-                                icon={Printer} 
-                                label="Máy in" 
-                                value={`Template: ${activeTemplate?.name || 'Mặc định'}`} 
-                                colorClass="bg-gradient-to-br from-orange-400 to-amber-500 text-white shadow-orange-500/20" 
-                                onClick={() => setActiveModal('printer')}
-                            />
-                        </div>
-                    </div>
-
-                    <div>
-                        <div className="text-[10px] font-black text-gray-400 uppercase tracking-[0.15em] mb-2 pl-2">Bảo mật & Giao diện</div>
-                        <div className="bg-transparent rounded-[2rem] overflow-hidden shadow-sm shadow-black/5 border border-gray-100 dark:border-slate-800/60 p-1">
-                            <SettingItem 
-                                icon={Moon} 
-                                label="Giao diện (Dark Mode)" 
-                                value="Chuyển đổi giao diện tối" 
-                                colorClass="bg-gradient-to-br from-purple-400 to-indigo-500 text-white shadow-purple-500/20" 
-                                onClick={handleToggleDarkMode}
-                                rightElement={
-                                    <div className={cn("w-12 h-6 rounded-full p-1 transition-colors duration-300 shadow-inner", isDarkMode ? "bg-primary" : "bg-gray-200 dark:bg-slate-700")}>
-                                        <div className={cn("w-4 h-4 bg-white rounded-full shadow-md transition-transform duration-300", isDarkMode ? "translate-x-6" : "translate-x-0")} />
-                                    </div>
-                                }
-                            />
-                            <SettingItem icon={Lock} label="Mật khẩu" value="Thay đổi mã PIN (Bản PC)" colorClass="bg-gradient-to-br from-red-400 to-rose-500 text-white shadow-red-500/20" onClick={() => showToast("Chức năng này cần thao tác trên Máy tính", "info")} />
-                        </div>
-                    </div>
-                </div>
-
-                {/* Hero Action */}
-                <button
-                    onClick={() => navigate('/')}
-                    className="w-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 p-5 rounded-3xl flex items-center justify-center gap-3 font-black uppercase tracking-widest text-xs shadow-xl active:scale-[0.98] transition-all"
-                >
-                    <Monitor size={18} />
-                    Chuyển sang Máy tính
-                </button>
-
-                <div className="flex flex-col items-center gap-1 opacity-20 py-4">
-                    <Github size={16} />
-                    <span className="text-[10px] font-bold">Lyang POS v1.1.0 • Stable Build</span>
+                <div className="min-w-0 flex-1">
+                    <div className="font-black text-base text-slate-900 dark:text-white truncate">{storeForm.shop_name || 'Lyang Store'}</div>
+                    <div className="text-xs font-medium text-slate-400 truncate mt-0.5">{storeForm.shop_phone || 'Cấu hình cửa hàng'}</div>
                 </div>
             </div>
+
+            {/* Groups */}
+            <div className="space-y-4">
+                <div>
+                    <div className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider mb-1.5 pl-1">Vận hành</div>
+                    <div className="bg-white dark:bg-slate-900 rounded-2xl overflow-hidden border border-slate-200/80 dark:border-slate-800">
+                        <SettingItem 
+                            icon={Store} 
+                            label="Thông tin cửa hàng" 
+                            value="Sửa tên, địa chỉ, logo" 
+                            colorClass="bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400" 
+                            onClick={() => setActiveModal('store')}
+                        />
+                        <SettingItem 
+                            icon={Printer} 
+                            label="Mẫu in hóa đơn" 
+                            value={`Đang dùng: ${activeTemplate?.name || 'Mặc định'}`} 
+                            colorClass="bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400" 
+                            onClick={() => setActiveModal('printer')}
+                        />
+                    </div>
+                </div>
+
+                <div>
+                    <div className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider mb-1.5 pl-1">Giao diện & Bảo mật</div>
+                    <div className="bg-white dark:bg-slate-900 rounded-2xl overflow-hidden border border-slate-200/80 dark:border-slate-800">
+                        <SettingItem 
+                            icon={Moon} 
+                            label="Giao diện tối (Dark Mode)" 
+                            value={isDarkMode ? "Đang bật" : "Đang tắt"} 
+                            colorClass="bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-400" 
+                            onClick={handleToggleDarkMode}
+                            rightElement={
+                                <div className={cn("w-11 h-6 rounded-full p-0.5 transition-colors duration-200", isDarkMode ? "bg-primary dark:bg-emerald-600" : "bg-slate-200 dark:bg-slate-700")}>
+                                    <div className={cn("w-5 h-5 bg-white rounded-full shadow-xs transition-transform duration-200", isDarkMode ? "translate-x-5" : "translate-x-0")} />
+                                </div>
+                            }
+                        />
+                        <SettingItem icon={Lock} label="Mật khẩu" value="Đổi mã PIN trên bản PC" colorClass="bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400" onClick={() => showToast("Chức năng này cần thao tác trên Máy tính", "info")} />
+                    </div>
+                </div>
+            </div>
+
+            {/* Switch to Desktop */}
+            <button
+                onClick={() => navigate('/')}
+                className="w-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 py-3.5 rounded-2xl flex items-center justify-center gap-2 font-extrabold uppercase tracking-wider text-xs active:scale-[0.98] transition-all"
+            >
+                <Monitor size={16} />
+                Chuyển sang bản Máy tính
+            </button>
+
+            <div className="flex flex-col items-center gap-1 opacity-40 py-2">
+                <span className="text-[10px] font-bold">LyangPOS Mobile</span>
             </div>
 
             {/* Modals */}
@@ -251,12 +228,12 @@ export default function MobileSettings() {
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: '100%' }}
                         transition={{ type: 'spring', bounce: 0, duration: 0.3 }}
-                        className="fixed inset-0 z-[60] bg-transparent flex flex-col"
+                        className="fixed inset-0 z-[60] bg-[#f6f7f5] dark:bg-black flex flex-col"
                     >
-                        <div className="flex items-center justify-between p-4 border-b border-gray-100 dark:border-slate-800 pt-8">
-                            <button onClick={() => setActiveModal(null)} className="p-2 -ml-2 text-gray-500"><X size={24} /></button>
-                            <span className="font-black uppercase tracking-widest text-sm">Thông tin cửa hàng</span>
-                            <button onClick={saveStoreSettings} disabled={saving} className="p-2 -mr-2 text-primary font-black uppercase text-xs">{saving ? '...' : 'Lưu'}</button>
+                        <div className="flex items-center justify-between p-4 pt-8">
+                            <button onClick={() => setActiveModal(null)} className="p-2 -ml-2 text-slate-500"><X size={22} /></button>
+                            <span className="font-extrabold text-sm">Thông tin cửa hàng</span>
+                            <button onClick={saveStoreSettings} disabled={saving} className="p-2 -mr-2 text-primary dark:text-emerald-400 font-extrabold text-xs uppercase">{saving ? '...' : 'Lưu'}</button>
                         </div>
                         <div className="p-4 space-y-4 overflow-y-auto">
                             <div className="flex flex-col items-center gap-3 mb-6">
@@ -272,32 +249,32 @@ export default function MobileSettings() {
                             </div>
 
                             <div className="space-y-1">
-                                <label className="text-[10px] font-black uppercase tracking-widest text-gray-500 pl-1">Tên cửa hàng</label>
+                                <label className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 pl-1">Tên cửa hàng</label>
                                 <input
                                     type="text"
                                     value={storeForm.shop_name}
                                     onChange={e => setStoreForm(prev => ({ ...prev, shop_name: e.target.value }))}
-                                    className="w-full p-4 rounded-2xl bg-transparent border border-gray-100 dark:border-slate-800 font-bold outline-none focus:border-primary transition-colors text-sm"
+                                    className="w-full p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 font-bold outline-none focus:border-primary transition-colors text-base"
                                     placeholder="Lyang Store"
                                 />
                             </div>
                             <div className="space-y-1">
-                                <label className="text-[10px] font-black uppercase tracking-widest text-gray-500 pl-1">Địa chỉ</label>
+                                <label className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 pl-1">Địa chỉ</label>
                                 <input
                                     type="text"
                                     value={storeForm.shop_address}
                                     onChange={e => setStoreForm(prev => ({ ...prev, shop_address: e.target.value }))}
-                                    className="w-full p-4 rounded-2xl bg-transparent border border-gray-100 dark:border-slate-800 font-bold outline-none focus:border-primary transition-colors text-sm"
+                                    className="w-full p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 font-bold outline-none focus:border-primary transition-colors text-base"
                                     placeholder="123 Đường ABC..."
                                 />
                             </div>
                             <div className="space-y-1">
-                                <label className="text-[10px] font-black uppercase tracking-widest text-gray-500 pl-1">Số điện thoại</label>
+                                <label className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 pl-1">Số điện thoại</label>
                                 <input
                                     type="tel"
                                     value={storeForm.shop_phone}
                                     onChange={e => setStoreForm(prev => ({ ...prev, shop_phone: e.target.value }))}
-                                    className="w-full p-4 rounded-2xl bg-transparent border border-gray-100 dark:border-slate-800 font-bold outline-none focus:border-primary transition-colors text-sm"
+                                    className="w-full p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 font-bold outline-none focus:border-primary transition-colors text-base"
                                     placeholder="09..."
                                 />
                             </div>
@@ -311,37 +288,32 @@ export default function MobileSettings() {
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: '100%' }}
                         transition={{ type: 'spring', bounce: 0, duration: 0.3 }}
-                        className="fixed inset-0 z-[60] bg-transparent flex flex-col"
+                        className="fixed inset-0 z-[60] bg-[#f6f7f5] dark:bg-black flex flex-col"
                     >
-                        <div className="flex items-center justify-between p-4 border-b border-gray-100 dark:border-slate-800 pt-8">
-                            <button onClick={() => setActiveModal(null)} className="p-2 -ml-2 text-gray-500"><X size={24} /></button>
-                            <span className="font-black uppercase tracking-widest text-sm">Máy in & Template</span>
+                        <div className="flex items-center justify-between p-4 pt-8">
+                            <button onClick={() => setActiveModal(null)} className="p-2 -ml-2 text-slate-500"><X size={22} /></button>
+                            <span className="font-extrabold text-sm">Mẫu in hóa đơn</span>
                             <div className="w-10"></div>
                         </div>
-                        <div className="p-4 space-y-4">
-                            <div className="p-4 bg-orange-50 dark:bg-orange-500/10 rounded-2xl border border-orange-100 dark:border-orange-500/20">
-                                <p className="text-[10px] font-bold text-orange-600 dark:text-orange-400 leading-relaxed uppercase tracking-widest text-center">
-                                    Chọn Template sử dụng cho hóa đơn bán hàng
-                                </p>
-                            </div>
-                            <div className="space-y-2 mt-4">
+                        <div className="p-4 space-y-3">
+                            <div className="space-y-2">
                                 {templates.map(tpl => (
                                     <button
                                         key={tpl.id}
                                         onClick={() => setTemplateActive(tpl.id)}
                                         disabled={saving}
                                         className={cn(
-                                            "w-full flex items-center justify-between p-4 rounded-2xl border transition-all text-left active:scale-[0.98]",
+                                            "w-full flex items-center justify-between p-3.5 rounded-2xl border transition-all text-left active:scale-[0.98]",
                                             tpl.is_default
-                                                ? "bg-primary/5 border-primary text-primary shadow-sm"
-                                                : "bg-transparent border-gray-100 dark:border-slate-800 text-gray-700 dark:text-gray-300"
+                                                ? "bg-primary/8 dark:bg-emerald-500/12 border-primary dark:border-emerald-500 text-primary dark:text-emerald-400"
+                                                : "bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 text-slate-700 dark:text-slate-300"
                                         )}
                                     >
                                         <div className="flex flex-col">
-                                            <span className="font-black text-sm">{tpl.name}</span>
-                                            <span className="text-[10px] font-bold opacity-60 uppercase tracking-widest mt-0.5">{tpl.module}</span>
+                                            <span className="font-bold text-sm">{tpl.name}</span>
+                                            <span className="text-[10px] font-bold opacity-60 uppercase tracking-wider mt-0.5">{tpl.module}</span>
                                         </div>
-                                        {tpl.is_default && <Check size={20} className="text-primary" />}
+                                        {tpl.is_default && <Check size={18} className="text-primary dark:text-emerald-400" />}
                                     </button>
                                 ))}
                             </div>
@@ -358,8 +330,8 @@ export default function MobileSettings() {
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, scale: 0.9, y: 20 }}
                         className={cn(
-                            "fixed bottom-20 left-1/2 -translate-x-1/2 px-6 py-3 rounded-full shadow-2xl z-[100] font-bold text-xs flex items-center gap-2 whitespace-nowrap border",
-                            toast.type === 'error' ? "bg-red-50 text-red-600 border-red-200" : "bg-transparent text-primary border-primary/20"
+                            "fixed bottom-20 left-1/2 -translate-x-1/2 px-5 py-2.5 rounded-full shadow-lg z-[100] font-bold text-xs flex items-center gap-2 whitespace-nowrap border",
+                            toast.type === 'error' ? "bg-rose-50 text-rose-600 border-rose-200" : "bg-white dark:bg-slate-900 text-primary dark:text-emerald-400 border-slate-200 dark:border-slate-700"
                         )}
                     >
                         {toast.type === 'success' && <Check size={14} />}

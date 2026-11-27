@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import axios from 'axios';
 import { m, AnimatePresence } from 'framer-motion';
-import { Search, Plus, Minus, User, X, Menu, ChevronRight, ShoppingCart, Trash2, ChevronDown, Printer, Check, PauseCircle, Clock, Gift, QrCode, Barcode, Scan, Edit3 } from 'lucide-react';
+import { Search, Plus, Minus, User, X, ChevronRight, ShoppingCart, Trash2, ChevronDown, Printer, Check, PauseCircle, Clock, Gift, Barcode, Edit3, SlidersHorizontal } from '../../components/mobile/SolarIcons';
 import { formatNumber, normalizeUOM, removeAccents, formatRelativePurchaseDate } from '../../lib/utils';
 import { cn } from '../../lib/utils';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useProductData } from '../../queries/useProductData';
+import { checkIsAdmin } from '../../lib/auth';
 import MobileMenu from '../../components/mobile/MobileMenu';
 import MobilePartnerSelector from '../../components/mobile/MobilePartnerSelector';
 import MobileBarcodeScannerModal from '../../components/mobile/MobileBarcodeScannerModal';
@@ -15,11 +16,71 @@ import { DEFAULT_SETTINGS } from '../../lib/settings';
 import { ensureFontLoaded } from '../../lib/googleFonts';
 import PrintTemplate from '../../components/panels/PrintTemplate';
 import useMobileNative from '../../hooks/useMobileNative';
+import MarqueeText from '../../components/widgets/MarqueeText';
 
 export default function MobilePOS() {
     const { triggerHaptic } = useMobileNative();
     const navigate = useNavigate();
     const location = useLocation();
+    const isAdmin = useMemo(() => {
+        try {
+            const u = JSON.parse(sessionStorage.getItem('user') || '{}');
+            return checkIsAdmin(u?.role);
+        } catch {
+            return false;
+        }
+    }, []);
+    const DEFAULT_POS_DISPLAY_PREFS = useMemo(() => ({
+        showLastPurchase: true,
+        showUnit: true,
+        showCostPrice: true,
+        showStock: true,
+        showIngredient: false,
+        showCode: false,
+        showMarquee: true,
+    }), []);
+
+    const [posDisplayPrefs, setPosDisplayPrefs] = useState(() => {
+        try {
+            const saved = localStorage.getItem('mobile_pos_display_prefs');
+            if (saved) return { ...{
+                showLastPurchase: true,
+                showUnit: true,
+                showCostPrice: true,
+                showStock: true,
+                showIngredient: false,
+                showCode: false,
+                showMarquee: true,
+            }, ...JSON.parse(saved) };
+        } catch {}
+        return {
+            showLastPurchase: true,
+            showUnit: true,
+            showCostPrice: true,
+            showStock: true,
+            showIngredient: false,
+            showCode: false,
+            showMarquee: true,
+        };
+    });
+    const [isDisplaySettingsOpen, setIsDisplaySettingsOpen] = useState(false);
+
+    useEffect(() => {
+        const handleOpenSettings = () => setIsDisplaySettingsOpen(true);
+        window.addEventListener('mobile_pos_open_settings', handleOpenSettings);
+        return () => window.removeEventListener('mobile_pos_open_settings', handleOpenSettings);
+    }, []);
+
+    const toggleDisplayPref = (key) => {
+        triggerHaptic('light');
+        setPosDisplayPrefs(prev => {
+            const next = { ...prev, [key]: !prev[key] };
+            try {
+                localStorage.setItem('mobile_pos_display_prefs', JSON.stringify(next));
+            } catch {}
+            return next;
+        });
+    };
     const [editingOrder, setEditingOrder] = useState(null);
     const [isRecentOrdersOpen, setIsRecentOrdersOpen] = useState(false);
     const [recentOrders, setRecentOrders] = useState([]);
@@ -77,6 +138,15 @@ export default function MobilePOS() {
     const [inputQty, setInputQty] = useState('1');
     const [inlineQtys, setInlineQtys] = useState({});
     const inlineQtyRefs = useRef({});
+    const [editingPriceIdx, setEditingPriceIdx] = useState(null);
+    const [editingPriceVal, setEditingPriceVal] = useState('');
+
+    const commitPriceEdit = (idx) => {
+        const parsed = Math.max(0, Math.round(Number(String(editingPriceVal).replace(/[^\d.-]/g, '')) || 0));
+        setCart(prev => prev.map((it, i) => (i === idx ? { ...it, price: parsed } : it)));
+        setEditingPriceIdx(null);
+        setEditingPriceVal('');
+    };
     const [cart, setCart] = useState(() => {
         const saved = localStorage.getItem('mobile_pos_cart');
         return saved ? JSON.parse(saved) : [];
@@ -225,17 +295,27 @@ export default function MobilePOS() {
         }
     }, [paymentMethod]);
 
+    const getProductCategory = useCallback((p) => {
+        const raw = (p?.category_name || p?.category || '').trim();
+        return raw || 'Khác';
+    }, []);
+
     const categories = useMemo(() => {
         if (!products) return ['Tất cả'];
-        const cats = new Set(products.map(p => p.category || 'Khác').filter(Boolean));
-        return ['Tất cả', ...Array.from(cats).sort()];
-    }, [products]);
+        const cats = new Set(products.map(getProductCategory).filter(Boolean));
+        const sorted = Array.from(cats).sort((a, b) => {
+            if (a === 'Khác') return 1;
+            if (b === 'Khác') return -1;
+            return a.localeCompare(b, 'vi', { sensitivity: 'base' });
+        });
+        return ['Tất cả', ...sorted];
+    }, [products, getProductCategory]);
 
     const filteredProducts = useMemo(() => {
         let res = products;
         if (!searchTerm) {
             if (selectedCategory && selectedCategory !== 'Tất cả') {
-                res = res.filter(p => p.category === selectedCategory);
+                res = res.filter(p => getProductCategory(p) === selectedCategory);
             }
             return [...res].sort((a, b) => {
                 const qtyA = todaySalesMap[a.id] || 0;
@@ -248,19 +328,33 @@ export default function MobilePOS() {
         }
         
         if (selectedCategory && selectedCategory !== 'Tất cả') {
-            res = res.filter(p => p.category === selectedCategory);
+            res = res.filter(p => getProductCategory(p) === selectedCategory);
         }
         
-        const s = searchTerm.toLowerCase();
+        const s = searchTerm.trim().toLowerCase();
         const sNoAccent = removeAccents(s);
+        const tokens = sNoAccent.split(/\s+/).filter(Boolean);
         res = res.filter(p => {
             const name = (p.name || '').toLowerCase();
             const code = (p.code || '').toLowerCase();
-            return name.includes(s) || removeAccents(name).includes(sNoAccent) ||
-                   code.includes(s) || removeAccents(code).includes(sNoAccent);
+            const sku = (p.sku || '').toLowerCase();
+            const ingredient = (p.active_ingredient || '').toLowerCase();
+            const brand = (p.brand || '').toLowerCase();
+            const combinedNoAccent = removeAccents(`${name} ${code} ${sku} ${ingredient} ${brand}`);
+            if (
+                name.includes(s) ||
+                code.includes(s) ||
+                sku.includes(s) ||
+                ingredient.includes(s) ||
+                brand.includes(s) ||
+                combinedNoAccent.includes(sNoAccent)
+            ) {
+                return true;
+            }
+            return tokens.length > 1 && tokens.every(t => combinedNoAccent.includes(t));
         });
         return res;
-    }, [products, searchTerm, selectedCategory, todaySalesMap]);
+    }, [products, searchTerm, selectedCategory, todaySalesMap, getProductCategory]);
 
     const [displayLimit, setDisplayLimit] = useState(25);
 
@@ -525,7 +619,7 @@ export default function MobilePOS() {
     }, [products, triggerHaptic, addToCart]);
 
     return (
-        <div className="flex flex-col space-y-3 p-3 no-print font-sans pb-24">
+        <div className="flex flex-col space-y-2.5 px-3.5 pt-1 pb-24 no-print font-sans">
             <MobileMenu isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)} />
             <MobileBarcodeScannerModal 
                 isOpen={isScannerOpen} 
@@ -552,22 +646,22 @@ export default function MobilePOS() {
                 </div>
             )}
 
-            {/* Android POS Top Partner Selection Card */}
+            {/* Android POS Top Partner Selection Card (distinct warm-botanical tint) */}
             <div 
                 onClick={() => {
                     triggerHaptic('light');
                     setShowPartnerSelector(true);
                 }}
-                className="flex items-center justify-between px-4 py-3 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm cursor-pointer android-touchable"
+                className="flex items-center justify-between px-3.5 py-2.5 bg-emerald-50/80 dark:bg-emerald-950/35 rounded-2xl border border-emerald-200/80 dark:border-emerald-800/60 cursor-pointer android-touchable"
             >
-                <div className="flex items-center gap-3 truncate">
-                    <div className="p-2.5 rounded-xl bg-primary/10 dark:bg-emerald-500/10 text-primary dark:text-emerald-400 shrink-0">
-                        <User size={20} />
+                <div className="flex items-center gap-2.5 truncate">
+                    <div className="p-2 rounded-xl bg-primary dark:bg-emerald-600 text-white shrink-0">
+                        <User size={18} />
                     </div>
                     <div className="flex flex-col truncate">
-                        <span className="text-[11px] uppercase font-bold tracking-wider text-slate-400 dark:text-slate-500">Khách Hàng Bán Lẻ / Sỉ</span>
-                        <span className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
-                            {selectedPartner ? selectedPartner.name : 'Khách lẻ (Tạo đơn nhanh)'}
+                        <span className="text-[10px] uppercase font-bold tracking-wider text-emerald-700/75 dark:text-emerald-300/75">Khách hàng</span>
+                        <span className="text-sm font-extrabold text-emerald-950 dark:text-emerald-50 truncate">
+                            {selectedPartner ? selectedPartner.name : 'Khách lẻ'}
                         </span>
                     </div>
                 </div>
@@ -580,7 +674,7 @@ export default function MobilePOS() {
                             openRecentOrdersSheet();
                         }}
                         title="Nạp đơn cũ vào giỏ để sửa"
-                        className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200 font-bold text-xs border border-slate-200/80 dark:border-slate-700 active:scale-95 transition-transform"
+                        className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 font-bold text-xs border border-amber-200/80 dark:border-amber-800/60 active:scale-95 transition-transform"
                     >
                         <Clock size={14} />
                         <span>Sửa đơn</span>
@@ -592,34 +686,35 @@ export default function MobilePOS() {
                                 triggerHaptic('medium');
                                 setIsHoldSheetOpen(true);
                             }}
-                            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400 font-bold text-xs border border-amber-200/60 dark:border-amber-900/40"
+                            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/80 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400 font-bold text-xs border border-amber-200/60 dark:border-amber-900/40"
                         >
                             <PauseCircle size={14} />
                             <span>({heldOrders.length})</span>
                         </button>
                     )}
-                    <ChevronRight size={20} className="text-slate-400" />
+                    <ChevronRight size={18} className="text-emerald-600/60 dark:text-emerald-400/60" />
                 </div>
             </div>
 
-            {/* Search Input Bar with Barcode Scanner Icon */}
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm p-2">
+            {/* Sticky Search Input Bar & Categories (stays pinned when scrolling) */}
+            <div className="sticky top-0 z-30 -mx-3.5 px-3.5 pt-1 pb-1.5 bg-[#f6f7f5]/95 dark:bg-black/95 backdrop-blur-md">
+                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-2">
                 <div className="relative flex items-center">
-                    <Search className="absolute left-3.5 text-slate-400" size={20} />
+                    <Search className="absolute left-3.5 text-slate-400" size={18} />
                     <input
                         ref={searchInputRef}
-                        className="w-full bg-slate-100 dark:bg-slate-800/80 rounded-xl py-2.5 pl-11 pr-24 outline-none font-semibold text-sm text-slate-900 dark:text-white placeholder:text-slate-400 transition-all"
-                        placeholder="Tìm tên hoặc quét mã SP..."
+                        className="w-full bg-[#f6f7f5] dark:bg-slate-800/80 rounded-xl py-2.5 pl-10 pr-24 outline-none font-semibold text-sm text-slate-900 dark:text-white placeholder:text-slate-400 transition-all"
+                        placeholder="Tìm tên, hoạt chất hoặc mã SP..."
                         value={searchTerm}
                         onChange={e => setSearchTerm(e.target.value)}
                     />
-                    <div className="absolute right-2 flex items-center gap-1.5">
+                    <div className="absolute right-2 flex items-center gap-1">
                         {searchTerm ? (
                             <button 
                                 className="text-slate-400 p-1 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700" 
                                 onClick={() => setSearchTerm('')}
                             >
-                                <X size={18} />
+                                <X size={16} />
                             </button>
                         ) : null}
                         <button
@@ -660,6 +755,7 @@ export default function MobilePOS() {
                         </button>
                     ))}
                 </div>
+                </div>
             </div>
 
             {/* Product Cards List */}
@@ -668,6 +764,10 @@ export default function MobilePOS() {
                     const cartItem = cart.find(item => item.product_id === p.id);
                     const quantityInCart = cartItem ? cartItem.quantity : 0;
                     const rowQtyVal = inlineQtys[p.id] ?? '';
+                    const lastPurchase = partnerPurchases[p.id];
+                    const lastPurchaseLabel = lastPurchase?.last_date
+                        ? formatRelativePurchaseDate(lastPurchase.last_date)
+                        : '';
 
                     const handleInlineAdd = (e) => {
                         if (e) {
@@ -702,23 +802,54 @@ export default function MobilePOS() {
                             )}
                         >
                             <div className="flex-1 min-w-0 pr-1">
-                                <div className="font-bold text-sm text-slate-900 dark:text-slate-100 leading-snug mb-1 truncate">
-                                    {p.name}
-                                </div>
+                                {posDisplayPrefs.showMarquee ? (
+                                    <MarqueeText
+                                        text={p.name}
+                                        active={true}
+                                        className="font-bold text-sm text-slate-900 dark:text-slate-100 leading-snug mb-0.5"
+                                    />
+                                ) : (
+                                    <div className="font-bold text-sm text-slate-900 dark:text-slate-100 leading-snug mb-0.5 truncate">
+                                        {p.name}
+                                    </div>
+                                )}
+                                {p.active_ingredient && (posDisplayPrefs.showIngredient || searchTerm.trim()) && (
+                                    <div className="text-[10.5px] font-semibold text-teal-700 dark:text-teal-300 truncate mb-1">
+                                        HC: {p.active_ingredient}
+                                    </div>
+                                )}
                                 <div className="flex items-center gap-1.5 flex-wrap text-xs">
-                                    <span className="font-extrabold text-emerald-600 dark:text-emerald-400">
-                                        {formatNumber(p.sale_price)}đ/{normalizeUOM(p.unit)}
+                                    <span className="font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                                        {formatNumber(Math.round(Number(customPrices[p.id] ?? p.sale_price) || 0))}đ
+                                        {posDisplayPrefs.showUnit ? `/${normalizeUOM(p.unit)}` : ''}
                                     </span>
-                                    <span className={cn(
-                                        "font-semibold px-1.5 py-0.5 rounded-md text-[11px]",
-                                        (p.current_stock || 0) <= 0
-                                            ? "bg-red-50 text-red-600 dark:bg-red-950/40 dark:text-red-400"
-                                            : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
-                                    )}>
-                                        Tồn: {p.current_stock || 0}
-                                    </span>
+                                    {isAdmin && posDisplayPrefs.showCostPrice && (
+                                        <span className="font-bold px-1.5 py-0.5 rounded-md text-[10.5px] bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 tabular-nums">
+                                            Vốn: {formatNumber(Math.round(Number(p.cost_price) || 0))}đ
+                                        </span>
+                                    )}
+                                    {posDisplayPrefs.showStock && (
+                                        <span className={cn(
+                                            "font-semibold px-1.5 py-0.5 rounded-md text-[10.5px] tabular-nums",
+                                            (p.current_stock || 0) <= 0
+                                                ? "bg-red-50 text-red-600 dark:bg-red-950/40 dark:text-red-400"
+                                                : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                                        )}>
+                                            Tồn: {p.current_stock || 0}
+                                        </span>
+                                    )}
+                                    {posDisplayPrefs.showCode && (p.code || p.sku) && (
+                                        <span className="font-semibold px-1.5 py-0.5 rounded-md text-[10.5px] bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                                            Mã: {p.code || p.sku}
+                                        </span>
+                                    )}
+                                    {posDisplayPrefs.showLastPurchase && lastPurchaseLabel && (
+                                        <span className="font-bold px-1.5 py-0.5 rounded-md text-[10.5px] bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
+                                            Mua: {lastPurchaseLabel}
+                                        </span>
+                                    )}
                                     {quantityInCart > 0 && (
-                                        <span className="font-extrabold px-1.5 py-0.5 rounded-md text-[11px] bg-primary text-white dark:bg-emerald-600">
+                                        <span className="font-extrabold px-1.5 py-0.5 rounded-md text-[10.5px] bg-primary text-white dark:bg-emerald-600">
                                             Giỏ: {quantityInCart}
                                         </span>
                                     )}
@@ -781,26 +912,42 @@ export default function MobilePOS() {
                                 triggerHaptic('medium');
                                 setIsCartExpanded(true);
                             }}
-                            className="bg-slate-900 text-white dark:bg-emerald-600 rounded-2xl shadow-xl p-3.5 flex items-center justify-between cursor-pointer border border-slate-800 dark:border-emerald-500/50 android-touchable"
+                            className={cn(
+                                "rounded-[22px] p-2.5 pl-3 flex items-center justify-between cursor-pointer relative overflow-hidden active:scale-[0.985] transition-transform android-touchable text-white ring-1 ring-white/15",
+                                editingOrder
+                                    ? "bg-gradient-to-r from-amber-600 via-amber-500 to-orange-500 shadow-[0_14px_32px_-8px_rgba(217,119,6,0.55)]"
+                                    : "bg-gradient-to-r from-[#1f3b11] via-[#2b4f18] to-[#3a6823] dark:from-[#0f291a] dark:via-[#163a25] dark:to-[#1d4c31] shadow-[0_14px_34px_-8px_rgba(45,80,22,0.55)]"
+                            )}
                         >
-                            <div className="flex items-center gap-3">
-                                <div className="relative p-2.5 bg-white/15 rounded-xl">
-                                    <ShoppingCart size={22} className="text-white" />
-                                    <span className="absolute -top-1.5 -right-1.5 bg-red-500 text-white font-black text-[10px] w-5 h-5 rounded-full flex items-center justify-center border-2 border-slate-900">
+                            {/* Subtle glass sheen */}
+                            <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/35 to-transparent pointer-events-none" />
+
+                            <div className="flex items-center gap-3 min-w-0">
+                                <div className="relative w-11 h-11 rounded-2xl bg-white/14 backdrop-blur-md border border-white/15 flex items-center justify-center shrink-0">
+                                    <ShoppingCart size={20} className="text-white" strokeWidth={2.2} />
+                                    <span className="absolute -top-1.5 -right-1.5 bg-[#f0c27b] text-[#1f3b11] font-black text-[10px] min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center shadow-sm ring-2 ring-[#234212]">
                                         {cart.reduce((sum, item) => sum + item.quantity, 0)}
                                     </span>
                                 </div>
-                                <div className="flex flex-col">
-                                    <span className="text-xs text-slate-300 dark:text-emerald-100 font-medium">Giỏ hàng ({cart.length} sản phẩm)</span>
-                                    <span className="font-extrabold text-lg leading-tight text-white">
-                                        {formatNumber(totalAmount)}đ
+                                <div className="flex flex-col min-w-0">
+                                    <span className="text-[11px] text-white/75 font-semibold truncate">
+                                        {editingOrder ? `Đang sửa #${editingOrder.display_id}` : `Giỏ hàng • ${cart.length} món`}
+                                    </span>
+                                    <span className="font-black text-lg leading-tight text-white tabular-nums tracking-tight">
+                                        {formatNumber(Math.round(totalAmount))}đ
                                     </span>
                                 </div>
                             </div>
 
-                            <button className="flex items-center gap-1.5 bg-primary dark:bg-white text-white dark:text-slate-950 px-4 py-2.5 rounded-xl font-bold text-xs shadow-md">
-                                <span>Thanh toán</span>
-                                <ChevronRight size={16} />
+                            <button
+                                type="button"
+                                className={cn(
+                                    "flex items-center gap-1 bg-white px-4 py-2.5 rounded-2xl font-black text-xs shadow-sm shrink-0",
+                                    editingOrder ? "text-amber-700" : "text-[#234212]"
+                                )}
+                            >
+                                <span>{editingOrder ? 'Cập nhật' : 'Thanh toán'}</span>
+                                <ChevronRight size={15} strokeWidth={2.75} />
                             </button>
                         </div>
                     </m.div>
@@ -877,15 +1024,60 @@ export default function MobilePOS() {
                                                     {item.price === 0 && (
                                                         <span className="text-[10px] font-bold text-rose-500 bg-rose-50 dark:bg-rose-950/60 px-1.5 py-0.5 rounded">Tặng</span>
                                                     )}
-                                                    {partnerPurchases && partnerPurchases[item.product_id || item.id] && (
+                                                    {posDisplayPrefs.showLastPurchase && partnerPurchases && partnerPurchases[item.product_id || item.id] && (
                                                         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-indigo-600 dark:bg-indigo-600 text-white border border-indigo-700 dark:border-indigo-500 text-[10.5px] font-black shadow-xs animate-in fade-in zoom-in-90 duration-200 transition-all hover:scale-105" title={`Giá mua gần nhất: ${formatNumber(partnerPurchases[item.product_id || item.id].last_price)}đ`}>
                                                             <Clock size={10} className="shrink-0 text-white" />
                                                             Đã mua: {formatRelativePurchaseDate(partnerPurchases[item.product_id || item.id].last_date)}
                                                         </span>
                                                     )}
                                                 </div>
-                                                <div className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 mt-0.5">
-                                                    {formatNumber(item.price)}đ x {item.quantity} = {formatNumber(item.price * item.quantity)}đ
+                                                <div className="flex items-center gap-1.5 flex-wrap mt-1" onClick={(e) => e.stopPropagation()}>
+                                                    {editingPriceIdx === idx ? (
+                                                        <form
+                                                            onSubmit={(e) => {
+                                                                e.preventDefault();
+                                                                commitPriceEdit(idx);
+                                                            }}
+                                                            className="inline-flex items-center gap-1"
+                                                        >
+                                                            <input
+                                                                autoFocus
+                                                                type="number"
+                                                                inputMode="numeric"
+                                                                min="0"
+                                                                value={editingPriceVal}
+                                                                onFocus={(e) => e.target.select()}
+                                                                onChange={(e) => setEditingPriceVal(e.target.value)}
+                                                                onBlur={() => commitPriceEdit(idx)}
+                                                                className="w-24 h-7 px-2 rounded-lg bg-white dark:bg-slate-900 border border-primary dark:border-emerald-500 text-base font-black text-slate-900 dark:text-white outline-none tabular-nums"
+                                                            />
+                                                            <button
+                                                                type="submit"
+                                                                onMouseDown={(e) => e.preventDefault()}
+                                                                className="w-7 h-7 rounded-lg bg-primary dark:bg-emerald-600 text-white flex items-center justify-center shrink-0"
+                                                                aria-label="Lưu giá"
+                                                            >
+                                                                <Check size={14} strokeWidth={3} />
+                                                            </button>
+                                                        </form>
+                                                    ) : (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                triggerHaptic('light');
+                                                                setEditingPriceIdx(idx);
+                                                                setEditingPriceVal(String(Math.round(Number(item.price) || 0)));
+                                                            }}
+                                                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-800/60 text-xs font-extrabold text-emerald-700 dark:text-emerald-300 tabular-nums active:scale-95 transition-transform"
+                                                            title="Chạm để sửa đơn giá"
+                                                        >
+                                                            <span>{formatNumber(Math.round(Number(item.price) || 0))}đ</span>
+                                                            <Edit3 size={11} className="opacity-70" />
+                                                        </button>
+                                                    )}
+                                                    <span className="text-xs font-semibold text-slate-400 tabular-nums">
+                                                        × {item.quantity} = <strong className="text-slate-800 dark:text-slate-100">{formatNumber(Math.round((Number(item.price) || 0) * (Number(item.quantity) || 0)))}đ</strong>
+                                                    </span>
                                                 </div>
                                             </div>
 
@@ -1002,6 +1194,93 @@ export default function MobilePOS() {
                                     {editingOrder
                                         ? `Lưu Cập Nhật Đơn #${editingOrder.display_id}`
                                         : 'Xác Nhận Thanh Toán (Lưu Đơn)'}
+                                </button>
+                            </div>
+                        </m.div>
+                    </div>
+                )}
+            </AnimatePresence>
+
+            {/* POS Display Settings Bottom Sheet */}
+            <AnimatePresence>
+                {isDisplaySettingsOpen && (
+                    <div className="fixed inset-0 z-50 flex flex-col justify-end bg-slate-950/60 backdrop-blur-sm android-webview" onClick={() => setIsDisplaySettingsOpen(false)}>
+                        <m.div
+                            initial={{ y: '100%' }}
+                            animate={{ y: 0 }}
+                            exit={{ y: '100%' }}
+                            transition={{ type: 'spring', damping: 28, stiffness: 350 }}
+                            onClick={(e) => e.stopPropagation()}
+                            className="bg-[#f6f7f5] dark:bg-black rounded-t-[28px] max-h-[82dvh] flex flex-col overflow-hidden border-t border-slate-200 dark:border-slate-800 shadow-2xl safe-area-pb"
+                        >
+                            <div className="w-full flex justify-center pt-2.5 pb-1 shrink-0">
+                                <div className="w-10 h-1 bg-slate-300 dark:bg-slate-700 rounded-full" />
+                            </div>
+                            <div className="px-4 py-2.5 flex items-center justify-between">
+                                <div className="flex items-center gap-2">
+                                    <SlidersHorizontal size={17} className="text-primary dark:text-emerald-400" />
+                                    <h3 className="font-extrabold text-sm text-slate-900 dark:text-slate-100">Cài đặt hiển thị POS</h3>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setIsDisplaySettingsOpen(false)}
+                                    className="p-1.5 rounded-full text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800"
+                                >
+                                    <X size={18} />
+                                </button>
+                            </div>
+
+                            <div className="flex-1 overflow-y-auto px-3.5 pb-5 space-y-3">
+                                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800/80 overflow-hidden">
+                                    {[
+                                        { key: 'showLastPurchase', label: 'Ngày đã mua gần nhất', desc: 'Hiện khách đã mua món này ngày nào' },
+                                        { key: 'showUnit', label: 'Đơn vị tính (ĐVT)', desc: 'Hiện /Chai, /Gói, /Bao cạnh giá bán' },
+                                        ...(isAdmin ? [{ key: 'showCostPrice', label: 'Giá vốn sản phẩm', desc: 'Chỉ hiển thị với tài khoản Admin' }] : []),
+                                        { key: 'showStock', label: 'Số lượng tồn kho', desc: 'Hiện nhãn Tồn: ... trên dòng sản phẩm' },
+                                        { key: 'showIngredient', label: 'Hoạt chất (luôn hiện)', desc: 'Luôn hiện dòng hoạt chất dưới tên SP' },
+                                        { key: 'showCode', label: 'Mã sản phẩm / SKU', desc: 'Hiện mã nội bộ trên dòng sản phẩm' },
+                                        { key: 'showMarquee', label: 'Chữ chạy tên dài (Marquee)', desc: 'Tự động lướt tên sản phẩm quá dài' },
+                                    ].map(opt => {
+                                        const active = Boolean(posDisplayPrefs[opt.key]);
+                                        return (
+                                            <button
+                                                key={opt.key}
+                                                type="button"
+                                                onClick={() => toggleDisplayPref(opt.key)}
+                                                className="w-full flex items-center justify-between gap-3 px-3.5 py-3 text-left active:bg-slate-50 dark:active:bg-slate-800/60 transition-colors"
+                                            >
+                                                <div className="min-w-0">
+                                                    <div className="text-xs font-bold text-slate-900 dark:text-slate-100">{opt.label}</div>
+                                                    <div className="text-[10.5px] text-slate-400 mt-0.5">{opt.desc}</div>
+                                                </div>
+                                                <div
+                                                    className={cn(
+                                                        "w-11 h-6 rounded-full p-0.5 transition-colors shrink-0",
+                                                        active ? "bg-primary dark:bg-emerald-600" : "bg-slate-200 dark:bg-slate-700"
+                                                    )}
+                                                >
+                                                    <div
+                                                        className={cn(
+                                                            "w-5 h-5 rounded-full bg-white shadow-xs transition-transform",
+                                                            active ? "translate-x-5" : "translate-x-0"
+                                                        )}
+                                                    />
+                                                </div>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        triggerHaptic('light');
+                                        setPosDisplayPrefs(DEFAULT_POS_DISPLAY_PREFS);
+                                        try { localStorage.setItem('mobile_pos_display_prefs', JSON.stringify(DEFAULT_POS_DISPLAY_PREFS)); } catch {}
+                                    }}
+                                    className="w-full py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-xs font-bold text-slate-500 dark:text-slate-400 active:scale-98 transition-transform"
+                                >
+                                    Khôi phục mặc định
                                 </button>
                             </div>
                         </m.div>

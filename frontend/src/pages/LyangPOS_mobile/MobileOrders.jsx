@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
 import { m, AnimatePresence } from 'framer-motion';
-import { Clock, User, ChevronLeft, Check, Layers, ArrowRight } from 'lucide-react';
+import { Clock, User, ChevronLeft, Check, Layers, ArrowRight } from '../../components/mobile/SolarIcons';
 import { formatNumber } from '../../lib/utils';
 import MobileMenu from '../../components/mobile/MobileMenu';
 import { cn } from '../../lib/utils';
@@ -68,90 +68,88 @@ export default function MobileOrders() {
     };
 
     return (
-        <div className="p-3 space-y-3 no-print font-sans pb-6">
+        <div className="px-3.5 pt-1 pb-8 space-y-3 no-print font-sans">
             <MobileMenu isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)} />
 
             {/* Filter Controls */}
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm p-3 flex items-center justify-between gap-2">
-                <div className="flex bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl flex-1">
-                    {[
-                        { id: 'Pending', label: 'Đang chờ soạn' },
-                        { id: 'Completed', label: 'Đã hoàn thành' }
-                    ].map(f => (
-                        <button
-                            key={f.id}
-                            onClick={() => {
-                                triggerHaptic('light');
-                                setFilterStatus(f.id);
-                            }}
-                            className={cn(
-                                "flex-1 py-2 text-center text-xs font-bold rounded-lg transition-all android-touchable",
-                                filterStatus === f.id
-                                    ? "bg-white dark:bg-slate-900 text-primary dark:text-emerald-400 shadow-xs"
-                                    : "text-slate-600 dark:text-slate-400"
-                            )}
-                        >
-                            {f.label}
-                        </button>
-                    ))}
-                </div>
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-1.5 flex items-center gap-1">
+                {[
+                    { id: 'Pending', label: 'Đang chờ soạn' },
+                    { id: 'Completed', label: 'Đã hoàn thành' }
+                ].map(f => (
+                    <button
+                        key={f.id}
+                        onClick={() => {
+                            triggerHaptic('light');
+                            setFilterStatus(f.id);
+                        }}
+                        className={cn(
+                            "flex-1 py-2 text-center text-xs font-bold rounded-xl transition-all android-touchable",
+                            filterStatus === f.id
+                                ? "bg-primary dark:bg-emerald-600 text-white"
+                                : "text-slate-500 dark:text-slate-400"
+                        )}
+                    >
+                        {f.label}
+                    </button>
+                ))}
             </div>
 
             {/* Orders List */}
-            <div className="space-y-2.5">
+            <div className="space-y-2">
                 {loading && orders.length === 0 && (
                     <div className="text-center py-12 text-xs font-bold text-slate-400 uppercase animate-pulse">Đang tải danh sách đơn...</div>
                 )}
 
                 {!loading && filteredOrders.length === 0 && (
                     <div className="text-center py-14 text-slate-400 font-medium space-y-2">
-                        <Layers size={40} className="mx-auto text-slate-300 dark:text-slate-700" />
-                        <p className="text-sm">Không có đơn hàng nào trong trạng thái này</p>
+                        <Layers size={36} className="mx-auto text-slate-300 dark:text-slate-700" />
+                        <p className="text-xs font-semibold">Không có đơn hàng nào trong trạng thái này</p>
                     </div>
                 )}
 
                 {paginatedOrders.map(order => (
                     <m.div
                         key={order.id}
-                        initial={{ opacity: 0, y: 8 }}
+                        initial={{ opacity: 0, y: 6 }}
                         animate={{ opacity: 1, y: 0 }}
                         whileTap={{ scale: 0.98 }}
                         onClick={() => {
                             triggerHaptic('light');
                             setSelectedOrder(order);
                         }}
-                        className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm flex flex-col gap-2 cursor-pointer android-touchable"
+                        className="bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 flex flex-col gap-2 cursor-pointer android-touchable"
                     >
-                        <div className="flex justify-between items-start">
-                            <div>
-                                <span className="font-extrabold text-base text-slate-900 dark:text-slate-100">
+                        <div className="flex justify-between items-start gap-2">
+                            <div className="min-w-0">
+                                <span className="font-extrabold text-sm text-slate-900 dark:text-slate-100">
                                     #{order.display_id || order.id}
                                 </span>
-                                <div className="text-xs font-medium text-slate-400 flex items-center gap-1 mt-0.5">
-                                    <Clock size={13} className="text-emerald-500" />
+                                <div className="text-[11px] font-medium text-slate-400 flex items-center gap-1 mt-0.5">
+                                    <Clock size={12} className="text-emerald-500" />
                                     {new Date(order.date).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
                                 </div>
                             </div>
 
-                            <div className="text-right">
-                                <div className="font-extrabold text-base text-emerald-600 dark:text-emerald-400">
-                                    {formatNumber(order.total_amount)}đ
+                            <div className="text-right shrink-0">
+                                <div className="font-black text-sm text-emerald-600 dark:text-emerald-400 tabular-nums">
+                                    {formatNumber(Math.round(Number(order.total_amount) || 0))}đ
                                 </div>
-                                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md inline-block mt-0.5">
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded-md inline-block mt-0.5">
                                     {order.payment_method}
                                 </span>
                             </div>
                         </div>
 
                         <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
-                            <div className="flex items-center gap-2 truncate">
-                                <User size={14} className="text-slate-400 shrink-0" />
+                            <div className="flex items-center gap-1.5 truncate">
+                                <User size={13} className="text-slate-400 shrink-0" />
                                 <span className="font-semibold text-slate-700 dark:text-slate-300 truncate">
                                     {order.partner_name || 'Khách lẻ'}
                                 </span>
                             </div>
-                            <span className="text-xs font-bold text-primary dark:text-emerald-400 flex items-center gap-1">
-                                Chi tiết <ArrowRight size={14} />
+                            <span className="text-[11px] font-bold text-primary dark:text-emerald-400 flex items-center gap-1 shrink-0">
+                                Chi tiết <ArrowRight size={13} />
                             </span>
                         </div>
                     </m.div>

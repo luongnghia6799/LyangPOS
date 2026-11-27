@@ -612,6 +612,7 @@ body {
 .group:hover .animate-marquee-on-hover.is-overflowing,
 .dropdown-item:hover .animate-marquee-on-hover.is-overflowing,
 .dropdown-item.active .animate-marquee-on-hover.is-overflowing,
+.animate-marquee-on-hover.is-overflowing.is-active,
 .animate-marquee-on-hover.is-overflowing:hover {
   will-change: transform;
   animation: marquee-glide var(--marquee-duration, 4s) cubic-bezier(0.35, 0, 0.25, 1) infinite;

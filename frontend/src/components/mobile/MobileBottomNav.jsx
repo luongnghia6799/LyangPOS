@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShoppingCart, ListChecks, Tags, TrendingUp, Menu, BookOpen, Package } from 'lucide-react';
+import { ShoppingCart, ListChecks, Tags, TrendingUp, Menu, BookOpen, Package } from './SolarIcons';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { cn } from '../../lib/utils';
 import { m } from 'framer-motion';

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { m, AnimatePresence } from 'framer-motion';
-import { X, Camera, AlertCircle } from 'lucide-react';
+import { X, Camera, AlertCircle } from './SolarIcons';
 import Portal from '../widgets/Portal';
 import useMobileNative from '../../hooks/useMobileNative';
 

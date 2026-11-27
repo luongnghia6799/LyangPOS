@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { m, AnimatePresence } from 'framer-motion';
-import { Search, User, X, Plus, Check, Phone, DollarSign } from 'lucide-react';
+import { Search, User, X, Plus, Check, Phone, DollarSign } from './SolarIcons';
 import { usePartnerData } from '../../queries/useProductData';
 import { cn, removeAccents, formatNumber } from '../../lib/utils';
 import axios from 'axios';

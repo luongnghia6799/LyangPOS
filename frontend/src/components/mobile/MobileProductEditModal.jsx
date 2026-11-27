@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { m, AnimatePresence } from 'framer-motion';
-import { X, Package, DollarSign, Tag, Calendar, Database, CheckSquare, Plus, Trash2, ChevronDown, ChevronRight } from 'lucide-react';
+import { X, Package, DollarSign, Tag, Calendar, Database, CheckSquare, Plus, Trash2, ChevronDown, ChevronRight } from './SolarIcons';
 import Toast from '../widgets/Toast';
 import Portal from '../widgets/Portal';
 import { formatNumber, normalizeUOM, cn } from '../../lib/utils';

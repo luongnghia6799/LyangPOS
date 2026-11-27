@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import axios from 'axios';
 import { m, AnimatePresence } from 'framer-motion';
-import { Search, Plus, Minus, Package, X, Menu, ChevronRight, User, ShoppingCart, Trash2, ChevronDown, FileDown, Edit3 } from 'lucide-react';
+import { Search, Plus, Minus, Package, X, Menu, ChevronRight, User, ShoppingCart, Trash2, ChevronDown, FileDown, Edit3 } from '../../components/mobile/SolarIcons';
 import { formatNumber, normalizeUOM, removeAccents } from '../../lib/utils';
 import { cn } from '../../lib/utils';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -11,6 +11,7 @@ import MobilePartnerSelector from '../../components/mobile/MobilePartnerSelector
 import ConfirmModal from '../../components/modals/ConfirmModal';
 import Portal from '../../components/widgets/Portal';
 import PurchaseOrderExportModal from '../../components/modals/PurchaseOrderExportModal';
+import MarqueeText from '../../components/widgets/MarqueeText';
 
 export default function MobilePurchase() {
     const triggerHaptic = (style = 'medium') => {
@@ -88,14 +89,28 @@ export default function MobilePurchase() {
 
     const filteredProducts = useMemo(() => {
         let res = products;
-        if (searchTerm) {
-            const s = searchTerm.toLowerCase();
+        if (searchTerm.trim()) {
+            const s = searchTerm.trim().toLowerCase();
             const sNoAccent = removeAccents(s);
+            const tokens = sNoAccent.split(/\s+/).filter(Boolean);
             res = res.filter(p => {
                 const name = (p.name || '').toLowerCase();
                 const code = (p.code || '').toLowerCase();
-                return name.includes(s) || removeAccents(name).includes(sNoAccent) ||
-                       code.includes(s) || removeAccents(code).includes(sNoAccent);
+                const sku = (p.sku || '').toLowerCase();
+                const ingredient = (p.active_ingredient || '').toLowerCase();
+                const brand = (p.brand || '').toLowerCase();
+                const combinedNoAccent = removeAccents(`${name} ${code} ${sku} ${ingredient} ${brand}`);
+                if (
+                    name.includes(s) ||
+                    code.includes(s) ||
+                    sku.includes(s) ||
+                    ingredient.includes(s) ||
+                    brand.includes(s) ||
+                    combinedNoAccent.includes(sNoAccent)
+                ) {
+                    return true;
+                }
+                return tokens.length > 1 && tokens.every(t => combinedNoAccent.includes(t));
             });
         }
         return res;
@@ -328,11 +343,13 @@ export default function MobilePurchase() {
                             )}
                         >
                             <div className="flex-1 min-w-0 pr-1">
-                                <div className="flex items-center gap-2 mb-1">
+                                <div className="flex items-center gap-2 mb-1 min-w-0">
                                     <div className="w-1 h-3.5 bg-primary dark:bg-emerald-500 rounded-full shrink-0" />
-                                    <h3 className="font-extrabold text-xs text-slate-900 dark:text-slate-100 uppercase tracking-tight truncate">
-                                        {p.name}
-                                    </h3>
+                                    <MarqueeText
+                                        text={p.name}
+                                        active={true}
+                                        className="font-extrabold text-xs text-slate-900 dark:text-slate-100 uppercase tracking-tight flex-1 min-w-0"
+                                    />
                                 </div>
                                 <div className="flex items-center gap-1.5 flex-wrap mt-1">
                                     <span className="font-extrabold text-primary dark:text-emerald-400 text-xs">

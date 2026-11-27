@@ -20,7 +20,7 @@ import {
   FileText,
   Printer,
   Edit3
-} from 'lucide-react';
+} from '../../components/mobile/SolarIcons';
 import { formatNumber, removeAccents, cn } from '../../lib/utils';
 import MobileMenu from '../../components/mobile/MobileMenu';
 import { DEFAULT_SETTINGS } from '../../lib/settings';
@@ -282,28 +282,28 @@ export default function MobileHistory() {
   }, [filteredOrders, displayLimit]);
 
   return (
-    <div className="p-3 space-y-3 no-print font-sans pb-6">
+    <div className="px-3.5 pt-1 pb-8 space-y-3 no-print font-sans">
       <MobileMenu isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)} />
 
       {/* Filter Controls & Search */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm p-3 space-y-3">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-3 space-y-2.5">
         <div className="relative flex items-center">
-          <Search className="absolute left-3.5 text-slate-400" size={20} />
+          <Search className="absolute left-3.5 text-slate-400" size={18} />
           <input
-            className="w-full bg-slate-100 dark:bg-slate-800/80 rounded-xl py-2.5 pl-11 pr-10 outline-none font-semibold text-sm text-slate-900 dark:text-white placeholder:text-slate-400 transition-all"
-            placeholder="Tìm theo đối tác, mã đơn, tiền..."
+            className="w-full bg-[#f6f7f5] dark:bg-slate-800/80 rounded-xl py-2.5 pl-10 pr-9 outline-none font-semibold text-sm text-slate-900 dark:text-white placeholder:text-slate-400 transition-all"
+            placeholder="Tìm đối tác, mã đơn, số tiền..."
             value={searchTerm}
             onChange={e => setSearchTerm(e.target.value)}
           />
           {searchTerm && (
-            <button className="absolute right-3 text-slate-400 p-1 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700" onClick={() => setSearchTerm('')}>
-              <X size={18} />
+            <button className="absolute right-2.5 text-slate-400 p-1 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700" onClick={() => setSearchTerm('')}>
+              <X size={16} />
             </button>
           )}
         </div>
 
         {/* Transaction Type Slider */}
-        <div className="flex gap-2 overflow-x-auto no-scrollbar pt-1">
+        <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
           {[
             { id: 'All', label: 'Tất cả' },
             { id: 'Sale', label: 'Đơn Bán' },
@@ -317,10 +317,10 @@ export default function MobileHistory() {
                 setFilterType(type.id);
               }}
               className={cn(
-                "whitespace-nowrap px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all border android-touchable",
+                "whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-bold transition-all android-touchable",
                 filterType === type.id
-                  ? "bg-primary text-white border-primary shadow-xs dark:bg-emerald-600 dark:border-emerald-500"
-                  : "bg-slate-100 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+                  ? "bg-primary text-white dark:bg-emerald-600"
+                  : "bg-[#f6f7f5] dark:bg-slate-800/70 text-slate-600 dark:text-slate-300"
               )}
             >
               {type.label}
@@ -329,12 +329,12 @@ export default function MobileHistory() {
         </div>
 
         {/* Date Filter Pills */}
-        <div className="flex gap-2 overflow-x-auto no-scrollbar pt-2 border-t border-slate-100 dark:border-slate-800">
+        <div className="flex gap-1.5 overflow-x-auto no-scrollbar pt-2 border-t border-slate-100 dark:border-slate-800">
           {[
             { id: 'today', label: 'Hôm nay' },
             { id: 'yesterday', label: 'Hôm qua' },
-            { id: '7days', label: '7 ngày qua' },
-            { id: '30days', label: '30 ngày qua' }
+            { id: '7days', label: '7 ngày' },
+            { id: '30days', label: '30 ngày' }
           ].map(range => (
             <button
               key={range.id}
@@ -343,10 +343,10 @@ export default function MobileHistory() {
                 setDateRange(range.id);
               }}
               className={cn(
-                "whitespace-nowrap px-3 py-1 rounded-lg text-xs font-bold transition-all border android-touchable",
+                "whitespace-nowrap px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all android-touchable",
                 dateRange === range.id
-                  ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 border-slate-900"
-                  : "bg-slate-100 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400"
+                  ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
+                  : "bg-[#f6f7f5] dark:bg-slate-800/60 text-slate-500 dark:text-slate-400"
               )}
             >
               {range.label}
@@ -356,15 +356,15 @@ export default function MobileHistory() {
       </div>
 
       {/* Transaction Items List */}
-      <div className="space-y-2.5">
+      <div className="space-y-2">
         {loading && orders.length === 0 && (
           <div className="text-center py-10 text-xs font-bold text-slate-400 uppercase animate-pulse">Đang tải lịch sử giao dịch...</div>
         )}
 
         {!loading && filteredOrders.length === 0 && (
           <div className="text-center py-14 text-slate-400 font-medium space-y-2">
-            <Layers size={40} className="mx-auto text-slate-300 dark:text-slate-700" />
-            <p className="text-sm">Không có giao dịch nào khớp với bộ lọc</p>
+            <Layers size={36} className="mx-auto text-slate-300 dark:text-slate-700" />
+            <p className="text-xs font-semibold">Không có giao dịch nào khớp với bộ lọc</p>
           </div>
         )}
 
@@ -373,26 +373,26 @@ export default function MobileHistory() {
           return (
             <m.div
               key={order.id}
-              initial={{ opacity: 0, y: 8 }}
+              initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               whileTap={{ scale: 0.98 }}
               onClick={() => setSelectedOrder(order)}
-              className="bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm flex items-center justify-between gap-3 cursor-pointer android-touchable"
+              className="bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2.5 cursor-pointer android-touchable"
             >
-              <div className="flex items-center gap-3 min-w-0 flex-1">
+              <div className="flex items-center gap-2.5 min-w-0 flex-1">
                 <div className={cn(
-                  "w-10 h-10 rounded-xl flex items-center justify-center shrink-0 font-bold",
-                  isSale ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400" : "bg-red-50 text-red-600 dark:bg-red-950/40 dark:text-red-400"
+                  "w-9 h-9 rounded-xl flex items-center justify-center shrink-0 font-bold",
+                  isSale ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400" : "bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400"
                 )}>
-                  {isSale ? <TrendingUp size={20} /> : <TrendingDown size={20} />}
+                  {isSale ? <TrendingUp size={17} /> : <TrendingDown size={17} />}
                 </div>
 
-                <div className="min-w-0 pr-2">
+                <div className="min-w-0 pr-1">
                   <div className="font-bold text-sm text-slate-900 dark:text-slate-100 truncate">
                     {order.partner_name || (isSale ? 'Khách lẻ' : 'Nhà cung cấp')}
                   </div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-1.5">
-                    <span className="font-semibold text-primary dark:text-emerald-400">#{order.display_id || order.id}</span>
+                  <div className="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1.5">
+                    <span className="font-bold text-primary dark:text-emerald-400">#{order.display_id || order.id}</span>
                     <span>•</span>
                     <span>{new Date(order.date).toLocaleDateString('vi-VN')} {new Date(order.date).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}</span>
                   </div>
@@ -401,12 +401,12 @@ export default function MobileHistory() {
 
               <div className="text-right shrink-0">
                 <span className={cn(
-                  "font-extrabold text-base leading-tight block",
-                  isSale ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"
+                  "font-black text-sm leading-tight block tabular-nums",
+                  isSale ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
                 )}>
-                  {isSale ? '+' : '-'}{formatNumber(order.total_amount)}đ
+                  {isSale ? '+' : '-'}{formatNumber(Math.round(Number(order.total_amount) || 0))}đ
                 </span>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md inline-block mt-0.5">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded-md inline-block mt-0.5">
                   {order.payment_method}
                 </span>
               </div>

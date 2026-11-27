@@ -31,7 +31,7 @@ import {
   Minus as Go, VolumeX as Uo, Camera as Bo, Calendar as Fo, CircleCheck as Vo, PackageSearch as Qo, 
   ExternalLink as Xo, EyeOff as Jo, Bone as Yo, Settings as SetIcon, MessageSquareQuote as MsgQuote, 
   Music as MuIcon, Radio as RadioIcon, Keyboard as KeybIcon, Sliders as SlidersIcon, Palette,
-  ChevronDown, Upload as UploadIcon, Shield, Lock, Unlock, Edit3, FilePlus, Cloud
+  ChevronUp, ChevronDown, Upload as UploadIcon, Shield, Lock, Unlock, Edit3, FilePlus, Cloud
 } from "lucide-react";
 import { executeMisaAccountingSync } from "../../lib/misaSync";
 import CartColorCustomizerModal, { 
@@ -5108,9 +5108,20 @@ function POSPage({
                                       } else if (t.key === "Tab") {
                                         t.preventDefault();
                                         t.stopPropagation();
+                                        const focusAndSelectQty = (targetRef) => {
+                                          const run = () => {
+                                            const el = targetRef?.current;
+                                            if (!el) return;
+                                            el.focus();
+                                            try { el.select(); } catch {}
+                                          };
+                                          run();
+                                          requestAnimationFrame(run);
+                                          setTimeout(run, 30);
+                                        };
                                         if (m.product) {
                                           const a = Te === "Wholesale" && m.product.secondary_unit ? Pa : Pt;
-                                          a.current?.focus(), a.current?.select?.();
+                                          focusAndSelectQty(a);
                                         } else if (Z && (wt[De] || wt[0])) {
                                           const a = wt[De] || wt[0],
                                             r = m.quantity && m.quantity !== 0 ? m.quantity : 1,
@@ -5123,17 +5134,10 @@ function POSPage({
                                             name: a.name
                                           });
                                           ae(a.name);
-                                          if (Te !== "Wholesale") {
-                                            Pt.current?.focus();
-                                            Pt.current?.select?.();
-                                          }
-                                          requestAnimationFrame(() => {
-                                            const s = Te === "Wholesale" && a.secondary_unit ? Pa : Pt;
-                                            s.current?.focus(), s.current?.select?.();
-                                          });
+                                          const targetRef = Te === "Wholesale" && a.secondary_unit ? Pa : Pt;
+                                          focusAndSelectQty(targetRef);
                                         } else {
-                                          Pt.current?.focus();
-                                          Pt.current?.select?.();
+                                          focusAndSelectQty(Pt);
                                         }
                                       }
                                     }} onFocus={t => {
@@ -5256,7 +5260,7 @@ function POSPage({
       handleApplyProductToCartRow(selectedProd);
     }}
   />
-)}</Ws></Fn></td><td className="py-2.5 px-2 text-center"><div className="font-bold font-sans text-slate-700 dark:text-slate-200 text-xs leading-normal">{m.product ? Ae(m.product.unit) : "-"}</div>{m.product && m.product.secondary_unit && <div className="text-[9.5px] text-primary dark:text-[#d4a574] font-black uppercase tracking-tighter leading-tight font-sans">1 {Ae(m.product.secondary_unit)} = {m.product.multiplier} {Ae(m.product.unit)}</div>}</td><td className="py-2.5 px-2">{m.product && m.product.secondary_unit ? <div className="flex items-center gap-1 h-10 px-2 bg-transparent border border-[#8b6f47]/25 dark:border-white/15 rounded-xl focus-within:border-primary/50 dark:focus-within:border-[#d4a574]/50 focus-within:ring-2 focus-within:ring-primary/15 transition-all text-primary dark:text-foreground"><input type="number" step="any" tabIndex={Te === "Wholesale" ? 0 : -1} className="w-full min-w-0 bg-transparent text-center font-black font-sans text-sm outline-none placeholder:text-muted-foreground/30 leading-normal" value={m.secondary_qty !== undefined && m.secondary_qty !== null && m.secondary_qty !== "" ? (typeof m.secondary_qty === 'number' ? Math.round((m.secondary_qty + Number.EPSILON) * 1000) / 1000 : m.secondary_qty) : ""} disabled={isOrderLocked} readOnly={isOrderLocked} id="working-sec-qty" ref={Pa} autoComplete="off" onFocus={t => t.target.select()} onChange={t => {
+)}</Ws></Fn></td><td className="py-2.5 px-2 text-center"><div className="font-bold font-sans text-slate-700 dark:text-slate-200 text-xs leading-normal">{m.product ? Ae(m.product.unit) : "-"}</div>{m.product && m.product.secondary_unit && <div className="text-[9.5px] text-primary dark:text-[#d4a574] font-black uppercase tracking-tighter leading-tight font-sans">1 {Ae(m.product.secondary_unit)} = {m.product.multiplier} {Ae(m.product.unit)}</div>}</td><td className="py-2.5 px-2">{m.product && m.product.secondary_unit ? <div className="flex items-center gap-1 h-10 px-2 bg-transparent border border-[#8b6f47]/25 dark:border-white/15 rounded-xl focus-within:border-primary/50 dark:focus-within:border-[#d4a574]/50 focus-within:ring-2 focus-within:ring-primary/15 transition-all text-primary dark:text-foreground"><input type="number" step="any" tabIndex={Te === "Wholesale" ? 0 : -1} className="w-full min-w-0 bg-transparent text-center font-black font-sans text-sm outline-none placeholder:text-muted-foreground/30 leading-normal [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" value={m.secondary_qty !== undefined && m.secondary_qty !== null && m.secondary_qty !== "" ? (typeof m.secondary_qty === 'number' ? Math.round((m.secondary_qty + Number.EPSILON) * 1000) / 1000 : m.secondary_qty) : ""} disabled={isOrderLocked} readOnly={isOrderLocked} id="working-sec-qty" ref={Pa} autoComplete="off" onFocus={t => { const el = t.target; el.select(); requestAnimationFrame(() => { if (document.activeElement === el) el.select(); }); setTimeout(() => { if (document.activeElement === el) el.select(); }, 25); }} onChange={t => {
                                     const a = parseFloat(t.target.value) || 0;
                                     He(r => {
                                       const s = parseFloat(r.product?.multiplier) || 1;
@@ -5273,11 +5277,12 @@ function POSPage({
                                         se.current?.focus(), se.current?.select?.();
                                       } else {
                                         Pt.current?.focus(), Pt.current?.select?.();
+                                        requestAnimationFrame(() => Pt.current?.select?.());
                                       }
                                     } else if (t.key === "Enter") {
                                       t.preventDefault(), m.product && m.quantity !== 0 && ia(m.product, m.quantity, m.price);
                                     }
-                                  }} /><span className="text-[10px] font-black font-sans text-muted-foreground uppercase pr-1 shrink-0 leading-normal">{Ae(m.product.secondary_unit)}</span></div> : <div className="text-center text-muted-foreground italic text-[10px] font-bold h-[40px] flex items-center justify-center font-sans">N/A</div>}</td><td className="py-2.5 px-2 group/qty"><div className="relative w-full"><input type="number" style={{ color: (cartColorConfig?.cartValuesColor && cartColorConfig.cartValuesColor !== 'default') ? cartColorConfig.cartValuesColor : undefined }} className="w-full h-10 text-center bg-transparent border border-[#8b6f47]/25 dark:border-white/15 rounded-xl focus:border-primary/50 dark:focus:border-[#d4a574]/50 focus:ring-2 focus:ring-primary/15 outline-none font-black font-sans text-base text-primary dark:text-foreground leading-normal transition-all" value={m.product ? m.quantity : ""} disabled={isOrderLocked} readOnly={isOrderLocked} id="working-main-qty" ref={Pt} autoComplete="off" onFocus={t => t.target.select()} onChange={t => {
+                                  }} /><span className="text-[10px] font-black font-sans text-muted-foreground uppercase pr-1 shrink-0 leading-normal">{Ae(m.product.secondary_unit)}</span></div> : <div className="text-center text-muted-foreground italic text-[10px] font-bold h-[40px] flex items-center justify-center font-sans">N/A</div>}</td><td className="py-2.5 px-2 group/qty"><div className="relative w-full"><input type="number" style={{ color: (cartColorConfig?.cartValuesColor && cartColorConfig.cartValuesColor !== 'default') ? cartColorConfig.cartValuesColor : undefined }} className="w-full h-10 text-center bg-transparent border border-[#8b6f47]/25 dark:border-white/15 rounded-xl focus:border-primary/50 dark:focus:border-[#d4a574]/50 focus:ring-2 focus:ring-primary/15 outline-none font-black font-sans text-base text-primary dark:text-foreground leading-normal tabular-nums pr-5 transition-all" value={m.product ? m.quantity : ""} disabled={isOrderLocked} readOnly={isOrderLocked} id="working-main-qty" ref={Pt} autoComplete="off" onFocus={t => { const el = t.target; el.select(); requestAnimationFrame(() => { if (document.activeElement === el) el.select(); }); setTimeout(() => { if (document.activeElement === el) el.select(); }, 25); }} onChange={t => {
                                     const a = parseFloat(t.target.value) || 0;
                                     He(r => {
                                       const s = parseFloat(r.product?.multiplier) || 1;
@@ -5293,6 +5298,7 @@ function POSPage({
                                       if (t.shiftKey) {
                                         if (Te === "Wholesale" && m.product?.secondary_unit) {
                                           Pa.current?.focus(), Pa.current?.select?.();
+                                          requestAnimationFrame(() => Pa.current?.select?.());
                                         } else {
                                           se.current?.focus(), se.current?.select?.();
                                         }
@@ -5301,12 +5307,33 @@ function POSPage({
                                           t.target.select?.();
                                         } else {
                                           ms.current?.focus(), ms.current?.select?.();
+                                          requestAnimationFrame(() => ms.current?.select?.());
                                         }
                                       }
                                     } else if (t.key === "Enter") {
                                       t.preventDefault(), m.product && m.quantity !== 0 && ia(m.product, m.quantity, m.price);
                                     }
-                                  }} /><button tabIndex={-1} className="absolute -top-2 -right-2 w-5 h-5 flex items-center justify-center bg-[#8b6f47]/10 dark:bg-white/10 text-[#8b6f47] dark:text-[#d4a574] rounded-full border border-[#8b6f47]/20 dark:border-white/15 hover:bg-[#8b6f47]/20 dark:hover:bg-white/20 active:scale-90 z-[70] transition-all hover:scale-110 opacity-0 group-hover/qty:opacity-100" onClick={() => {
+                                  }} />{!isOrderLocked && m.product && <div className="absolute right-1 top-1/2 -translate-y-1/2 flex flex-col gap-0.5 opacity-0 group-hover/qty:opacity-100 group-focus-within/qty:opacity-100 transition-opacity z-20"><button type="button" tabIndex={-1} onMouseDown={e => e.preventDefault()} onClick={() => {
+                                    He(r => {
+                                      const s = parseFloat(r.product?.multiplier) || 1;
+                                      const nextQty = (Number(r.quantity) || 0) + 1;
+                                      return {
+                                        ...r,
+                                        quantity: nextQty,
+                                        secondary_qty: Math.round(((nextQty / s) + Number.EPSILON) * 1000) / 1000
+                                      };
+                                    });
+                                  }} className="w-5 h-[15px] rounded-md flex items-center justify-center bg-[#2d5016]/10 dark:bg-emerald-500/15 text-[#2d5016] dark:text-emerald-300 hover:bg-[#2d5016] hover:text-white dark:hover:bg-emerald-500 dark:hover:text-slate-950 active:scale-90 transition-all cursor-pointer" title="Tăng số lượng (+1)"><ChevronUp size={11} strokeWidth={3} /></button><button type="button" tabIndex={-1} onMouseDown={e => e.preventDefault()} onClick={() => {
+                                    He(r => {
+                                      const s = parseFloat(r.product?.multiplier) || 1;
+                                      const nextQty = (Number(r.quantity) || 0) - 1;
+                                      return {
+                                        ...r,
+                                        quantity: nextQty,
+                                        secondary_qty: Math.round(((nextQty / s) + Number.EPSILON) * 1000) / 1000
+                                      };
+                                    });
+                                  }} className="w-5 h-[15px] rounded-md flex items-center justify-center bg-[#2d5016]/10 dark:bg-emerald-500/15 text-[#2d5016] dark:text-emerald-300 hover:bg-[#2d5016] hover:text-white dark:hover:bg-emerald-500 dark:hover:text-slate-950 active:scale-90 transition-all cursor-pointer" title="Giảm số lượng (-1)"><ChevronDown size={11} strokeWidth={3} /></button></div>}<button tabIndex={-1} className="absolute -top-2 -right-2 w-5 h-5 flex items-center justify-center bg-[#8b6f47]/10 dark:bg-white/10 text-[#8b6f47] dark:text-[#d4a574] rounded-full border border-[#8b6f47]/20 dark:border-white/15 hover:bg-[#8b6f47]/20 dark:hover:bg-white/20 active:scale-90 z-[70] transition-all hover:scale-110 opacity-0 group-hover/qty:opacity-100" onClick={() => {
                                     He(t => ({
                                       ...t,
                                       quantity: t.quantity * -1,

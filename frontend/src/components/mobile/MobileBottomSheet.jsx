@@ -77,6 +77,8 @@ export default function MobileBottomSheet({
                         }}
                         onClick={(e) => e.stopPropagation()}
                         style={{
+                            backgroundImage:
+                                'radial-gradient(circle at 0% 0%, rgba(45, 80, 22, 0.11) 0%, transparent 48%), radial-gradient(circle at 100% 100%, rgba(212, 165, 116, 0.16) 0%, transparent 52%)',
                             ...sheetStyle,
                             transform: 'translateZ(0)',
                             backfaceVisibility: 'hidden',

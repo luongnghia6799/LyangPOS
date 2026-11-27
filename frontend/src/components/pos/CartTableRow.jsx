@@ -15,6 +15,8 @@ import {
   PackageX,
   PackageCheck,
   Minus,
+  ChevronUp,
+  ChevronDown,
   Boxes,
   Layers,
   AlertTriangle
@@ -661,13 +663,18 @@ const CartTableRow = React.memo(function CartTableRow({
               ...getCartTextShadowStyle(cartColorConfig, cartColorConfig?.cartValuesColor)
             }}
             className={cn(
-              "w-full h-10 text-center outline-none font-black text-lg text-primary dark:text-[#d4a574] transition-all",
+              "w-full h-10 text-center outline-none font-black text-lg text-primary dark:text-[#d4a574] transition-all pr-5",
               cartColorConfig?.enableTextPills
                 ? "rounded-2xl border shadow-xs"
                 : "bg-transparent border border-white/20 dark:border-white/10 rounded-2xl focus:bg-transparent focus:border-primary/50 focus:ring-4 focus:ring-primary/10 shadow-none"
             )}
             value={item.quantity}
-            onFocus={(e) => !isReadOnly && e.target.select()}
+            onFocus={(e) => {
+              if (isReadOnly) return;
+              const el = e.target;
+              el.select();
+              requestAnimationFrame(() => { if (document.activeElement === el) el.select(); });
+            }}
             autoComplete="off"
             onChange={(e) => {
               if (isReadOnly) return;
@@ -703,6 +710,30 @@ const CartTableRow = React.memo(function CartTableRow({
               }
             }}
           />
+          {!isReadOnly && (
+            <div className="absolute right-1 top-1/2 -translate-y-1/2 flex flex-col gap-0.5 opacity-0 group-hover/qty:opacity-100 group-focus-within/qty:opacity-100 transition-opacity z-20">
+              <button
+                type="button"
+                tabIndex={-1}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => onUpdateField?.(index, "quantity", (Number(item.quantity) || 0) + 1)}
+                className="w-5 h-[15px] rounded-md flex items-center justify-center bg-[#2d5016]/10 dark:bg-emerald-500/15 text-[#2d5016] dark:text-emerald-300 hover:bg-[#2d5016] hover:text-white dark:hover:bg-emerald-500 dark:hover:text-slate-950 active:scale-90 transition-all cursor-pointer"
+                title="Tăng số lượng (+1)"
+              >
+                <ChevronUp size={11} strokeWidth={3} />
+              </button>
+              <button
+                type="button"
+                tabIndex={-1}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => onUpdateField?.(index, "quantity", (Number(item.quantity) || 0) - 1)}
+                className="w-5 h-[15px] rounded-md flex items-center justify-center bg-[#2d5016]/10 dark:bg-emerald-500/15 text-[#2d5016] dark:text-emerald-300 hover:bg-[#2d5016] hover:text-white dark:hover:bg-emerald-500 dark:hover:text-slate-950 active:scale-90 transition-all cursor-pointer"
+                title="Giảm số lượng (-1)"
+              >
+                <ChevronDown size={11} strokeWidth={3} />
+              </button>
+            </div>
+          )}
           {!isReadOnly && (
             <button
               type="button"

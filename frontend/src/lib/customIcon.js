@@ -4,6 +4,7 @@ import { mergeClasses, hasA11yProp, toPascalCase, toKebabCase } from 'lucide-rea
 import dynamicIconImports from 'lucide-react/dist/esm/dynamicIconImports.js';
 import { getDuoIconComponent, isDuoIconName } from './duoIconsConfig';
 import { isIconifyName, normalizeIconifyName } from './iconifyConfig';
+import { getStoredGlobalIconPack, resolvePackIcon } from './iconPacks';
 import { Icon as IconifyIcon } from '@iconify/react';
 
 const STORAGE_KEY = 'app_custom_icons';
@@ -78,36 +79,45 @@ export function preloadIconNode(iconName) {
 
 // O(1) in-memory storage cache
 let lastRawJson = '';
+let lastGlobalPack = 'lucide';
 let customIconsCache = {};
+let storeSnapshot = { icons: {}, pack: 'lucide' };
 const storageListeners = new Set();
 
 export function getCachedIcons() {
     return customIconsCache;
 }
 
+function getStoreSnapshot() {
+    return storeSnapshot;
+}
+
 export function loadIconsFromStorage() {
     if (typeof window === 'undefined') return {};
+    const pack = getStoredGlobalIconPack();
+    let parsedIcons = {};
+    let raw = '';
     try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw === lastRawJson && customIconsCache) {
+        raw = localStorage.getItem(STORAGE_KEY) || '';
+        if (raw === lastRawJson && pack === lastGlobalPack && customIconsCache) {
             return customIconsCache;
         }
         if (raw) {
             const parsed = JSON.parse(raw);
             if (parsed && typeof parsed === 'object') {
-                lastRawJson = raw;
-                customIconsCache = parsed;
+                parsedIcons = parsed;
                 // Preload any custom icons immediately
                 Object.values(parsed).forEach((val) => {
                     const name = typeof val === 'string' ? val : val?.name;
                     if (name) preloadIconNode(name);
                 });
-                return customIconsCache;
             }
         }
     } catch (e) {}
-    lastRawJson = '';
-    customIconsCache = {};
+    lastRawJson = raw;
+    lastGlobalPack = pack;
+    customIconsCache = parsedIcons;
+    storeSnapshot = { icons: customIconsCache, pack: lastGlobalPack };
     return customIconsCache;
 }
 
@@ -115,9 +125,10 @@ export function loadIconsFromStorage() {
 customIconsCache = loadIconsFromStorage();
 
 function notifyStorageListeners() {
-    const prev = lastRawJson;
+    const prevJson = lastRawJson;
+    const prevPack = lastGlobalPack;
     loadIconsFromStorage();
-    if (prev !== lastRawJson) {
+    if (prevJson !== lastRawJson || prevPack !== lastGlobalPack) {
         storageListeners.forEach((listener) => {
             try {
                 listener();
@@ -133,7 +144,7 @@ if (typeof window !== 'undefined') {
         const chan = new BroadcastChannel('pos_data_sync');
         chan.addEventListener('message', (e) => {
             if (e.data?.clientId === CLIENT_ID) return;
-            if (e.data?.type === 'APP_ICON_UPDATED' || e.data?.type === 'APP_ICON_RESET') {
+            if (e.data?.type === 'APP_ICON_UPDATED' || e.data?.type === 'APP_ICON_RESET' || e.data?.type === 'APP_ICON_PACK_UPDATED') {
                 notifyStorageListeners();
             }
         });
@@ -179,7 +190,7 @@ const Icon = forwardRef(
         onContextMenu,
         ...rest
     }, ref) => {
-        const customIcons = useSyncExternalStore(subscribeStorage, getCachedIcons, () => ({}));
+        const { icons: customIcons, pack: globalPack } = useSyncExternalStore(subscribeStorage, getStoreSnapshot, () => ({ icons: {}, pack: 'lucide' }));
         const baseName = getIconBaseName(className);
 
         // Kiểm tra cấu hình override cho icon này
@@ -202,6 +213,14 @@ const Icon = forwardRef(
                 if (!isNaN(parsed) && parsed > 0) {
                     overrideStroke = parsed;
                 }
+            }
+        }
+
+        // Nếu chưa sửa lẻ icon này, áp dụng bộ Icon Toàn Cục (Global Icon Pack)
+        if (!overrideName && globalPack && globalPack !== 'lucide' && baseName) {
+            const packResolved = resolvePackIcon(globalPack, baseName);
+            if (packResolved) {
+                overrideName = packResolved;
             }
         }
 

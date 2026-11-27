@@ -4,7 +4,7 @@ import { OrbitControls, Html, Line, Grid } from '@react-three/drei';
 import * as THREE from 'three';
 import { FIXTURE_TYPES } from '../../lib/storeLayout';
 import { removeAccents } from '../../lib/utils';
-import { Eye, EyeOff, Box, ArrowDownToLine, Compass, MapPin, Layers } from 'lucide-react';
+import { Eye, EyeOff, Box, ArrowDownToLine, Compass, MapPin, Layers, Hand, Rotate3d } from 'lucide-react';
 
 /**
  * Automatically detect realistic 3D product shape from unit of measure (Đơn vị tính)
@@ -159,10 +159,14 @@ function getFloorTileTexture(tileId = 'ceramic_cream') {
     return tex;
 }
 
-function CameraRig({ preset, gridCols, gridRows, enabled = true, focusedFixture = null }) {
+function CameraRig({ preset, presetTick = 0, gridCols, gridRows, enabled = true, focusedFixture = null, isPanMode = false }) {
     const { camera } = useThree();
     const controlsRef = useRef(null);
     const maxDim = Math.max(gridCols, gridRows);
+    const pressedKeysRef = useRef(new Set());
+    const forwardVec = useMemo(() => new THREE.Vector3(), []);
+    const rightVec = useMemo(() => new THREE.Vector3(), []);
+    const moveVec = useMemo(() => new THREE.Vector3(), []);
 
     const animRef = useRef({
         active: false,
@@ -170,6 +174,31 @@ function CameraRig({ preset, gridCols, gridRows, enabled = true, focusedFixture 
         targetLook: new THREE.Vector3(),
     });
     const savedOverviewRef = useRef(null);
+
+    // WASD / Arrow keyboard smooth panning across the floor plane
+    useEffect(() => {
+        const onKeyDown = (e) => {
+            const tag = e.target?.tagName;
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
+            const k = e.key.toLowerCase();
+            if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
+                pressedKeysRef.current.add(k);
+                animRef.current.active = false;
+            }
+        };
+        const onKeyUp = (e) => {
+            pressedKeysRef.current.delete(e.key.toLowerCase());
+        };
+        const onBlur = () => pressedKeysRef.current.clear();
+        window.addEventListener('keydown', onKeyDown);
+        window.addEventListener('keyup', onKeyUp);
+        window.addEventListener('blur', onBlur);
+        return () => {
+            window.removeEventListener('keydown', onKeyDown);
+            window.removeEventListener('keyup', onKeyUp);
+            window.removeEventListener('blur', onBlur);
+        };
+    }, []);
 
     // Handle camera preset button clicks when not focused
     useEffect(() => {
@@ -189,7 +218,7 @@ function CameraRig({ preset, gridCols, gridRows, enabled = true, focusedFixture 
         animRef.current.targetPos.set(px, py, pz);
         animRef.current.targetLook.set(0, 0, 0);
         animRef.current.active = true;
-    }, [preset, maxDim, focusedFixture]);
+    }, [preset, presetTick, maxDim, focusedFixture]);
 
     // Cinematic zoom-in to focused fixture (framed on the left half) & zoom-out back to overview
     useEffect(() => {
@@ -223,9 +252,35 @@ function CameraRig({ preset, gridCols, gridRows, enabled = true, focusedFixture 
     }, [focusedFixture, gridCols, gridRows, camera]);
 
     useFrame((_, delta) => {
+        if (!controlsRef.current) return;
+        const clampedDelta = Math.min(delta, 0.05);
+
+        // Smooth WASD / Arrow floor-plane gliding
+        const keys = pressedKeysRef.current;
+        if (enabled && !focusedFixture && keys.size > 0) {
+            const forwardInput = (keys.has('w') || keys.has('arrowup') ? 1 : 0) - (keys.has('s') || keys.has('arrowdown') ? 1 : 0);
+            const rightInput = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0);
+            if (forwardInput !== 0 || rightInput !== 0) {
+                camera.getWorldDirection(forwardVec);
+                forwardVec.y = 0;
+                if (forwardVec.lengthSq() > 0.0001) forwardVec.normalize();
+                rightVec.crossVectors(forwardVec, camera.up).normalize();
+
+                const dist = camera.position.distanceTo(controlsRef.current.target);
+                const speed = Math.max(5, dist * 0.7) * clampedDelta;
+                moveVec.set(0, 0, 0)
+                    .addScaledVector(forwardVec, forwardInput * speed)
+                    .addScaledVector(rightVec, rightInput * speed);
+
+                camera.position.add(moveVec);
+                controlsRef.current.target.add(moveVec);
+                controlsRef.current.update();
+            }
+        }
+
         const a = animRef.current;
-        if (!a.active || !controlsRef.current) return;
-        const alpha = 1 - Math.exp(-7.5 * Math.min(delta, 0.05));
+        if (!a.active) return;
+        const alpha = 1 - Math.exp(-7.5 * clampedDelta);
         camera.position.lerp(a.targetPos, alpha);
         controlsRef.current.target.lerp(a.targetLook, alpha);
         controlsRef.current.update();
@@ -241,6 +296,36 @@ function CameraRig({ preset, gridCols, gridRows, enabled = true, focusedFixture 
         }
     });
 
+    const mouseButtons = useMemo(
+        () =>
+            isPanMode
+                ? {
+                      LEFT: THREE.MOUSE.PAN,
+                      MIDDLE: THREE.MOUSE.DOLLY,
+                      RIGHT: THREE.MOUSE.ROTATE,
+                  }
+                : {
+                      LEFT: THREE.MOUSE.ROTATE,
+                      MIDDLE: THREE.MOUSE.PAN,
+                      RIGHT: THREE.MOUSE.PAN,
+                  },
+        [isPanMode]
+    );
+
+    const touches = useMemo(
+        () =>
+            isPanMode
+                ? {
+                      ONE: THREE.TOUCH.PAN,
+                      TWO: THREE.TOUCH.DOLLY_ROTATE,
+                  }
+                : {
+                      ONE: THREE.TOUCH.ROTATE,
+                      TWO: THREE.TOUCH.DOLLY_PAN,
+                  },
+        [isPanMode]
+    );
+
     return (
         <OrbitControls
             ref={controlsRef}
@@ -248,9 +333,15 @@ function CameraRig({ preset, gridCols, gridRows, enabled = true, focusedFixture 
             enabled={enabled}
             enableDamping
             dampingFactor={0.09}
+            enablePan
+            screenSpacePanning={false}
+            panSpeed={1.25}
+            zoomSpeed={1.1}
+            mouseButtons={mouseButtons}
+            touches={touches}
             maxPolarAngle={Math.PI / 2 - 0.04}
-            minDistance={2.5}
-            maxDistance={maxDim * 2.6}
+            minDistance={1.4}
+            maxDistance={maxDim * 2.8}
             onStart={() => {
                 // Stop auto-lerp immediately if user grabs camera manually
                 animRef.current.active = false;
@@ -1104,7 +1195,34 @@ export default function Store3DScene({
 
     const [isDragging, setIsDragging] = useState(false);
     const [hoveredProductInfo, setHoveredProductInfo] = useState(null);
+    const [navMode, setNavMode] = useState('orbit'); // 'orbit' | 'pan'
+    const [spaceHeld, setSpaceHeld] = useState(false);
+    const [presetTick, setPresetTick] = useState(0);
     const dragRef = useRef(null);
+
+    const effectivePanMode = navMode === 'pan' || spaceHeld;
+
+    useEffect(() => {
+        const onKeyDown = (e) => {
+            if (e.code !== 'Space') return;
+            const tag = e.target?.tagName;
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
+            e.preventDefault();
+            setSpaceHeld(true);
+        };
+        const onKeyUp = (e) => {
+            if (e.code === 'Space') setSpaceHeld(false);
+        };
+        const onBlur = () => setSpaceHeld(false);
+        window.addEventListener('keydown', onKeyDown);
+        window.addEventListener('keyup', onKeyUp);
+        window.addEventListener('blur', onBlur);
+        return () => {
+            window.removeEventListener('keydown', onKeyDown);
+            window.removeEventListener('keyup', onKeyUp);
+            window.removeEventListener('blur', onBlur);
+        };
+    }, []);
 
     const gridCols = layout.gridCols || 24;
     const gridRows = layout.gridRows || 16;
@@ -1183,16 +1301,44 @@ export default function Store3DScene({
 
     return (
         <div
-            className="relative w-full h-full bg-transparent"
+            className={`relative w-full h-full bg-transparent ${effectivePanMode ? 'cursor-grab active:cursor-grabbing' : ''}`}
             onContextMenu={(e) => e.preventDefault()}
         >
-            {/* 3D Camera Presets Overlay (hidden while right stocking drawer is open) */}
+            {/* 3D Camera Presets & Pan/Orbit Toggle Overlay (hidden while right stocking drawer is open) */}
             {!focusedFixture && (
             <div className="absolute top-3 right-3 z-20 flex items-center gap-1 bg-card/85 backdrop-blur-xl p-1 rounded-2xl border border-border shadow-sm">
+                {/* Orbit vs Pan Mode Switcher */}
+                <button
+                    type="button"
+                    title="Chế độ Xoay 3D (Chuột trái: Xoay · Chuột phải / Giữ Space: Kéo map)"
+                    onClick={() => setNavMode('orbit')}
+                    className={`px-2 h-8 rounded-xl flex items-center gap-1 text-[11px] font-extrabold cursor-pointer transition-all ${
+                        !effectivePanMode
+                            ? 'bg-primary text-white shadow-xs'
+                            : 'text-muted-foreground hover:text-foreground hover:bg-primary/10'
+                    }`}
+                >
+                    <Rotate3d size={14} strokeWidth={2.5} />
+                    <span className="hidden md:inline">Xoay</span>
+                </button>
+                <button
+                    type="button"
+                    title="Chế độ Kéo di chuyển Map (Chuột trái: Kéo map · Chuột phải: Xoay)"
+                    onClick={() => setNavMode('pan')}
+                    className={`px-2 h-8 rounded-xl flex items-center gap-1 text-[11px] font-extrabold cursor-pointer transition-all ${
+                        effectivePanMode
+                            ? 'bg-primary text-white shadow-xs'
+                            : 'text-muted-foreground hover:text-foreground hover:bg-primary/10'
+                    }`}
+                >
+                    <Hand size={14} strokeWidth={2.5} />
+                    <span className="hidden md:inline">Kéo map</span>
+                </button>
+                <div className="w-px h-4 bg-border mx-0.5" />
                 {[
-                    { id: 'iso', label: 'Góc nghiêng 3D', icon: Box },
-                    { id: 'top', label: 'Nhìn từ trên xuống', icon: ArrowDownToLine },
-                    { id: 'front', label: 'Góc nhìn thấp', icon: Compass },
+                    { id: 'iso', label: 'Góc nghiêng 3D (Về giữa)', icon: Box },
+                    { id: 'top', label: 'Nhìn từ trên xuống (Về giữa)', icon: ArrowDownToLine },
+                    { id: 'front', label: 'Góc nhìn thấp (Về giữa)', icon: Compass },
                 ].map((p) => {
                     const Icon = p.icon;
                     return (
@@ -1200,7 +1346,10 @@ export default function Store3DScene({
                             key={p.id}
                             type="button"
                             title={p.label}
-                            onClick={() => setCameraPreset(p.id)}
+                            onClick={() => {
+                                setCameraPreset(p.id);
+                                setPresetTick((t) => t + 1);
+                            }}
                             className={`w-8 h-8 rounded-xl flex items-center justify-center cursor-pointer transition-all ${
                                 cameraPreset === p.id
                                     ? 'bg-primary text-white shadow-xs'
@@ -1225,6 +1374,19 @@ export default function Store3DScene({
                     {showLabels ? <Eye size={15} strokeWidth={2.5} /> : <EyeOff size={15} strokeWidth={2.5} />}
                 </button>
             </div>
+            )}
+
+            {/* Subtle 3D Navigation Hint Pill */}
+            {!focusedFixture && (
+                <div className="absolute bottom-3 left-3 z-20 hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-card/80 backdrop-blur-md border border-border/70 text-[10.5px] font-semibold text-muted-foreground shadow-xs pointer-events-none select-none">
+                    <span>{effectivePanMode ? 'Chuột trái: Kéo map' : 'Chuột trái: Xoay'}</span>
+                    <span className="opacity-40">·</span>
+                    <span>{effectivePanMode ? 'Chuột phải: Xoay' : 'Chuột phải / Giữ Space: Kéo map'}</span>
+                    <span className="opacity-40">·</span>
+                    <span>WASD: Lướt</span>
+                    <span className="opacity-40">·</span>
+                    <span>Cuộn: Zoom</span>
+                </div>
             )}
 
             {/* Live hovered product status pill */}
@@ -1274,10 +1436,12 @@ export default function Store3DScene({
 
                 <CameraRig
                     preset={cameraPreset}
+                    presetTick={presetTick}
                     gridCols={gridCols}
                     gridRows={gridRows}
                     enabled={!isDragging}
                     focusedFixture={focusedFixture}
+                    isPanMode={effectivePanMode}
                 />
 
                 <DragController3D

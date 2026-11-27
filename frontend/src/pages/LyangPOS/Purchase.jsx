@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import axios from 'axios';
 import { m, AnimatePresence, MotionConfig } from 'framer-motion';
-import { Search, Plus, Minus, Trash2, Save, X, Printer, User, Users, Phone, FileText, ShoppingCart, Activity, History, Menu, Package, TrendingDown, TrendingUp, AlertTriangle, AlertCircle, Truck, Pause, RotateCcw, Sprout, Wheat, Droplets, Coins, Leaf, Warehouse, Eye, Keyboard, ChevronLeft, ChevronRight, ChevronDown, Loader2, Clock, Calendar, MapPin, Wallet, Bot, Sparkles, Camera, Upload, Check, PanelRight, PanelBottom, Banknote, CreditCard, ArrowRight, ArrowLeftRight, ReceiptText, ShoppingBag, Bell, Palette } from 'lucide-react';
+import { Search, Plus, Minus, Trash2, Save, X, Printer, User, Users, Phone, FileText, ShoppingCart, Activity, History, Menu, Package, TrendingDown, TrendingUp, AlertTriangle, AlertCircle, Truck, Pause, RotateCcw, Sprout, Wheat, Droplets, Coins, Leaf, Warehouse, Eye, Keyboard, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, Loader2, Clock, Calendar, MapPin, Wallet, Bot, Sparkles, Camera, Upload, Check, PanelRight, PanelBottom, Banknote, CreditCard, ArrowRight, ArrowLeftRight, ReceiptText, ShoppingBag, Bell, Palette } from 'lucide-react';
 import HeavyClock from '../../components/widgets/HeavyClock';
 import { formatCurrency, formatNumber, formatDebt, formatDate, normalizeUOM, removeAccents } from '../../lib/utils';
 import { cn, playSuccessSound, playTickSound, playPopSound, playErrorSound, playTabSound, playTypingSound } from '../../lib/utils';
@@ -4114,9 +4114,13 @@ export default function Purchase() {
                                                                     <input
                                                                         type="number"
                                                                         style={{ color: (cartColorConfig?.cartValuesColor && cartColorConfig.cartValuesColor !== 'default') ? cartColorConfig.cartValuesColor : undefined, ...(cartColorConfig?.enableTextPills ? getCartTextPillStyle(cartColorConfig, 'qty') : {}), ...getCartTextShadowStyle(cartColorConfig, cartColorConfig?.cartValuesColor) }}
-                                                                        className={cn("w-full h-10 text-center outline-none font-black text-lg text-primary dark:text-emerald-400 transition-all placeholder:text-gray-300", cartColorConfig?.enableTextPills ? "rounded-2xl border shadow-xs" : "bg-transparent border border-white/20 dark:border-white/10 rounded-2xl focus:bg-transparent focus:border-primary/50 focus:ring-4 focus:ring-primary/10 shadow-none")}
+                                                                        className={cn("w-full h-10 text-center outline-none font-black text-lg text-primary dark:text-emerald-400 transition-all placeholder:text-gray-300 pr-5", cartColorConfig?.enableTextPills ? "rounded-2xl border shadow-xs" : "bg-transparent border border-white/20 dark:border-white/10 rounded-2xl focus:bg-transparent focus:border-primary/50 focus:ring-4 focus:ring-primary/10 shadow-none")}
                                                                         value={item.quantity}
-                                                                        onFocus={(e) => e.target.select()}
+                                                                        onFocus={(e) => {
+                                                                            const el = e.target;
+                                                                            el.select();
+                                                                            requestAnimationFrame(() => { if (document.activeElement === el) el.select(); });
+                                                                        }}
                                                                         autoComplete="off"
                                                                         onChange={(e) => updateCartItem(idx, 'quantity', parseFloat(e.target.value) || 0)}
                                                                         onKeyDown={(e) => {
@@ -4144,6 +4148,28 @@ export default function Purchase() {
                                                                         }}
                                                                         id={`qty-main-${idx}`}
                                                                     />
+                                                                    <div className="absolute right-3 top-1/2 -translate-y-1/2 flex flex-col gap-0.5 opacity-0 group-hover/qty:opacity-100 group-focus-within/qty:opacity-100 transition-opacity z-20">
+                                                                        <button
+                                                                            type="button"
+                                                                            tabIndex={-1}
+                                                                            onMouseDown={(e) => e.preventDefault()}
+                                                                            onClick={() => updateCartItem(idx, 'quantity', (Number(item.quantity) || 0) + 1)}
+                                                                            className="w-5 h-[15px] rounded-md flex items-center justify-center bg-[#2d5016]/10 dark:bg-emerald-500/15 text-[#2d5016] dark:text-emerald-300 hover:bg-[#2d5016] hover:text-white dark:hover:bg-emerald-500 dark:hover:text-slate-950 active:scale-90 transition-all cursor-pointer"
+                                                                            title="Tăng số lượng (+1)"
+                                                                        >
+                                                                            <ChevronUp size={11} strokeWidth={3} />
+                                                                        </button>
+                                                                        <button
+                                                                            type="button"
+                                                                            tabIndex={-1}
+                                                                            onMouseDown={(e) => e.preventDefault()}
+                                                                            onClick={() => updateCartItem(idx, 'quantity', (Number(item.quantity) || 0) - 1)}
+                                                                            className="w-5 h-[15px] rounded-md flex items-center justify-center bg-[#2d5016]/10 dark:bg-emerald-500/15 text-[#2d5016] dark:text-emerald-300 hover:bg-[#2d5016] hover:text-white dark:hover:bg-emerald-500 dark:hover:text-slate-950 active:scale-90 transition-all cursor-pointer"
+                                                                            title="Giảm số lượng (-1)"
+                                                                        >
+                                                                            <ChevronDown size={11} strokeWidth={3} />
+                                                                        </button>
+                                                                    </div>
                                                                     <button
                                                                         tabIndex={-1}
                                                                         className="absolute -top-2.5 -right-2.5 w-6 h-6 flex items-center justify-center bg-white/40 dark:bg-black/20 text-[#8b6f47] dark:text-emerald-400 rounded-full  border border-white/50 dark:border-white/10 hover:bg-white/60 active:scale-90 z-[70] transition-all hover:scale-110 opacity-0 group-hover/qty:opacity-100"

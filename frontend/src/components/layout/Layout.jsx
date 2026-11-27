@@ -1286,23 +1286,24 @@ const NavGroup = memo(({ item, isActive, isCollapsed, liteTheme, customSidebarSt
                                     style={isLite ? {
                                         backgroundColor: liteTheme.surface,
                                         borderColor: liteTheme.border,
-                                        color: liteTheme.text
+                                        color: liteTheme.text,
+                                        backgroundImage: 'radial-gradient(circle at 0% 0%, rgba(45, 80, 22, 0.11) 0%, transparent 50%), radial-gradient(circle at 100% 100%, rgba(212, 165, 116, 0.16) 0%, transparent 54%)'
                                     } : {}}
                                     className={cn(
-                                        "backdrop-blur-2xl rounded-3xl p-3 overflow-hidden shadow-2xl flex flex-col max-h-[70vh] border transition-colors",
+                                        "rounded-[26px] p-3 overflow-hidden shadow-2xl flex flex-col max-h-[70vh] border transition-colors",
                                         isLite
                                             ? ""
-                                            : "bg-[#fbf8f2]/95 dark:bg-[#0d131f]/95 border-[var(--border-color)] dark:border-white/15 shadow-black/30"
+                                            : "botanical-surface"
                                     )}
                                 >
                                     {/* Header */}
                                     <m.div
                                         variants={flyoutItemVariants}
                                         className={cn(
-                                            "relative z-10 mb-2 px-3.5 py-2.5 rounded-2xl flex items-center justify-between shrink-0 border",
+                                            "relative z-10 mb-2 px-3 py-2.5 rounded-2xl flex items-center justify-between shrink-0 border",
                                             isLite
-                                                ? "bg-black/5 dark:bg-white/5 border-transparent"
-                                                : "bg-primary/10 dark:bg-white/5 border-primary/15 dark:border-white/10"
+                                                ? "bg-white/70 dark:bg-white/5 border-black/5 dark:border-white/10"
+                                                : "bg-white/80 dark:bg-slate-900/75 border-[#2d5016]/12 dark:border-emerald-500/15 shadow-[0_4px_14px_-8px_rgba(45,80,22,0.14)]"
                                         )}
                                     >
                                         <div className="flex items-center gap-2.5">

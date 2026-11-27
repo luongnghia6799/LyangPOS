@@ -97,6 +97,7 @@ export default function GlobalIconPickerContainer() {
             target={activePickerTarget}
             onSelectIcon={(id, data) => updateIcon(id, data)}
             onResetIcon={(id) => updateIcon(id, null)}
+            onResetAllIcons={resetIcons}
         />
     );
 }

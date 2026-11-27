@@ -357,108 +357,94 @@ const CalendarModal = ({ isOpen, onClose, initialDate, cartColorConfig: propConf
     };
   }, [selectedDate]);
 
+  const botanicalDrawerBg = isDark
+    ? `radial-gradient(circle at 0% 0%, ${hexToRgba(theme.primary, 0.16)} 0%, transparent 48%), radial-gradient(circle at 100% 100%, ${hexToRgba(theme.secondary, 0.14)} 0%, transparent 52%)`
+    : `radial-gradient(circle at 0% 0%, ${hexToRgba(theme.primary, 0.12)} 0%, transparent 48%), radial-gradient(circle at 100% 100%, ${hexToRgba(theme.secondary, 0.17)} 0%, transparent 52%)`;
+
+  const botanicalCardBg = isDark
+    ? `radial-gradient(circle at 100% 0%, ${hexToRgba(theme.secondary, 0.11)} 0%, transparent 55%), radial-gradient(circle at 0% 100%, ${hexToRgba(theme.primary, 0.12)} 0%, transparent 55%)`
+    : `radial-gradient(circle at 100% 0%, ${hexToRgba(theme.secondary, 0.13)} 0%, transparent 55%), radial-gradient(circle at 0% 100%, ${hexToRgba(theme.primary, 0.08)} 0%, transparent 55%)`;
+
   return createPortal(
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-[500000] flex justify-end font-sans">
-          {/* Backdrop with Fade */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="fixed inset-0 bg-black/60 dark:bg-black/80 backdrop-blur-sm"
+        <motion.div
+          key="calendar-drawer-root"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1, transition: { duration: 0.22, ease: 'easeOut' } }}
+          exit={{ opacity: 0, transition: { duration: 0.2, ease: 'easeIn' } }}
+          className="fixed inset-0 z-[500000] flex justify-end font-sans"
+        >
+          {/* Pure-opacity scrim (60fps, zero blur jank) */}
+          <div
+            className="fixed inset-0 bg-slate-950/55 dark:bg-black/75"
             onClick={onClose}
           />
 
-          {/* Sidepanel Drawer with Dynamic Theme Adaptation */}
+          {/* Modern Minimal Botanical Calendar Drawer */}
           <motion.div
-            initial={{ x: "100%", opacity: 0 }}
-            animate={{ x: 0, opacity: 1 }}
-            exit={{ x: "100%", opacity: 0 }}
-            transition={{ type: "spring", damping: 30, stiffness: 280 }}
+            initial={{ x: "100%" }}
+            animate={{ x: 0, transition: { duration: 0.3, ease: [0.32, 0.72, 0, 1] } }}
+            exit={{ x: "100%", transition: { duration: 0.22, ease: [0.32, 0.72, 0, 1] } }}
             onClick={(e) => e.stopPropagation()}
             style={{
-              backgroundColor: theme.drawerBg,
-              borderLeftColor: theme.hasCustomAccent ? hexToRgba(theme.primary, 0.35) : undefined
+              backgroundImage: botanicalDrawerBg,
+              borderLeftColor: hexToRgba(theme.primary, isDark ? 0.22 : 0.16),
+              transform: 'translateZ(0)',
             }}
             className={cn(
-              "relative z-10 w-full max-w-[480px] sm:max-w-[510px] h-full border-l shadow-2xl flex flex-col justify-between overflow-hidden transition-colors duration-200",
-              !theme.hasCustomAccent && "bg-[#f4efe6] dark:bg-[#071510] border-[#8b6f47]/30 dark:border-emerald-500/25",
-              isDark ? "text-slate-100" : "text-slate-800"
+              "relative z-10 w-full max-w-[460px] sm:max-w-[500px] h-full border-l shadow-[-16px_0_48px_-12px_rgba(0,0,0,0.22)] flex flex-col justify-between overflow-hidden will-change-transform",
+              isDark ? "bg-[#0a0f0a] text-slate-100" : "bg-[#f6f7f5] text-slate-900"
             )}
           >
-            {/* Header Bar */}
-            <div 
-              style={{
-                backgroundColor: theme.headerSurface,
-                borderBottomColor: hexToRgba(theme.primary, 0.2)
-              }}
-              className={cn(
-                "flex items-center justify-between px-4 sm:px-5 py-3 border-b shrink-0 transition-colors duration-200",
-                !theme.hasCustomAccent && "bg-[#ebe3d5] dark:bg-[#040e0a] border-[#8b6f47]/20 dark:border-white/10"
-              )}
-            >
-              <div className="flex items-center gap-2.5">
-                <div 
+            {/* Seamless Top Header Bar */}
+            <div className="flex items-center justify-between px-4 sm:px-5 pt-4 pb-2.5 shrink-0 gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div
                   style={{
-                    backgroundColor: hexToRgba(theme.primary, 0.14),
-                    borderColor: hexToRgba(theme.primary, 0.3),
-                    color: theme.primary
+                    backgroundColor: hexToRgba(theme.primary, isDark ? 0.2 : 0.12),
+                    color: isDark ? '#34d399' : theme.primary,
                   }}
-                  className="w-9 h-9 rounded-xl border flex items-center justify-center shadow-inner shrink-0"
+                  className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border border-[#2d5016]/12 dark:border-emerald-500/20"
                 >
-                  <CalendarIcon size={18} strokeWidth={2.5} />
+                  <CalendarIcon size={19} strokeWidth={2.4} />
                 </div>
-                <div>
-                  <h3 
-                    style={{ color: isDark && !theme.hasCustomAccent ? '#34d399' : theme.primary }}
-                    className="text-xs sm:text-sm font-black uppercase tracking-tight flex items-center gap-1.5"
-                  >
-                    <span>Lịch Vạn Niên & Âm Lịch</span>
-                    <span 
+                <div className="min-w-0">
+                  <h3 className="text-[13.5px] sm:text-sm font-black tracking-tight flex items-center gap-1.5 text-slate-900 dark:text-slate-100">
+                    <span className="truncate">Lịch Vạn Niên</span>
+                    <span
                       style={{
-                        backgroundColor: hexToRgba(theme.primary, 0.14),
-                        color: isDark && !theme.hasCustomAccent ? '#6ee7b7' : theme.primary,
-                        borderColor: hexToRgba(theme.primary, 0.2)
+                        backgroundColor: hexToRgba(theme.primary, isDark ? 0.22 : 0.1),
+                        color: isDark ? '#6ee7b7' : theme.primary,
                       }}
-                      className="text-[9px] font-extrabold px-2 py-0.2 rounded-full border normal-case tracking-normal"
+                      className="text-[9.5px] font-extrabold px-2 py-0.5 rounded-full shrink-0"
                     >
-                      Việt Nam
+                      Âm Lịch VN
                     </span>
                   </h3>
-                  <p 
-                    style={{ color: isDark ? 'rgba(255,255,255,0.6)' : hexToRgba(theme.secondary, 0.85) }}
-                    className="text-[10px] font-bold"
-                  >
-                    Tra cứu Dương lịch, Âm lịch, Can Chi & Tiết khí
+                  <p className="text-[10.5px] font-medium text-slate-400 dark:text-slate-400 truncate mt-0.5">
+                    Dương lịch, Âm lịch, Can Chi & Tiết khí
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
-                {/* Live Clock Pill */}
-                <div 
-                  style={{
-                    backgroundColor: hexToRgba(theme.primary, 0.08),
-                    borderColor: hexToRgba(theme.primary, 0.22),
-                    color: isDark && !theme.hasCustomAccent ? '#34d399' : theme.primary
-                  }}
-                  className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-[11px] font-black tabular-nums shadow-xs"
+              {/* Right Capsule: Live Clock + Close */}
+              <div
+                style={{ backgroundImage: botanicalCardBg }}
+                className="flex items-center gap-1 p-1 rounded-full bg-white/90 dark:bg-slate-900/90 border border-[#2d5016]/12 dark:border-emerald-500/20 shadow-[0_4px_14px_-6px_rgba(45,80,22,0.16)] shrink-0"
+              >
+                <div
+                  style={{ color: isDark ? '#34d399' : theme.primary }}
+                  className="hidden sm:flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 text-[11px] font-black tabular-nums"
                 >
-                  <Clock size={12} style={{ color: theme.primary }} />
+                  <Clock size={12} />
                   <span>{liveTime.toLocaleTimeString('vi-VN')}</span>
                 </div>
 
                 <button
                   onClick={onClose}
-                  style={{
-                    borderColor: hexToRgba(theme.primary, 0.2)
-                  }}
-                  className={cn(
-                    "w-8 h-8 rounded-xl border flex items-center justify-center transition-all cursor-pointer active:scale-95",
-                    isDark ? "bg-white/5 hover:bg-white/10 text-slate-300 hover:text-rose-400" : "bg-black/5 hover:bg-black/10 text-slate-600 hover:text-rose-600"
-                  )}
+                  aria-label="Đóng lịch"
+                  className="w-8 h-8 rounded-full flex items-center justify-center text-slate-500 dark:text-slate-300 hover:bg-black/5 dark:hover:bg-white/10 hover:text-rose-500 transition-colors cursor-pointer active:scale-90"
                 >
                   <X size={16} strokeWidth={2.5} />
                 </button>
@@ -466,124 +452,79 @@ const CalendarModal = ({ isOpen, onClose, initialDate, cartColorConfig: propConf
             </div>
 
             {/* Sidepanel Body */}
-            <div className="flex-1 p-3 sm:p-4 flex flex-col justify-between gap-2 overflow-y-auto custom-scrollbar min-h-0">
-              {/* Unified Luxury Dual Hero Card */}
-              <div 
-                style={{
-                  background: theme.cardBg,
-                  borderColor: hexToRgba(theme.primary, 0.24)
-                }}
-                className={cn(
-                  "border rounded-2xl p-3 shadow-xs relative overflow-hidden space-y-2 shrink-0 transition-all duration-200",
-                  !theme.hasCustomAccent && "border-[#8b6f47]/25 dark:border-emerald-500/30"
-                )}
+            <div className="flex-1 px-4 sm:px-5 pb-3 pt-1 flex flex-col justify-between gap-2.5 overflow-y-auto custom-scrollbar min-h-0">
+              {/* Unified Botanical Dual Hero Card */}
+              <div
+                style={{ backgroundImage: botanicalCardBg }}
+                className="bg-white/90 dark:bg-slate-900/85 border border-[#2d5016]/12 dark:border-emerald-500/15 rounded-[22px] p-3 shadow-[0_8px_24px_-12px_rgba(45,80,22,0.12)] relative overflow-hidden space-y-2.5 shrink-0"
               >
-                {/* Watermark */}
-                <div 
-                  style={{ color: hexToRgba(theme.primary, 0.08) }}
-                  className="absolute -right-3 -bottom-3 pointer-events-none"
-                >
-                  <Moon size={80} strokeWidth={1.5} />
-                </div>
-
                 {/* Top Section: Dual Date Highlights */}
                 <div className="relative z-10 grid grid-cols-2 gap-2.5 items-stretch">
                   {/* Left: Dương Lịch Box */}
-                  <div 
-                    style={{
-                      backgroundColor: isDark ? 'rgba(0,0,0,0.3)' : 'rgba(255,255,255,0.45)',
-                      borderColor: hexToRgba(theme.primary, 0.18)
-                    }}
-                    className="flex items-center gap-2.5 p-2 rounded-xl border shadow-2xs backdrop-blur-xs"
-                  >
-                    <div 
+                  <div className="flex items-center gap-2.5 p-2 rounded-2xl bg-[#f6f7f5]/85 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60">
+                    <div
                       style={{
                         background: `linear-gradient(135deg, ${theme.primary}, ${theme.primaryDark})`,
-                        boxShadow: `0 3px 10px ${hexToRgba(theme.primary, 0.35)}`
+                        boxShadow: `0 6px 14px -4px ${hexToRgba(theme.primary, 0.42)}`
                       }}
-                      className="w-12 h-12 rounded-xl text-white flex flex-col items-center justify-center shrink-0 px-0.5 border border-white/20"
+                      className="w-12 h-12 rounded-[14px] text-white flex flex-col items-center justify-center shrink-0 px-0.5"
                     >
-                      <span className="text-[6.5px] font-black uppercase tracking-tight opacity-90 leading-none">Tháng {selectedDetails.solarMonth}</span>
-                      <span className="text-xl font-black leading-none mt-1">{selectedDetails.solarDay}</span>
+                      <span className="text-[7px] font-extrabold uppercase tracking-wider opacity-85 leading-none">Tháng {selectedDetails.solarMonth}</span>
+                      <span className="text-xl font-black leading-none mt-1 tabular-nums">{selectedDetails.solarDay}</span>
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1 mb-0.5">
                         <Sun size={11} className="text-amber-500 shrink-0" />
-                        <span 
-                          style={{ color: isDark ? '#fbbf24' : theme.secondary }}
-                          className="text-[8.5px] font-black uppercase tracking-wider"
-                        >
-                          Dương Lịch
+                        <span className="text-[9px] font-extrabold uppercase tracking-wider text-slate-400">
+                          Dương lịch
                         </span>
                       </div>
-                      <div 
-                        style={{ color: isDark ? '#ffffff' : theme.primary }}
-                        className="text-xs font-black capitalize leading-tight truncate"
-                      >
+                      <div className="text-[13px] font-black capitalize leading-tight truncate text-slate-900 dark:text-white">
                         {selectedDetails.weekdayStr}
                       </div>
-                      <div className="text-[10px] font-bold text-slate-500 dark:text-slate-400 tabular-nums">
+                      <div className="text-[10.5px] font-bold text-slate-400 tabular-nums mt-0.5">
                         {selectedDetails.solarStr}
                       </div>
                     </div>
                   </div>
 
                   {/* Right: Âm Lịch Box */}
-                  <div 
-                    style={{
-                      backgroundColor: isDark ? 'rgba(0,0,0,0.3)' : 'rgba(255,255,255,0.45)',
-                      borderColor: hexToRgba(theme.secondary, 0.2)
-                    }}
-                    className="flex items-center gap-2.5 p-2 rounded-xl border shadow-2xs backdrop-blur-xs"
-                  >
-                    <div 
+                  <div className="flex items-center gap-2.5 p-2 rounded-2xl bg-[#f6f7f5]/85 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60">
+                    <div
                       style={{
                         background: `linear-gradient(135deg, ${theme.secondary}, ${theme.secondaryDark})`,
-                        boxShadow: `0 3px 10px ${hexToRgba(theme.secondary, 0.35)}`
+                        boxShadow: `0 6px 14px -4px ${hexToRgba(theme.secondary, 0.38)}`
                       }}
-                      className="w-12 h-12 rounded-xl text-white flex flex-col items-center justify-center shrink-0 px-0.5 border border-white/20"
+                      className="w-12 h-12 rounded-[14px] text-white flex flex-col items-center justify-center shrink-0 px-0.5"
                     >
-                      <span className="text-[6.5px] font-black uppercase tracking-tight opacity-90 leading-none">
-                        {selectedDetails.isLeap ? 'Nhuận' : 'Âm Lịch'}
+                      <span className="text-[7px] font-extrabold uppercase tracking-wider opacity-85 leading-none">
+                        {selectedDetails.isLeap ? 'Nhuận' : 'Âm lịch'}
                       </span>
-                      <span className="text-xl font-black leading-none mt-1">{selectedDetails.lunarDay}</span>
+                      <span className="text-xl font-black leading-none mt-1 tabular-nums">{selectedDetails.lunarDay}</span>
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-1 mb-0.5">
                         <div className="flex items-center gap-1">
-                          <Moon size={11} style={{ color: theme.secondary }} className="shrink-0" />
-                          <span 
-                            style={{ color: isDark ? '#fcd34d' : theme.secondary }}
-                            className="text-[8.5px] font-black uppercase tracking-wider"
-                          >
-                            Âm Lịch
+                          <Moon size={11} style={{ color: isDark ? '#fcd34d' : theme.secondary }} className="shrink-0" />
+                          <span className="text-[9px] font-extrabold uppercase tracking-wider text-slate-400">
+                            Âm lịch
                           </span>
                         </div>
                         {selectedDetails.lunarDay === 1 && (
-                          <span className="text-[8px] font-black px-2 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-600 dark:text-rose-300 leading-none shadow-2xs">
+                          <span className="text-[8.5px] font-black px-1.5 py-0.5 rounded-full bg-rose-500/12 text-rose-600 dark:text-rose-300 leading-none">
                             Mùng 1
                           </span>
                         )}
                         {selectedDetails.lunarDay === 15 && (
-                          <span 
-                            style={{
-                              backgroundColor: hexToRgba(theme.secondary, 0.15),
-                              borderColor: hexToRgba(theme.secondary, 0.35),
-                              color: isDark ? '#fde047' : theme.secondary
-                            }}
-                            className="text-[8px] font-black px-2 py-0.5 rounded-full border leading-none shadow-2xs"
-                          >
+                          <span className="text-[8.5px] font-black px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 leading-none">
                             Rằm
                           </span>
                         )}
                       </div>
-                      <div 
-                        style={{ color: isDark ? '#fde68a' : theme.secondaryDark }}
-                        className="text-[11px] font-black truncate leading-tight"
-                      >
+                      <div className="text-[11.5px] font-black truncate leading-tight text-slate-900 dark:text-amber-200">
                         Tháng {selectedDetails.lunarMonth} năm {selectedDetails.yearGanZhi}
                       </div>
-                      <div className="text-[9.5px] font-bold text-slate-500 dark:text-slate-400 truncate">
+                      <div className="text-[10px] font-bold text-slate-400 truncate mt-0.5">
                         {selectedDetails.shengXiao}
                       </div>
                     </div>
@@ -591,38 +532,16 @@ const CalendarModal = ({ isOpen, onClose, initialDate, cartColorConfig: propConf
                 </div>
 
                 {/* Bottom Row: Can Chi & Tiết Khí Chips */}
-                <div 
-                  style={{ borderTopColor: hexToRgba(theme.primary, 0.16) }}
-                  className="relative z-10 pt-1.5 border-t flex flex-wrap items-center justify-between gap-1.5"
-                >
+                <div className="relative z-10 pt-2 border-t border-slate-100 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-1.5">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <span 
-                      style={{
-                        backgroundColor: isDark ? 'rgba(0,0,0,0.35)' : 'rgba(255,255,255,0.55)',
-                        borderColor: hexToRgba(theme.primary, 0.16)
-                      }}
-                      className="px-2 py-0.5 rounded-lg border text-[10px] font-bold text-slate-700 dark:text-slate-300"
-                    >
-                      Ngày <b>{selectedDetails.dayGanZhi}</b>
+                    <span className="px-2.5 py-1 rounded-full bg-[#f6f7f5] dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70 text-[10.5px] font-semibold text-slate-600 dark:text-slate-300">
+                      Ngày <b className="text-slate-900 dark:text-white">{selectedDetails.dayGanZhi}</b>
                     </span>
-                    <span 
-                      style={{
-                        backgroundColor: isDark ? 'rgba(0,0,0,0.35)' : 'rgba(255,255,255,0.55)',
-                        borderColor: hexToRgba(theme.primary, 0.16)
-                      }}
-                      className="px-2 py-0.5 rounded-lg border text-[10px] font-bold text-slate-700 dark:text-slate-300"
-                    >
-                      Tháng <b>{selectedDetails.monthGanZhi}</b>
+                    <span className="px-2.5 py-1 rounded-full bg-[#f6f7f5] dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70 text-[10.5px] font-semibold text-slate-600 dark:text-slate-300">
+                      Tháng <b className="text-slate-900 dark:text-white">{selectedDetails.monthGanZhi}</b>
                     </span>
                     {selectedDetails.jieQi && (
-                      <span 
-                        style={{
-                          backgroundColor: hexToRgba(theme.secondary, 0.14),
-                          borderColor: hexToRgba(theme.secondary, 0.28),
-                          color: isDark ? '#fde047' : theme.secondary
-                        }}
-                        className="px-2 py-0.5 rounded-lg border text-[10px] font-bold flex items-center gap-1"
-                      >
+                      <span className="px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-800/50 text-amber-800 dark:text-amber-300 text-[10.5px] font-bold flex items-center gap-1">
                         <Sun size={10} className="text-amber-500" />
                         <span>Tiết: <b>{selectedDetails.jieQi}</b></span>
                       </span>
@@ -630,7 +549,7 @@ const CalendarModal = ({ isOpen, onClose, initialDate, cartColorConfig: propConf
                   </div>
 
                   {selectedDetails.holiday && (
-                    <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-rose-600 via-rose-500 to-amber-500 text-white text-[10.5px] font-black tracking-tight shadow-xs border border-rose-300/40">
+                    <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-rose-600 to-amber-500 text-white text-[10.5px] font-black tracking-tight shadow-xs">
                       <Sparkles size={11} className="text-amber-200 shrink-0" />
                       <span className="leading-none">{selectedDetails.holiday}</span>
                     </div>
@@ -638,54 +557,32 @@ const CalendarModal = ({ isOpen, onClose, initialDate, cartColorConfig: propConf
                 </div>
               </div>
 
-              {/* Month Navigation & Controls */}
-              <div 
-                style={{
-                  backgroundColor: theme.navBg,
-                  borderColor: hexToRgba(theme.primary, 0.2)
-                }}
-                className="flex items-center justify-between border rounded-xl p-1 shadow-2xs shrink-0"
+              {/* Capsule Month Navigation */}
+              <div
+                style={{ backgroundImage: botanicalCardBg }}
+                className="flex items-center justify-between bg-white/90 dark:bg-slate-900/85 border border-[#2d5016]/12 dark:border-emerald-500/15 rounded-full p-1.5 shadow-[0_4px_14px_-8px_rgba(45,80,22,0.12)] shrink-0"
               >
                 <div className="flex items-center gap-1">
                   <button
                     onClick={handlePrevYear}
                     title="Năm trước"
-                    style={{
-                      backgroundColor: theme.navBtnBg,
-                      borderColor: hexToRgba(theme.primary, 0.18),
-                      color: theme.primary
-                    }}
-                    className="w-7 h-7 rounded-lg border flex items-center justify-center transition-all cursor-pointer active:scale-95 shadow-2xs hover:brightness-105"
+                    className="w-8 h-8 rounded-full bg-[#f6f7f5] dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700 flex items-center justify-center transition-all cursor-pointer active:scale-90"
                   >
-                    <ChevronsLeft size={13} />
+                    <ChevronsLeft size={14} />
                   </button>
                   <button
                     onClick={handlePrevMonth}
                     title="Tháng trước"
-                    style={{
-                      backgroundColor: theme.navBtnBg,
-                      borderColor: hexToRgba(theme.primary, 0.18),
-                      color: theme.primary
-                    }}
-                    className="w-7 h-7 rounded-lg border flex items-center justify-center transition-all cursor-pointer active:scale-95 shadow-2xs hover:brightness-105"
+                    className="w-8 h-8 rounded-full bg-[#f6f7f5] dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700 flex items-center justify-center transition-all cursor-pointer active:scale-90"
                   >
-                    <ChevronLeft size={13} />
+                    <ChevronLeft size={14} />
                   </button>
                 </div>
 
                 {/* Month & Year Title */}
-                <div 
-                  style={{
-                    backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)',
-                    borderColor: hexToRgba(theme.primary, 0.16)
-                  }}
-                  className="flex items-center gap-1.5 px-3 py-1 rounded-lg border"
-                >
-                  <CalendarIcon size={13} style={{ color: theme.primary }} />
-                  <span 
-                    style={{ color: isDark && !theme.hasCustomAccent ? '#34d399' : theme.primary }}
-                    className="text-xs font-black uppercase tracking-wider"
-                  >
+                <div className="flex items-center gap-1.5 px-2.5">
+                  <CalendarIcon size={13} style={{ color: isDark ? '#34d399' : theme.primary }} />
+                  <span className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-slate-100 tabular-nums">
                     Tháng {viewMonth + 1} / {viewYear}
                   </span>
                 </div>
@@ -695,64 +592,42 @@ const CalendarModal = ({ isOpen, onClose, initialDate, cartColorConfig: propConf
                     onClick={handleToday}
                     style={{
                       background: `linear-gradient(135deg, ${theme.primary}, ${theme.primaryDark})`,
-                      boxShadow: `0 2px 8px ${hexToRgba(theme.primary, 0.3)}`
+                      boxShadow: `0 4px 12px -4px ${hexToRgba(theme.primary, 0.45)}`
                     }}
-                    className="px-2.5 py-1 rounded-lg text-white text-[11px] font-black transition-all cursor-pointer active:scale-95 hover:brightness-110"
+                    className="px-3 h-8 rounded-full text-white text-[11px] font-black transition-all cursor-pointer active:scale-95 hover:brightness-110"
                   >
                     Hôm nay
                   </button>
                   <button
                     onClick={handleNextMonth}
                     title="Tháng sau"
-                    style={{
-                      backgroundColor: theme.navBtnBg,
-                      borderColor: hexToRgba(theme.primary, 0.18),
-                      color: theme.primary
-                    }}
-                    className="w-7 h-7 rounded-lg border flex items-center justify-center transition-all cursor-pointer active:scale-95 shadow-2xs hover:brightness-105"
+                    className="w-8 h-8 rounded-full bg-[#f6f7f5] dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700 flex items-center justify-center transition-all cursor-pointer active:scale-90"
                   >
-                    <ChevronRight size={13} />
+                    <ChevronRight size={14} />
                   </button>
                   <button
                     onClick={handleNextYear}
                     title="Năm sau"
-                    style={{
-                      backgroundColor: theme.navBtnBg,
-                      borderColor: hexToRgba(theme.primary, 0.18),
-                      color: theme.primary
-                    }}
-                    className="w-7 h-7 rounded-lg border flex items-center justify-center transition-all cursor-pointer active:scale-95 shadow-2xs hover:brightness-105"
+                    className="w-8 h-8 rounded-full bg-[#f6f7f5] dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700 flex items-center justify-center transition-all cursor-pointer active:scale-90"
                   >
-                    <ChevronsRight size={13} />
+                    <ChevronsRight size={14} />
                   </button>
                 </div>
               </div>
 
-              {/* Luxury Calendar Grid Container */}
-              <div 
-                style={{
-                  background: theme.cardBg,
-                  borderColor: hexToRgba(theme.primary, 0.22)
-                }}
-                className="border rounded-2xl p-2.5 shadow-sm space-y-1.5 flex-1 min-h-0 flex flex-col justify-between"
+              {/* Minimal Botanical Calendar Grid Container */}
+              <div
+                style={{ backgroundImage: botanicalCardBg }}
+                className="bg-white/90 dark:bg-slate-900/85 border border-[#2d5016]/12 dark:border-emerald-500/15 rounded-[22px] p-3 shadow-[0_8px_24px_-12px_rgba(45,80,22,0.12)] space-y-2 flex-1 min-h-0 flex flex-col justify-between"
               >
                 {/* Weekday Header Track */}
-                <div 
-                  style={{
-                    backgroundColor: isDark ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.04)',
-                    borderColor: hexToRgba(theme.primary, 0.12)
-                  }}
-                  className="grid grid-cols-7 gap-1.5 p-1 border rounded-xl shrink-0"
-                >
+                <div className="grid grid-cols-7 gap-1.5 px-1 pb-1 border-b border-slate-100 dark:border-slate-800/80 shrink-0">
                   {['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((day, idx) => (
-                    <div 
-                      key={day} 
-                      style={{
-                        color: idx >= 5 ? undefined : (isDark ? '#e2e8f0' : theme.primary)
-                      }}
+                    <div
+                      key={day}
                       className={cn(
-                        "text-center py-0.5 text-[10px] sm:text-[10.5px] font-black uppercase tracking-wider",
-                        idx >= 5 && "text-rose-600 dark:text-rose-400"
+                        "text-center py-0.5 text-[10.5px] font-extrabold uppercase tracking-wider",
+                        idx >= 5 ? "text-rose-500 dark:text-rose-400" : "text-slate-400 dark:text-slate-500"
                       )}
                     >
                       {day}
@@ -761,7 +636,7 @@ const CalendarModal = ({ isOpen, onClose, initialDate, cartColorConfig: propConf
                 </div>
 
                 {/* Grid 42 Cells */}
-                <div className="grid grid-cols-7 grid-rows-6 gap-1 sm:gap-1.5 flex-1 min-h-0 items-stretch">
+                <div className="grid grid-cols-7 grid-rows-6 gap-1.5 flex-1 min-h-0 items-stretch">
                   {calendarGrid.map((item, idx) => {
                     const isCurrent = item.isCurrentMonth;
                     const isSelected = item.isSelected;
@@ -773,24 +648,13 @@ const CalendarModal = ({ isOpen, onClose, initialDate, cartColorConfig: propConf
                     if (isSelected) {
                       cellStyle = {
                         background: `linear-gradient(135deg, ${theme.primary}, ${theme.primaryDark})`,
-                        borderColor: theme.primaryLight,
-                        boxShadow: `0 4px 14px ${hexToRgba(theme.primary, 0.4)}`
+                        borderColor: 'transparent',
+                        boxShadow: `0 6px 16px -4px ${hexToRgba(theme.primary, 0.45)}`
                       };
                     } else if (isToday) {
                       cellStyle = {
-                        background: isDark ? hexToRgba(theme.primary, 0.18) : hexToRgba(theme.primary, 0.12),
+                        backgroundColor: hexToRgba(theme.primary, isDark ? 0.2 : 0.1),
                         borderColor: theme.primary,
-                        color: isDark ? '#ffffff' : theme.primary
-                      };
-                    } else if (isCurrent) {
-                      cellStyle = {
-                        backgroundColor: theme.cellBg,
-                        borderColor: hexToRgba(theme.primary, 0.14)
-                      };
-                    } else {
-                      cellStyle = {
-                        backgroundColor: isDark ? 'rgba(0,0,0,0.2)' : 'rgba(0,0,0,0.03)',
-                        borderColor: hexToRgba(theme.primary, 0.08)
                       };
                     }
 
@@ -801,63 +665,63 @@ const CalendarModal = ({ isOpen, onClose, initialDate, cartColorConfig: propConf
                         onClick={() => setSelectedDate(item.date)}
                         style={cellStyle}
                         className={cn(
-                          "relative overflow-hidden flex flex-col justify-between p-1 sm:p-1.5 rounded-xl transition-all duration-150 cursor-pointer select-none border text-left box-border group h-full",
-                          isCurrent && !isSelected && !isToday && "text-slate-800 dark:text-slate-100 hover:-translate-y-0.5 hover:shadow-sm",
-                          !isCurrent && !isSelected && "border-dashed text-slate-400/50 dark:text-slate-600 opacity-50 hover:opacity-85",
-                          isToday && !isSelected && "ring-2 shadow-xs",
+                          "relative overflow-hidden flex flex-col justify-between p-1.5 rounded-2xl transition-all duration-150 cursor-pointer select-none border text-left box-border h-full active:scale-95",
+                          isCurrent && !isSelected && !isToday && "bg-[#f6f7f5]/85 dark:bg-slate-800/55 border-slate-200/55 dark:border-slate-800 hover:bg-white dark:hover:bg-slate-800 hover:border-[#2d5016]/25 hover:shadow-xs",
+                          !isCurrent && !isSelected && "bg-transparent border-transparent text-slate-400/45 dark:text-slate-600/60 opacity-45 hover:opacity-80",
+                          isToday && !isSelected && "shadow-xs",
                           isSelected && "text-white scale-[1.02] z-10"
                         )}
                       >
                         {/* Top Row: Solar Day & Badges */}
                         <div className="w-full flex items-center justify-between leading-none">
                           <span className={cn(
-                            "text-[11px] sm:text-xs font-black tabular-nums leading-none tracking-tight",
-                            isSelected ? "text-white drop-shadow-2xs" : item.isWeekend ? "text-rose-600 dark:text-rose-400" : isCurrent ? "text-slate-800 dark:text-slate-100" : "text-slate-400 dark:text-slate-600"
+                            "text-[12px] sm:text-[13px] font-black tabular-nums leading-none tracking-tight",
+                            isSelected
+                              ? "text-white"
+                              : item.isWeekend
+                                ? "text-rose-500 dark:text-rose-400"
+                                : isCurrent
+                                  ? "text-slate-800 dark:text-slate-100"
+                                  : "text-slate-400 dark:text-slate-600"
                           )}>
                             {item.dayNumber}
                           </span>
 
                           <div className="flex items-center gap-1 shrink-0">
                             {isToday && (
-                              <span 
+                              <span
                                 title="Hôm nay"
-                                style={{
-                                  backgroundColor: isSelected ? '#fde047' : theme.primary
-                                }}
-                                className="w-1.5 h-1.5 rounded-full shrink-0 shadow-2xs" 
+                                style={{ backgroundColor: isSelected ? '#fde047' : theme.primary }}
+                                className="w-1.5 h-1.5 rounded-full shrink-0"
                               />
                             )}
                             {item.holiday && !isToday && (
-                              <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shadow-2xs shrink-0" title={item.holiday} />
+                              <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" title={item.holiday} />
                             )}
                           </div>
                         </div>
 
-                        {/* Bottom Row: Lunar Day Badges */}
+                        {/* Bottom Row: Lunar Day Badge */}
                         <div className="w-full flex items-center justify-end leading-none mt-0.5">
-                          <span 
+                          <span
                             style={
                               isSelected ? {
                                 color: '#fef08a',
-                                backgroundColor: 'rgba(0,0,0,0.25)',
-                                borderColor: 'rgba(255,255,255,0.15)'
+                                backgroundColor: 'rgba(255,255,255,0.16)',
                               } : (isMung1 || isRam) ? {
-                                color: '#e11d48',
-                                backgroundColor: 'rgba(244,63,94,0.14)',
-                                borderColor: 'rgba(244,63,94,0.3)'
+                                color: isDark ? '#fda4af' : '#e11d48',
+                                backgroundColor: isDark ? 'rgba(244,63,94,0.22)' : 'rgba(244,63,94,0.12)',
                               } : isCurrent ? {
-                                color: isDark ? hexToRgba(theme.primaryLight, 0.95) : theme.primary,
-                                backgroundColor: hexToRgba(theme.primary, 0.08)
+                                color: isDark ? '#94a3b8' : '#64748b',
                               } : {
-                                color: isDark ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.3)'
+                                color: isDark ? 'rgba(255,255,255,0.28)' : 'rgba(0,0,0,0.28)',
                               }
                             }
                             className={cn(
-                              "tabular-nums tracking-tight px-1.5 py-0.2 rounded-md leading-none transition-all",
-                              isSelected && "text-[8.5px] font-black border",
-                              !isSelected && (isMung1 || isRam) && "text-[8.5px] font-black border shadow-2xs",
-                              !isSelected && !isMung1 && !isRam && isCurrent && "text-[9px] font-bold",
-                              !isSelected && !isMung1 && !isRam && !isCurrent && "text-[8.5px] font-bold"
+                              "tabular-nums tracking-tight px-1.5 py-0.5 rounded-full leading-none",
+                              isSelected && "text-[9px] font-black",
+                              !isSelected && (isMung1 || isRam) && "text-[9px] font-black",
+                              !isSelected && !isMung1 && !isRam && "text-[9.5px] font-bold"
                             )}
                           >
                             {item.lunarDisplay}
@@ -870,28 +734,19 @@ const CalendarModal = ({ isOpen, onClose, initialDate, cartColorConfig: propConf
               </div>
             </div>
 
-            {/* Footer with Legend & Close Button */}
-            <div 
-              style={{
-                backgroundColor: theme.headerSurface,
-                borderTopColor: hexToRgba(theme.primary, 0.2)
-              }}
-              className={cn(
-                "flex items-center justify-between gap-3 px-4 sm:px-5 py-2.5 border-t shrink-0 transition-colors duration-200",
-                !theme.hasCustomAccent && "bg-[#ebe3d5] dark:bg-[#040e0a] border-[#8b6f47]/20 dark:border-white/10"
-              )}
-            >
-              <div className="flex items-center gap-3 text-[10.5px] font-bold text-slate-700 dark:text-slate-400 flex-wrap">
-                <span className="flex items-center gap-1">
-                  <span 
+            {/* Seamless Minimal Footer */}
+            <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3 shrink-0">
+              <div className="flex items-center gap-3 text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex-wrap">
+                <span className="flex items-center gap-1.5">
+                  <span
                     style={{ backgroundColor: theme.primary }}
-                    className="w-2 h-2 rounded-full" 
+                    className="w-2 h-2 rounded-full"
                   />
-                  <span>Dưới: <b>Âm lịch</b></span>
+                  <span>Dưới: <b className="text-slate-700 dark:text-slate-200">Âm lịch</b></span>
                 </span>
-                <span className="flex items-center gap-1">
+                <span className="flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-rose-500" />
-                  <span><b>Mùng 1 & Rằm</b></span>
+                  <b className="text-slate-700 dark:text-slate-200">Mùng 1 & Rằm</b>
                 </span>
               </div>
 
@@ -900,15 +755,15 @@ const CalendarModal = ({ isOpen, onClose, initialDate, cartColorConfig: propConf
                 onClick={onClose}
                 style={{
                   background: `linear-gradient(135deg, ${theme.primary}, ${theme.primaryDark})`,
-                  boxShadow: `0 4px 14px ${hexToRgba(theme.primary, 0.3)}`
+                  boxShadow: `0 6px 16px -4px ${hexToRgba(theme.primary, 0.42)}`
                 }}
-                className="py-2 px-5 hover:opacity-95 text-white rounded-xl font-black text-xs uppercase tracking-wider transition-all active:scale-98 cursor-pointer shrink-0"
+                className="py-2 px-5 hover:brightness-110 text-white rounded-full font-extrabold text-xs uppercase tracking-wider transition-all active:scale-95 cursor-pointer shrink-0"
               >
-                Đóng Lịch
+                Đóng lịch
               </button>
             </div>
           </motion.div>
-        </div>
+        </motion.div>
       )}
     </AnimatePresence>,
     document.body

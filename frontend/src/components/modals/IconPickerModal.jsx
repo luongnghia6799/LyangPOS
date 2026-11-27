@@ -4,6 +4,7 @@ import { motion as m, AnimatePresence } from 'framer-motion';
 import { getAllLucideIcons, POPULAR_ICONS, getLucideIconComponent } from '../../lib/iconConfig';
 import { getAllDuoIcons } from '../../lib/duoIconsConfig';
 import { FEATURED_ICONIFY_LIST, searchIconifyApi, cacheIconPermanently, isIconifyName } from '../../lib/iconifyConfig';
+import { ICON_PACKS, SOLAR_DUOTONE_LIBRARY_ICONS, getStoredGlobalIconPack, setStoredGlobalIconPack } from '../../lib/iconPacks';
 import { Icon as IconifyIcon } from '@iconify/react';
 import Portal from '../widgets/Portal';
 import { cn } from '../../lib/utils';
@@ -24,8 +25,11 @@ export default function IconPickerModal({
     onClose,
     target, // { id: string, label: string, currentIconName?: string, currentStrokeWidth?: number, anchorRect?: { top, bottom, left, right, width, height } }
     onSelectIcon,
-    onResetIcon
+    onResetIcon,
+    onResetAllIcons
 }) {
+    const [pickerMode, setPickerMode] = useState('single'); // 'single' | 'pack'
+    const [activeGlobalPack, setActiveGlobalPack] = useState(() => getStoredGlobalIconPack());
     const [search, setSearch] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('All');
     const [activeLibrary, setActiveLibrary] = useState('all'); // 'all' | 'iconify' | 'duo' | 'lucide'
@@ -47,6 +51,7 @@ export default function IconPickerModal({
     // Đồng bộ strokeWidth và selectedIconName khi mở modal
     useEffect(() => {
         if (isOpen && currentTarget) {
+            setActiveGlobalPack(getStoredGlobalIconPack());
             setStrokeWidth(currentTarget.currentStrokeWidth || 2);
             setSelectedIconName(currentTarget.currentIconName || '');
             setSearch('');
@@ -111,10 +116,12 @@ export default function IconPickerModal({
 
     // Lấy danh sách toàn bộ icon an toàn theo thư viện
     const allIcons = useMemo(() => {
+        if (activeLibrary === 'solar-duotone') return SOLAR_DUOTONE_LIBRARY_ICONS;
         if (activeLibrary === 'iconify') return iconifyResults;
         if (activeLibrary === 'duo') return duoIcons;
         if (activeLibrary === 'lucide') return lucideIcons;
         return [
+            ...SOLAR_DUOTONE_LIBRARY_ICONS,
             ...duoIcons,
             ...FEATURED_ICONIFY_LIST.map(item => ({
                 id: item.id,
@@ -334,35 +341,37 @@ export default function IconPickerModal({
                                 width: '430px',
                                 maxHeight: '540px'
                             }}
-                            className="bg-[#faf8f3]/98 dark:bg-[#0c140e]/98 backdrop-blur-2xl rounded-2xl shadow-2xl border border-[#8b6f47]/30 dark:border-white/10 flex flex-col overflow-hidden z-20 ring-1 ring-black/10 dark:ring-white/10 origin-center text-slate-800 dark:text-slate-100"
+                            className="botanical-surface rounded-[24px] shadow-2xl flex flex-col overflow-hidden z-20 origin-center text-slate-800 dark:text-slate-100"
                         >
                             {/* Header Popout */}
-                            <div className="px-3.5 py-2.5 border-b border-[#8b6f47]/15 dark:border-white/10 flex items-center justify-between bg-[#d4a574]/15 dark:bg-white/[0.02]">
+                            <div className="px-3.5 py-2.5 border-b border-[#2d5016]/12 dark:border-emerald-500/15 flex items-center justify-between">
                                 <div className="flex items-center gap-2 min-w-0">
-                                    <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#2d5016] to-[#4a7c59] text-white flex items-center justify-center shrink-0 shadow-xs">
+                                    <div className="w-7 h-7 rounded-xl bg-gradient-to-br from-[#2d5016] to-[#4a7c59] text-white flex items-center justify-center shrink-0 shadow-xs">
                                         <Sparkles size={14} />
                                     </div>
                                     <div className="min-w-0 truncate">
-                                        <h3 className="text-xs font-black uppercase tracking-tight text-[#2d5016] dark:text-[#d4a574] leading-tight flex items-center gap-1.5">
-                                            <span>Tùy Chỉnh Icon & Nét Vẽ</span>
-                                            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-[#2d5016]/10 dark:bg-white/10 text-[#2d5016] dark:text-[#d4a574] font-bold">
-                                                {allIcons.length}+
+                                        <h3 className="text-xs font-black uppercase tracking-tight text-[#2d5016] dark:text-emerald-300 leading-tight flex items-center gap-1.5">
+                                            <span>Tùy Chỉnh Icon</span>
+                                            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-[#2d5016]/10 dark:bg-emerald-500/15 text-[#2d5016] dark:text-emerald-300 font-bold">
+                                                {pickerMode === 'pack' ? `${ICON_PACKS.length} bộ` : `${allIcons.length}+`}
                                             </span>
                                         </h3>
-                                        <p className="text-[10.5px] text-[#8b6f47] dark:text-slate-400 font-medium truncate">
-                                            Đổi cho: <strong className="text-[#2d5016] dark:text-[#d4a574] font-bold">{currentTarget.label || currentTarget.id}</strong>
+                                        <p className="text-[10.5px] text-slate-500 dark:text-slate-400 font-medium truncate">
+                                            {pickerMode === 'pack'
+                                                ? 'Áp dụng đồng bộ toàn bộ icon trong ứng dụng'
+                                                : <>Đổi cho: <strong className="text-[#2d5016] dark:text-emerald-300 font-bold">{currentTarget.label || currentTarget.id}</strong></>}
                                         </p>
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-1 shrink-0 ml-2">
-                                    {onResetIcon && (
+                                    {pickerMode === 'single' && onResetIcon && (
                                         <button
                                             type="button"
                                             onClick={() => {
                                                 onResetIcon(currentTarget.id);
                                                 onClose();
                                             }}
-                                            className="px-2.5 py-1 rounded-lg border border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 text-[10.5px] font-bold transition-colors flex items-center gap-1 cursor-pointer"
+                                            className="px-2.5 py-1 rounded-full border border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 text-[10.5px] font-bold transition-colors flex items-center gap-1 cursor-pointer"
                                             title="Khôi phục lại icon và độ dày nét mặc định"
                                         >
                                             <RotateCcw size={11} />
@@ -372,13 +381,134 @@ export default function IconPickerModal({
                                     <button
                                         type="button"
                                         onClick={onClose}
-                                        className="p-1.5 rounded-lg text-[#8b6f47] dark:text-slate-400 hover:text-[#2d5016] dark:hover:text-white hover:bg-[#8b6f47]/10 dark:hover:bg-white/10 transition-colors cursor-pointer"
+                                        className="w-7 h-7 rounded-full flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-rose-500 hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
                                     >
                                         <X size={15} />
                                     </button>
                                 </div>
                             </div>
 
+                            {/* Top Mode Switcher: Đổi 1 icon vs Đổi theo bộ (Toàn app) */}
+                            <div className="px-3 pt-2 pb-1.5 border-b border-[#2d5016]/10 dark:border-white/10">
+                                <div className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-black/[0.04] dark:bg-white/[0.06]">
+                                    <button
+                                        type="button"
+                                        onClick={() => setPickerMode('single')}
+                                        className={cn(
+                                            "py-1.5 px-2.5 rounded-xl text-[11px] font-extrabold transition-all flex items-center justify-center gap-1.5 cursor-pointer",
+                                            pickerMode === 'single'
+                                                ? "bg-white dark:bg-slate-900 text-[#2d5016] dark:text-emerald-300 shadow-xs"
+                                                : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+                                        )}
+                                    >
+                                        <Sparkles size={12} />
+                                        <span>Đổi 1 icon này</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setPickerMode('pack')}
+                                        className={cn(
+                                            "py-1.5 px-2.5 rounded-xl text-[11px] font-extrabold transition-all flex items-center justify-center gap-1.5 cursor-pointer",
+                                            pickerMode === 'pack'
+                                                ? "bg-gradient-to-r from-[#2d5016] to-[#3a6320] text-white shadow-xs"
+                                                : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+                                        )}
+                                    >
+                                        <Palette size={12} />
+                                        <span>Đổi theo bộ (Toàn app)</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            {pickerMode === 'pack' ? (
+                                <div className="flex-1 overflow-y-auto p-3 space-y-2 max-h-[385px]">
+                                    {ICON_PACKS.map((pack) => {
+                                        const isActive = activeGlobalPack === pack.id;
+                                        return (
+                                            <button
+                                                key={pack.id}
+                                                type="button"
+                                                onClick={() => {
+                                                    setStoredGlobalIconPack(pack.id);
+                                                    setActiveGlobalPack(pack.id);
+                                                }}
+                                                className={cn(
+                                                    "w-full text-left p-3 rounded-2xl border transition-all cursor-pointer flex flex-col gap-2 active:scale-[0.99]",
+                                                    isActive
+                                                        ? "bg-[#2d5016]/10 dark:bg-emerald-500/15 border-[#2d5016] dark:border-emerald-400 shadow-xs ring-1 ring-[#2d5016]/40 dark:ring-emerald-400/40"
+                                                        : "bg-white/80 dark:bg-slate-900/75 border-[#2d5016]/12 dark:border-white/10 hover:border-[#2d5016]/40 dark:hover:border-emerald-500/40"
+                                                )}
+                                            >
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <div className="min-w-0">
+                                                        <div className="flex items-center gap-1.5">
+                                                            <span className="text-xs font-black text-slate-900 dark:text-white truncate">
+                                                                {pack.name}
+                                                            </span>
+                                                            <span className={cn(
+                                                                "text-[9px] font-extrabold px-1.5 py-0.5 rounded-full shrink-0",
+                                                                isActive
+                                                                    ? "bg-[#2d5016] dark:bg-emerald-500 text-white dark:text-slate-950"
+                                                                    : "bg-black/5 dark:bg-white/10 text-slate-500 dark:text-slate-300"
+                                                            )}>
+                                                                {pack.badge}
+                                                            </span>
+                                                        </div>
+                                                        <p className="text-[10.5px] text-slate-500 dark:text-slate-400 mt-0.5">
+                                                            {pack.desc}
+                                                        </p>
+                                                    </div>
+                                                    {isActive && (
+                                                        <div className="w-5 h-5 rounded-full bg-[#2d5016] dark:bg-emerald-400 text-white dark:text-slate-950 flex items-center justify-center shrink-0">
+                                                            <Check size={12} strokeWidth={3} />
+                                                        </div>
+                                                    )}
+                                                </div>
+
+                                                {/* Live 5-icon preview strip */}
+                                                <div className="flex items-center gap-2 pt-1">
+                                                    {pack.previewIcons.map((ic) => (
+                                                        <div
+                                                            key={ic}
+                                                            className="w-8 h-8 rounded-xl bg-[#f6f7f5] dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-center text-[#2d5016] dark:text-emerald-300"
+                                                        >
+                                                            <IconifyIcon icon={ic} width={18} height={18} />
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </button>
+                                        );
+                                    })}
+
+                                    {/* Quick Reset Controls */}
+                                    <div className="pt-1 flex items-center gap-2">
+                                        {onResetAllIcons && (
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    onResetAllIcons();
+                                                }}
+                                                className="flex-1 py-2 px-3 rounded-xl bg-white/80 dark:bg-slate-900/75 border border-rose-500/25 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 text-[10.5px] font-extrabold transition-colors cursor-pointer"
+                                                title="Xóa các icon đã chỉnh sửa lẻ để 100% ăn theo bộ icon"
+                                            >
+                                                Xóa tùy chỉnh lẻ
+                                            </button>
+                                        )}
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setStoredGlobalIconPack('lucide');
+                                                setActiveGlobalPack('lucide');
+                                                onResetAllIcons?.();
+                                            }}
+                                            className="flex-1 py-2 px-3 rounded-xl bg-white/80 dark:bg-slate-900/75 border border-slate-200/80 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-[10.5px] font-extrabold transition-colors cursor-pointer"
+                                        >
+                                            Khôi phục gốc 100%
+                                        </button>
+                                    </div>
+                                </div>
+                            ) : (
+                            <>
                             {/* Library Switcher Tabs */}
                             <div className="px-2.5 pt-2 pb-1.5 border-b border-[#8b6f47]/15 dark:border-white/10 flex items-center gap-1 bg-[#d4a574]/5 dark:bg-white/[0.01]">
                                 <button
@@ -393,6 +523,20 @@ export default function IconPickerModal({
                                 >
                                     <Sparkles size={11} className={activeLibrary === 'all' ? "text-amber-300" : "text-[#8b6f47]/70 dark:text-slate-400"} />
                                     <span>Tất cả</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => { setActiveLibrary('solar-duotone'); setSelectedCategory('All'); }}
+                                    className={cn(
+                                        "flex-1 py-1.5 px-1.5 rounded-xl text-[10px] font-bold transition-all flex items-center justify-center gap-1 border cursor-pointer",
+                                        activeLibrary === 'solar-duotone'
+                                            ? "bg-gradient-to-r from-[#2d5016] to-[#3a6320] text-white border-transparent shadow-xs"
+                                            : "bg-white/70 dark:bg-white/5 text-[#8b6f47] dark:text-slate-300 border-[#8b6f47]/20 dark:border-white/10 hover:bg-[#8b6f47]/10"
+                                    )}
+                                    title="Bộ sẵn 64+ Solar Bold Duotone tuyển chọn cho POS"
+                                >
+                                    <Palette size={11} className={activeLibrary === 'solar-duotone' ? "text-amber-300" : "text-[#8b6f47]/70 dark:text-slate-400"} />
+                                    <span>Solar</span>
                                 </button>
                                 <button
                                     type="button"
@@ -658,17 +802,25 @@ export default function IconPickerModal({
                                     </div>
                                 )}
                             </div>
+                            </>
+                            )}
 
                             {/* Footer */}
-                            <div className="px-3 py-2 bg-[#d4a574]/10 dark:bg-white/[0.02] border-t border-[#8b6f47]/15 dark:border-white/10 flex items-center justify-between text-[10px] text-[#8b6f47] dark:text-slate-400">
+                            <div className="px-3 py-2 border-t border-[#2d5016]/12 dark:border-white/10 flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400">
                                 <span className="font-medium flex items-center gap-1">
-                                    <Layers size={11} className="text-[#2d5016] dark:text-[#4ade80]" />
-                                    <span>
-                                        Hiển thị <strong className="text-[#2d5016] dark:text-[#d4a574] font-bold">{filteredIcons.length}</strong> / {allIcons.length} icon
-                                    </span>
+                                    <Layers size={11} className="text-[#2d5016] dark:text-emerald-400" />
+                                    {pickerMode === 'pack' ? (
+                                        <span>
+                                            Đang dùng: <strong className="text-[#2d5016] dark:text-emerald-300 font-bold">{ICON_PACKS.find(p => p.id === activeGlobalPack)?.name || 'Lucide'}</strong>
+                                        </span>
+                                    ) : (
+                                        <span>
+                                            Hiển thị <strong className="text-[#2d5016] dark:text-emerald-300 font-bold">{filteredIcons.length}</strong> / {allIcons.length} icon
+                                        </span>
+                                    )}
                                 </span>
-                                <span className="text-[#8b6f47]/80 dark:text-slate-400">
-                                    Bấm vào icon bất kỳ để áp dụng
+                                <span>
+                                    {pickerMode === 'pack' ? 'Chạm vào bộ để đổi toàn app' : 'Bấm vào icon bất kỳ để áp dụng'}
                                 </span>
                             </div>
                         </m.div>

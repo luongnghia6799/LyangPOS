@@ -500,7 +500,7 @@ export default function Purchase() {
 
         // 1. Detect NPK formula (e.g. 20-20-15, 20.20.15, 16.16.8, 30-10-10)
         let npk = null;
-        const npkMatch = clean.match(/\b(\d{1,2})[-.](\d{1,2})[-.](\d{1,2})\b/);
+        const npkMatch = clean.match(/\b(\d{1,2})[\-.](\d{1,2})[\-.](\d{1,2})\b/);
         if (npkMatch) {
             npk = `${npkMatch[1]}-${npkMatch[2]}-${npkMatch[3]}`;
             clean = clean.replace(npkMatch[0], ' ');
@@ -903,6 +903,7 @@ export default function Purchase() {
 
             setCart(newCart);
             setIsScanModalOpen(false);
+            setScannedImage(null);
             setScannedItems([]);
             playSuccessSound();
             setToast({ message: "Đã nhập danh sách hàng từ hóa đơn thành công!", type: "success" });

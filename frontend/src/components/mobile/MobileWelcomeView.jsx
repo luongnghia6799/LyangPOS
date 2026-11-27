@@ -202,9 +202,9 @@ export default function MobileWelcomeView({
                                     <InteractiveMascotAvatar size="w-full h-full" shape="rounded" scale={1.22} />
                                 </div>
                             </div>
-                            <div className="min-w-0">
-                                <h1 className="text-lg font-black tracking-tight leading-tight truncate">
-                                    <span className={cn("bg-gradient-to-r bg-clip-text text-transparent", activeStyles.brandGradient)}>
+                            <div className="min-w-0 max-w-[75vw]">
+                                <h1 className="text-[clamp(15px,4.2vw,18px)] font-black tracking-tight leading-[1.35] break-words">
+                                    <span className={cn("inline-block py-0.5 bg-gradient-to-r bg-clip-text text-transparent", activeStyles.brandGradient)}>
                                         {shopInfo.shop_name || 'LyangPOS'}
                                     </span>
                                 </h1>
@@ -257,8 +257,8 @@ export default function MobileWelcomeView({
                             </div>
 
                             {/* Shop & Brand Title */}
-                            <h1 className="text-[26px] font-black tracking-tight leading-tight max-w-[90%] truncate">
-                                <span className={cn("bg-gradient-to-r bg-clip-text text-transparent", activeStyles.brandGradient)}>
+                            <h1 className="text-[clamp(19px,5.4vw,26px)] font-black tracking-tight leading-[1.35] w-full max-w-[96%] px-2 text-center break-words">
+                                <span className={cn("inline-block py-1 bg-gradient-to-r bg-clip-text text-transparent", activeStyles.brandGradient)}>
                                     {shopInfo.shop_name || 'LyangPOS'}
                                 </span>
                             </h1>

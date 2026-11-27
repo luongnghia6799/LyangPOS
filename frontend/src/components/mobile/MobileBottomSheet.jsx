@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { m, AnimatePresence, useDragControls } from 'framer-motion';
 import { cn } from '../../lib/utils';
+import Portal from '../widgets/Portal';
 
 // Pure GPU-composited easing (iOS/Android native sheet curve) — zero backdrop-filter blur during motion for 60-120fps
 const SHEET_OPEN_TRANSITION = { duration: 0.28, ease: [0.32, 0.72, 0, 1] };
@@ -39,6 +40,7 @@ export default function MobileBottomSheet({
     }, [isOpen, onClose]);
 
     return (
+        <Portal>
         <AnimatePresence>
             {isOpen && (
                 <m.div
@@ -99,5 +101,6 @@ export default function MobileBottomSheet({
                 </m.div>
             )}
         </AnimatePresence>
+        </Portal>
     );
 }

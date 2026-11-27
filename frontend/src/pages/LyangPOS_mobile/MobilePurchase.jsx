@@ -7,10 +7,6 @@ import { cn } from '../../lib/utils';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useProductData, usePartnerData } from '../../queries/useProductData';
 import MobileMenu from '../../components/mobile/MobileMenu';
-import SwipeToDeleteRow from '../../components/mobile/SwipeToDeleteRow';
-
-let _purchaseCartUidSeq = 0;
-const nextPurchaseUid = () => `pur_${Date.now()}_${++_purchaseCartUidSeq}`;
 import MobilePartnerSelector from '../../components/mobile/MobilePartnerSelector';
 import ConfirmModal from '../../components/modals/ConfirmModal';
 import Portal from '../../components/widgets/Portal';
@@ -141,7 +137,6 @@ export default function MobilePurchase() {
             ));
         } else {
             const newItem = {
-                _uid: nextPurchaseUid(),
                 product_id: product.id,
                 product_name: product.name,
                 price: appliedPrice,
@@ -181,7 +176,6 @@ export default function MobilePurchase() {
                     fullOrder = res.data || orderInput;
                 }
                 const mappedCart = (fullOrder.details || []).map(d => ({
-                    _uid: nextPurchaseUid(),
                     product_id: d.product_id ?? null,
                     product_name: d.product_name || d.product_name_override || 'Sản phẩm',
                     price: Number(d.price) || 0,
@@ -422,18 +416,17 @@ export default function MobilePurchase() {
             <AnimatePresence>
                 {cart.length > 0 && (
                     <m.div
-                        key="purchase-floating-cart"
                         initial={{ y: '100%', opacity: 0 }}
                         animate={{ y: 0, opacity: 1 }}
                         exit={{ y: '100%', opacity: 0 }}
-                        className="fixed bottom-0 left-0 right-0 z-40 pb-4 px-3 pointer-events-none flex flex-col justify-end will-change-transform"
-                        style={{ transform: 'translateZ(0)' }}
-                        transition={{ ease: [0.32, 0.72, 0, 1], duration: 0.28 }}
+                        className="fixed bottom-0 left-0 right-0 z-40 pb-4 px-3 pointer-events-none flex flex-col justify-end"
+                        transition={{ ease: [0.22, 1, 0.36, 1], duration: 0.25 }}
                     >
                         {/* Premium Gradient Container */}
-                        <div
+                        <m.div
+                            layout
                             className={cn(
-                                "bg-white dark:bg-slate-900 rounded-[2rem] shadow-[0_-16px_40px_-12px_rgba(0,0,0,0.28)] border border-slate-200/80 dark:border-slate-800 overflow-hidden flex flex-col pointer-events-auto relative",
+                                "bg-transparent backdrop-blur-2xl rounded-[2.5rem] shadow-[0_-20px_50px_-15px_rgba(0,0,0,0.3)] border border-white/20 overflow-hidden flex flex-col pointer-events-auto relative",
                                 "max-h-[70dvh]"
                             )}>
                             {/* Decorative Background Glow */}
@@ -488,30 +481,14 @@ export default function MobilePurchase() {
                             </div>
 
                             {/* Cart Items (Expanded) */}
-                            <AnimatePresence initial={false}>
                             {isCartExpanded && (
-                                <m.div
-                                    key="purchase-cart-list"
-                                    initial={{ height: 0, opacity: 0 }}
-                                    animate={{ height: 'auto', opacity: 1 }}
-                                    exit={{ height: 0, opacity: 0 }}
-                                    transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
-                                    className="max-h-[180px] overflow-y-auto no-scrollbar px-3 py-2 space-y-1.5"
-                                >
-                                    <AnimatePresence initial={false}>
+                                <div className="max-h-[155px] overflow-y-auto no-scrollbar bg-transparent/10 dark:bg-slate-900/20 px-4 py-2">
                                     {[...cart].reverse().map((item, revIdx) => {
                                         const idx = cart.length - 1 - revIdx;
-                                        const rowKey = item._uid || `${item.product_id || item.id}_${item.price}_${idx}`;
                                         return (
-                                            <SwipeToDeleteRow
-                                                key={rowKey}
-                                                onDelete={() => {
-                                                    triggerHaptic('medium');
-                                                    setCart(prev => prev.filter(it => (it._uid ? it._uid !== item._uid : it !== item)));
-                                                    setToast({ message: 'Đã xóa khỏi phiếu nhập', type: 'info' });
-                                                    setTimeout(() => setToast(null), 1200);
-                                                }}
-                                                cardClassName="flex items-center justify-between py-2.5 px-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/90 border border-slate-200/60 dark:border-slate-700/60 gap-3"
+                                            <div
+                                                key={idx}
+                                                className="flex items-center justify-between py-3 border-b border-gray-100/50 dark:border-slate-800/50 last:border-0 gap-2.5"
                                             >
                                                     <div className="flex-1 min-w-0">
                                                         <div className="font-extrabold text-[12px] text-gray-800 dark:text-gray-200 leading-tight uppercase truncate">
@@ -555,13 +532,19 @@ export default function MobilePurchase() {
                                                         />
                                                         <button onClick={() => updateQuantity(idx, 1)} className="w-8 h-8 flex items-center justify-center text-[#4a7c59] active:scale-90 transition-transform"><Plus size={14} strokeWidth={3} /></button>
                                                     </div>
-                                            </SwipeToDeleteRow>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setItemToDelete(idx)}
+                                                        className="p-1.5 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl transition-colors shrink-0"
+                                                        title="Xóa khỏi giỏ"
+                                                    >
+                                                        <Trash2 size={15} />
+                                                    </button>
+                                            </div>
                                         );
                                     })}
-                                    </AnimatePresence>
-                                </m.div>
+                                </div>
                             )}
-                            </AnimatePresence>
 
                             {/* Compact Payment Method Selector */}
                             {isCartExpanded && (
@@ -649,7 +632,7 @@ export default function MobilePurchase() {
                                     </div>
                                 </button>
                             </div>
-                        </div>
+                        </m.div>
                     </m.div>
                 )}
             </AnimatePresence>
@@ -698,26 +681,16 @@ export default function MobilePurchase() {
             />
 
             {/* Quantity Input Modal */}
-            <Portal>
-                <AnimatePresence>
-                    {qtyModalProduct && (
-                        <m.div
-                            key="purchase-qty-modal"
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            transition={{ duration: 0.18 }}
-                            onClick={() => setQtyModalProduct(null)}
-                            className="fixed inset-0 z-[500000] flex items-center justify-center p-4 bg-slate-950/55 android-webview"
-                        >
+            <AnimatePresence>
+                {qtyModalProduct && (
+                    <Portal>
+                        <div className="fixed inset-0 z-[500000] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm android-webview">
                             <m.div
-                                initial={{ opacity: 0, scale: 0.93, y: 12 }}
+                                initial={{ opacity: 0, scale: 0.95, y: 10 }}
                                 animate={{ opacity: 1, scale: 1, y: 0 }}
-                                exit={{ opacity: 0, scale: 0.93, y: 12 }}
-                                transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
-                                onClick={(e) => e.stopPropagation()}
-                                style={{ transform: 'translateZ(0)' }}
-                                className="bg-white dark:bg-slate-900 w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 text-slate-900 dark:text-white will-change-transform"
+                                exit={{ opacity: 0, scale: 0.95, y: 10 }}
+                                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                                className="bg-white dark:bg-slate-900 w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 text-slate-900 dark:text-white"
                             >
                                 <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800/80 pb-3">
                                     <div className="flex flex-col min-w-0 pr-2">
@@ -798,10 +771,10 @@ export default function MobilePurchase() {
                                     </button>
                                 </form>
                             </m.div>
-                        </m.div>
-                    )}
-                </AnimatePresence>
-            </Portal>
+                        </div>
+                    </Portal>
+                )}
+            </AnimatePresence>
 
             {/* Supplier PO Export Modal (Name/Qty/Spec only, no save) */}
             <PurchaseOrderExportModal

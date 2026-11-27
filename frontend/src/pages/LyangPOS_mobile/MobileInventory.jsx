@@ -6,6 +6,7 @@ import { formatNumber } from '../../lib/utils';
 import { cn } from '../../lib/utils';
 import { useNavigate } from 'react-router-dom';
 import MobileMenu from '../../components/mobile/MobileMenu';
+import MobileBottomSheet from '../../components/mobile/MobileBottomSheet';
 import ConfirmModal from '../../components/modals/ConfirmModal';
 import ProductEditModal from '../../components/modals/ProductEditModal';
 import Toast from '../../components/widgets/Toast';
@@ -810,22 +811,15 @@ export default function MobileInventory() {
             )}
 
             {/* Audit Details Sheet Drawer */}
-            <AnimatePresence>
+            <MobileBottomSheet
+                isOpen={Boolean(selectedAudit)}
+                onClose={() => setSelectedAudit(null)}
+                zIndexClass="z-[100]"
+                sheetKey="inventory-audit-detail"
+                sheetClassName="bg-white dark:bg-slate-900 max-h-[85dvh] border-t border-slate-200 dark:border-slate-800"
+            >
                 {selectedAudit && (
-                    <div className="fixed inset-0 z-[100] flex flex-col justify-end bg-slate-950/70 backdrop-blur-sm android-webview">
-                        <div className="flex-1" onClick={() => setSelectedAudit(null)} />
-                        <m.div
-                            initial={{ y: '100%' }}
-                            animate={{ y: 0 }}
-                            exit={{ y: '100%' }}
-                            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-                            className="bg-white dark:bg-slate-900 rounded-t-[28px] max-h-[85dvh] flex flex-col overflow-hidden border-t border-slate-200 dark:border-slate-800 shadow-2xl safe-area-pb"
-                        >
-                            {/* Drag handle */}
-                            <div className="pt-3 pb-1 flex justify-center" onClick={() => setSelectedAudit(null)}>
-                                <div className="w-12 h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full" />
-                            </div>
-
+                    <>
                             {/* Sheet Header */}
                             <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
                                 <div>
@@ -879,24 +873,19 @@ export default function MobileInventory() {
                                     </div>
                                 )}
                             </div>
-                        </m.div>
-                    </div>
+                    </>
                 )}
-            </AnimatePresence>
+            </MobileBottomSheet>
 
             {/* Filter Modal */}
-            <AnimatePresence>
-                {isFilterOpen && (
-                    <div className="fixed inset-0 z-[100] flex flex-col justify-end bg-slate-950/70 backdrop-blur-sm android-webview">
-                        <div className="flex-1" onClick={() => setIsFilterOpen(false)} />
-                        <m.div
-                            initial={{ y: '100%' }}
-                            animate={{ y: 0 }}
-                            exit={{ y: '100%' }}
-                            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-                            className="bg-white dark:bg-slate-900 rounded-t-[28px] p-5 border-t border-slate-200 dark:border-slate-800 shadow-2xl safe-area-pb"
-                        >
-                            <div className="flex items-center justify-between mb-4">
+            <MobileBottomSheet
+                isOpen={isFilterOpen}
+                onClose={() => setIsFilterOpen(false)}
+                zIndexClass="z-[100]"
+                sheetKey="inventory-filter-sheet"
+                sheetClassName="bg-white dark:bg-slate-900 px-5 pb-5 border-t border-slate-200 dark:border-slate-800"
+            >
+                            <div className="flex items-center justify-between pt-2 mb-4">
                                 <h2 className="font-extrabold text-base text-slate-900 dark:text-slate-100">BỘ LỌC LỊCH SỬ</h2>
                                 <button onClick={() => setIsFilterOpen(false)} className="p-1 text-slate-400 hover:text-slate-600">
                                     <X size={20} />
@@ -953,10 +942,7 @@ export default function MobileInventory() {
                                     </button>
                                 </div>
                             </div>
-                        </m.div>
-                    </div>
-                )}
-            </AnimatePresence>
+            </MobileBottomSheet>
 
             {/* Menu & Toast */}
             <MobileMenu isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)} />

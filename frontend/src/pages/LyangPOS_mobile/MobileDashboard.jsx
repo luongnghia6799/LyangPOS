@@ -29,6 +29,7 @@ import { formatNumber, cn } from '../../lib/utils';
 import { applyGlobalAppFont } from '../../lib/googleFonts';
 import { useNavigate } from 'react-router-dom';
 import MobileMenu from '../../components/mobile/MobileMenu';
+import MobileBottomSheet from '../../components/mobile/MobileBottomSheet';
 import { checkIsAdmin } from '../../lib/auth';
 import useMobileNative from '../../hooks/useMobileNative';
 
@@ -693,27 +694,17 @@ export default function MobileDashboard() {
         </div>
       </div>
       {/* 7. FONT & FONT SIZE SETTINGS BOTTOM SHEET */}
-      <AnimatePresence>
-        {isFontSettingsOpen && (
-          <div
-            className="fixed inset-0 z-50 flex flex-col justify-end bg-slate-950/60 backdrop-blur-sm android-webview"
-            onClick={() => setIsFontSettingsOpen(false)}
-          >
-            <m.div
-              initial={{ y: '100%' }}
-              animate={{ y: 0 }}
-              exit={{ y: '100%' }}
-              transition={{ type: 'spring', damping: 28, stiffness: 350 }}
-              onClick={(e) => e.stopPropagation()}
-              style={{
-                backgroundImage:
-                  'radial-gradient(circle at 0% 0%, rgba(45, 80, 22, 0.13) 0%, transparent 45%), radial-gradient(circle at 100% 100%, rgba(212, 165, 116, 0.18) 0%, transparent 50%)',
-              }}
-              className="bg-[#f6f7f5]/95 dark:bg-black/95 backdrop-blur-2xl rounded-t-[28px] max-h-[85dvh] flex flex-col overflow-hidden border-t border-[#2d5016]/15 dark:border-emerald-500/20 shadow-2xl safe-area-pb"
-            >
-              <div className="w-full flex justify-center pt-2.5 pb-1 shrink-0">
-                <div className="w-10 h-1 bg-slate-300 dark:bg-slate-700 rounded-full" />
-              </div>
+      <MobileBottomSheet
+        isOpen={isFontSettingsOpen}
+        onClose={() => setIsFontSettingsOpen(false)}
+        zIndexClass="z-50"
+        sheetKey="dashboard-font-settings"
+        sheetStyle={{
+          backgroundImage:
+            'radial-gradient(circle at 0% 0%, rgba(45, 80, 22, 0.13) 0%, transparent 45%), radial-gradient(circle at 100% 100%, rgba(212, 165, 116, 0.18) 0%, transparent 50%)',
+        }}
+        sheetClassName="bg-[#f6f7f5] dark:bg-[#0a0f0a] max-h-[85dvh] border-t border-[#2d5016]/15 dark:border-emerald-500/20"
+      >
               <div className="px-4 py-2.5 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <SlidersHorizontal size={17} className="text-primary dark:text-emerald-400" />
@@ -801,15 +792,12 @@ export default function MobileDashboard() {
                     handleSelectFont('Be Vietnam Pro');
                     handleSelectFontSize(16);
                   }}
-                  className="w-full py-2.5 rounded-xl bg-white/85 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800 text-xs font-bold text-slate-500 dark:text-slate-400 active:scale-98 transition-transform"
+                  className="w-full py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-xs font-bold text-slate-500 dark:text-slate-400 active:scale-98 transition-transform"
                 >
                   Khôi phục mặc định
                 </button>
               </div>
-            </m.div>
-          </div>
-        )}
-      </AnimatePresence>
+      </MobileBottomSheet>
     </div>
   );
 }

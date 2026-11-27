@@ -1990,7 +1990,6 @@ function POSPage({
       e.stopPropagation?.();
     }
     if (!ve || ve.length === 0) {
-      Ve.error("Giỏ hàng đang trống!");
       return;
     }
     const route = optimizePickingOrder(ve);
@@ -2000,10 +1999,6 @@ function POSPage({
     if (!targetItem) return;
 
     qn([targetItem], T, 1, true, true);
-
-    const loc = targetItem._storeLocation;
-    const locSuffix = loc ? ` · 📍 ${loc.fixtureName}${loc.level > 1 ? ` (Tầng ${loc.level})` : ''}` : '';
-    Ve.success(`🔊 [${idx + 1}/${ordered.length}] ${targetItem.product_name} (SL: ${targetItem.quantity})${locSuffix}`);
 
     const nextIdx = (idx + 1) % ordered.length;
     setPackingStepIndex(nextIdx);

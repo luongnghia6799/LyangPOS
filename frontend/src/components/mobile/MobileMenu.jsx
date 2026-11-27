@@ -1,6 +1,6 @@
 import React from 'react';
-import { m, AnimatePresence } from 'framer-motion';
 import { Package, ShoppingCart, ListChecks, LogOut, X, ClipboardList, TrendingUp, BookOpen, Users, Tags, ChevronRight, User, ShieldCheck, Sparkles } from './SolarIcons';
+import MobileBottomSheet from './MobileBottomSheet';
 import logo from '../../assets/logo.png';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { cn } from '../../lib/utils';
@@ -50,41 +50,20 @@ export default function MobileMenu({ isOpen, onClose }) {
     };
 
     return (
-        <AnimatePresence>
-            {isOpen && (
-                <>
-                    {/* Backdrop */}
-                    <m.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        onClick={() => {
-                            triggerHaptic('light');
-                            onClose();
-                        }}
-                        className="fixed inset-0 bg-slate-950/70 z-[60] backdrop-blur-sm"
-                    />
-
-                    {/* Minimal Bottom Sheet Drawer (Welcome-style soft botanical gradient) */}
-                    <m.div
-                        initial={{ y: '100%' }}
-                        animate={{ y: 0 }}
-                        exit={{ y: '100%' }}
-                        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                        style={{
-                            backgroundImage:
-                                'radial-gradient(circle at 0% 0%, rgba(45, 80, 22, 0.13) 0%, transparent 45%), radial-gradient(circle at 100% 100%, rgba(212, 165, 116, 0.18) 0%, transparent 50%)',
-                        }}
-                        className="fixed bottom-0 left-0 right-0 max-h-[86dvh] bg-[#f6f7f5]/95 dark:bg-black/95 backdrop-blur-2xl z-[70] rounded-t-[28px] overflow-hidden border-t border-[#2d5016]/15 dark:border-emerald-500/20 shadow-2xl safe-area-pb android-webview text-slate-900 dark:text-white flex flex-col"
-                    >
-                        {/* Drag Handle Bar */}
-                        <div 
-                            className="w-full flex justify-center pt-2.5 pb-1.5 cursor-grab active:cursor-grabbing shrink-0"
-                            onClick={onClose}
-                        >
-                            <div className="w-10 h-1 bg-slate-300 dark:bg-slate-700 rounded-full" />
-                        </div>
-
+        <MobileBottomSheet
+            isOpen={isOpen}
+            onClose={() => {
+                triggerHaptic('light');
+                onClose();
+            }}
+            zIndexClass="z-[70]"
+            sheetKey="mobile-menu-sheet"
+            sheetStyle={{
+                backgroundImage:
+                    'radial-gradient(circle at 0% 0%, rgba(45, 80, 22, 0.13) 0%, transparent 45%), radial-gradient(circle at 100% 100%, rgba(212, 165, 116, 0.18) 0%, transparent 50%)',
+            }}
+            sheetClassName="max-h-[86dvh] bg-[#f6f7f5] dark:bg-[#0a0f0a] border-t border-[#2d5016]/15 dark:border-emerald-500/20 text-slate-900 dark:text-white"
+        >
                         {/* Compact Profile Row (seamless with drawer bg) */}
                         <div className="px-4 pb-3 pt-1 shrink-0">
                             <div className="flex items-center justify-between">
@@ -126,7 +105,7 @@ export default function MobileMenu({ isOpen, onClose }) {
                                             backgroundImage:
                                                 'radial-gradient(circle at 100% 0%, rgba(212, 165, 116, 0.12) 0%, transparent 55%), radial-gradient(circle at 0% 100%, rgba(45, 80, 22, 0.08) 0%, transparent 55%)',
                                         }}
-                                        className="bg-white/85 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-[#2d5016]/12 dark:border-emerald-500/15 overflow-hidden divide-y divide-slate-100/80 dark:divide-slate-800/80 shadow-[0_4px_16px_-10px_rgba(45,80,22,0.12)]"
+                                        className="bg-white dark:bg-slate-900 rounded-2xl border border-[#2d5016]/12 dark:border-emerald-500/15 overflow-hidden divide-y divide-slate-100/80 dark:divide-slate-800/80 shadow-[0_4px_16px_-10px_rgba(45,80,22,0.12)]"
                                     >
                                         {section.items.map((item, iIdx) => {
                                             const isActive = location.pathname === item.path;
@@ -182,10 +161,7 @@ export default function MobileMenu({ isOpen, onClose }) {
                                 <span>Đăng Xuất</span>
                             </button>
                         </div>
-                    </m.div>
-                </>
-            )}
-        </AnimatePresence>
+        </MobileBottomSheet>
     );
 }
 

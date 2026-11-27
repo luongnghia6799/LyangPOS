@@ -4,6 +4,7 @@ import { m, AnimatePresence } from 'framer-motion';
 import { Clock, User, ChevronLeft, Check, Layers, ArrowRight } from '../../components/mobile/SolarIcons';
 import { formatNumber } from '../../lib/utils';
 import MobileMenu from '../../components/mobile/MobileMenu';
+import MobileBottomSheet from '../../components/mobile/MobileBottomSheet';
 import { cn } from '../../lib/utils';
 import useMobileNative from '../../hooks/useMobileNative';
 
@@ -166,16 +167,15 @@ export default function MobileOrders() {
             </div>
 
             {/* Order Detail Bottom Sheet Modal */}
-            <AnimatePresence>
+            <MobileBottomSheet
+                isOpen={Boolean(selectedOrder)}
+                onClose={() => setSelectedOrder(null)}
+                zIndexClass="z-50"
+                sheetKey="orders-detail-sheet"
+                sheetClassName="bg-white dark:bg-slate-900 max-h-[90dvh] border-t border-slate-200 dark:border-slate-800"
+            >
                 {selectedOrder && (
-                    <div className="fixed inset-0 z-50 flex flex-col justify-end bg-slate-950/70 backdrop-blur-sm android-webview">
-                        <m.div
-                            initial={{ y: '100%' }}
-                            animate={{ y: 0 }}
-                            exit={{ y: '100%' }}
-                            transition={{ type: 'spring', damping: 28, stiffness: 350 }}
-                            className="bg-white dark:bg-slate-900 rounded-t-[28px] max-h-[90dvh] flex flex-col overflow-hidden border-t border-slate-200 dark:border-slate-800 shadow-2xl safe-area-pb"
-                        >
+                    <>
                             <div className="p-4 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between">
                                 <button
                                     onClick={() => setSelectedOrder(null)}
@@ -214,10 +214,9 @@ export default function MobileOrders() {
                                     </button>
                                 </div>
                             )}
-                        </m.div>
-                    </div>
+                    </>
                 )}
-            </AnimatePresence>
+            </MobileBottomSheet>
 
             {/* Toast Container */}
             <AnimatePresence>

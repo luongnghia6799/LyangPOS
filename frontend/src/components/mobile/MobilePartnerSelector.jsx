@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { m, AnimatePresence } from 'framer-motion';
+import MobileBottomSheet from './MobileBottomSheet';
 import { Search, User, X, Plus, Check, Phone, DollarSign } from './SolarIcons';
 import { usePartnerData } from '../../queries/useProductData';
 import { cn, removeAccents, formatNumber } from '../../lib/utils';
@@ -57,25 +57,13 @@ export default function MobilePartnerSelector({ isOpen, onClose, onSelect, selec
     };
 
     return (
-        <AnimatePresence>
-            {isOpen && (
-                <div className="fixed inset-0 z-[100] flex flex-col justify-end bg-slate-950/70 backdrop-blur-sm android-webview">
-                    {/* Backdrop Tap to Close */}
-                    <div className="flex-1" onClick={onClose} />
-
-                    {/* Bottom Sheet Drawer Container */}
-                    <m.div
-                        initial={{ y: '100%' }}
-                        animate={{ y: 0 }}
-                        exit={{ y: '100%' }}
-                        transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-                        className="bg-white dark:bg-slate-900 rounded-t-[28px] max-h-[85dvh] flex flex-col overflow-hidden border-t border-slate-200 dark:border-slate-800 shadow-2xl safe-area-pb"
-                    >
-                        {/* Drag Handle Indicator */}
-                        <div className="pt-3 pb-1 flex justify-center">
-                            <div className="w-12 h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full" />
-                        </div>
-
+        <MobileBottomSheet
+            isOpen={isOpen}
+            onClose={onClose}
+            zIndexClass="z-[100]"
+            sheetKey="mobile-partner-selector"
+            sheetClassName="bg-white dark:bg-slate-900 max-h-[85dvh] border-t border-slate-200 dark:border-slate-800"
+        >
                         {/* Modal Header */}
                         <div className="px-4 py-3 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between">
                             <div className="flex items-center gap-2">
@@ -230,9 +218,6 @@ export default function MobilePartnerSelector({ isOpen, onClose, onSelect, selec
                                 );
                             })}
                         </div>
-                    </m.div>
-                </div>
-            )}
-        </AnimatePresence>
+        </MobileBottomSheet>
     );
 }

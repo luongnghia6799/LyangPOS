@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { m, AnimatePresence } from 'framer-motion';
+import MobileBottomSheet from './MobileBottomSheet';
 import { X, Package, DollarSign, Tag, Calendar, Database, CheckSquare, Plus, Trash2, ChevronDown, ChevronRight } from './SolarIcons';
 import Toast from '../widgets/Toast';
 import Portal from '../widgets/Portal';
@@ -116,28 +117,15 @@ export default function MobileProductEditModal({ product, isOpen, onClose, onSav
 
     return (
         <Portal>
-            <AnimatePresence>
-                {isOpen && (
-                    <div className="fixed inset-0 z-[2000] flex flex-col justify-end overflow-hidden">
-                        <m.div
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            transition={{ duration: 0.2 }}
-                            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-                            onClick={onClose}
-                        />
-
-                        <m.div
-                            initial={{ y: "100%" }}
-                            animate={{ y: 0 }}
-                            exit={{ y: "100%" }}
-                            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                            className="w-full bg-white dark:bg-slate-900 text-slate-900 dark:text-white rounded-t-[2rem] shadow-2xl relative z-10 flex flex-col h-[90vh]"
-                        >
+            <MobileBottomSheet
+                isOpen={isOpen}
+                onClose={onClose}
+                zIndexClass="z-[2000]"
+                sheetKey="mobile-product-edit"
+                sheetClassName="bg-white dark:bg-slate-900 text-slate-900 dark:text-white h-[90vh] border-t border-slate-200 dark:border-slate-800"
+            >
                             {/* Header */}
-                            <div className="flex-shrink-0 bg-white dark:bg-slate-900 rounded-t-[2rem] px-5 pt-3 pb-4 border-b border-slate-200/80 dark:border-slate-800">
-                                <div className="w-12 h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto mb-4" />
+                            <div className="flex-shrink-0 bg-white dark:bg-slate-900 px-5 pt-1 pb-4 border-b border-slate-200/80 dark:border-slate-800">
                                 <div className="flex justify-between items-center">
                                     <div>
                                         <h2 className="text-lg font-extrabold text-slate-900 dark:text-slate-100 uppercase tracking-tight">
@@ -301,10 +289,7 @@ export default function MobileProductEditModal({ product, isOpen, onClose, onSav
                                     {isSaving ? "Đang lưu..." : "Lưu sản phẩm"}
                                 </button>
                             </div>
-                        </m.div>
-                    </div>
-                )}
-            </AnimatePresence>
+            </MobileBottomSheet>
             
             <AnimatePresence>
                 {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}

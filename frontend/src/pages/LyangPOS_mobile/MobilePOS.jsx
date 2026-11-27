@@ -8,6 +8,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useProductData } from '../../queries/useProductData';
 import { checkIsAdmin } from '../../lib/auth';
 import MobileMenu from '../../components/mobile/MobileMenu';
+import MobileBottomSheet from '../../components/mobile/MobileBottomSheet';
 import MobilePartnerSelector from '../../components/mobile/MobilePartnerSelector';
 import MobileBarcodeScannerModal from '../../components/mobile/MobileBarcodeScannerModal';
 import ConfirmModal from '../../components/modals/ConfirmModal';
@@ -955,16 +956,13 @@ export default function MobilePOS() {
             </AnimatePresence>
 
             {/* Expanded Full Cart Sheet Drawer */}
-            <AnimatePresence>
-                {isCartExpanded && (
-                    <div className="fixed inset-0 z-50 flex flex-col justify-end bg-slate-950/70 backdrop-blur-sm android-webview">
-                        <m.div
-                            initial={{ y: '100%' }}
-                            animate={{ y: 0 }}
-                            exit={{ y: '100%' }}
-                            transition={{ type: 'spring', damping: 28, stiffness: 350 }}
-                            className="bg-white dark:bg-slate-900 rounded-t-[28px] max-h-[88dvh] flex flex-col overflow-hidden border-t border-slate-200 dark:border-slate-800 shadow-2xl safe-area-pb"
-                        >
+            <MobileBottomSheet
+                isOpen={isCartExpanded}
+                onClose={() => setIsCartExpanded(false)}
+                zIndexClass="z-50"
+                sheetKey="pos-cart-sheet"
+                sheetClassName="bg-white dark:bg-slate-900 max-h-[88dvh] border-t border-slate-200 dark:border-slate-800"
+            >
                             {/* Drawer Header */}
                             <div className="p-4 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between">
                                 <div className="flex items-center gap-2">
@@ -1196,26 +1194,20 @@ export default function MobilePOS() {
                                         : 'Xác Nhận Thanh Toán (Lưu Đơn)'}
                                 </button>
                             </div>
-                        </m.div>
-                    </div>
-                )}
-            </AnimatePresence>
+            </MobileBottomSheet>
 
             {/* POS Display Settings Bottom Sheet */}
-            <AnimatePresence>
-                {isDisplaySettingsOpen && (
-                    <div className="fixed inset-0 z-50 flex flex-col justify-end bg-slate-950/60 backdrop-blur-sm android-webview" onClick={() => setIsDisplaySettingsOpen(false)}>
-                        <m.div
-                            initial={{ y: '100%' }}
-                            animate={{ y: 0 }}
-                            exit={{ y: '100%' }}
-                            transition={{ type: 'spring', damping: 28, stiffness: 350 }}
-                            onClick={(e) => e.stopPropagation()}
-                            className="bg-[#f6f7f5] dark:bg-black rounded-t-[28px] max-h-[82dvh] flex flex-col overflow-hidden border-t border-slate-200 dark:border-slate-800 shadow-2xl safe-area-pb"
-                        >
-                            <div className="w-full flex justify-center pt-2.5 pb-1 shrink-0">
-                                <div className="w-10 h-1 bg-slate-300 dark:bg-slate-700 rounded-full" />
-                            </div>
+            <MobileBottomSheet
+                isOpen={isDisplaySettingsOpen}
+                onClose={() => setIsDisplaySettingsOpen(false)}
+                zIndexClass="z-50"
+                sheetKey="pos-display-settings"
+                sheetStyle={{
+                    backgroundImage:
+                        'radial-gradient(circle at 0% 0%, rgba(45, 80, 22, 0.13) 0%, transparent 45%), radial-gradient(circle at 100% 100%, rgba(212, 165, 116, 0.18) 0%, transparent 50%)',
+                }}
+                sheetClassName="bg-[#f6f7f5] dark:bg-[#0a0f0a] max-h-[82dvh] border-t border-[#2d5016]/15 dark:border-emerald-500/20"
+            >
                             <div className="px-4 py-2.5 flex items-center justify-between">
                                 <div className="flex items-center gap-2">
                                     <SlidersHorizontal size={17} className="text-primary dark:text-emerald-400" />
@@ -1283,22 +1275,16 @@ export default function MobilePOS() {
                                     Khôi phục mặc định
                                 </button>
                             </div>
-                        </m.div>
-                    </div>
-                )}
-            </AnimatePresence>
+            </MobileBottomSheet>
 
             {/* Recent Orders Sheet (Quick Load Historical Order to Edit) */}
-            <AnimatePresence>
-                {isRecentOrdersOpen && (
-                    <div className="fixed inset-0 z-50 flex flex-col justify-end bg-slate-950/70 backdrop-blur-sm android-webview">
-                        <m.div
-                            initial={{ y: '100%' }}
-                            animate={{ y: 0 }}
-                            exit={{ y: '100%' }}
-                            transition={{ type: 'spring', damping: 28, stiffness: 350 }}
-                            className="bg-white dark:bg-slate-900 rounded-t-[28px] max-h-[82dvh] flex flex-col overflow-hidden border-t border-slate-200 dark:border-slate-800 shadow-2xl safe-area-pb"
-                        >
+            <MobileBottomSheet
+                isOpen={isRecentOrdersOpen}
+                onClose={() => setIsRecentOrdersOpen(false)}
+                zIndexClass="z-50"
+                sheetKey="pos-recent-orders"
+                sheetClassName="bg-white dark:bg-slate-900 max-h-[82dvh] border-t border-slate-200 dark:border-slate-800"
+            >
                             <div className="p-4 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between">
                                 <div className="flex items-center gap-2">
                                     <Clock size={18} className="text-amber-500" />
@@ -1352,22 +1338,16 @@ export default function MobilePOS() {
                                     </button>
                                 ))}
                             </div>
-                        </m.div>
-                    </div>
-                )}
-            </AnimatePresence>
+            </MobileBottomSheet>
 
             {/* Held Orders Bottom Sheet Modal */}
-            <AnimatePresence>
-                {isHoldSheetOpen && (
-                    <div className="fixed inset-0 z-50 flex flex-col justify-end bg-slate-950/70 backdrop-blur-sm android-webview">
-                        <m.div
-                            initial={{ y: '100%' }}
-                            animate={{ y: 0 }}
-                            exit={{ y: '100%' }}
-                            transition={{ type: 'spring', damping: 28, stiffness: 350 }}
-                            className="bg-white dark:bg-slate-900 rounded-t-[28px] max-h-[80dvh] flex flex-col overflow-hidden border-t border-slate-200 dark:border-slate-800 shadow-2xl safe-area-pb"
-                        >
+            <MobileBottomSheet
+                isOpen={isHoldSheetOpen}
+                onClose={() => setIsHoldSheetOpen(false)}
+                zIndexClass="z-50"
+                sheetKey="pos-hold-orders"
+                sheetClassName="bg-white dark:bg-slate-900 max-h-[80dvh] border-t border-slate-200 dark:border-slate-800"
+            >
                             <div className="p-4 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between">
                                 <div className="flex items-center gap-2">
                                     <PauseCircle size={20} className="text-amber-500" />
@@ -1420,10 +1400,7 @@ export default function MobilePOS() {
                                     ))
                                 )}
                             </div>
-                        </m.div>
-                    </div>
-                )}
-            </AnimatePresence>
+            </MobileBottomSheet>
 
             {/* Partner Selector Modal */}
             <MobilePartnerSelector

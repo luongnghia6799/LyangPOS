@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { m, AnimatePresence } from 'framer-motion';
+import MobileBottomSheet from './MobileBottomSheet';
 import {
     User, ArrowRight, ArrowLeft, Sparkles, LogIn,
     Sun, Moon, ShieldCheck, Wifi, X, Eye, EyeOff,
@@ -836,29 +837,19 @@ export default function MobileWelcomeView({
             </div>
 
             {/* 4. BOTTOM-SHEET THEME PICKER (Thumb-Friendly) */}
-            <AnimatePresence>
-                {showThemeSheet && (
-                    <div className="fixed inset-0 z-[90] flex items-end justify-center">
-                        <m.div
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            onClick={() => setShowThemeSheet(false)}
-                            className="absolute inset-0 bg-slate-950/55 backdrop-blur-sm"
-                        />
-                        <m.div
-                            initial={{ y: '100%' }}
-                            animate={{ y: 0 }}
-                            exit={{ y: '100%' }}
-                            transition={{ type: 'spring', damping: 28, stiffness: 320 }}
-                            className={cn(
-                                "w-full max-w-md rounded-t-[2rem] border-t border-x p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] relative z-10 shadow-2xl",
-                                activeStyles.borderClass,
-                                isDark ? "bg-slate-900" : "bg-white"
-                            )}
-                        >
-                            <div className="w-10 h-1 rounded-full bg-black/15 dark:bg-white/20 mx-auto mb-4" />
-                            <div className="flex items-center justify-between mb-3">
+            <MobileBottomSheet
+                isOpen={showThemeSheet}
+                onClose={() => setShowThemeSheet(false)}
+                zIndexClass="z-[90]"
+                sheetKey="welcome-theme-sheet"
+                handleBarClassName="bg-black/15 dark:bg-white/20"
+                sheetClassName={cn(
+                    "max-w-md border-t border-x px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]",
+                    activeStyles.borderClass,
+                    isDark ? "bg-slate-900" : "bg-white"
+                )}
+            >
+                            <div className="flex items-center justify-between pt-1 mb-3">
                                 <div className="flex items-center gap-2">
                                     <Palette size={16} style={{ color: activeStyles.primaryColor }} />
                                     <h3 className="text-sm font-black uppercase tracking-wider">Chọn Giao Diện</h3>
@@ -917,10 +908,7 @@ export default function MobileWelcomeView({
                                     );
                                 })}
                             </div>
-                        </m.div>
-                    </div>
-                )}
-            </AnimatePresence>
+            </MobileBottomSheet>
         </div>
     );
 }

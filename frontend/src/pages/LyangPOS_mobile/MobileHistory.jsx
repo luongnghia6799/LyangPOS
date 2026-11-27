@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
+import { useNavigate } from 'react-router-dom';
 import { m, AnimatePresence } from 'framer-motion';
 import {
   Clock,
@@ -17,16 +18,21 @@ import {
   Layers,
   ShoppingCart,
   FileText,
-  Printer
+  Printer,
+  Edit3
 } from 'lucide-react';
 import { formatNumber, removeAccents, cn } from '../../lib/utils';
 import MobileMenu from '../../components/mobile/MobileMenu';
 import { DEFAULT_SETTINGS } from '../../lib/settings';
 import PrintTemplate from '../../components/panels/PrintTemplate';
+import useMobileNative from '../../hooks/useMobileNative';
 
 export default function MobileHistory() {
+  const navigate = useNavigate();
+  const { triggerHaptic } = useMobileNative();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadingEdit, setLoadingEdit] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -91,6 +97,26 @@ export default function MobileHistory() {
       }, 150);
     } catch (err) {
       console.error("Failed to print transaction", err);
+    }
+  };
+
+  const handleEditOrder = async (order) => {
+    if (!order || loadingEdit) return;
+    triggerHaptic && triggerHaptic('medium');
+    setLoadingEdit(true);
+    try {
+      const res = await axios.get(`/api/orders/${order.id}`);
+      const fullOrder = res.data || order;
+      const targetRoute = fullOrder.type === 'Purchase' ? '/mobile-purchase' : '/mobile-pos';
+      setSelectedOrder(null);
+      navigate(targetRoute, { state: { editOrder: fullOrder } });
+    } catch (err) {
+      console.error("Failed to load order for edit", err);
+      const targetRoute = order.type === 'Purchase' ? '/mobile-purchase' : '/mobile-pos';
+      setSelectedOrder(null);
+      navigate(targetRoute, { state: { editOrder: order } });
+    } finally {
+      setLoadingEdit(false);
     }
   };
 
@@ -486,17 +512,27 @@ export default function MobileHistory() {
               </div>
 
               {/* Action Buttons */}
-              <div className="p-4 border-t border-slate-200/80 dark:border-slate-800 flex gap-3">
+              <div className="p-4 border-t border-slate-200/80 dark:border-slate-800 flex gap-2.5">
+                {selectedOrder.display_id !== 'NODAU' && selectedOrder.display_id !== '#NODAU' && (
+                  <button
+                    onClick={() => handleEditOrder(selectedOrder)}
+                    disabled={loadingEdit}
+                    className="flex-1 py-3.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-bold text-xs uppercase tracking-wider shadow-lg shadow-amber-500/25 active:scale-98 transition-transform flex items-center justify-center gap-1.5 disabled:opacity-60"
+                  >
+                    <Edit3 size={16} />
+                    <span>{loadingEdit ? 'Đang nạp...' : 'Nạp Giỏ Sửa'}</span>
+                  </button>
+                )}
                 <button
                   onClick={handlePrint}
-                  className="flex-1 py-3.5 bg-primary dark:bg-emerald-600 text-white rounded-xl font-bold text-sm uppercase tracking-wider shadow-lg shadow-primary/25 active:scale-98 transition-transform flex items-center justify-center gap-2"
+                  className="flex-1 py-3.5 bg-primary dark:bg-emerald-600 text-white rounded-xl font-bold text-xs uppercase tracking-wider shadow-lg shadow-primary/25 active:scale-98 transition-transform flex items-center justify-center gap-1.5"
                 >
-                  <Printer size={18} />
+                  <Printer size={16} />
                   <span>In Hóa Đơn</span>
                 </button>
                 <button
                   onClick={() => setSelectedOrder(null)}
-                  className="px-6 py-3.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl font-bold text-sm uppercase tracking-wider active:scale-98 transition-transform"
+                  className="px-4 py-3.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl font-bold text-xs uppercase tracking-wider active:scale-98 transition-transform"
                 >
                   Đóng
                 </button>

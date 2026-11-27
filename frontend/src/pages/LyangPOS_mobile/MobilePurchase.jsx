@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import axios from 'axios';
 import { m, AnimatePresence } from 'framer-motion';
-import { Search, Plus, Minus, Package, X, Menu, ChevronRight, User, ShoppingCart, Trash2, ChevronDown, FileDown } from 'lucide-react';
+import { Search, Plus, Minus, Package, X, Menu, ChevronRight, User, ShoppingCart, Trash2, ChevronDown, FileDown, Edit3 } from 'lucide-react';
 import { formatNumber, normalizeUOM, removeAccents } from '../../lib/utils';
 import { cn } from '../../lib/utils';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useProductData, usePartnerData } from '../../queries/useProductData';
 import MobileMenu from '../../components/mobile/MobileMenu';
 import MobilePartnerSelector from '../../components/mobile/MobilePartnerSelector';
@@ -23,6 +23,8 @@ export default function MobilePurchase() {
     };
 
     const navigate = useNavigate();
+    const location = useLocation();
+    const [editingOrder, setEditingOrder] = useState(null);
     const { data: productsData } = useProductData();
     const { data: partnersData } = usePartnerData();
 
@@ -36,6 +38,8 @@ export default function MobilePurchase() {
     const [selectedBankAccountId, setSelectedBankAccountId] = useState('');
     const [qtyModalProduct, setQtyModalProduct] = useState(null);
     const [inputQty, setInputQty] = useState('1');
+    const [inlineQtys, setInlineQtys] = useState({});
+    const inlineQtyRefs = useRef({});
     const [cart, setCart] = useState(() => {
         const saved = localStorage.getItem('mobile_purchase_cart');
         return saved ? JSON.parse(saved) : [];
@@ -144,6 +148,52 @@ export default function MobilePurchase() {
 
     const totalAmount = useMemo(() => cart.reduce((sum, i) => sum + (i.price * i.quantity), 0), [cart]);
 
+    // Auto-load Purchase order when navigated from MobileHistory with state.editOrder
+    useEffect(() => {
+        const orderInput = location.state?.editOrder;
+        if (!orderInput?.id) return;
+        navigate(location.pathname, { replace: true, state: {} });
+        const loadOrder = async () => {
+            try {
+                let fullOrder = orderInput;
+                if (!Array.isArray(orderInput.details) || orderInput.details.length === 0) {
+                    const res = await axios.get(`/api/orders/${orderInput.id}`);
+                    fullOrder = res.data || orderInput;
+                }
+                const mappedCart = (fullOrder.details || []).map(d => ({
+                    product_id: d.product_id ?? null,
+                    product_name: d.product_name || d.product_name_override || 'Sản phẩm',
+                    price: Number(d.price) || 0,
+                    quantity: Number(d.quantity) || 1,
+                    unit: d.product_unit || d.unit || ''
+                }));
+                setCart(mappedCart);
+                if (fullOrder.partner) {
+                    setSelectedPartner(fullOrder.partner);
+                } else if (fullOrder.partner_id) {
+                    setSelectedPartner({ id: fullOrder.partner_id, name: fullOrder.partner_name || 'Nhà cung cấp' });
+                } else {
+                    setSelectedPartner(null);
+                }
+                setPaymentMethod(fullOrder.payment_method || 'Cash');
+                if (fullOrder.bank_account_id) setSelectedBankAccountId(fullOrder.bank_account_id);
+                setEditingOrder({
+                    id: fullOrder.id,
+                    display_id: fullOrder.display_id || fullOrder.id,
+                    note: fullOrder.note || ''
+                });
+                setIsCartExpanded(true);
+                setToast({ message: `Đã nạp đơn nhập #${fullOrder.display_id || fullOrder.id} để sửa`, type: 'success' });
+                setTimeout(() => setToast(null), 1800);
+            } catch (err) {
+                console.error('Failed to load purchase order for edit:', err);
+                setToast({ message: 'Không thể nạp đơn nhập', type: 'error' });
+                setTimeout(() => setToast(null), 1800);
+            }
+        };
+        loadOrder();
+    }, [location.state, location.pathname, navigate]);
+
     const handleCheckout = async () => {
         if (cart.length === 0) return;
         triggerHaptic('medium');
@@ -159,16 +209,22 @@ export default function MobilePurchase() {
                     quantity: item.quantity,
                     price: item.price
                 })),
-                note: 'Mobile Purchase Order',
+                note: editingOrder ? (editingOrder.note || 'Mobile Purchase Order') : 'Mobile Purchase Order',
                 amount_paid: paymentMethod === 'Debt' ? 0 : totalAmount
             };
-            await axios.post('/api/orders', orderData);
+            const isEditing = Boolean(editingOrder?.id);
+            if (isEditing) {
+                await axios.put(`/api/orders/${editingOrder.id}`, orderData);
+            } else {
+                await axios.post('/api/orders', orderData);
+            }
             setCart([]);
-            setToast({ message: 'Nhập hàng thành công!', type: 'success' });
+            setEditingOrder(null);
+            setToast({ message: isEditing ? 'Cập nhật đơn nhập thành công!' : 'Nhập hàng thành công!', type: 'success' });
             setTimeout(() => setToast(null), 2000);
             setSelectedPartner(null);
         } catch (err) {
-            setToast({ message: 'Lỗi nhập hàng', type: 'error' });
+            setToast({ message: editingOrder ? 'Lỗi cập nhật đơn nhập' : 'Lỗi nhập hàng', type: 'error' });
         }
     };
 
@@ -178,6 +234,27 @@ export default function MobilePurchase() {
 
             {/* Supplier Selector Bar & Search Input */}
             <div className="bg-white dark:bg-black border-b border-slate-200/80 dark:border-slate-800 p-3 space-y-2 shrink-0 shadow-xs">
+                {editingOrder && (
+                    <div className="flex items-center justify-between gap-2 px-3 py-2 bg-amber-50 dark:bg-amber-950/50 border border-amber-300/80 dark:border-amber-700/60 rounded-xl">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                            <Edit3 size={14} className="text-amber-600 dark:text-amber-400 shrink-0" />
+                            <span className="text-xs font-extrabold text-amber-800 dark:text-amber-300 truncate">
+                                Đang sửa đơn nhập #{editingOrder.display_id}
+                            </span>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setEditingOrder(null);
+                                setCart([]);
+                                setSelectedPartner(null);
+                            }}
+                            className="px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px] font-extrabold uppercase shrink-0"
+                        >
+                            Hủy sửa
+                        </button>
+                    </div>
+                )}
                 <div className="flex items-center justify-between gap-2">
                     <button
                         onClick={() => setShowPartnerSelector(true)}
@@ -213,61 +290,98 @@ export default function MobilePurchase() {
 
             {/* Product List */}
             <div className="flex-1 overflow-y-auto p-3 space-y-2.5 pb-64">
-                {paginatedProducts.map(p => (
-                    <m.div
-                        key={p.id}
-                        initial={{ opacity: 0, y: 6 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        whileTap={{ scale: 0.98 }}
-                        onClick={() => {
-                            setQtyModalProduct(p);
-                            setInputQty('1');
-                        }}
-                        className="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200/80 dark:border-slate-800/80 shadow-xs flex items-center justify-between relative overflow-hidden group active:bg-slate-50 dark:active:bg-slate-800/80 transition-colors"
-                    >
-                        <div className="flex-1 min-w-0 pr-3">
-                            <div className="flex items-center gap-2 mb-1">
-                                <div className="w-1 h-3.5 bg-primary dark:bg-emerald-500 rounded-full shrink-0" />
-                                <h3 className="font-extrabold text-xs text-slate-900 dark:text-slate-100 uppercase tracking-tight truncate">
-                                    {p.name}
-                                </h3>
-                            </div>
-                            <div className="flex items-center gap-1.5 flex-wrap mt-1">
-                                <span className="text-[9px] font-extrabold text-primary dark:text-emerald-400 uppercase tracking-wider bg-primary/10 dark:bg-emerald-500/10 px-2 py-0.5 rounded-md">
-                                    {normalizeUOM(p.unit)}
-                                </span>
-                                <span className="text-[10px] font-bold text-slate-400 tracking-tight">
-                                    Mã: {p.code || '---'}
-                                </span>
-                                <span className={cn(
-                                    "text-[10px] font-extrabold tracking-tight px-2 py-0.5 rounded-md",
-                                    (p.current_stock || 0) <= 0
-                                        ? "bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400"
-                                        : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                                )}>
-                                    Tồn: {p.current_stock || 0}
-                                </span>
-                                {p.secondary_unit && p.multiplier > 1 && (
-                                    <span className="text-[9px] font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded-md">
-                                        1 {normalizeUOM(p.secondary_unit)} = {p.multiplier} {normalizeUOM(p.unit)}
-                                    </span>
-                                )}
-                            </div>
-                        </div>
+                {paginatedProducts.map(p => {
+                    const cartItem = cart.find(item => item.product_id === p.id);
+                    const quantityInCart = cartItem ? cartItem.quantity : 0;
+                    const rowQtyVal = inlineQtys[p.id] ?? '';
 
-                        <div className="flex items-center gap-3 shrink-0">
-                            <div className="flex flex-col items-end">
-                                <span className="font-extrabold text-primary dark:text-emerald-400 text-sm leading-none tracking-tight">
-                                    {formatNumber(p.cost_price)}đ
-                                </span>
-                                <span className="text-[8px] font-bold text-slate-400 uppercase mt-1">GIÁ / {normalizeUOM(p.unit)}</span>
+                    const handleInlineAdd = (e) => {
+                        if (e) {
+                            e.preventDefault();
+                            e.stopPropagation();
+                        }
+                        const val = Math.max(1, parseInt(rowQtyVal, 10) || 1);
+                        addToCart(p, val);
+                        setInlineQtys(prev => ({ ...prev, [p.id]: '' }));
+                        setSearchTerm('');
+                        searchInputRef.current?.focus();
+                        setTimeout(() => searchInputRef.current?.focus(), 60);
+                    };
+
+                    return (
+                        <m.div
+                            key={p.id}
+                            initial={{ opacity: 0, y: 6 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            onClick={() => {
+                                const el = inlineQtyRefs.current[p.id];
+                                if (el) {
+                                    el.focus();
+                                    el.select();
+                                }
+                            }}
+                            className={cn(
+                                "bg-white dark:bg-slate-900 rounded-2xl p-3 border shadow-xs flex items-center justify-between gap-2 relative overflow-hidden transition-colors cursor-pointer",
+                                quantityInCart > 0
+                                    ? "border-primary dark:border-emerald-500 bg-primary/5 dark:bg-emerald-950/20"
+                                    : "border-slate-200/80 dark:border-slate-800/80"
+                            )}
+                        >
+                            <div className="flex-1 min-w-0 pr-1">
+                                <div className="flex items-center gap-2 mb-1">
+                                    <div className="w-1 h-3.5 bg-primary dark:bg-emerald-500 rounded-full shrink-0" />
+                                    <h3 className="font-extrabold text-xs text-slate-900 dark:text-slate-100 uppercase tracking-tight truncate">
+                                        {p.name}
+                                    </h3>
+                                </div>
+                                <div className="flex items-center gap-1.5 flex-wrap mt-1">
+                                    <span className="font-extrabold text-primary dark:text-emerald-400 text-xs">
+                                        {formatNumber(p.cost_price)}đ/{normalizeUOM(p.unit)}
+                                    </span>
+                                    <span className={cn(
+                                        "text-[10px] font-extrabold tracking-tight px-1.5 py-0.5 rounded-md",
+                                        (p.current_stock || 0) <= 0
+                                            ? "bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400"
+                                            : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                                    )}>
+                                        Tồn: {p.current_stock || 0}
+                                    </span>
+                                    {quantityInCart > 0 && (
+                                        <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md bg-primary text-white dark:bg-emerald-600">
+                                            Giỏ: {quantityInCart}
+                                        </span>
+                                    )}
+                                </div>
                             </div>
-                            <div className="w-8 h-8 bg-primary/10 dark:bg-emerald-500/15 text-primary dark:text-emerald-400 rounded-xl flex items-center justify-center group-active:scale-90 transition-transform">
-                                <Plus size={18} strokeWidth={2.5} />
-                            </div>
-                        </div>
-                    </m.div>
-                ))}
+
+                            {/* Inline Quantity Input + Add Button */}
+                            <form
+                                onSubmit={handleInlineAdd}
+                                onClick={(e) => e.stopPropagation()}
+                                className="flex items-center gap-1.5 shrink-0"
+                            >
+                                <input
+                                    ref={(el) => { inlineQtyRefs.current[p.id] = el; }}
+                                    type="number"
+                                    inputMode="numeric"
+                                    min="1"
+                                    placeholder="1"
+                                    value={rowQtyVal}
+                                    onFocus={(e) => e.target.select()}
+                                    onChange={(e) => setInlineQtys(prev => ({ ...prev, [p.id]: e.target.value }))}
+                                    className="w-14 h-9 text-center text-base font-black bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:border-primary dark:focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-900 rounded-xl outline-none text-slate-900 dark:text-white placeholder:text-slate-400 transition-colors"
+                                />
+                                <button
+                                    type="submit"
+                                    aria-label="Thêm nhập kho"
+                                    className="w-9 h-9 bg-primary dark:bg-emerald-600 text-white rounded-xl flex items-center justify-center shadow-sm active:scale-90 transition-transform shrink-0"
+                                >
+                                    <Plus size={18} strokeWidth={2.75} />
+                                </button>
+                            </form>
+                        </m.div>
+                    );
+                })}
 
                 {/* Load More Button */}
                 {filteredProducts.length > paginatedProducts.length && (
@@ -492,9 +606,14 @@ export default function MobilePurchase() {
 
                                 <button
                                     onClick={handleCheckout}
-                                    className="w-full bg-[#4a7c59] text-white py-4 rounded-3xl font-black uppercase tracking-[0.2em] shadow-xl shadow-[#4a7c59]/30 active:scale-[0.98] transition-all flex items-center justify-center gap-3"
+                                    className={cn(
+                                        "w-full text-white py-4 rounded-3xl font-black uppercase tracking-[0.2em] shadow-xl active:scale-[0.98] transition-all flex items-center justify-center gap-3",
+                                        editingOrder
+                                            ? "bg-amber-500 shadow-amber-500/30"
+                                            : "bg-[#4a7c59] shadow-[#4a7c59]/30"
+                                    )}
                                 >
-                                    <span>Lưu hóa đơn</span>
+                                    <span>{editingOrder ? `Cập nhật đơn #${editingOrder.display_id}` : 'Lưu hóa đơn'}</span>
                                     <div className="w-6 h-6 bg-white/20 rounded-lg flex items-center justify-center">
                                         <ChevronRight size={18} />
                                     </div>
@@ -580,6 +699,9 @@ export default function MobilePurchase() {
                                     const val = parseInt(inputQty) || 1;
                                     addToCart(qtyModalProduct, val);
                                     setQtyModalProduct(null);
+                                    setSearchTerm('');
+                                    searchInputRef.current?.focus();
+                                    setTimeout(() => searchInputRef.current?.focus(), 60);
                                 }} className="space-y-4">
                                     <div className="flex items-center justify-center gap-3">
                                         <button

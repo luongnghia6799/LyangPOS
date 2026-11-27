@@ -944,16 +944,17 @@ pub async fn create_order(
         let item_price = item.price;
 
         if item.product_id.is_none() {
-            // Custom item
+            // Custom item (món thêm ngoài): cost_price = price so profit = 0
             let name_override = item.product_name.clone().or_else(|| item.name.clone());
             sqlx::query(
                 "INSERT INTO order_detail (order_id, product_id, product_name_override, quantity, shipped_quantity, price, cost_price, is_invoiced, invoiced_quantity) \
-                 VALUES (?, NULL, ?, ?, ?, ?, 0, 0, 0)"
+                 VALUES (?, NULL, ?, ?, ?, ?, ?, 0, 0)"
             )
             .bind(order_id)
             .bind(name_override)
             .bind(item_qty)
             .bind(if is_consignment_order || is_draft_order || is_shipping_order { 0.0 } else { item_qty })
+            .bind(item_price)
             .bind(item_price)
             .execute(&mut *tx)
             .await?;
@@ -2081,15 +2082,17 @@ pub async fn update_order(
         let item_price = item.price;
 
         if item.product_id.is_none() {
+            // Custom item (món thêm ngoài): cost_price = price so profit = 0
             let name_override = item.product_name.clone().or_else(|| item.name.clone());
             sqlx::query(
                 "INSERT INTO order_detail (order_id, product_id, product_name_override, quantity, shipped_quantity, price, cost_price, is_invoiced, invoiced_quantity) \
-                 VALUES (?, NULL, ?, ?, ?, ?, 0, 0, 0)"
+                 VALUES (?, NULL, ?, ?, ?, ?, ?, 0, 0)"
             )
             .bind(order.id)
             .bind(name_override)
             .bind(item_qty)
             .bind(if is_consignment || is_new_draft || is_new_shipping { 0.0 } else { item_qty })
+            .bind(item_price)
             .bind(item_price)
             .execute(&mut *tx)
             .await?;

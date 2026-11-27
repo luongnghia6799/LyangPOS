@@ -57,3 +57,4 @@ ENV RUST_LOG=backend_rust=info,tower_http=info
 EXPOSE 7860
 
 CMD ["/app/backend-rust"]
+

@@ -260,6 +260,7 @@ const PackingDisplay = lazy(() => import('./pages/LyangPOS/PackingDisplay'));
 const MobileInventory = lazy(() => import('./pages/LyangPOS_mobile/MobileInventory'));
 const InventoryAudit = lazy(() => import('./pages/LyangPOS/InventoryAudit'));
 const StockConversion = lazy(() => import('./pages/LyangPOS/StockConversion'));
+const StoreSimulator = lazy(() => import('./pages/LyangPOS/StoreSimulator'));
 const Unauthorized = lazy(() => import('./pages/LyangPOS/Unauthorized'));
 const RoleManager = lazy(() => import('./pages/LyangPOS/RoleManager'));
 const Gaming = lazy(() => import('./pages/LyangPOS/Gaming'));
@@ -509,6 +510,7 @@ const AppLayout = () => {
                 <Route path="/customer-care" element={<RoleProtectedRoute allowedRoles={['admin', 'accountant', 'user']}><PageWrapper><CustomerCare /></PageWrapper></RoleProtectedRoute>} />
                 <Route path="/inventory" element={<RoleProtectedRoute allowedRoles={['admin', 'accountant', 'user']}><PageWrapper><InventoryAudit /></PageWrapper></RoleProtectedRoute>} />
                 <Route path="/inventory/conversion" element={<RoleProtectedRoute allowedRoles={['admin', 'accountant', 'user']}><PageWrapper><StockConversion /></PageWrapper></RoleProtectedRoute>} />
+                <Route path="/store-map" element={<RoleProtectedRoute allowedRoles={['admin', 'accountant', 'user']}><PageWrapper><StoreSimulator /></PageWrapper></RoleProtectedRoute>} />
                 <Route path="/roles" element={<RoleProtectedRoute allowedRoles={['admin', 'accountant', 'user']}><PageWrapper><RoleManager /></PageWrapper></RoleProtectedRoute>} />
                 <Route path="/gaming" element={<RoleProtectedRoute allowedRoles={['admin', 'accountant', 'user']}><PageWrapper><Gaming /></PageWrapper></RoleProtectedRoute>} />
                 <Route path="/typing" element={<RoleProtectedRoute allowedRoles={['admin', 'accountant', 'user']}><PageWrapper><TypingPractice /></PageWrapper></RoleProtectedRoute>} />

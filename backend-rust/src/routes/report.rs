@@ -34,7 +34,7 @@ async fn fetch_range_stats(pool: &SqlitePool, s: NaiveDateTime, e: NaiveDateTime
     .unwrap_or(Some(0.0));
 
     let cost: Option<f64> = sqlx::query_scalar(
-        "SELECT CAST(SUM(od.quantity * COALESCE(od.cost_price, p.cost_price, od.price)) AS REAL) \
+        "SELECT CAST(SUM(od.quantity * CASE WHEN od.product_id IS NULL THEN od.price ELSE COALESCE(od.cost_price, p.cost_price, od.price) END) AS REAL) \
          FROM order_detail od \
          JOIN \"order\" o ON o.id = od.order_id \
          LEFT JOIN product p ON p.id = od.product_id \
@@ -215,7 +215,7 @@ pub async fn get_dashboard_stats(
 
     let cost_chart_rows = sqlx::query(
         "SELECT strftime('%Y-%m-%d', o.date) as day, \
-         CAST(SUM(od.quantity * COALESCE(od.cost_price, p.cost_price, od.price)) AS REAL) as cost \
+         CAST(SUM(od.quantity * CASE WHEN od.product_id IS NULL THEN od.price ELSE COALESCE(od.cost_price, p.cost_price, od.price) END) AS REAL) as cost \
          FROM order_detail od \
          JOIN \"order\" o ON o.id = od.order_id \
          LEFT JOIN product p ON p.id = od.product_id \
@@ -392,7 +392,11 @@ pub async fn report_products(
             format!("custom_{}", product_name_override.clone().unwrap_or_default())
         };
 
-        let unit_cost = detail_cost.or(default_cost).unwrap_or(price);
+        let unit_cost = if product_id.is_none() {
+            price
+        } else {
+            detail_cost.or(default_cost).unwrap_or(price)
+        };
         let name = product_name_override
             .or(p_name)
             .unwrap_or_else(|| "Sản phẩm đã xóa".into());
@@ -486,7 +490,7 @@ pub async fn report_partners(
          LEFT JOIN partner p ON p.id = o.partner_id \
          LEFT JOIN ( \
              SELECT od.order_id, \
-                    SUM(od.quantity * (od.price - COALESCE(od.cost_price, prod.cost_price, od.price))) as profit \
+                    SUM(CASE WHEN od.product_id IS NULL THEN 0 ELSE od.quantity * (od.price - COALESCE(od.cost_price, prod.cost_price, od.price)) END) as profit \
              FROM order_detail od \
              LEFT JOIN product prod ON prod.id = od.product_id \
              GROUP BY od.order_id \
@@ -1226,7 +1230,7 @@ pub async fn get_report_kpis(
         )
     } else {
         format!(
-            "SELECT CAST(COALESCE(SUM((od.price - COALESCE(od.cost_price, p.cost_price, 0)) * od.quantity), 0) AS REAL), \
+            "SELECT CAST(COALESCE(SUM(CASE WHEN od.product_id IS NULL THEN 0 ELSE (od.price - COALESCE(od.cost_price, p.cost_price, 0)) * od.quantity END), 0) AS REAL), \
              COUNT(DISTINCT od.product_id), CAST(COALESCE(SUM(od.quantity), 0) AS REAL) \
              FROM order_detail od \
              JOIN \"order\" o ON o.id = od.order_id \
@@ -1280,7 +1284,7 @@ pub async fn get_report_sales_chart(
 
     let profit_q = format!(
         "SELECT strftime('%Y-%m-%d', o.date) as day, \
-         CAST(SUM((od.price - COALESCE(od.cost_price, p.cost_price, 0)) * od.quantity) AS REAL) as profit \
+         CAST(SUM(CASE WHEN od.product_id IS NULL THEN 0 ELSE (od.price - COALESCE(od.cost_price, p.cost_price, 0)) * od.quantity END) AS REAL) as profit \
          FROM order_detail od \
          JOIN \"order\" o ON o.id = od.order_id \
          LEFT JOIN product p ON p.id = od.product_id \
@@ -1377,7 +1381,7 @@ pub async fn get_report_product_sales(
          COALESCE(MAX(p.unit), '') as unit, \
          CAST(SUM(od.quantity) AS REAL) as qty, \
          CAST(SUM(od.price * od.quantity) AS REAL) as revenue, \
-         CAST(SUM((od.price - COALESCE(od.cost_price, p.cost_price, 0)) * od.quantity) AS REAL) as profit \
+         CAST(SUM(CASE WHEN od.product_id IS NULL THEN 0 ELSE (od.price - COALESCE(od.cost_price, p.cost_price, 0)) * od.quantity END) AS REAL) as profit \
          FROM order_detail od \
          JOIN \"order\" o ON o.id = od.order_id \
          LEFT JOIN product p ON p.id = od.product_id \
@@ -1467,7 +1471,7 @@ pub async fn get_report_partner_sales(
 
     let profit_q = format!(
         "SELECT o.partner_id, \
-         CAST(SUM((od.price - COALESCE(od.cost_price, pr.cost_price, 0)) * od.quantity) AS REAL) as total_profit \
+         CAST(SUM(CASE WHEN od.product_id IS NULL THEN 0 ELSE (od.price - COALESCE(od.cost_price, pr.cost_price, 0)) * od.quantity END) AS REAL) as total_profit \
          FROM order_detail od \
          JOIN \"order\" o ON o.id = od.order_id \
          LEFT JOIN product pr ON pr.id = od.product_id \

@@ -12,7 +12,7 @@ async fn get_day_sales_and_profit(pool: &SqlitePool, d_str: &str) -> (i64, f64, 
     .unwrap_or((0, Some(0.0), Some(0.0)));
 
     let profit: f64 = sqlx::query_scalar(
-        "SELECT CAST(COALESCE(SUM(od.quantity * (od.price - COALESCE(od.cost_price, p.cost_price, 0))), 0) AS REAL) \
+        "SELECT CAST(COALESCE(SUM(CASE WHEN od.product_id IS NULL THEN 0 ELSE od.quantity * (od.price - COALESCE(od.cost_price, p.cost_price, 0)) END), 0) AS REAL) \
          FROM order_detail od \
          JOIN \"order\" o ON od.order_id = o.id \
          LEFT JOIN product p ON od.product_id = p.id \
@@ -37,7 +37,7 @@ async fn get_month_sales_and_profit(pool: &SqlitePool, m_str: &str) -> (i64, f64
     .unwrap_or((0, Some(0.0), Some(0.0)));
 
     let profit: f64 = sqlx::query_scalar(
-        "SELECT CAST(COALESCE(SUM(od.quantity * (od.price - COALESCE(od.cost_price, p.cost_price, 0))), 0) AS REAL) \
+        "SELECT CAST(COALESCE(SUM(CASE WHEN od.product_id IS NULL THEN 0 ELSE od.quantity * (od.price - COALESCE(od.cost_price, p.cost_price, 0)) END), 0) AS REAL) \
          FROM order_detail od \
          JOIN \"order\" o ON od.order_id = o.id \
          LEFT JOIN product p ON od.product_id = p.id \
@@ -67,7 +67,7 @@ async fn get_range_sales_and_profit(
     .unwrap_or((0, Some(0.0), Some(0.0)));
 
     let profit: f64 = sqlx::query_scalar(
-        "SELECT CAST(COALESCE(SUM(od.quantity * (od.price - COALESCE(od.cost_price, p.cost_price, 0))), 0) AS REAL) \
+        "SELECT CAST(COALESCE(SUM(CASE WHEN od.product_id IS NULL THEN 0 ELSE od.quantity * (od.price - COALESCE(od.cost_price, p.cost_price, 0)) END), 0) AS REAL) \
          FROM order_detail od \
          JOIN \"order\" o ON od.order_id = o.id \
          LEFT JOIN product p ON od.product_id = p.id \
@@ -364,7 +364,7 @@ pub async fn build_app_analytics_context(pool: &SqlitePool, user_query: Option<&
     .unwrap_or((0, Some(0.0), Some(0.0)));
 
     let this_week_profit: f64 = sqlx::query_scalar(
-        "SELECT CAST(COALESCE(SUM(od.quantity * (od.price - COALESCE(od.cost_price, p.cost_price, 0))), 0) AS REAL) \
+        "SELECT CAST(COALESCE(SUM(CASE WHEN od.product_id IS NULL THEN 0 ELSE od.quantity * (od.price - COALESCE(od.cost_price, p.cost_price, 0)) END), 0) AS REAL) \
          FROM order_detail od \
          JOIN \"order\" o ON od.order_id = o.id \
          LEFT JOIN product p ON od.product_id = p.id \
@@ -388,7 +388,7 @@ pub async fn build_app_analytics_context(pool: &SqlitePool, user_query: Option<&
     .unwrap_or((0, Some(0.0), Some(0.0)));
 
     let last_week_profit: f64 = sqlx::query_scalar(
-        "SELECT CAST(COALESCE(SUM(od.quantity * (od.price - COALESCE(od.cost_price, p.cost_price, 0))), 0) AS REAL) \
+        "SELECT CAST(COALESCE(SUM(CASE WHEN od.product_id IS NULL THEN 0 ELSE od.quantity * (od.price - COALESCE(od.cost_price, p.cost_price, 0)) END), 0) AS REAL) \
          FROM order_detail od \
          JOIN \"order\" o ON od.order_id = o.id \
          LEFT JOIN product p ON od.product_id = p.id \
@@ -411,7 +411,7 @@ pub async fn build_app_analytics_context(pool: &SqlitePool, user_query: Option<&
     .unwrap_or((0, Some(0.0), Some(0.0)));
 
     let year_profit: f64 = sqlx::query_scalar(
-        "SELECT CAST(COALESCE(SUM(od.quantity * (od.price - COALESCE(od.cost_price, p.cost_price, 0))), 0) AS REAL) \
+        "SELECT CAST(COALESCE(SUM(CASE WHEN od.product_id IS NULL THEN 0 ELSE od.quantity * (od.price - COALESCE(od.cost_price, p.cost_price, 0)) END), 0) AS REAL) \
          FROM order_detail od \
          JOIN \"order\" o ON od.order_id = o.id \
          LEFT JOIN product p ON od.product_id = p.id \
@@ -432,7 +432,7 @@ pub async fn build_app_analytics_context(pool: &SqlitePool, user_query: Option<&
     .unwrap_or((0, Some(0.0), Some(0.0)));
 
     let all_time_profit: f64 = sqlx::query_scalar(
-        "SELECT CAST(COALESCE(SUM(od.quantity * (od.price - COALESCE(od.cost_price, p.cost_price, 0))), 0) AS REAL) \
+        "SELECT CAST(COALESCE(SUM(CASE WHEN od.product_id IS NULL THEN 0 ELSE od.quantity * (od.price - COALESCE(od.cost_price, p.cost_price, 0)) END), 0) AS REAL) \
          FROM order_detail od \
          JOIN \"order\" o ON od.order_id = o.id \
          LEFT JOIN product p ON od.product_id = p.id \
@@ -530,7 +530,7 @@ pub async fn build_app_analytics_context(pool: &SqlitePool, user_query: Option<&
                 COUNT(DISTINCT CASE WHEN o.type = 'Sale' THEN o.id END) as sale_cnt, \
                 CAST(COALESCE(SUM(CASE WHEN o.type = 'Sale' THEN o.total_amount ELSE 0 END), 0) AS REAL) as rev, \
                 CAST(COALESCE(SUM(CASE WHEN o.type = 'Sale' THEN o.amount_paid ELSE 0 END), 0) AS REAL) as paid, \
-                CAST(COALESCE(SUM(CASE WHEN o.type = 'Sale' THEN od.quantity * (od.price - COALESCE(od.cost_price, p.cost_price, 0)) ELSE 0 END), 0) AS REAL) as profit, \
+                CAST(COALESCE(SUM(CASE WHEN o.type = 'Sale' AND od.product_id IS NOT NULL THEN od.quantity * (od.price - COALESCE(od.cost_price, p.cost_price, 0)) ELSE 0 END), 0) AS REAL) as profit, \
                 COUNT(DISTINCT CASE WHEN o.type = 'Purchase' THEN o.id END) as pur_cnt, \
                 CAST(COALESCE(SUM(CASE WHEN o.type = 'Purchase' THEN o.total_amount ELSE 0 END), 0) AS REAL) as pur_tot \
          FROM \"order\" o \
@@ -688,7 +688,7 @@ pub async fn build_app_analytics_context(pool: &SqlitePool, user_query: Option<&
         "SELECT COALESCE(od.product_name_override, p.name) as name, p.unit, \
                 CAST(SUM(od.quantity) AS REAL) as total_qty, \
                 CAST(SUM(od.quantity * od.price) AS REAL) as total_rev, \
-                CAST(SUM(od.quantity * (od.price - COALESCE(od.cost_price, p.cost_price, 0))) AS REAL) as total_profit \
+                CAST(SUM(CASE WHEN od.product_id IS NULL THEN 0 ELSE od.quantity * (od.price - COALESCE(od.cost_price, p.cost_price, 0)) END) AS REAL) as total_profit \
          FROM order_detail od \
          JOIN \"order\" o ON od.order_id = o.id \
          LEFT JOIN product p ON od.product_id = p.id \
@@ -720,7 +720,7 @@ pub async fn build_app_analytics_context(pool: &SqlitePool, user_query: Option<&
         "SELECT COALESCE(od.product_name_override, p.name) as name, p.unit, \
                 CAST(SUM(od.quantity) AS REAL) as total_qty, \
                 CAST(SUM(od.quantity * od.price) AS REAL) as total_rev, \
-                CAST(SUM(od.quantity * (od.price - COALESCE(od.cost_price, p.cost_price, 0))) AS REAL) as total_profit \
+                CAST(SUM(CASE WHEN od.product_id IS NULL THEN 0 ELSE od.quantity * (od.price - COALESCE(od.cost_price, p.cost_price, 0)) END) AS REAL) as total_profit \
          FROM order_detail od \
          JOIN \"order\" o ON od.order_id = o.id \
          LEFT JOIN product p ON od.product_id = p.id \
@@ -748,7 +748,7 @@ pub async fn build_app_analytics_context(pool: &SqlitePool, user_query: Option<&
     if let Ok(cat_stats) = sqlx::query(
         "SELECT COALESCE(c.name, 'Chưa phân loại') as cat_name, \
                 CAST(COALESCE(SUM(od.quantity * od.price), 0) AS REAL) as cat_rev, \
-                CAST(COALESCE(SUM(od.quantity * (od.price - COALESCE(od.cost_price, p.cost_price, 0))), 0) AS REAL) as cat_profit \
+                CAST(COALESCE(SUM(CASE WHEN od.product_id IS NULL THEN 0 ELSE od.quantity * (od.price - COALESCE(od.cost_price, p.cost_price, 0)) END), 0) AS REAL) as cat_profit \
          FROM order_detail od \
          JOIN \"order\" o ON od.order_id = o.id AND o.type = 'Sale' AND o.display_id NOT IN ('NODAU', '#NODAU') \
          LEFT JOIN product p ON od.product_id = p.id \
@@ -1030,7 +1030,7 @@ pub async fn build_app_analytics_context(pool: &SqlitePool, user_query: Option<&
         "SELECT date(o.date) as day, COUNT(DISTINCT o.id) as cnt, \
                 CAST(COALESCE(SUM(o.total_amount), 0) AS REAL) as rev, \
                 CAST(COALESCE(SUM(o.amount_paid), 0) AS REAL) as paid, \
-                CAST(COALESCE(SUM(od.quantity * (od.price - COALESCE(od.cost_price, p.cost_price, 0))), 0) AS REAL) as profit \
+                CAST(COALESCE(SUM(CASE WHEN od.product_id IS NULL THEN 0 ELSE od.quantity * (od.price - COALESCE(od.cost_price, p.cost_price, 0)) END), 0) AS REAL) as profit \
          FROM \"order\" o \
          LEFT JOIN order_detail od ON od.order_id = o.id \
          LEFT JOIN product p ON od.product_id = p.id \
@@ -1061,7 +1061,7 @@ pub async fn build_app_analytics_context(pool: &SqlitePool, user_query: Option<&
         "SELECT strftime('%Y-%m', o.date) as m, COUNT(DISTINCT o.id) as cnt, \
                 CAST(COALESCE(SUM(o.total_amount), 0) AS REAL) as rev, \
                 CAST(COALESCE(SUM(o.amount_paid), 0) AS REAL) as paid, \
-                CAST(COALESCE(SUM(od.quantity * (od.price - COALESCE(od.cost_price, p.cost_price, 0))), 0) AS REAL) as profit \
+                CAST(COALESCE(SUM(CASE WHEN od.product_id IS NULL THEN 0 ELSE od.quantity * (od.price - COALESCE(od.cost_price, p.cost_price, 0)) END), 0) AS REAL) as profit \
          FROM \"order\" o \
          LEFT JOIN order_detail od ON od.order_id = o.id \
          LEFT JOIN product p ON od.product_id = p.id \
@@ -1146,7 +1146,7 @@ pub async fn build_app_analytics_context(pool: &SqlitePool, user_query: Option<&
                                 COUNT(DISTINCT CASE WHEN o.type = 'Sale' THEN o.id END) as s_cnt, \
                                 CAST(COALESCE(SUM(CASE WHEN o.type = 'Sale' THEN o.total_amount ELSE 0 END), 0) AS REAL) as s_rev, \
                                 CAST(COALESCE(SUM(CASE WHEN o.type = 'Sale' THEN o.amount_paid ELSE 0 END), 0) AS REAL) as s_paid, \
-                                CAST(COALESCE(SUM(CASE WHEN o.type = 'Sale' THEN od.quantity * (od.price - COALESCE(od.cost_price, p.cost_price, 0)) ELSE 0 END), 0) AS REAL) as s_profit, \
+                                CAST(COALESCE(SUM(CASE WHEN o.type = 'Sale' AND od.product_id IS NOT NULL THEN od.quantity * (od.price - COALESCE(od.cost_price, p.cost_price, 0)) ELSE 0 END), 0) AS REAL) as s_profit, \
                                 COUNT(DISTINCT CASE WHEN o.type = 'Purchase' THEN o.id END) as p_cnt, \
                                 CAST(COALESCE(SUM(CASE WHEN o.type = 'Purchase' THEN o.total_amount ELSE 0 END), 0) AS REAL) as p_tot \
                          FROM \"order\" o \
@@ -1209,7 +1209,7 @@ pub async fn build_app_analytics_context(pool: &SqlitePool, user_query: Option<&
                 // Top 5 mặt hàng sinh lãi nhiều nhất trong kỳ
                 if let Ok(top_profit_prods) = sqlx::query(
                     "SELECT COALESCE(od.product_name_override, p.name) as name, p.unit, \
-                            CAST(SUM(od.quantity * (od.price - COALESCE(od.cost_price, p.cost_price, 0))) AS REAL) as profit, \
+                            CAST(SUM(CASE WHEN od.product_id IS NULL THEN 0 ELSE od.quantity * (od.price - COALESCE(od.cost_price, p.cost_price, 0)) END) AS REAL) as profit, \
                             CAST(SUM(od.quantity * od.price) AS REAL) as rev \
                      FROM order_detail od \
                      JOIN \"order\" o ON od.order_id = o.id \
@@ -1438,7 +1438,7 @@ pub async fn build_app_analytics_context(pool: &SqlitePool, user_query: Option<&
                     "SELECT p.id, p.name, p.unit, p.stock, p.cost_price, p.sale_price, p.active_ingredient, \
                             CAST(COALESCE(SUM(od.quantity), 0) AS REAL) as total_qty, \
                             CAST(COALESCE(SUM(od.quantity * od.price), 0) AS REAL) as total_rev, \
-                            CAST(COALESCE(SUM(od.quantity * (od.price - COALESCE(od.cost_price, p.cost_price, 0))), 0) AS REAL) as total_profit \
+                            CAST(COALESCE(SUM(CASE WHEN od.product_id IS NULL THEN 0 ELSE od.quantity * (od.price - COALESCE(od.cost_price, p.cost_price, 0)) END), 0) AS REAL) as total_profit \
                      FROM product p \
                      LEFT JOIN order_detail od ON od.product_id = p.id \
                      LEFT JOIN \"order\" o ON od.order_id = o.id AND o.type = 'Sale' AND o.display_id NOT IN ('NODAU', '#NODAU') \

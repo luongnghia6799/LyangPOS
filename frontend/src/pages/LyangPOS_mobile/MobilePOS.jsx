@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import axios from 'axios';
 import { m, AnimatePresence } from 'framer-motion';
-import { Search, Plus, Minus, User, X, Menu, ChevronRight, ShoppingCart, Trash2, ChevronDown, Printer, Check, PauseCircle, Clock, Gift, QrCode, Barcode, Scan } from 'lucide-react';
+import { Search, Plus, Minus, User, X, Menu, ChevronRight, ShoppingCart, Trash2, ChevronDown, Printer, Check, PauseCircle, Clock, Gift, QrCode, Barcode, Scan, Edit3 } from 'lucide-react';
 import { formatNumber, normalizeUOM, removeAccents, formatRelativePurchaseDate } from '../../lib/utils';
 import { cn } from '../../lib/utils';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useProductData } from '../../queries/useProductData';
 import MobileMenu from '../../components/mobile/MobileMenu';
 import MobilePartnerSelector from '../../components/mobile/MobilePartnerSelector';
@@ -19,6 +19,11 @@ import useMobileNative from '../../hooks/useMobileNative';
 export default function MobilePOS() {
     const { triggerHaptic } = useMobileNative();
     const navigate = useNavigate();
+    const location = useLocation();
+    const [editingOrder, setEditingOrder] = useState(null);
+    const [isRecentOrdersOpen, setIsRecentOrdersOpen] = useState(false);
+    const [recentOrders, setRecentOrders] = useState([]);
+    const [loadingRecentOrders, setLoadingRecentOrders] = useState(false);
     const { data: productsData } = useProductData();
     const [products, setProducts] = useState([]);
     const [isScannerOpen, setIsScannerOpen] = useState(false);
@@ -70,6 +75,8 @@ export default function MobilePOS() {
 
     const [qtyModalProduct, setQtyModalProduct] = useState(null);
     const [inputQty, setInputQty] = useState('1');
+    const [inlineQtys, setInlineQtys] = useState({});
+    const inlineQtyRefs = useRef({});
     const [cart, setCart] = useState(() => {
         const saved = localStorage.getItem('mobile_pos_cart');
         return saved ? JSON.parse(saved) : [];
@@ -342,6 +349,87 @@ export default function MobilePOS() {
 
     const totalAmount = useMemo(() => cart.reduce((sum, i) => sum + (i.price * i.quantity), 0), [cart]);
 
+    // Load a historical Sale order into the cart for editing
+    const loadOrderForEdit = useCallback(async (orderInput) => {
+        if (!orderInput?.id) return;
+        triggerHaptic('medium');
+        try {
+            let fullOrder = orderInput;
+            if (!Array.isArray(orderInput.details) || orderInput.details.length === 0) {
+                const res = await axios.get(`/api/orders/${orderInput.id}`);
+                fullOrder = res.data || orderInput;
+            }
+            const mappedCart = (fullOrder.details || []).map(d => ({
+                product_id: d.product_id ?? null,
+                product_name: d.product_name || d.product_name_override || 'Sản phẩm',
+                price: Number(d.price) || 0,
+                quantity: Number(d.quantity) || 1,
+                unit: d.product_unit || d.unit || ''
+            }));
+            setCart(mappedCart);
+            if (fullOrder.partner) {
+                setSelectedPartner(fullOrder.partner);
+            } else if (fullOrder.partner_id) {
+                setSelectedPartner({ id: fullOrder.partner_id, name: fullOrder.partner_name || 'Khách hàng' });
+            } else {
+                setSelectedPartner(null);
+            }
+            setPaymentMethod(fullOrder.payment_method || 'Cash');
+            if (fullOrder.bank_account_id) {
+                setSelectedBankAccountId(fullOrder.bank_account_id);
+            }
+            setEditingOrder({
+                id: fullOrder.id,
+                display_id: fullOrder.display_id || fullOrder.id,
+                note: fullOrder.note || ''
+            });
+            setIsRecentOrdersOpen(false);
+            setIsCartExpanded(true);
+            setToast({ message: `Đã nạp đơn #${fullOrder.display_id || fullOrder.id} để sửa`, type: 'success' });
+            setTimeout(() => setToast(null), 1800);
+        } catch (err) {
+            console.error('Failed to load order for edit:', err);
+            setToast({ message: 'Không thể nạp đơn lịch sử', type: 'error' });
+            setTimeout(() => setToast(null), 1800);
+        }
+    }, [triggerHaptic]);
+
+    // Auto-load order when navigated from MobileHistory with state.editOrder
+    useEffect(() => {
+        if (location.state?.editOrder) {
+            const target = location.state.editOrder;
+            navigate(location.pathname, { replace: true, state: {} });
+            loadOrderForEdit(target);
+        }
+    }, [location.state, location.pathname, navigate, loadOrderForEdit]);
+
+    const openRecentOrdersSheet = async () => {
+        triggerHaptic('light');
+        setIsRecentOrdersOpen(true);
+        setLoadingRecentOrders(true);
+        try {
+            const res = await axios.get('/api/orders?type=Sale&limit=25&page=1');
+            const list = (res.data.items || res.data || []).filter(
+                o => o.display_id !== 'NODAU' && o.display_id !== '#NODAU'
+            );
+            setRecentOrders(list);
+        } catch (err) {
+            console.error('Failed to fetch recent orders:', err);
+        } finally {
+            setLoadingRecentOrders(false);
+        }
+    };
+
+    const handleCancelEdit = () => {
+        triggerHaptic('light');
+        setEditingOrder(null);
+        setCart([]);
+        setSelectedPartner(null);
+        setPaymentMethod('Cash');
+        setToast({ message: 'Đã hủy chế độ sửa đơn', type: 'info' });
+        setTimeout(() => setToast(null), 1500);
+    };
+
     const handleCheckout = async () => {
         if (cart.length === 0) return;
         triggerHaptic('success');
@@ -357,11 +445,14 @@ export default function MobilePOS() {
                     quantity: item.quantity,
                     price: item.price
                 })),
-                note: 'Mobile POS Order',
+                note: editingOrder ? (editingOrder.note || 'Mobile POS Order') : 'Mobile POS Order',
                 amount_paid: paymentMethod === 'Debt' ? 0 : totalAmount,
                 created_by: JSON.parse(sessionStorage.getItem('user') || '{}').name || JSON.parse(sessionStorage.getItem('user') || '{}').username || 'Unknown'
             };
-            const res = await axios.post('/api/orders', orderData);
+            const isEditing = Boolean(editingOrder?.id);
+            const res = isEditing
+                ? await axios.put(`/api/orders/${editingOrder.id}`, orderData)
+                : await axios.post('/api/orders', orderData);
             
             if (packingChannelRef.current) {
                 const payload = {
@@ -371,7 +462,7 @@ export default function MobilePOS() {
                         customer_name: selectedPartner?.name || 'Khách lẻ',
                         timestamp: new Date().toLocaleTimeString(),
                         items: cart.map(i => ({ name: i.product_name, quantity: i.quantity })),
-                        note: 'Mobile POS Order'
+                        note: orderData.note
                     }]
                 };
                 packingChannelRef.current.postMessage(payload);
@@ -391,13 +482,24 @@ export default function MobilePOS() {
                 }
             }
 
+            try {
+                const bc = new BroadcastChannel('pos_data_sync');
+                bc.postMessage({ type: 'ORDER_CREATED' });
+                bc.close();
+            } catch (e) {}
+
             setPrintData(res.data);
             setCart([]);
             setSelectedPartner(null);
+            setEditingOrder(null);
             setIsCartExpanded(false);
             setShowSuccessModal(true);
+            if (isEditing) {
+                setToast({ message: `Đã cập nhật đơn #${res.data.display_id || editingOrder.display_id}`, type: 'success' });
+                setTimeout(() => setToast(null), 2000);
+            }
         } catch (err) {
-            setToast({ message: 'Lỗi thanh toán đơn', type: 'error' });
+            setToast({ message: editingOrder ? 'Lỗi cập nhật đơn hàng' : 'Lỗi thanh toán đơn', type: 'error' });
         } finally {
             fetchTodaySales();
         }
@@ -431,6 +533,25 @@ export default function MobilePOS() {
                 onScan={handleBarcodeScanResult} 
             />
 
+            {/* Editing Order Banner */}
+            {editingOrder && (
+                <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 bg-amber-50 dark:bg-amber-950/50 border border-amber-300/80 dark:border-amber-700/60 rounded-2xl shadow-xs">
+                    <div className="flex items-center gap-2 min-w-0">
+                        <Edit3 size={16} className="text-amber-600 dark:text-amber-400 shrink-0" />
+                        <span className="text-xs font-extrabold text-amber-800 dark:text-amber-300 truncate">
+                            Đang sửa đơn #{editingOrder.display_id}
+                        </span>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={handleCancelEdit}
+                        className="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[11px] font-extrabold uppercase tracking-wider shrink-0 active:scale-95 transition-transform"
+                    >
+                        Hủy sửa
+                    </button>
+                </div>
+            )}
+
             {/* Android POS Top Partner Selection Card */}
             <div 
                 onClick={() => {
@@ -451,7 +572,19 @@ export default function MobilePOS() {
                     </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                        type="button"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            openRecentOrdersSheet();
+                        }}
+                        title="Nạp đơn cũ vào giỏ để sửa"
+                        className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200 font-bold text-xs border border-slate-200/80 dark:border-slate-700 active:scale-95 transition-transform"
+                    >
+                        <Clock size={14} />
+                        <span>Sửa đơn</span>
+                    </button>
                     {heldOrders.length > 0 && (
                         <button
                             onClick={(e) => {
@@ -459,10 +592,10 @@ export default function MobilePOS() {
                                 triggerHaptic('medium');
                                 setIsHoldSheetOpen(true);
                             }}
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400 font-bold text-xs border border-amber-200/60 dark:border-amber-900/40"
+                            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400 font-bold text-xs border border-amber-200/60 dark:border-amber-900/40"
                         >
                             <PauseCircle size={14} />
-                            <span>Đơn hoãn ({heldOrders.length})</span>
+                            <span>({heldOrders.length})</span>
                         </button>
                     )}
                     <ChevronRight size={20} className="text-slate-400" />
@@ -534,66 +667,89 @@ export default function MobilePOS() {
                 {paginatedProducts.map(p => {
                     const cartItem = cart.find(item => item.product_id === p.id);
                     const quantityInCart = cartItem ? cartItem.quantity : 0;
+                    const rowQtyVal = inlineQtys[p.id] ?? '';
+
+                    const handleInlineAdd = (e) => {
+                        if (e) {
+                            e.preventDefault();
+                            e.stopPropagation();
+                        }
+                        const val = Math.max(1, parseInt(rowQtyVal, 10) || 1);
+                        addToCart(p, val);
+                        setInlineQtys(prev => ({ ...prev, [p.id]: '' }));
+                        setSearchTerm('');
+                        searchInputRef.current?.focus();
+                        setTimeout(() => searchInputRef.current?.focus(), 60);
+                    };
 
                     return (
                         <m.div
                             key={p.id}
                             initial={{ opacity: 0, y: 8 }}
                             animate={{ opacity: 1, y: 0 }}
-                            whileTap={{ scale: 0.98 }}
                             onClick={() => {
-                                setQtyModalProduct(p);
-                                setInputQty('1');
+                                const el = inlineQtyRefs.current[p.id];
+                                if (el) {
+                                    el.focus();
+                                    el.select();
+                                }
                             }}
                             className={cn(
-                                "bg-white dark:bg-slate-900 rounded-2xl p-3.5 shadow-sm border transition-all cursor-pointer android-touchable flex items-center justify-between min-h-[84px] relative overflow-hidden",
+                                "bg-white dark:bg-slate-900 rounded-2xl p-3 shadow-sm border transition-all cursor-pointer flex items-center justify-between gap-2 min-h-[80px] relative overflow-hidden",
                                 quantityInCart > 0
                                     ? "border-primary dark:border-emerald-500 bg-primary/5 dark:bg-emerald-950/20"
                                     : "border-slate-200/90 dark:border-slate-800 hover:border-primary/50"
                             )}
                         >
-                            <div className="flex-1 min-w-0 pr-3">
+                            <div className="flex-1 min-w-0 pr-1">
                                 <div className="font-bold text-sm text-slate-900 dark:text-slate-100 leading-snug mb-1 truncate">
                                     {p.name}
                                 </div>
                                 <div className="flex items-center gap-1.5 flex-wrap text-xs">
-                                    <span className="font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md">
-                                        {normalizeUOM(p.unit)}
+                                    <span className="font-extrabold text-emerald-600 dark:text-emerald-400">
+                                        {formatNumber(p.sale_price)}đ/{normalizeUOM(p.unit)}
                                     </span>
-                                    {p.code && (
-                                        <span className="font-semibold text-slate-500 dark:text-slate-400">
-                                            Mã: {p.code}
-                                        </span>
-                                    )}
                                     <span className={cn(
-                                        "font-semibold px-2 py-0.5 rounded-md",
+                                        "font-semibold px-1.5 py-0.5 rounded-md text-[11px]",
                                         (p.current_stock || 0) <= 0
                                             ? "bg-red-50 text-red-600 dark:bg-red-950/40 dark:text-red-400"
-                                            : "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
+                                            : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
                                     )}>
                                         Tồn: {p.current_stock || 0}
                                     </span>
+                                    {quantityInCart > 0 && (
+                                        <span className="font-extrabold px-1.5 py-0.5 rounded-md text-[11px] bg-primary text-white dark:bg-emerald-600">
+                                            Giỏ: {quantityInCart}
+                                        </span>
+                                    )}
                                 </div>
                             </div>
 
-                            <div className="flex items-center gap-3 shrink-0">
-                                <div className="flex flex-col items-end">
-                                    <span className="font-extrabold text-emerald-600 dark:text-emerald-400 text-base leading-tight">
-                                        {formatNumber(p.sale_price)}đ
-                                    </span>
-                                    <span className="text-[10px] font-semibold text-slate-400">/{normalizeUOM(p.unit)}</span>
-                                </div>
-
-                                {quantityInCart > 0 ? (
-                                    <div className="w-9 h-9 bg-primary text-white rounded-xl flex items-center justify-center font-bold text-sm shadow-md shadow-primary/25">
-                                        {quantityInCart}
-                                    </div>
-                                ) : (
-                                    <div className="w-9 h-9 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-xl flex items-center justify-center hover:bg-primary hover:text-white transition-colors">
-                                        <Plus size={18} strokeWidth={2.5} />
-                                    </div>
-                                )}
-                            </div>
+                            {/* Inline Quantity Input + Add Button */}
+                            <form
+                                onSubmit={handleInlineAdd}
+                                onClick={(e) => e.stopPropagation()}
+                                className="flex items-center gap-1.5 shrink-0"
+                            >
+                                <input
+                                    ref={(el) => { inlineQtyRefs.current[p.id] = el; }}
+                                    type="number"
+                                    inputMode="numeric"
+                                    min="1"
+                                    placeholder="1"
+                                    value={rowQtyVal}
+                                    onFocus={(e) => e.target.select()}
+                                    onChange={(e) => setInlineQtys(prev => ({ ...prev, [p.id]: e.target.value }))}
+                                    className="w-14 h-10 text-center text-base font-black bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:border-primary dark:focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-900 rounded-xl outline-none text-slate-900 dark:text-white placeholder:text-slate-400 transition-colors"
+                                />
+                                <button
+                                    type="submit"
+                                    aria-label="Thêm vào giỏ"
+                                    className="w-10 h-10 bg-primary dark:bg-emerald-600 text-white rounded-xl flex items-center justify-center shadow-sm shadow-primary/25 active:scale-90 transition-transform shrink-0"
+                                >
+                                    <Plus size={18} strokeWidth={2.75} />
+                                </button>
+                            </form>
                         </m.div>
                     );
                 })}
@@ -836,10 +992,86 @@ export default function MobilePOS() {
 
                                 <button
                                     onClick={handleCheckout}
-                                    className="w-full py-3.5 bg-primary dark:bg-emerald-600 text-white rounded-xl font-bold text-sm uppercase tracking-wider shadow-lg shadow-primary/25 active:scale-98 transition-transform"
+                                    className={cn(
+                                        "w-full py-3.5 text-white rounded-xl font-bold text-sm uppercase tracking-wider shadow-lg active:scale-98 transition-transform",
+                                        editingOrder
+                                            ? "bg-amber-500 hover:bg-amber-600 shadow-amber-500/25"
+                                            : "bg-primary dark:bg-emerald-600 shadow-primary/25"
+                                    )}
                                 >
-                                    Xác Nhận Thanh Toán (Lưu Đơn)
+                                    {editingOrder
+                                        ? `Lưu Cập Nhật Đơn #${editingOrder.display_id}`
+                                        : 'Xác Nhận Thanh Toán (Lưu Đơn)'}
                                 </button>
+                            </div>
+                        </m.div>
+                    </div>
+                )}
+            </AnimatePresence>
+
+            {/* Recent Orders Sheet (Quick Load Historical Order to Edit) */}
+            <AnimatePresence>
+                {isRecentOrdersOpen && (
+                    <div className="fixed inset-0 z-50 flex flex-col justify-end bg-slate-950/70 backdrop-blur-sm android-webview">
+                        <m.div
+                            initial={{ y: '100%' }}
+                            animate={{ y: 0 }}
+                            exit={{ y: '100%' }}
+                            transition={{ type: 'spring', damping: 28, stiffness: 350 }}
+                            className="bg-white dark:bg-slate-900 rounded-t-[28px] max-h-[82dvh] flex flex-col overflow-hidden border-t border-slate-200 dark:border-slate-800 shadow-2xl safe-area-pb"
+                        >
+                            <div className="p-4 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between">
+                                <div className="flex items-center gap-2">
+                                    <Clock size={18} className="text-amber-500" />
+                                    <h3 className="font-bold text-base text-slate-900 dark:text-slate-100">Nạp đơn gần đây để sửa</h3>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setIsRecentOrdersOpen(false)}
+                                    className="p-1.5 rounded-full text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                                >
+                                    <X size={18} />
+                                </button>
+                            </div>
+
+                            <div className="flex-1 overflow-y-auto p-3 space-y-2">
+                                {loadingRecentOrders && (
+                                    <div className="text-center py-8 text-xs font-bold text-slate-400 uppercase animate-pulse">
+                                        Đang tải đơn gần đây...
+                                    </div>
+                                )}
+                                {!loadingRecentOrders && recentOrders.length === 0 && (
+                                    <div className="text-center py-10 text-xs font-semibold text-slate-400">
+                                        Chưa có đơn bán hàng nào
+                                    </div>
+                                )}
+                                {!loadingRecentOrders && recentOrders.map(order => (
+                                    <button
+                                        key={order.id}
+                                        type="button"
+                                        onClick={() => loadOrderForEdit(order)}
+                                        className="w-full text-left p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between gap-3 active:scale-[0.98] transition-transform"
+                                    >
+                                        <div className="min-w-0 flex-1">
+                                            <div className="font-bold text-sm text-slate-900 dark:text-slate-100 truncate">
+                                                {order.partner_name || 'Khách lẻ'}
+                                            </div>
+                                            <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-1.5">
+                                                <span className="font-bold text-primary dark:text-emerald-400">#{order.display_id || order.id}</span>
+                                                <span>•</span>
+                                                <span>{new Date(order.date).toLocaleDateString('vi-VN')} {new Date(order.date).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}</span>
+                                            </div>
+                                        </div>
+                                        <div className="text-right shrink-0">
+                                            <div className="font-extrabold text-sm text-emerald-600 dark:text-emerald-400">
+                                                {formatNumber(order.total_amount)}đ
+                                            </div>
+                                            <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase text-amber-600 dark:text-amber-400 mt-0.5">
+                                                <Edit3 size={11} /> Nạp sửa
+                                            </span>
+                                        </div>
+                                    </button>
+                                ))}
                             </div>
                         </m.div>
                     </div>
@@ -1025,6 +1257,9 @@ export default function MobilePOS() {
                                     const val = parseInt(inputQty) || 1;
                                     addToCart(qtyModalProduct, val);
                                     setQtyModalProduct(null);
+                                    setSearchTerm('');
+                                    searchInputRef.current?.focus();
+                                    setTimeout(() => searchInputRef.current?.focus(), 60);
                                 }} className="space-y-4">
                                     <div className="flex items-center justify-center gap-3">
                                         <button

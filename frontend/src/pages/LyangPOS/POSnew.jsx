@@ -63,6 +63,7 @@ import POSFloatingBubbles from "../../components/pos/POSFloatingBubbles";
 import POSPartnerDropdown from "../../components/pos/POSPartnerDropdown";
 import POSProductDropdown from "../../components/pos/POSProductDropdown";
 import PackingRepeatMenuPopover from "../../components/pos/PackingRepeatMenuPopover";
+import { optimizePickingOrder, fetchStoreLayoutFromServer } from "../../lib/storeLayout";
 import QuickRowDeletePrompt from "../../components/pos/QuickRowDeletePrompt";
 import HeldOrdersDrawer from "../../components/pos/HeldOrdersDrawer";
 import RemoteTerminalInspectPopover from "../../components/pos/RemoteTerminalInspectPopover";
@@ -235,7 +236,7 @@ const Ls = (v, N) => {
     const pitch = localStorage.getItem("pos_speech_pitch") || "0";
     return C.includes("localhost") && typeof window < "u" && window.location && window.location.hostname && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1" && !window.location.hostname.includes("tauri") && (C = C.replace("localhost", window.location.hostname)), `${C.replace(/\/+$/, "")}/api/tts?text=${encodeURIComponent(v)}&voice=${N}&rate=${rate}&pitch=${encodeURIComponent(pitch)}`;
   },
-  qn = async (v, N, repeatCount = null, forceStart = false) => {
+  qn = async (v, N, repeatCount = null, forceStart = false, skipIntro = false) => {
     if (!v || v.length === 0) return;
 
     if (!forceStart && window.currentPackingQueue) {
@@ -331,9 +332,11 @@ const Ls = (v, N) => {
         if (isStopped) break;
       }
 
-      await speakAudioSequence(["Soạn hàng"]);
-      if (isStopped) break;
-      await new Promise(res => setTimeout(res, Math.max(250, packingItemGap * 0.4)));
+      if (!skipIntro) {
+        await speakAudioSequence(["Soạn hàng"]);
+        if (isStopped) break;
+        await new Promise(res => setTimeout(res, Math.max(250, packingItemGap * 0.4)));
+      }
 
       for (let i = 0; i < v.length; i++) {
         if (isStopped) break;
@@ -1928,6 +1931,7 @@ function POSPage({
     [itemContextMenu, setItemContextMenu] = i.useState(null),
     [packingRepeatCount, setPackingRepeatCount] = i.useState(() => {
       const saved = localStorage.getItem("pos_packing_repeat_count");
+      if (saved === "step") return "step";
       if (saved === "Infinity" || saved === "loop") return Infinity;
       return saved ? (parseInt(saved, 10) || 1) : 1;
     }),
@@ -1970,6 +1974,41 @@ function POSPage({
     }
   }, []);
 
+  const [packingStepIndex, setPackingStepIndex] = i.useState(0);
+
+  i.useEffect(() => {
+    if (!ve || ve.length === 0) {
+      setPackingStepIndex(0);
+    } else if (packingStepIndex >= ve.length) {
+      setPackingStepIndex(0);
+    }
+  }, [ve?.length, g]);
+
+  const handleStepPackingSpeak = i.useCallback((e) => {
+    if (e) {
+      e.preventDefault?.();
+      e.stopPropagation?.();
+    }
+    if (!ve || ve.length === 0) {
+      Ve.error("Giỏ hàng đang trống!");
+      return;
+    }
+    const route = optimizePickingOrder(ve);
+    const ordered = route.hasLocations ? route.sortedItems : ve;
+    const idx = packingStepIndex % ordered.length;
+    const targetItem = ordered[idx];
+    if (!targetItem) return;
+
+    qn([targetItem], T, 1, true, true);
+
+    const loc = targetItem._storeLocation;
+    const locSuffix = loc ? ` · 📍 ${loc.fixtureName}${loc.level > 1 ? ` (Tầng ${loc.level})` : ''}` : '';
+    Ve.success(`🔊 [${idx + 1}/${ordered.length}] ${targetItem.product_name} (SL: ${targetItem.quantity})${locSuffix}`);
+
+    const nextIdx = (idx + 1) % ordered.length;
+    setPackingStepIndex(nextIdx);
+  }, [ve, T, packingStepIndex]);
+
   const handlePackingSpeakerClick = i.useCallback((e) => {
     if (isPackingLongPressRef.current) {
       e.preventDefault();
@@ -1978,6 +2017,10 @@ function POSPage({
       return;
     }
     e.stopPropagation();
+    if (packingRepeatCount === "step") {
+      handleStepPackingSpeak();
+      return;
+    }
     if (isPackingSpeaking || (window.currentPackingQueue && !window.currentPackingQueue.isStopped)) {
       if (window.currentPackingQueue) {
         window.currentPackingQueue.stop();
@@ -1987,11 +2030,17 @@ function POSPage({
       return;
     }
     if (ve && ve.length > 0) {
-      qn(ve, T, packingRepeatCount, true);
+      const route = optimizePickingOrder(ve);
+      if (route.hasLocations) {
+        Ve.success(`🧭 Đã tối ưu lộ trình soạn hàng qua ${route.stops.length} kệ/tủ`);
+        qn(route.sortedItems, T, packingRepeatCount, true);
+      } else {
+        qn(ve, T, packingRepeatCount, true);
+      }
     } else {
       Ve.error("Giỏ hàng đang trống!");
     }
-  }, [isPackingSpeaking, ve, T, packingRepeatCount]);
+  }, [isPackingSpeaking, ve, T, packingRepeatCount, handleStepPackingSpeak]);
 
   const handlePackingContextMenu = i.useCallback((e) => {
     e.preventDefault();
@@ -2011,18 +2060,40 @@ function POSPage({
       Ve.success("Đã dừng đọc danh sách soạn hàng");
       return;
     }
+    if (val === "reset_step") {
+      setPackingStepIndex(0);
+      Ve.success("Đã đặt lại thứ tự đọc soạn hàng về món đầu tiên!");
+      return;
+    }
 
     setPackingRepeatCount(val);
     localStorage.setItem("pos_packing_repeat_count", String(val));
+
+    if (val === "step") {
+      setPackingStepIndex(0);
+      Ve.success("Đã bật chế độ Soạn từng món (Bấm nút hoặc phím Insert để đọc từng món)");
+      return;
+    }
+
     const label = val === Infinity || val === "Infinity" ? "liên tục" : `${val} lần`;
 
     if (ve && ve.length > 0) {
-      Ve.success(`Bắt đầu đọc soạn hàng (${label})`);
-      qn(ve, T, val, true);
+      const route = optimizePickingOrder(ve);
+      if (route.hasLocations) {
+        Ve.success(`🧭 Bắt đầu đọc soạn hàng tối ưu qua ${route.stops.length} kệ/tủ (${label})`);
+        qn(route.sortedItems, T, val, true);
+      } else {
+        Ve.success(`Bắt đầu đọc soạn hàng (${label})`);
+        qn(ve, T, val, true);
+      }
     } else {
       Ve.success(`Đã lưu cài đặt phát lại: ${label}`);
     }
   }, [ve, T]);
+
+  i.useEffect(() => {
+    fetchStoreLayoutFromServer().catch(() => {});
+  }, []);
 
   i.useEffect(() => {
     const handleTtsStatus = (e) => {
@@ -3035,6 +3106,24 @@ function POSPage({
         a.preventDefault();
         a.stopPropagation();
         if (ve && ve.length > 0) {
+          if (a.ctrlKey || a.metaKey) {
+            const anyPacked = ve.some(item => item.isPacked);
+            if (anyPacked) {
+              H(r => r.map(item => ({ ...item, isPacked: false })));
+              setPackingStepIndex(0);
+              G({
+                message: "↩ Đã bỏ check soạn toàn bộ danh sách!",
+                type: "info"
+              });
+            } else {
+              setPackingStepIndex(0);
+              G({
+                message: "Chưa có món nào được check soạn!",
+                type: "info"
+              });
+            }
+            return;
+          }
           const nextIdx = ve.findIndex(item => !item.isPacked);
           if (nextIdx !== -1) {
             xl(nextIdx);
@@ -3138,11 +3227,7 @@ function POSPage({
       } else if (a.key === "Insert") {
         a.preventDefault();
         a.stopPropagation();
-        m && m.product && He(o => ({
-          ...o,
-          quantity: o.quantity * -1,
-          secondary_qty: o.secondary_qty * -1
-        }));
+        handleStepPackingSpeak();
       } else if (a.ctrlKey && a.key === "ArrowUp") {
         a.preventDefault();
         a.stopPropagation();
@@ -3188,7 +3273,7 @@ function POSPage({
       }, 50));
     };
     return window.addEventListener("keydown", t, !0), () => window.removeEventListener("keydown", t, !0);
-  }, [y, p, oe, K, J, Me, va, ds, dr, pr, ps, Z, Tt, gs, Ce, V, I, tt, vr, kr, Re, m, Qt, $, ft, ve, Za, er, xa, ha]);
+  }, [y, p, oe, K, J, Me, va, ds, dr, pr, ps, Z, Tt, gs, Ce, V, I, tt, vr, kr, Re, m, Qt, $, ft, ve, Za, er, xa, ha, handleStepPackingSpeak]);
   const ks = () => {
     const t = localStorage.getItem("pos_draft");
     if (t) try {
@@ -4883,22 +4968,36 @@ function POSPage({
   onTouchEnd={cancelPackingLongPress}
   onClick={handlePackingSpeakerClick}
   onContextMenu={handlePackingContextMenu}
-  title={isPackingSpeaking ? "Đang đọc danh sách soạn hàng (Bấm để dừng, đè để đổi số lần lặp)" : "Bấm để đọc toàn bộ danh sách soạn hàng (Đè để chọn số lần lặp)"} 
+  title={
+    packingRepeatCount === "step"
+      ? `Chế độ Soạn từng món (${ve?.length ? `${(packingStepIndex % ve.length) + 1}/${ve.length}` : '0'}) — Bấm hoặc nhấn Insert để đọc 1 món, chuột phải để đổi chế độ`
+      : isPackingSpeaking
+        ? "Đang đọc danh sách soạn hàng (Bấm để dừng, chuột phải để đổi chế độ)"
+        : "Bấm để đọc toàn bộ danh sách soạn hàng (Chuột phải / đè để chọn chế độ)"
+  } 
   className="py-2.5 px-1 text-center cursor-pointer select-none group/speaker-td relative"
 >
   <div className={c(
     "w-8 h-8 mx-auto rounded-xl flex items-center justify-center border transition-all duration-200 relative select-none",
     isPackingSpeaking
       ? "bg-emerald-500 text-white border-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.5)]"
-      : "bg-transparent text-primary dark:text-[#d4a574] border-[#8b6f47]/25 dark:border-white/15 hover:bg-primary hover:text-white dark:hover:bg-[#d4a574] dark:hover:text-black hover:border-transparent hover:scale-110 active:scale-95"
+      : packingRepeatCount === "step"
+        ? "bg-emerald-500/15 text-[#2d5016] dark:text-emerald-300 border-emerald-500/40 hover:bg-[#2d5016] hover:text-white hover:scale-110 active:scale-95"
+        : "bg-transparent text-primary dark:text-[#d4a574] border-[#8b6f47]/25 dark:border-white/15 hover:bg-primary hover:text-white dark:hover:bg-[#d4a574] dark:hover:text-black hover:border-transparent hover:scale-110 active:scale-95"
   )}>
     <Nd size={15} strokeWidth={2.5} />
     {packingRepeatCount !== 1 && (
       <span className={c(
         "absolute -top-1.5 -right-1.5 px-1 min-w-[15px] h-[15px] rounded-full text-[9px] font-black flex items-center justify-center leading-none shadow-xs ring-1 ring-white/50 dark:ring-black/50 pointer-events-none",
-        isPackingSpeaking ? "bg-amber-500 text-white" : "bg-[#8b6f47] dark:bg-[#d4a574] text-white dark:text-black"
+        isPackingSpeaking
+          ? "bg-amber-500 text-white"
+          : packingRepeatCount === "step"
+            ? "bg-[#2d5016] dark:bg-emerald-500 text-white"
+            : "bg-[#8b6f47] dark:bg-[#d4a574] text-white dark:text-black"
       )}>
-        {packingRepeatCount === Infinity || packingRepeatCount === 'Infinity' ? '∞' : `${packingRepeatCount}x`}
+        {packingRepeatCount === "step"
+          ? (ve && ve.length > 0 ? `${(packingStepIndex % ve.length) + 1}/${ve.length}` : '1/1')
+          : (packingRepeatCount === Infinity || packingRepeatCount === 'Infinity' ? '∞' : `${packingRepeatCount}x`)}
       </span>
     )}
   </div>

@@ -256,16 +256,18 @@ export default function ProductEditModal({ product, isOpen, onClose, onSave, exi
             bulk_price: (data.bulk_price === '' || data.bulk_price === null || data.bulk_price === undefined) ? null : Number(data.bulk_price),
         };
         if (product?.id) {
-            await axios.put(`/api/products/${product.id}`, payload);
+            const res = await axios.put(`/api/products/${product.id}`, payload);
+            return res.data;
         } else {
-            await axios.post('/api/products', payload);
+            const res = await axios.post('/api/products', payload);
+            return res.data;
         }
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
         try {
-            await saveProduct(formData);
+            const savedProduct = await saveProduct(formData);
             queryClient.invalidateQueries({ queryKey: ['products'] });
             try {
                 const syncChan = new BroadcastChannel('pos_data_sync');
@@ -273,7 +275,7 @@ export default function ProductEditModal({ product, isOpen, onClose, onSave, exi
                 syncChan.close();
             } catch (e) {}
             window.dispatchEvent(new CustomEvent('pos_data_sync', { detail: { type: 'PRODUCT_UPDATED' } }));
-            onSave();
+            onSave(savedProduct);
             onClose();
         } catch (err) {
             console.error(err);
@@ -289,9 +291,9 @@ export default function ProductEditModal({ product, isOpen, onClose, onSave, exi
         }
 
         try {
-            await saveProduct(formData);
+            const savedProduct = await saveProduct(formData);
             queryClient.invalidateQueries({ queryKey: ['products'] });
-            onSave();
+            onSave(savedProduct);
             setFormData({
                 name: '', code: '', unit: 'Cái', secondary_unit: '', multiplier: 1,
                 cost_price: 0, sale_price: 0, stock: 0, min_stock: 0, expiry_date: '',

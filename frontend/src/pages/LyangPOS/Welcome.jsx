@@ -12,6 +12,7 @@ import { useNavigate } from 'react-router-dom';
 import logo from '../../assets/logo.png';
 import { cn } from '../../lib/utils';
 import InteractiveMascotAvatar from '../../components/widgets/InteractiveMascotAvatar';
+import MobileWelcomeView from '../../components/mobile/MobileWelcomeView';
 
 // -------------------------------------------------------------
 // THEME CONFIGURATIONS & DESIGN TOKENS
@@ -888,17 +889,76 @@ export default function Welcome() {
     const serverIp = localStorage.getItem('server_ip');
     const GreetingIcon = timeGreeting.icon;
 
+    // Reactive mobile viewport detection (< 1024px) so mobile gets its dedicated native layout
+    const [isMobileView, setIsMobileView] = useState(() =>
+        typeof window !== 'undefined' ? window.innerWidth < 1024 : false
+    );
+
+    useEffect(() => {
+        const handleResize = () => setIsMobileView(window.innerWidth < 1024);
+        window.addEventListener('resize', handleResize);
+        return () => window.removeEventListener('resize', handleResize);
+    }, []);
+
     return (
         <div 
-            className="h-[100dvh] w-full flex flex-col justify-between items-center relative overflow-hidden select-none transition-colors duration-700"
+            className={cn(
+                "w-full relative select-none transition-colors duration-700",
+                isMobileView
+                    ? "h-[100dvh] overflow-x-hidden overflow-y-auto overscroll-y-contain touch-pan-y"
+                    : "h-[100dvh] flex flex-col justify-between items-center overflow-hidden"
+            )}
             style={{
                 backgroundColor: activeStyles.bgColor,
-                color: activeStyles.textColor
+                color: activeStyles.textColor,
+                ...(isMobileView ? { WebkitOverflowScrolling: 'touch' } : {})
             }}
         >
             {/* Dynamic Animated Atmospheric Background Tailored to Active Theme */}
             <FloatingBackground themeId={currentTheme} isDark={isDark} />
 
+            {isMobileView ? (
+                <MobileWelcomeView
+                    currentTheme={currentTheme}
+                    themeConfig={themeConfig}
+                    themeOptions={THEME_OPTIONS}
+                    activeStyles={activeStyles}
+                    isDark={isDark}
+                    applyTheme={applyTheme}
+                    toggleDarkMode={toggleDarkMode}
+                    shopInfo={shopInfo}
+                    serverIp={serverIp}
+                    timeGreeting={timeGreeting}
+                    LiveClock={LiveClock}
+                    onOpenLanModal={() => setShowLanModal(true)}
+                    users={users}
+                    activeTab={activeTab}
+                    setActiveTab={setActiveTab}
+                    selectedUser={selectedUser}
+                    selectedUserLoading={selectedUserLoading}
+                    handleSelectUser={handleSelectUser}
+                    getUserAvatar={getUserAvatar}
+                    quickPinInput={quickPinInput}
+                    setQuickPinInput={setQuickPinInput}
+                    handleQuickPinSubmit={handleQuickPinSubmit}
+                    handleNumpadPress={handleNumpadPress}
+                    isLogin={isLogin}
+                    setIsLogin={setIsLogin}
+                    formData={formData}
+                    setFormData={setFormData}
+                    showPassword={showPassword}
+                    setShowPassword={setShowPassword}
+                    isSecretAdminMode={isSecretAdminMode}
+                    setIsSecretAdminMode={setIsSecretAdminMode}
+                    rememberMe={rememberMe}
+                    setRememberMe={setRememberMe}
+                    handleSubmit={handleSubmit}
+                    loading={loading}
+                    error={error}
+                    setError={setError}
+                />
+            ) : (
+            <>
             {/* TOP BAR: Cohesive Unified Luxury Dynamic Island Stage */}
             <header className="w-full shrink-0 z-40 px-4 sm:px-8 py-3.5 flex items-center justify-between gap-3 max-w-7xl mx-auto">
                 {/* Left: Store Identity Transparent Glass Capsule */}
@@ -1164,8 +1224,8 @@ export default function Welcome() {
                                 </div>
                             </div>
 
-                            {/* Feature Highlights Pills */}
-                            <div className="grid grid-cols-3 gap-2.5 pt-2 border-t border-black/5 dark:border-white/10 relative z-10">
+                            {/* Feature Highlights Pills (Desktop only) */}
+                            <div className="hidden lg:grid grid-cols-3 gap-2.5 pt-2 border-t border-black/5 dark:border-white/10 relative z-10">
                                 <div className="p-2.5 rounded-2xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/5 dark:border-white/5 text-center flex flex-col items-center justify-center group hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-all">
                                     <div className="flex items-center justify-center gap-1.5 text-emerald-600 dark:text-emerald-400">
                                         <Zap size={13} className="fill-emerald-500/25 shrink-0 group-hover:scale-110 transition-transform" />
@@ -1644,6 +1704,8 @@ export default function Welcome() {
                     </m.div>
                 </div>
             </main>
+            </>
+            )}
 
 
             {/* Modal LAN Configuration */}

@@ -321,6 +321,8 @@ export default function Purchase() {
     const [showQuickAddPartner, setShowQuickAddPartner] = useState(false);
     const [showQuickAddProduct, setShowQuickAddProduct] = useState(false);
     const [quickAddName, setQuickAddName] = useState('');
+    const [quickAddProductInitial, setQuickAddProductInitial] = useState(null);
+    const [quickAddTargetCartIdx, setQuickAddTargetCartIdx] = useState(null);
     const [showPreview, setShowPreview] = useState(false);
     const [isPOExportModalOpen, setIsPOExportModalOpen] = useState(false);
     const [previewData, setPreviewData] = useState(null);
@@ -498,7 +500,7 @@ export default function Purchase() {
 
         // 1. Detect NPK formula (e.g. 20-20-15, 20.20.15, 16.16.8, 30-10-10)
         let npk = null;
-        const npkMatch = clean.match(/\b(\d{1,2})[\-.](\d{1,2})[\-.](\d{1,2})\b/);
+        const npkMatch = clean.match(/\b(\d{1,2})[-.](\d{1,2})[-.](\d{1,2})\b/);
         if (npkMatch) {
             npk = `${npkMatch[1]}-${npkMatch[2]}-${npkMatch[3]}`;
             clean = clean.replace(npkMatch[0], ' ');
@@ -901,7 +903,6 @@ export default function Purchase() {
 
             setCart(newCart);
             setIsScanModalOpen(false);
-            setScannedImage(null);
             setScannedItems([]);
             playSuccessSound();
             setToast({ message: "Đã nhập danh sách hàng từ hóa đơn thành công!", type: "success" });
@@ -2522,10 +2523,10 @@ export default function Purchase() {
                                             transition={{
                                                 duration: 0.15
                                             }}
-                                            className="dropdown-premium dropdown-app-bg absolute top-full left-0 mt-2 w-[560px] md:w-[600px] max-w-[95vw] shadow-2xl !z-[3000] rounded-2xl border border-[#8b6f47]/30 dark:border-white/10 overflow-hidden"
+                                            className="dropdown-premium dropdown-app-bg absolute top-full left-0 mt-2 w-[560px] md:w-[600px] max-w-[95vw] shadow-2xl !z-[3000] rounded-2xl border border-[#8b6f47]/30 dark:border-white/10 overflow-hidden flex flex-col max-h-[500px]"
                                             ref={partnerDropdownRef}
                                         >
-                                            <div className="max-h-[500px] overflow-y-auto custom-scrollbar p-0">
+                                            <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-0">
                                                 {!partnerSearch && (
                                                     <div
                                                         data-index={0}
@@ -2608,6 +2609,34 @@ export default function Purchase() {
                                                         </div>
                                                     );
                                                 })}
+                                            </div>
+                                            {/* Option: Quick create new partner */}
+                                            <div
+                                                className="dropdown-item shrink-0 flex items-center justify-between group/add border-t border-[#8b6f47]/15 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.02] px-4 py-3 cursor-pointer select-none"
+                                                onMouseDown={(e) => {
+                                                    e.preventDefault();
+                                                    setQuickAddName(partnerSearch.trim());
+                                                    setIsPartnerHovered(false);
+                                                    setIsPartnerDropdownOpen(false);
+                                                    setShowQuickAddPartner(true);
+                                                }}
+                                            >
+                                                <div className="flex items-center gap-3 min-w-0">
+                                                    <div className="w-9 h-9 bg-primary/10 dark:bg-white/10 rounded-xl flex items-center justify-center group-hover/add:rotate-90 group-hover/add:bg-white/20 group-hover/add:text-white transition-all text-primary dark:text-[#d4a574] shrink-0">
+                                                        <Plus size={18} strokeWidth={3} />
+                                                    </div>
+                                                    <div className="py-0.5 min-w-0">
+                                                        <p className="text-[10px] font-black uppercase tracking-widest opacity-60 leading-normal group-hover/add:text-white/80">
+                                                            Đối tác mới
+                                                        </p>
+                                                        <p className="text-sm font-black uppercase tracking-tight text-primary dark:text-[#d4a574] group-hover/add:text-white leading-snug pt-0.5 truncate">
+                                                            {partnerSearch.trim()
+                                                                ? `Tạo nhanh "${partnerSearch.trim()}"`
+                                                                : "Tạo nhà cung cấp / đối tác mới"}
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                                <ChevronRight size={18} strokeWidth={3} className="opacity-40 group-hover/add:opacity-100 group-hover/add:text-white group-hover/add:translate-x-1 transition-all shrink-0" />
                                             </div>
                                         </m.div>
                                     )}
@@ -3074,9 +3103,17 @@ export default function Purchase() {
                                                         }}
                                                     >
                                                         <td className="py-2.5 px-2 text-center">
-                                                            <div className="w-8 h-8 rounded-xl bg-transparent text-primary dark:text-[#d4a574] border border-[#8b6f47]/25 dark:border-white/15 flex items-center justify-center mx-auto transition-all duration-200 group-hover/working-row:scale-110 hover:bg-primary hover:text-white dark:hover:bg-[#d4a574] dark:hover:text-black active:scale-95">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => {
+                                                                    setQuickAddName(searchTerm.trim());
+                                                                    setShowQuickAddProduct(true);
+                                                                }}
+                                                                title="Tạo sản phẩm mới"
+                                                                className="w-8 h-8 rounded-xl bg-transparent text-primary dark:text-[#d4a574] border border-[#8b6f47]/25 dark:border-white/15 flex items-center justify-center mx-auto transition-all duration-200 group-hover/working-row:scale-110 hover:bg-primary hover:text-white dark:hover:bg-[#d4a574] dark:hover:text-black active:scale-95 cursor-pointer"
+                                                            >
                                                                 <Plus size={16} strokeWidth={2.5} />
-                                                            </div>
+                                                            </button>
                                                         </td>
                                                         <td className="py-2.5 px-2 relative">
                                                             <div className="relative group/search">
@@ -3223,9 +3260,14 @@ export default function Purchase() {
                                                                                 {/* Bé Lyang Mascot - Có hỗ trợ kéo chuột (Drag) & cuộn chuột đổi size (Wheel Resize) */}
                                                                                 <DropdownMascot title="Lí An - Trợ lý nhập hàng thông minh" />
 
-                                                                                <div className="rounded-2xl overflow-hidden w-full divide-y divide-[#8b6f47]/10 dark:divide-white/5">
+                                                                                <div
+                                                                                    className="rounded-2xl overflow-hidden w-full flex flex-col divide-y divide-[#8b6f47]/10 dark:divide-white/5"
+                                                                                    style={{
+                                                                                        maxHeight: Math.min(480, typeof window !== 'undefined' ? window.innerHeight - (workingSearchCoords.top || 0) - 16 : 480)
+                                                                                    }}
+                                                                                >
                                                                                     {filteredProducts.length > 0 && (
-                                                                                        <div className="max-h-[440px] overflow-y-auto overscroll-contain custom-scrollbar p-0" ref={productDropdownRef}>
+                                                                                        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scrollbar p-0" ref={productDropdownRef}>
                                                                                             {filteredProducts.map((p, idx) => (
                                                                                                 <PurchaseProductSearchItem
                                                                                                     key={p.id}
@@ -3260,10 +3302,11 @@ export default function Purchase() {
                                                                                     {searchTerm && (
                                                                                         <div
                                                                                             className={cn(
-                                                                                                "dropdown-item flex items-center justify-between gap-3 cursor-pointer group/quick-add transition-all duration-150 select-none",
+                                                                                                "dropdown-item shrink-0 flex items-center justify-between gap-3 cursor-pointer group/quick-add transition-all duration-150 select-none",
                                                                                                 filteredProducts.length === 0 ? "p-4" : "p-3 bg-black/[0.02] dark:bg-white/[0.02]"
                                                                                             )}
-                                                                                            onClick={() => {
+                                                                                            onMouseDown={(e) => {
+                                                                                                e.preventDefault();
                                                                                                 const cleanName = searchTerm.trim();
                                                                                                 setQuickAddName(cleanName);
                                                                                                 setSearchTerm('');
@@ -3857,6 +3900,26 @@ export default function Purchase() {
                                                                                         </div>
                                                                                     )}
                                                                                 </div>
+                                                                                {!item.product_id && (
+                                                                                    <button
+                                                                                        type="button"
+                                                                                        onClick={(e) => {
+                                                                                            e.stopPropagation();
+                                                                                            setQuickAddTargetCartIdx(idx);
+                                                                                            setQuickAddProductInitial({
+                                                                                                name: (item.product_name || item.ai_original_name || '').trim(),
+                                                                                                unit: item.unit || 'Cái',
+                                                                                                cost_price: item.price || 0,
+                                                                                                sale_price: Math.round((item.price || 0) * 1.2)
+                                                                                            });
+                                                                                            setShowQuickAddProduct(true);
+                                                                                        }}
+                                                                                        title="Tạo sản phẩm mới vào kho"
+                                                                                        className="shrink-0 z-10 w-7 h-7 rounded-xl bg-amber-500/15 hover:bg-emerald-600 text-amber-700 dark:text-amber-300 hover:text-white border border-amber-500/35 hover:border-emerald-500 flex items-center justify-center transition-all duration-150 hover:scale-105 active:scale-95 cursor-pointer shadow-xs"
+                                                                                    >
+                                                                                        <Plus size={14} strokeWidth={2.8} />
+                                                                                    </button>
+                                                                                )}
                                                                                 {item.product_id && (() => {
                                                                                     const currentProd = products.find(p => p.id === item.product_id) || item;
                                                                                     const currentStock = currentProd.stock !== undefined ? currentProd.stock : (item.stock !== undefined ? item.stock : 0);
@@ -3924,9 +3987,9 @@ export default function Purchase() {
                                                                                     transition={{
                                                                                         duration: 0.15
                                                                                     }}
-                                                                                    className="dropdown-premium backdrop-blur-2xl absolute top-full left-0 mt-2 !z-[3000] w-[560px] md:w-[600px] max-w-[95vw] shadow-2xl rounded-2xl border border-[#8b6f47]/30 dark:border-white/10 overflow-hidden"
+                                                                                    className="dropdown-premium backdrop-blur-2xl absolute top-full left-0 mt-2 !z-[3000] w-[560px] md:w-[600px] max-w-[95vw] shadow-2xl rounded-2xl border border-[#8b6f47]/30 dark:border-white/10 overflow-hidden flex flex-col max-h-[440px]"
                                                                                 >
-                                                                                    <div ref={rowSearchDropdownRef} className="max-h-[380px] overflow-y-auto custom-scrollbar p-0 ">
+                                                                                    <div ref={rowSearchDropdownRef} className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-0">
                                                                                         {rowFilteredProducts.map((p, pIdx) => (
                                                                                             <PurchaseProductSearchItem
                                                                                                 key={p.id}
@@ -3963,6 +4026,38 @@ export default function Purchase() {
                                                                                                 }}
                                                                                             />
                                                                                         ))}
+                                                                                    </div>
+                                                                                    <div
+                                                                                        className={cn(
+                                                                                            "dropdown-item shrink-0 flex items-center justify-between gap-3 cursor-pointer group/quick-add transition-all duration-150 select-none border-t border-[#8b6f47]/15 dark:border-white/10",
+                                                                                            rowFilteredProducts.length === 0 ? "p-4" : "p-3 bg-black/[0.02] dark:bg-white/[0.02]"
+                                                                                        )}
+                                                                                        onMouseDown={(e) => {
+                                                                                            e.preventDefault();
+                                                                                            const cleanName = (rowSearchTerm || '').trim();
+                                                                                            setQuickAddName(cleanName);
+                                                                                            setRowSearchIdx(null);
+                                                                                            setShowQuickAddProduct(true);
+                                                                                        }}
+                                                                                    >
+                                                                                        <div className="flex items-center gap-3 min-w-0">
+                                                                                            <div className="w-8 h-8 rounded-xl bg-primary/10 dark:bg-white/10 text-primary dark:text-[#d4a574] flex items-center justify-center shrink-0 group-hover/quick-add:scale-110 group-hover/quick-add:bg-white/20 group-hover/quick-add:text-white transition-all shadow-xs">
+                                                                                                <Plus size={18} strokeWidth={2.5} />
+                                                                                            </div>
+                                                                                            <div className="flex flex-col min-w-0">
+                                                                                                {rowFilteredProducts.length === 0 && (
+                                                                                                    <span className="text-[10px] font-black uppercase tracking-wider text-primary/70 dark:text-[#d4a574]/80 group-hover/quick-add:text-white/80">
+                                                                                                        Chưa có trong danh mục
+                                                                                                    </span>
+                                                                                                )}
+                                                                                                <div className="text-xs font-black uppercase tracking-tight truncate group-hover/quick-add:text-white text-primary dark:text-[#d4a574]">
+                                                                                                    Thêm sản phẩm mới: <span className="underline underline-offset-2">"{(rowSearchTerm || '').trim()}"</span>
+                                                                                                </div>
+                                                                                            </div>
+                                                                                        </div>
+                                                                                        <div className="shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider bg-primary/10 dark:bg-white/10 text-primary dark:text-[#d4a574] group-hover/quick-add:bg-white/20 group-hover/quick-add:text-white border border-primary/20 dark:border-white/10 font-mono shadow-2xs">
+                                                                                            <span>Thêm nhanh</span>
+                                                                                        </div>
                                                                                     </div>
                                                                                 </m.div>
                                                                             )}
@@ -5266,6 +5361,7 @@ export default function Purchase() {
                         onClose={() => setShowQuickAddPartner(false)}
                         onSave={(newPartner) => {
                             fetchPartners();
+                            queryClient.invalidateQueries({ queryKey: ['partners'] });
                             setShowQuickAddPartner(false);
                             if (newPartner) {
                                 setSelectedPartner(newPartner);
@@ -5277,12 +5373,48 @@ export default function Purchase() {
 
                     <ProductEditModal
                         isOpen={showQuickAddProduct}
-                        product={{ name: quickAddName }}
-                        onClose={() => setShowQuickAddProduct(false)}
-                        existingProducts={products}
-                        onSave={() => {
-                            fetchProducts();
+                        product={quickAddProductInitial || { name: quickAddName }}
+                        onClose={() => {
                             setShowQuickAddProduct(false);
+                            setQuickAddProductInitial(null);
+                            setQuickAddTargetCartIdx(null);
+                        }}
+                        existingProducts={products}
+                        onSave={(savedProduct) => {
+                            fetchProducts();
+                            queryClient.invalidateQueries({ queryKey: ['products'] });
+                            if (savedProduct && savedProduct.id && quickAddTargetCartIdx !== null) {
+                                setCart(prev => {
+                                    const next = [...prev];
+                                    const target = next[quickAddTargetCartIdx];
+                                    if (target) {
+                                        const mult = savedProduct.multiplier || 1;
+                                        next[quickAddTargetCartIdx] = {
+                                            ...target,
+                                            product_id: savedProduct.id,
+                                            product_name: savedProduct.name,
+                                            unit: savedProduct.unit || target.unit,
+                                            secondary_unit: savedProduct.secondary_unit || null,
+                                            multiplier: mult,
+                                            stock: savedProduct.stock || 0,
+                                            secondary_qty: (target.quantity || 1) / mult,
+                                            active_ingredient: savedProduct.active_ingredient || null,
+                                            ai_scanned: undefined,
+                                            ai_matched_status: undefined
+                                        };
+                                    }
+                                    return next;
+                                });
+                            }
+                            try {
+                                const syncChan = new BroadcastChannel('pos_data_sync');
+                                syncChan.postMessage({ type: 'PRODUCT_UPDATED' });
+                                syncChan.close();
+                            } catch (e) { }
+                            window.dispatchEvent(new CustomEvent('pos_data_sync', { detail: { type: 'PRODUCT_UPDATED' } }));
+                            setShowQuickAddProduct(false);
+                            setQuickAddProductInitial(null);
+                            setQuickAddTargetCartIdx(null);
                         }}
                     />
 
@@ -5792,7 +5924,7 @@ export default function Purchase() {
                         if (order.partner) {
                             setSelectedPartner(order.partner);
                         } else if (order.partner_id) {
-                            const foundPartner = (suppliers || partners || []).find(p => p.id === order.partner_id);
+                            const foundPartner = (partners || []).find(p => p.id === order.partner_id);
                             setSelectedPartner(foundPartner || {
                                 id: order.partner_id,
                                 name: order.partner_name,
@@ -5840,7 +5972,7 @@ export default function Purchase() {
                         if (order.partner) {
                             setSelectedPartner(order.partner);
                         } else if (order.partner_id) {
-                            const foundPartner = (suppliers || partners || []).find(p => p.id === order.partner_id);
+                            const foundPartner = (partners || []).find(p => p.id === order.partner_id);
                             setSelectedPartner(foundPartner || {
                                 id: order.partner_id,
                                 name: order.partner_name,

@@ -19,6 +19,7 @@ export default function PackingRepeatMenuPopover({
   if (!isOpen) return null;
 
   const options = [
+    { value: "step", label: "Soạn từng món (1 món / lần)", desc: "Bấm nút hoặc phím Insert để đọc từng món theo lộ trình", badge: "1/1" },
     { value: 1, label: "Đọc 1 lần", desc: "Mặc định, đọc hết danh sách rồi dừng", badge: "1x" },
     { value: 2, label: "Lặp lại 2 lần", desc: "Đọc lại danh sách 2 lượt liên tiếp", badge: "2x" },
     { value: 3, label: "Lặp lại 3 lần", desc: "Đọc lại danh sách 3 lượt liên tiếp", badge: "3x" },
@@ -30,7 +31,7 @@ export default function PackingRepeatMenuPopover({
     ? Math.max(12, Math.min(window.innerWidth - 300, position.x - 20)) 
     : 100;
   const top = typeof window !== "undefined" 
-    ? Math.max(12, Math.min(window.innerHeight - 380, position.y)) 
+    ? Math.max(12, Math.min(window.innerHeight - 430, position.y)) 
     : 100;
 
   return (
@@ -116,6 +117,20 @@ export default function PackingRepeatMenuPopover({
               );
             })}
           </div>
+
+          {/* If in step mode, allow resetting step back to 1 */}
+          {packingRepeatCount === "step" && (
+            <div className="mt-2 pt-2 border-t border-slate-100 dark:border-white/10">
+              <button
+                type="button"
+                onClick={() => onSelectRepeat("reset_step")}
+                className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-600 text-emerald-700 hover:text-white dark:text-emerald-400 dark:hover:text-white font-bold text-xs transition-all duration-150 border border-emerald-500/20 cursor-pointer"
+              >
+                <RotateCcw size={13} strokeWidth={2.5} />
+                <span>Đặt lại thứ tự về món đầu tiên</span>
+              </button>
+            </div>
+          )}
 
           {/* If currently speaking or stop button */}
           {isPackingSpeaking && (

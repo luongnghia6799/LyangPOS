@@ -815,10 +815,19 @@ const HeavyClock = ({ variant = 'posnew', gpuDisabled = false, className = '' })
   const customAccent = hasCustomAccent ? cartColorConfig.accentColor : undefined;
 
   useEffect(() => {
-    const intervalTime = gpuDisabled ? 60000 : 1000;
-    const timer = setInterval(() => setCurrentTime(new Date()), intervalTime);
-    return () => clearInterval(timer);
-  }, [gpuDisabled]);
+    // Clock badge only displays HH:MM — only trigger re-render when the minute actually changes (0% idle GPU)
+    let timeoutId;
+    const scheduleNextMinute = () => {
+      const now = new Date();
+      setCurrentTime((prev) =>
+        prev.getMinutes() === now.getMinutes() && prev.getHours() === now.getHours() ? prev : now
+      );
+      const msToNextMin = (60 - now.getSeconds()) * 1000 - now.getMilliseconds() + 50;
+      timeoutId = setTimeout(scheduleNextMinute, Math.max(1000, msToNextMin));
+    };
+    scheduleNextMinute();
+    return () => clearTimeout(timeoutId);
+  }, []);
 
   const handleOpenCalendar = useCallback((e) => {
     e.stopPropagation();
@@ -913,7 +922,7 @@ const HeavyClock = ({ variant = 'posnew', gpuDisabled = false, className = '' })
           onClick={handleOpenCalendar}
           title="Bấm để xem lịch vạn niên & âm lịch chi tiết"
           className={cn(
-            "flex items-center gap-2.5 bg-gradient-to-br from-amber-500/15 via-white/70 to-amber-200/5 dark:from-emerald-500/10 dark:via-slate-900/80 dark:to-amber-900/10 backdrop-blur-2xl rounded-2xl px-3 py-1.5 border border-[#8b6f47]/25 dark:border-white/10 hover:border-[#2d5016]/40 dark:hover:border-emerald-400/40 shadow-xs relative overflow-hidden group/clock transition-all cursor-pointer hover:scale-[1.02] active:scale-98",
+            "flex items-center gap-2.5 bg-white/90 dark:bg-slate-900/90 rounded-2xl px-3 py-1.5 border border-[#2d5016]/15 dark:border-emerald-500/20 hover:border-[#2d5016]/40 dark:hover:border-emerald-400/40 shadow-xs relative overflow-hidden group/clock transition-colors cursor-pointer active:scale-98",
             className
           )}
         >

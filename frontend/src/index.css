@@ -1937,14 +1937,11 @@ html.wallpaper-light .main-content-bg label:not(.bg-card *, [class*="bg-"] *, bu
 
 /* ========================================================
    HARDWARE ACCELERATION & POPUP PERFORMANCE OPTIMIZATION
-   - Prevents stutter, frame drops and layout flickering
-   - Zero visual change, promotes active layers to GPU
+   - Only promote active popups/dialogs, avoid promoting every blur layer globally
    ======================================================== */
-.dropdown-premium,
-[class*="backdrop-blur"] {
+.dropdown-premium {
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
-  transform: translateZ(0);
 }
 
 /* Modal, Popups & Floating Dialogs GPU promotion */

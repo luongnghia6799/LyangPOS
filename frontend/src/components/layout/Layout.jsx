@@ -404,7 +404,7 @@ const ActivePillMascot = memo(({ isCollapsed }) => {
                     >
                         <div className="flex items-center justify-between gap-4 text-emerald-400 font-black">
                             <span className="flex items-center gap-1.5">
-                                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                                <span className="w-2 h-2 rounded-full bg-emerald-400" />
                                 CHỈNH SỬA MASCOT
                             </span>
                             <span className="text-[10px] bg-white/10 px-2 py-0.5 rounded-full text-white font-mono">
@@ -804,7 +804,7 @@ export const SidebarMascotLogo = memo(({ onClick, className, showPulseDot = fals
                 {/* Vòng trạng thái pulse nằm ngoài overflow-hidden để không bao giờ bị che góc */}
                 {showPulseDot && (
                     <span className="absolute -bottom-1 -right-1 w-4 h-4 sm:w-4.5 sm:h-4.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#112019] flex items-center justify-center shadow-xs z-30 pointer-events-none">
-                        <span className="w-2 h-2 rounded-full bg-white animate-ping opacity-75" />
+                        <span className="w-2 h-2 rounded-full bg-white opacity-90" />
                     </span>
                 )}
             </m.div>
@@ -939,9 +939,13 @@ const NavItem = ({ icon: Icon, label, path, active, isCollapsed, onClick, liteTh
                         ? "w-11 h-11 rounded-full justify-center mx-auto"
                         : (isFlyout ? "w-full gap-3 px-3 py-2 rounded-xl" : "w-full gap-3.5 px-3.5 py-2.5 rounded-2xl"),
                     active
-                        ? (hasCustomAccent || isLite || isCustomSidebar
-                            ? "font-black shadow-md border border-white/20 dark:border-white/10 ring-2 ring-white/10"
-                            : "bg-gradient-to-br from-primary to-[var(--primary-hover)] dark:from-emerald-600 dark:to-teal-600 text-white font-black shadow-[0_4px_16px_rgba(var(--primary-rgb,31,77,46),0.32)] dark:shadow-[0_4px_16px_rgba(16,185,129,0.28)] border border-white/20 dark:border-emerald-400/30 ring-2 ring-primary/20 dark:ring-emerald-400/20")
+                        ? (isFlyout
+                            ? (hasCustomAccent || isLite || isCustomSidebar
+                                ? "font-black shadow-xs border border-white/15"
+                                : "bg-gradient-to-br from-primary to-[var(--primary-hover)] dark:from-emerald-600 dark:to-teal-600 text-white font-black shadow-xs border border-white/15")
+                            : (hasCustomAccent || isLite || isCustomSidebar
+                                ? "font-black shadow-md border border-white/20 dark:border-white/10 ring-2 ring-white/10"
+                                : "bg-gradient-to-br from-primary to-[var(--primary-hover)] dark:from-emerald-600 dark:to-teal-600 text-white font-black shadow-[0_4px_16px_rgba(var(--primary-rgb,31,77,46),0.32)] dark:shadow-[0_4px_16px_rgba(16,185,129,0.28)] border border-white/20 dark:border-emerald-400/30 ring-2 ring-primary/20 dark:ring-emerald-400/20"))
                         : (isFlyout
                             ? "text-slate-600 hover:text-primary dark:text-slate-300 dark:hover:text-white hover:bg-primary/10 dark:hover:bg-white/10 font-bold"
                             : (isCustomSidebar
@@ -1334,7 +1338,7 @@ const NavGroup = memo(({ item, isActive, isCollapsed, liteTheme, customSidebarSt
                                     </m.div>
 
                                     {/* Menu Item List with scroll */}
-                                    <div className="relative z-10 flex flex-col gap-0.5 overflow-y-auto no-scrollbar flex-1 pr-0.5">
+                                    <div className="relative z-10 flex flex-col gap-0.5 overflow-y-auto no-scrollbar flex-1 py-1 px-0.5">
                                         {item.children.map(child => (
                                             <m.div key={child.path} variants={flyoutItemVariants}>
                                                 <NavItemMemo

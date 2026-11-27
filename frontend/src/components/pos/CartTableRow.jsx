@@ -656,17 +656,23 @@ const CartTableRow = React.memo(function CartTableRow({
           <input
             type="number"
             style={{
-              color: (cartColorConfig?.cartValuesColor && cartColorConfig.cartValuesColor !== 'default')
-                ? cartColorConfig.cartValuesColor
-                : undefined,
-              ...(cartColorConfig?.enableTextPills ? getCartTextPillStyle(cartColorConfig, 'qty') : {}),
+              color: (Number(item.quantity) >= 2 || Number(item.quantity) < 0)
+                ? undefined
+                : (cartColorConfig?.cartValuesColor && cartColorConfig.cartValuesColor !== 'default')
+                  ? cartColorConfig.cartValuesColor
+                  : undefined,
+              ...(cartColorConfig?.enableTextPills && Number(item.quantity) === 1 ? getCartTextPillStyle(cartColorConfig, 'qty') : {}),
               ...getCartTextShadowStyle(cartColorConfig, cartColorConfig?.cartValuesColor)
             }}
             className={cn(
-              "w-full h-10 text-center outline-none font-black text-lg text-primary dark:text-[#d4a574] transition-all pr-5",
-              cartColorConfig?.enableTextPills
-                ? "rounded-2xl border shadow-xs"
-                : "bg-transparent border border-white/20 dark:border-white/10 rounded-2xl focus:bg-transparent focus:border-primary/50 focus:ring-4 focus:ring-primary/10 shadow-none"
+              "w-full h-10 text-center outline-none font-black transition-all pr-5 rounded-2xl border tabular-nums",
+              Number(item.quantity) < 0
+                ? "text-lg bg-rose-500/12 dark:bg-rose-500/20 border-rose-500/45 dark:border-rose-400/50 text-rose-700 dark:text-rose-300 focus:border-rose-500 focus:ring-4 focus:ring-rose-500/15 shadow-[0_2px_10px_-4px_rgba(244,63,94,0.28)]"
+                : Number(item.quantity) >= 2
+                  ? "text-xl bg-amber-500/15 dark:bg-amber-500/20 border-amber-500/50 dark:border-amber-400/50 text-amber-900 dark:text-amber-300 focus:border-amber-500 focus:ring-4 focus:ring-amber-500/15 shadow-[0_2px_10px_-4px_rgba(245,158,11,0.3)]"
+                  : cartColorConfig?.enableTextPills
+                    ? "text-lg text-primary dark:text-[#d4a574] shadow-xs"
+                    : "text-lg text-primary dark:text-[#d4a574] bg-black/[0.025] dark:bg-white/[0.04] border-[#2d5016]/15 dark:border-white/12 focus:bg-transparent focus:border-primary/50 focus:ring-4 focus:ring-primary/10 shadow-none"
             )}
             value={item.quantity}
             onFocus={(e) => {

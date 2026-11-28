@@ -1085,7 +1085,26 @@ function POSPage({
       const saved = localStorage.getItem("pos_protect_past_orders");
       return saved !== null ? saved === "true" : true;
     }),
-    [isPastOrderUnlocked, setIsPastOrderUnlocked] = i.useState(false);
+    [isPastOrderUnlocked, setIsPastOrderUnlocked] = i.useState(false),
+    [cartExitMode, setCartExitMode] = i.useState(null),
+    [exitingRowIds, setExitingRowIds] = i.useState({}),
+    [cascadeReplayKey, setCascadeReplayKey] = i.useState(0),
+    [cartAddAnim, setCartAddAnim] = i.useState(null),
+    cartAddAnimSeqRef = i.useRef(0);
+
+  const markCartRowAdded = (id, type = "new") => {
+    if (Ya || !id) return;
+    const seq = ++cartAddAnimSeqRef.current;
+    setCartAddAnim({ id, type, seq });
+  };
+
+  const triggerCartWaterfallOut = async (mode = "clear") => {
+    if (!y || y.length === 0 || Ya) return;
+    setCartExitMode(mode);
+    const visibleCount = Math.min(y.length, 10);
+    const waitMs = Math.min(visibleCount * 32 + 200, 460);
+    await new Promise(res => setTimeout(res, waitMs));
+  };
 
   const isOrderLocked = protectPastOrders && Boolean(Q || Ce > 0) && !isPastOrderUnlocked;
   i.useEffect(() => {
@@ -1596,10 +1615,13 @@ function POSPage({
       const t = parseInt(mn.trim(), 10);
       if (!isNaN(t) && t > 0 && t <= ve.length) {
         const a = ve[t - 1];
-        a && (H(r => r.filter(s => s.cartId !== a.cartId)), G({
-          message: `Đã xóa dòng ${t}: ${a.product_name || "Sản phẩm"}`,
-          type: "success"
-        }));
+        if (a) {
+          bl(t - 1);
+          G({
+            message: `Đã xóa dòng ${t}: ${a.product_name || "Sản phẩm"}`,
+            type: "success"
+          });
+        }
       } else G({
         message: "Số dòng không hợp lệ!",
         type: "error"
@@ -2405,7 +2427,7 @@ function POSPage({
       return t;
     }, [p, Q, le]),
     it = I === "Debt" ? de + ($ >= 0 ? $ - oe : $ + oe) : de,
-    wr = () => {
+    wr = async () => {
       if (y.length === 0) return;
       const t = {
         id: Date.now(),
@@ -2422,18 +2444,24 @@ function POSPage({
         }),
         total: $
       };
-      Qr([t, ...Fe]), Wt(), G({
+      Qr([t, ...Fe]);
+      await triggerCartWaterfallOut("clear");
+      Wt();
+      G({
         message: "Đã tạm dừng đơn hàng",
         type: "success"
       });
     },
     jn = t => {
+      setCartAddAnim(null);
       H(t.cart), F(t.partner), $e(t.note), re(t.amountPaid), Ye(t.cashGiven || 0), ge(t.paymentMethod || "Debt"), Gt(t.editOrderId || null), Qr(Fe.filter(a => a.id !== t.id)), St(!1);
     },
     cl = t => {
       Qr(Fe.filter(a => a.id !== t));
     },
     Wt = (t = !1) => {
+      setCartExitMode(null);
+      setCartAddAnim(null);
       H([]), t || (F(null), Ge("")), ae(""), Ue(!1), re(0), Ye(0), $e(""), or({});
       t || _(prev => prev.map(tab => tab.id === g ? { ...tab, cart: [], selectedPartner: null, note: "", amountPaid: 0, cashGiven: 0 } : tab));
       He({
@@ -2641,6 +2669,7 @@ function POSPage({
               type: "success"
             });
           }
+          const saveWaterfallOutPromise = (!t && !ga) ? triggerCartWaterfallOut("clear") : Promise.resolve();
           if (Ur(l), Ys(l), p) {
             const o = r.filter(u => u.product_id).map(u => ({
               product_id: u.product_id,
@@ -2694,13 +2723,25 @@ function POSPage({
                 await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
               } catch (e) {}
               window.print();
-              setTimeout(() => {
-                ga ? (Gt(n.data.id), setIsPastOrderUnlocked(false), jr(), Ga(), Ua()) : (Wt(!1), localStorage.removeItem("pos_draft"));
+              setTimeout(async () => {
+                if (ga) {
+                  Gt(n.data.id), setIsPastOrderUnlocked(false), setCascadeReplayKey(k => k + 1), jr(), Ga(), Ua();
+                } else {
+                  await triggerCartWaterfallOut("clear");
+                  Wt(!1);
+                  localStorage.removeItem("pos_draft");
+                }
               }, 1e3);
             };
             setTimeout(printFn, 300);
           } else {
-            ga ? (Gt(n.data.id), setIsPastOrderUnlocked(false), jr(), Ga(), Ua()) : (Wt(!1), localStorage.removeItem("pos_draft"));
+            if (ga) {
+              Gt(n.data.id), setIsPastOrderUnlocked(false), setCascadeReplayKey(k => k + 1), jr(), Ga(), Ua();
+            } else {
+              await saveWaterfallOutPromise;
+              Wt(!1);
+              localStorage.removeItem("pos_draft");
+            }
             Is();
           }
         } catch (s) {
@@ -2775,7 +2816,10 @@ function POSPage({
     Ka = async t => {
       setIsPastOrderUnlocked(false);
       let orderObj = t;
-      if (!orderObj) return;
+      if (!orderObj) {
+        setCartExitMode(null);
+        return;
+      }
       if ((!orderObj.details || orderObj.details.length === 0) && orderObj.id) {
         try {
           const res = await M.get(`/api/orders/${orderObj.id}`);
@@ -2784,6 +2828,8 @@ function POSPage({
           console.error("Error fetching full order details", e);
         }
       }
+      setCartExitMode(null);
+      setCartAddAnim(null);
       Gt(orderObj.id);
       Br(orderObj);
       const detailsList = orderObj.details || orderObj.items || [];
@@ -2853,6 +2899,7 @@ function POSPage({
       if (a === 0) {
         yn(!0);
         const switchStart = Date.now();
+        await triggerCartWaterfallOut("next");
         Gt(null);
         Br(null);
         Vr(0);
@@ -2864,6 +2911,7 @@ function POSPage({
         sa("");
         Ds();
         if (!ks()) Wt();
+        else setCartExitMode(null);
         const elapsed = Date.now() - switchStart;
         const minDuration = posOrderSwitchAnim === "none" ? 0 : 260;
         const delay = Math.max(0, minDuration - elapsed);
@@ -2879,7 +2927,10 @@ function POSPage({
       yn(!0);
       const switchStart = Date.now();
       try {
-        const r = await M.get(`/api/orders?limit=1&page=${a}&type=Sale`);
+        const [r] = await Promise.all([
+          M.get(`/api/orders?limit=1&page=${a}&type=Sale`),
+          triggerCartWaterfallOut(t === "next" ? "next" : "prev")
+        ]);
         const items = r.data.items || r.data;
         if (items && items.length > 0) {
           let order = items[0];
@@ -2896,16 +2947,19 @@ function POSPage({
           Ds();
         } else {
           if (t === "prev") {
+            setCartExitMode(null);
             G({
               message: "Không còn hóa đơn nào khác",
               type: "info"
             });
           } else {
             if (!ks()) Wt();
+            else setCartExitMode(null);
           }
         }
       } catch (r) {
         console.error(r);
+        setCartExitMode(null);
         G({
           message: "Lỗi khi tải lịch sử hóa đơn",
           type: "error"
@@ -3201,7 +3255,7 @@ function POSPage({
       } else if (s === (J.kb_new || "F4").toUpperCase()) {
         a.preventDefault();
         a.stopPropagation();
-        Wt();
+        triggerCartWaterfallOut("clear").then(() => Wt());
       } else if (s === (J.kb_hold || "F8").toUpperCase()) {
         a.preventDefault();
         a.stopPropagation();
@@ -3569,6 +3623,10 @@ function POSPage({
         o = y.find(b => (t.id !== null ? b.product_id === t.id : b.product_id === null && b.product_name === t.name) && (d ? b.price === (r !== null ? r : l) : !b.is_manual_price)),
         u = (o ? o.quantity : 0) + s;
       let h = r !== null ? r : l;
+      const newCartId = o ? o.cartId : Math.random().toString(36).substr(2, 9);
+      if (o ? u !== 0 : true) {
+        markCartRowAdded(newCartId, o ? "bump" : "new");
+      }
       if (t.bulk_quantity > 0 && u >= t.bulk_quantity && r === null && !d && !hasCustomPrice && (h = t.bulk_price || l), H(o ? u === 0 ? y.filter(b => b.cartId !== o.cartId) : y.map(b => b.cartId === o.cartId ? {
         ...b,
         quantity: u,
@@ -3595,7 +3653,7 @@ function POSPage({
         active_ingredient: t.active_ingredient,
         is_manual_price: d,
         isPacked: !1,
-        cartId: Math.random().toString(36).substr(2, 9)
+        cartId: newCartId
       }, ...y]), setTimeout(() => {
         playAddToCartSound(soundThemeCartAdd);
       }, 15), ft !== "off" && localStorage.getItem("pos_tts_enable_cart_addition") !== "false" && s !== 0) {
@@ -3825,34 +3883,54 @@ function POSPage({
         return;
       }
       const a = ve[t];
-      a && H(r => r.filter(s => s.cartId !== a.cartId));
+      if (!a) return;
+      if (Ya || !a.cartId) {
+        H(r => r.filter(s => s.cartId !== a.cartId));
+        return;
+      }
+      setExitingRowIds(prev => ({ ...prev, [a.cartId]: true }));
+      setTimeout(() => {
+        H(r => r.filter(s => s.cartId !== a.cartId));
+        setExitingRowIds(prev => {
+          const next = { ...prev };
+          delete next[a.cartId];
+          return next;
+        });
+      }, 210);
     },
     Cn = (t, a) => {
       if (isOrderLocked) {
         G({ message: "Hóa đơn đang khóa sửa. Vui lòng bấm nút 'Sửa đơn' để thêm món!", type: "warning" });
         return;
       }
-      t && (H([{
-        product_id: null,
-        product_name: t,
-        unit: "Món",
-        secondary_unit: null,
-        multiplier: 1,
-        price: a,
-        cost_price: 0,
-        quantity: 1,
-        secondary_qty: 1,
-        stock: 0,
-        is_combo: !1,
-        active_ingredient: "",
-        isPacked: !1,
-        cartId: Math.random().toString(36).substr(2, 9)
-      }, ...y]), La(!1), $a({
-        name: "",
-        price: ""
-      }), setTimeout(() => {
-        se.current?.focus();
-      }, 10));
+      if (t) {
+        const customCartId = Math.random().toString(36).substr(2, 9);
+        markCartRowAdded(customCartId, "new");
+        H([{
+          product_id: null,
+          product_name: t,
+          unit: "Món",
+          secondary_unit: null,
+          multiplier: 1,
+          price: a,
+          cost_price: 0,
+          quantity: 1,
+          secondary_qty: 1,
+          stock: 0,
+          is_combo: !1,
+          active_ingredient: "",
+          isPacked: !1,
+          cartId: customCartId
+        }, ...y]);
+        La(!1);
+        $a({
+          name: "",
+          price: ""
+        });
+        setTimeout(() => {
+          se.current?.focus();
+        }, 10);
+      }
     },
     gl = t => {
       et({
@@ -3886,7 +3964,13 @@ function POSPage({
         message: `Bạn có chắc chắn muốn hủy đơn hàng #${t.display_id || t.id}?`,
         onConfirm: async () => {
           try {
-            await M.delete(`/api/orders/${t.id}`), G({
+            const isDeletingCurrent = (Q && Number(Q) === Number(t.id)) || (le?.id && Number(le.id) === Number(t.id));
+            await Promise.all([
+              M.delete(`/api/orders/${t.id}`),
+              isDeletingCurrent ? triggerCartWaterfallOut("clear") : Promise.resolve()
+            ]);
+            if (isDeletingCurrent) Wt();
+            G({
               message: "Đã hủy đơn hàng!",
               type: "success"
             }), kt(!1), Ga(), Ua();
@@ -4785,8 +4869,9 @@ function POSPage({
     {/* Nút đơn mới kế nút sửa đơn (chỉ icon, không chữ) */}
     <button
       type="button"
-      onClick={(e) => {
+      onClick={async (e) => {
         e.stopPropagation();
+        await triggerCartWaterfallOut("clear");
         Wt();
         G({ message: "Đã tạo đơn mới thành công!", type: "success" });
       }}
@@ -4800,8 +4885,9 @@ function POSPage({
   y.length > 0 && (
     <button
       type="button"
-      onClick={(e) => {
+      onClick={async (e) => {
         e.stopPropagation();
+        await triggerCartWaterfallOut("clear");
         Wt();
         G({ message: "Đã tạo đơn mới thành công!", type: "success" });
       }}
@@ -5301,9 +5387,22 @@ function POSPage({
                                     secondary_qty: 0,
                                     name: ""
                                   });
-                                }} className="group/clear-btn w-7 h-7 mx-auto rounded-lg flex items-center justify-center text-slate-400/80 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 bg-transparent hover:bg-rose-500/15 dark:hover:bg-rose-500/20 border border-transparent hover:border-rose-500/30 dark:hover:border-rose-500/40 hover:shadow-[0_0_10px_rgba(244,63,94,0.25)] hover:scale-110 active:scale-95 transition-all duration-200 cursor-pointer" title="Xóa dòng tạm"><Comp_ke size={15} strokeWidth={2.5} className="transition-transform duration-200 group-hover/clear-btn:rotate-90" /></button>}</td></tr><React.Fragment key={Q ? `order-rows-${Q}` : "order-rows-new"}><P initial={true}>{...Qi || []}{g !== "remote_inspect" && ve.length > 0 && ve.map((t, a) => (
+                                }} className="group/clear-btn w-7 h-7 mx-auto rounded-lg flex items-center justify-center text-slate-400/80 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 bg-transparent hover:bg-rose-500/15 dark:hover:bg-rose-500/20 border border-transparent hover:border-rose-500/30 dark:hover:border-rose-500/40 hover:shadow-[0_0_10px_rgba(244,63,94,0.25)] hover:scale-110 active:scale-95 transition-all duration-200 cursor-pointer" title="Xóa dòng tạm"><Comp_ke size={15} strokeWidth={2.5} className="transition-transform duration-200 group-hover/clear-btn:rotate-90" /></button>}</td></tr><React.Fragment key={`${g}-${Q ? `order-rows-${Q}` : "order-rows-new"}-${cascadeReplayKey}`}>{...Qi || []}{g !== "remote_inspect" && ve.length > 0 && ve.map((t, a) => (
   <CartTableRow
     isReadOnly={isOrderLocked}
+    cascadeDirection={navDirection}
+    exitMode={cartExitMode || (t.cartId && exitingRowIds[t.cartId] ? "single" : null)}
+    addAnimClass={
+      cartAddAnim === null
+        ? null
+        : cartAddAnim.id && t.cartId === cartAddAnim.id
+          ? (cartAddAnim.type === "bump"
+              ? (cartAddAnim.seq % 2 === 0 ? "cart-row-qty-bump-a" : "cart-row-qty-bump-b")
+              : "cart-row-add-pop")
+          : (cartAddAnim.type === "new" && a > 0 && a <= 10
+              ? (cartAddAnim.seq % 2 === 0 ? "cart-row-shift-down-a" : "cart-row-shift-down-b")
+              : "")
+    }
     key={t.cartId || `cart-row-${a}-${t.product_id}`}
     item={t}
     index={a}
@@ -5337,11 +5436,7 @@ function POSPage({
           data: r,
           position: { x: e.clientX, y: e.clientY },
           onDelete: () => {
-            if (isOrderLocked) {
-              G({ message: "Hóa đơn đang khóa sửa. Vui lòng bấm nút 'SỬA ĐƠN' để xóa món!", type: "warning" });
-              return;
-            }
-            H(prev => prev.filter(it => it.cartId ? it.cartId !== item.cartId : it !== item));
+            bl(idx);
           }
         });
       }
@@ -5430,7 +5525,7 @@ function POSPage({
       }
     }}
   />
-))}</P></React.Fragment></tbody></table></div></div><P>{ea && <x.div initial={{
+))}</React.Fragment></tbody></table></div></div><P>{ea && <x.div initial={{
                       opacity: 0
                     }} animate={{
                       opacity: 1

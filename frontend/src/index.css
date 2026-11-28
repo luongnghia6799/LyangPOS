@@ -2078,3 +2078,149 @@ button:has(> .iconify-icon-replacement:only-child).p-3 {
   display: flex;
   align-items: center;
 }
+
+/* ==========================================================================
+   Silky GPU-Composited Cart Row Waterfall Cascade (In & Out, 0% idle GPU)
+   ========================================================================== */
+@keyframes cart-row-cascade-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(var(--cascade-x, -14px), -18px, 0) scale(0.98);
+  }
+  70% {
+    opacity: 1;
+    transform: translate3d(var(--cascade-overshoot, 1.5px), 1.5px, 0) scale(1.002);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes cart-row-waterfall-out {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--cascade-out-x, 0px), var(--cascade-out-y, 26px), 0) scale(0.965);
+  }
+}
+
+.cart-row-cascade {
+  animation: cart-row-cascade-in 350ms cubic-bezier(0.16, 1, 0.3, 1) var(--cascade-delay, 0ms) both;
+}
+
+.cart-row-waterfall-out {
+  animation: cart-row-waterfall-out 240ms cubic-bezier(0.32, 0, 0.67, 0) var(--cascade-out-delay, 0ms) forwards !important;
+  pointer-events: none;
+}
+
+@keyframes cart-row-add-pop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -16px, 0) scale(0.975);
+    background-color: rgba(16, 185, 129, 0.2);
+  }
+  45% {
+    opacity: 1;
+    transform: translate3d(0, 1.5px, 0) scale(1.004);
+    background-color: rgba(16, 185, 129, 0.12);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    background-color: transparent;
+  }
+}
+
+@keyframes cart-row-shift-down-a {
+  0% {
+    transform: translate3d(0, -44px, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes cart-row-shift-down-b {
+  0% {
+    transform: translate3d(0, -44px, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes cart-row-qty-bump-a {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+    background-color: rgba(16, 185, 129, 0.22);
+  }
+  35% {
+    transform: translate3d(0, 0, 0) scale(1.008);
+    background-color: rgba(16, 185, 129, 0.13);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    background-color: transparent;
+  }
+}
+
+@keyframes cart-row-qty-bump-b {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+    background-color: rgba(16, 185, 129, 0.22);
+  }
+  35% {
+    transform: translate3d(0, 0, 0) scale(1.008);
+    background-color: rgba(16, 185, 129, 0.13);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    background-color: transparent;
+  }
+}
+
+.cart-row-add-pop {
+  animation: cart-row-add-pop 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cart-row-shift-down-a {
+  animation: cart-row-shift-down-a 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cart-row-shift-down-b {
+  animation: cart-row-shift-down-b 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cart-row-qty-bump-a {
+  animation: cart-row-qty-bump-a 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cart-row-qty-bump-b {
+  animation: cart-row-qty-bump-b 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.gpu-disabled-mode .cart-row-cascade,
+.gpu-disabled-mode .cart-row-waterfall-out,
+.gpu-disabled-mode .cart-row-add-pop,
+.gpu-disabled-mode .cart-row-shift-down-a,
+.gpu-disabled-mode .cart-row-shift-down-b,
+.gpu-disabled-mode .cart-row-qty-bump-a,
+.gpu-disabled-mode .cart-row-qty-bump-b {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cart-row-cascade,
+  .cart-row-waterfall-out,
+  .cart-row-add-pop,
+  .cart-row-shift-down-a,
+  .cart-row-shift-down-b,
+  .cart-row-qty-bump-a,
+  .cart-row-qty-bump-b {
+    animation: none !important;
+  }
+}

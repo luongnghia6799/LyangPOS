@@ -497,11 +497,10 @@ function POSFloatingBubbles({
         key="total-bubble"
         id="total-bubble"
         data-bubble="total-container"
-        layout
         initial={false}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.94, y: 16, transition: { duration: 0.18, ease: "easeInOut" } }}
-        className="absolute bottom-3 right-3 z-[110] pointer-events-none flex items-end gap-3"
+        className="absolute bottom-3 right-3 z-[110] pointer-events-none flex items-end gap-2"
       >
         {/* In Classic mode: Show Cash Given (F1) Bubble when isCash */}
         {isClassic && isCash && (
@@ -514,22 +513,22 @@ function POSFloatingBubbles({
               cashGivenInputRef?.current?.focus();
               cashGivenInputRef?.current?.select();
             }}
-            className="pointer-events-auto flex items-start group/cash-calculator cursor-pointer transition-all duration-150 hover:-translate-y-0.5 active:scale-[0.98] p-3 px-4 rounded-2xl border-2 border-[#8b6f47]/40 dark:border-[#d4a574]/35 bg-[#fbf9f4] dark:bg-[#1a1e17] hover:border-[#2d5016] dark:hover:border-emerald-400 shadow-[0_10px_22px_-2px_rgba(139,111,71,0.24)] dark:shadow-[0_12px_24px_-2px_rgba(0,0,0,0.7)] hover:shadow-[0_14px_28px_-2px_rgba(139,111,71,0.3)] relative overflow-hidden min-w-[190px] h-[74px]"
+            className="pointer-events-auto flex items-center group/cash-calculator cursor-pointer transition-all duration-150 hover:-translate-y-0.5 active:scale-[0.98] py-1.5 px-3 rounded-2xl border-[1.5px] border-[#8b6f47]/35 dark:border-[#d4a574]/30 bg-[#fbf9f4] dark:bg-[#1a1e17] hover:border-[#2d5016] dark:hover:border-emerald-400 shadow-[0_6px_16px_-4px_rgba(139,111,71,0.2)] dark:shadow-[0_8px_18px_-4px_rgba(0,0,0,0.6)] relative overflow-hidden min-w-[175px] h-[60px]"
           >
             <RefreshCcw 
-              className="absolute -right-3 -bottom-3 w-20 h-20 text-[#8b6f47]/10 dark:text-[#d4a574]/10 -rotate-12 transition-transform group-hover/cash-calculator:scale-110 pointer-events-none select-none" 
-              style={cashStyle?.color ? { color: cashStyle.color, opacity: 0.1 } : undefined} 
+              className="absolute -right-2.5 -bottom-2.5 w-14 h-14 text-[#8b6f47]/8 dark:text-[#d4a574]/8 -rotate-12 transition-transform group-hover/cash-calculator:scale-110 pointer-events-none select-none" 
+              style={cashStyle?.color ? { color: cashStyle.color, opacity: 0.08 } : undefined} 
             />
             <div className="flex flex-col justify-center h-full relative z-10 w-full">
               <span 
-                className="text-[9px] font-black uppercase tracking-[0.15em] text-[#8b6f47] dark:text-[#d4a574] mb-0.5 leading-normal whitespace-nowrap" 
+                className="text-[8.5px] font-black uppercase tracking-[0.12em] text-[#8b6f47] dark:text-[#d4a574] mb-0.5 leading-none whitespace-nowrap" 
                 style={cashStyle?.color ? { color: cashStyle.color } : undefined}
               >
                 Khách đưa (F1)
               </span>
               <div className="flex items-center gap-2">
-                <div className="relative flex items-center min-w-[65px] group/input-wrapper">
-                  <span className="invisible whitespace-pre font-black text-lg px-1 pointer-events-none tabular-nums select-none">
+                <div className="relative flex items-center min-w-[60px] group/input-wrapper">
+                  <span className="invisible whitespace-pre font-black text-base px-0.5 pointer-events-none tabular-nums select-none">
                     {formatNumber(cashGiven) || "0"}
                   </span>
                   <input 
@@ -537,7 +536,7 @@ function POSFloatingBubbles({
                     ref={cashGivenInputRef} 
                     type="text" 
                     style={cashStyle?.color ? { color: cashStyle.color } : undefined} 
-                    className="absolute inset-0 w-full h-full bg-transparent border-b-2 border-[#8b6f47]/30 focus:border-[#2d5016] dark:focus:border-emerald-400 outline-none font-black text-lg text-[#2d5016] dark:text-emerald-400 p-0 tabular-nums transition-all z-10" 
+                    className="absolute inset-0 w-full h-full bg-transparent border-b border-[#8b6f47]/30 focus:border-[#2d5016] dark:focus:border-emerald-400 outline-none font-black text-base text-[#2d5016] dark:text-emerald-400 p-0 tabular-nums transition-all z-10" 
                     value={formatNumber(cashGiven)} 
                     autoComplete="off" 
                     onChange={e => onChangeCashGiven?.(parseFloat(e.target.value.replace(/,/g, "")) || 0)} 
@@ -545,14 +544,14 @@ function POSFloatingBubbles({
                   />
                 </div>
                 {cashGiven > 0 && (
-                  <div className="flex flex-col items-end border-l border-[#8b6f47]/20 dark:border-[#d4a574]/20 pl-2 py-0.5 overflow-hidden">
+                  <div className="flex flex-col items-end border-l border-[#8b6f47]/20 dark:border-[#d4a574]/20 pl-2 overflow-hidden">
                     <span 
-                      className="text-[7.5px] font-black text-[#8b6f47] dark:text-[#d4a574] uppercase leading-none mb-0.5 whitespace-nowrap" 
+                      className="text-[7px] font-black text-[#8b6f47] dark:text-[#d4a574] uppercase leading-none mb-0.5 whitespace-nowrap" 
                       style={cashStyle?.color ? { color: cashStyle.color } : undefined}
                     >
                       Tiền thối
                     </span>
-                    <span className={cn("text-base font-black tabular-nums transition-colors", cashGiven > effectiveTotal ? "text-emerald-600 dark:text-emerald-400" : "text-gray-400 opacity-50")}>
+                    <span className={cn("text-sm font-black tabular-nums leading-none transition-colors", cashGiven > effectiveTotal ? "text-emerald-600 dark:text-emerald-400" : "text-gray-400 opacity-50")}>
                       {formatNumber(Math.max(0, cashGiven - effectiveTotal))}
                     </span>
                   </div>
@@ -573,19 +572,19 @@ function POSFloatingBubbles({
               activeAmountPaidRef?.current?.focus();
               activeAmountPaidRef?.current?.select();
             }}
-            className="pointer-events-auto flex items-start group/pay-calculator cursor-pointer transition-all duration-150 hover:-translate-y-0.5 active:scale-[0.98] p-3 px-4 rounded-2xl border-2 border-[#8b6f47]/40 dark:border-[#d4a574]/35 bg-[#fbf9f4] dark:bg-[#1a1e17] hover:border-[#2d5016] dark:hover:border-emerald-400 shadow-[0_10px_22px_-2px_rgba(139,111,71,0.24)] dark:shadow-[0_12px_24px_-2px_rgba(0,0,0,0.7)] hover:shadow-[0_14px_28px_-2px_rgba(139,111,71,0.3)] relative overflow-hidden min-w-[210px] h-[74px]"
+            className="pointer-events-auto flex items-center group/pay-calculator cursor-pointer transition-all duration-150 hover:-translate-y-0.5 active:scale-[0.98] py-1.5 px-3 rounded-2xl border-[1.5px] border-[#8b6f47]/35 dark:border-[#d4a574]/30 bg-[#fbf9f4] dark:bg-[#1a1e17] hover:border-[#2d5016] dark:hover:border-emerald-400 shadow-[0_6px_16px_-4px_rgba(139,111,71,0.2)] dark:shadow-[0_8px_18px_-4px_rgba(0,0,0,0.6)] relative overflow-hidden min-w-[200px] h-[60px]"
           >
             <Coins 
-              className="absolute -right-3 -bottom-3 w-20 h-20 text-[#8b6f47]/10 dark:text-[#d4a574]/10 -rotate-12 transition-transform group-hover/pay-calculator:scale-110 pointer-events-none select-none" 
-              style={cashStyle?.color ? { color: cashStyle.color, opacity: 0.1 } : undefined} 
+              className="absolute -right-2.5 -bottom-2.5 w-14 h-14 text-[#8b6f47]/8 dark:text-[#d4a574]/8 -rotate-12 transition-transform group-hover/pay-calculator:scale-110 pointer-events-none select-none" 
+              style={cashStyle?.color ? { color: cashStyle.color, opacity: 0.08 } : undefined} 
             />
-            <div className="flex flex-col justify-center h-full relative z-10 w-full">
-              <div className="flex items-center justify-between mb-0.5 leading-normal gap-2">
+            <div className="flex flex-col justify-between h-full relative z-10 w-full py-0.5">
+              <div className="flex items-center justify-between leading-none gap-2">
                 <span 
-                  className="text-[9px] font-black uppercase tracking-[0.15em] text-[#8b6f47] dark:text-[#d4a574] whitespace-nowrap" 
+                  className="text-[8.5px] font-black uppercase tracking-[0.1em] text-[#8b6f47] dark:text-[#d4a574] whitespace-nowrap" 
                   style={cashStyle?.color ? { color: cashStyle.color } : undefined}
                 >
-                  Khách thanh toán (F1):
+                  Thanh toán (F1)
                 </span>
                 <div className="flex items-center gap-1 z-20">
                   <button
@@ -594,7 +593,7 @@ function POSFloatingBubbles({
                       e.stopPropagation();
                       onChangeAmountPaid?.(effectiveTotal);
                     }}
-                    className="px-1.5 py-0.5 bg-emerald-600/15 hover:bg-emerald-600 text-emerald-700 hover:text-white dark:text-emerald-400 dark:hover:text-white rounded-md text-[8px] font-black uppercase tracking-wider border border-emerald-500/30 transition-all cursor-pointer active:scale-95"
+                    className="px-1.5 py-[1.5px] bg-emerald-600/15 hover:bg-emerald-600 text-emerald-700 hover:text-white dark:text-emerald-400 dark:hover:text-white rounded-md text-[7.5px] font-black uppercase tracking-wider border border-emerald-500/30 transition-colors cursor-pointer active:scale-95 leading-tight"
                     title="Khách trả toàn bộ tiền đơn này"
                   >
                     Trả hết
@@ -605,16 +604,16 @@ function POSFloatingBubbles({
                       e.stopPropagation();
                       onChangeAmountPaid?.(0);
                     }}
-                    className="px-1.5 py-0.5 bg-rose-600/15 hover:bg-rose-600 text-rose-700 hover:text-white dark:text-rose-400 dark:hover:text-white rounded-md text-[8px] font-black uppercase tracking-wider border border-rose-500/30 transition-all cursor-pointer active:scale-95"
+                    className="px-1.5 py-[1.5px] bg-rose-600/15 hover:bg-rose-600 text-rose-700 hover:text-white dark:text-rose-400 dark:hover:text-white rounded-md text-[7.5px] font-black uppercase tracking-wider border border-rose-500/30 transition-colors cursor-pointer active:scale-95 leading-tight"
                     title="Khách nợ toàn bộ (trả 0đ)"
                   >
                     Nợ hết
                   </button>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
-                <div className="relative flex items-center min-w-[75px] group/input-wrapper flex-1">
-                  <span className="invisible whitespace-pre font-black text-lg px-1 pointer-events-none tabular-nums select-none">
+              <div className="flex items-end justify-between gap-2.5">
+                <div className="relative flex items-center min-w-[68px] group/input-wrapper flex-1">
+                  <span className="invisible whitespace-pre font-black text-base px-0.5 pointer-events-none tabular-nums select-none leading-none">
                     {formatNumber(effectiveAmountPaid) || "0"}
                   </span>
                   <input 
@@ -624,7 +623,7 @@ function POSFloatingBubbles({
                     readOnly={isRemoteInspect}
                     style={cashStyle?.color ? { color: cashStyle.color } : undefined} 
                     className={cn(
-                      "absolute inset-0 w-full h-full bg-transparent border-b-2 border-[#8b6f47]/30 focus:border-[#2d5016] dark:focus:border-emerald-400 outline-none font-black text-lg text-[#2d5016] dark:text-emerald-400 p-0 tabular-nums transition-all z-10",
+                      "absolute inset-0 w-full h-full bg-transparent border-b border-[#8b6f47]/30 focus:border-[#2d5016] dark:focus:border-emerald-400 outline-none font-black text-base text-[#2d5016] dark:text-emerald-400 p-0 tabular-nums leading-none transition-colors z-10",
                       isRemoteInspect && "opacity-75 cursor-not-allowed"
                     )}
                     value={formatNumber(effectiveAmountPaid)} 
@@ -633,15 +632,15 @@ function POSFloatingBubbles({
                     onFocus={e => e.target.select()} 
                   />
                 </div>
-                <div className="flex flex-col items-end border-l border-[#8b6f47]/20 dark:border-[#d4a574]/20 pl-2 py-0.5 overflow-hidden shrink-0">
+                <div className="flex flex-col items-end border-l border-[#8b6f47]/20 dark:border-[#d4a574]/20 pl-2.5 overflow-hidden shrink-0">
                   <span 
-                    className="text-[7.5px] font-black uppercase leading-none mb-0.5 whitespace-nowrap" 
+                    className="text-[7px] font-black uppercase leading-none mb-0.5 whitespace-nowrap text-[#8b6f47] dark:text-[#d4a574]" 
                     style={cashStyle?.color ? { color: cashStyle.color } : undefined}
                   >
                     {effectiveAmountPaid > effectiveTotal ? "Giảm nợ cũ" : "Còn nợ đơn"}
                   </span>
                   <span className={cn(
-                    "text-base font-black tabular-nums transition-colors", 
+                    "text-sm font-black tabular-nums leading-none transition-colors", 
                     effectiveAmountPaid > effectiveTotal 
                       ? "text-sky-600 dark:text-sky-400" 
                       : ((effectiveTotal - effectiveAmountPaid) > 0 ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400")
@@ -660,13 +659,13 @@ function POSFloatingBubbles({
             key="payment-toggle-bubble"
             data-bubble="payment"
             style={paymentStyle}
-            className="w-[155px] pointer-events-auto flex items-center bg-[#fbf9f4] dark:bg-[#1a1e17] backdrop-blur-xl p-1 rounded-2xl border-2 border-[#8b6f47]/40 dark:border-[#d4a574]/35 shadow-[0_10px_22px_-2px_rgba(139,111,71,0.24)] dark:shadow-[0_12px_24px_-2px_rgba(0,0,0,0.7)] hover:shadow-[0_14px_28px_-2px_rgba(139,111,71,0.3)] hover:border-[#2d5016] dark:hover:border-emerald-400 group/payment-toggle relative h-[56px] transition-all duration-150 hover:-translate-y-0.5 active:scale-[0.98]"
+            className="w-[140px] pointer-events-auto flex items-center bg-[#fbf9f4] dark:bg-[#1a1e17] p-1 rounded-2xl border-[1.5px] border-[#8b6f47]/35 dark:border-[#d4a574]/30 shadow-[0_6px_16px_-4px_rgba(139,111,71,0.2)] dark:shadow-[0_8px_18px_-4px_rgba(0,0,0,0.6)] hover:border-[#2d5016] dark:hover:border-emerald-400 group/payment-toggle relative h-[60px] transition-all duration-150 hover:-translate-y-0.5 active:scale-[0.98]"
           >
             <div
-              className="absolute inset-y-1 w-[calc(50%-4px)] rounded-xl shadow-md z-0 pointer-events-none transition-[left] duration-150 ease-out"
+              className="absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-xl shadow-md z-0 pointer-events-none transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)]"
               style={{
                 ...getBubbleBadgeStyle(cartColorConfig, 'payment'),
-                left: isCash ? "4px" : "calc(50%)"
+                transform: isCash ? "translate3d(0, 0, 0)" : "translate3d(100%, 0, 0)"
               }}
             />
             <button
@@ -680,10 +679,10 @@ function POSFloatingBubbles({
                   ? (getBubbleBadgeStyle(cartColorConfig, "payment").color || "#ffffff") 
                   : (paymentStyle?.color || undefined)
               }}
-              className={cn("flex-1 h-full rounded-lg flex flex-col items-center justify-center transition-colors duration-150 relative z-10 gap-0.5 cursor-pointer", isCash ? "" : "text-[#8b6f47] dark:text-[#d4a574] hover:text-[#2d5016] dark:hover:text-emerald-400")}
+              className={cn("flex-1 h-full rounded-lg flex flex-col items-center justify-center transition-colors duration-200 relative z-10 gap-0.5 cursor-pointer", isCash ? "" : "text-[#8b6f47] dark:text-[#d4a574] hover:text-[#2d5016] dark:hover:text-emerald-400")}
             >
-              <RefreshCcw size={13} className={cn(isCash ? "opacity-100" : "opacity-40")} />
-              <span className="text-[9px] font-black uppercase tracking-wider">Tiền mặt</span>
+              <RefreshCcw size={12} className={cn("transition-transform duration-300", isCash ? "opacity-100 scale-110 rotate-0" : "opacity-45 scale-95 -rotate-45")} />
+              <span className="text-[8.5px] font-black uppercase tracking-wider leading-none">Tiền mặt</span>
             </button>
             <button
               type="button"
@@ -696,10 +695,10 @@ function POSFloatingBubbles({
                   ? (getBubbleBadgeStyle(cartColorConfig, "payment").color || "#ffffff") 
                   : (paymentStyle?.color || undefined)
               }}
-              className={cn("flex-1 h-full rounded-lg flex flex-col items-center justify-center transition-colors duration-150 relative z-10 gap-0.5 cursor-pointer", !isCash ? "" : "text-[#8b6f47] dark:text-[#d4a574] hover:text-[#2d5016] dark:hover:text-emerald-400")}
+              className={cn("flex-1 h-full rounded-lg flex flex-col items-center justify-center transition-colors duration-200 relative z-10 gap-0.5 cursor-pointer", !isCash ? "" : "text-[#8b6f47] dark:text-[#d4a574] hover:text-[#2d5016] dark:hover:text-emerald-400")}
             >
-              <History size={13} className={cn(!isCash ? "opacity-100" : "opacity-40")} />
-              <span className="text-[9px] font-black uppercase tracking-wider">Ghi nợ</span>
+              <History size={12} className={cn("transition-transform duration-300", !isCash ? "opacity-100 scale-110 rotate-0" : "opacity-45 scale-95 rotate-12")} />
+              <span className="text-[8.5px] font-black uppercase tracking-wider leading-none">Ghi nợ</span>
             </button>
           </div>
         )}
@@ -716,14 +715,14 @@ function POSFloatingBubbles({
           onTouchEnd={isAdmin ? onMouseUpProfit : undefined}
           style={totalStyle}
           className={cn(
-            "px-6 py-3 rounded-2xl border-2 bg-[#fbf9f4] dark:bg-[#1a1e17] flex flex-col items-end group/total pointer-events-auto relative overflow-hidden select-none cursor-pointer transition-[border-color,background-color,box-shadow] duration-250",
+            "px-4 py-1.5 min-h-[60px] rounded-2xl border-[1.5px] bg-[#fbf9f4] dark:bg-[#1a1e17] flex flex-col justify-center items-end group/total pointer-events-auto relative overflow-hidden select-none cursor-pointer transition-[border-color,background-color,box-shadow] duration-200",
             (isAdmin && isProfitRevealed) 
-              ? "border-emerald-500 shadow-[0_0_0_2px_rgba(16,185,129,0.3),0_16px_36px_-2px_rgba(16,185,129,0.35)] dark:shadow-[0_0_0_2px_rgba(52,211,153,0.3),0_20px_40px_-2px_rgba(16,185,129,0.3)] min-w-[215px] sm:min-w-[235px]" 
-              : "border-[#8b6f47]/40 dark:border-[#d4a574]/35 shadow-[0_10px_22px_-2px_rgba(139,111,71,0.24)] dark:shadow-[0_12px_24px_-2px_rgba(0,0,0,0.7)] hover:shadow-[0_14px_28px_-2px_rgba(139,111,71,0.3)] hover:border-[#2d5016] dark:hover:border-emerald-400 min-w-[170px]"
+              ? "border-emerald-500 shadow-[0_0_0_2px_rgba(16,185,129,0.28),0_12px_28px_-4px_rgba(16,185,129,0.3)] min-w-[205px] sm:min-w-[220px]" 
+              : "border-[#8b6f47]/35 dark:border-[#d4a574]/30 shadow-[0_6px_16px_-4px_rgba(139,111,71,0.2)] dark:shadow-[0_8px_18px_-4px_rgba(0,0,0,0.6)] hover:border-[#2d5016] dark:hover:border-emerald-400 min-w-[155px]"
           )}
           title={isAdmin ? "Bấm giữ để mở Lợi nhuận bí mật đơn hàng" : "Tổng tiền đơn hàng"}
         >
-          <Wallet className="absolute -left-8 -bottom-8 w-36 h-36 text-[#2d5016]/5 dark:text-emerald-500/5 -rotate-12 transition-transform group-hover/total:scale-110 group-hover/total:-rotate-6 pointer-events-none select-none" />
+          <Wallet className="absolute -left-6 -bottom-6 w-24 h-24 text-[#2d5016]/5 dark:text-emerald-500/5 -rotate-12 transition-transform group-hover/total:scale-110 group-hover/total:-rotate-6 pointer-events-none select-none" />
 
           {/* Secret Profit Ambient Glow */}
           <AnimatePresence>
@@ -733,15 +732,15 @@ function POSFloatingBubbles({
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.2 }}
-                className="absolute -top-10 -right-10 w-28 h-28 bg-emerald-500/20 dark:bg-emerald-400/20 rounded-full blur-2xl pointer-events-none"
+                className="absolute -top-10 -right-10 w-24 h-24 bg-emerald-500/20 dark:bg-emerald-400/20 rounded-full blur-2xl pointer-events-none"
               />
             )}
           </AnimatePresence>
 
           {/* Header Label with Transition */}
-          <div className="flex items-center gap-1.5 mb-1 z-10 relative">
+          <div className="flex items-center gap-1.5 mb-0.5 z-10 relative leading-none">
             <div 
-              className={cn("w-2 h-2 rounded-full transition-all duration-300", (isAdmin && isProfitRevealed) ? "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)] animate-ping" : "animate-pulse")} 
+              className={cn("w-1.5 h-1.5 rounded-full transition-colors duration-200", (isAdmin && isProfitRevealed) && "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]")} 
               style={!(isAdmin && isProfitRevealed) ? { 
                 backgroundColor: (cartColorConfig?.bubbleBorderColor && cartColorConfig.bubbleBorderColor !== 'default') 
                   ? cartColorConfig.bubbleBorderColor 
@@ -750,15 +749,15 @@ function POSFloatingBubbles({
                     : '#10b981' 
               } : undefined} 
             />
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1">
               <span 
                 className={cn(
-                  "text-[9px] font-black uppercase tracking-[0.15em] flex items-center gap-1.5 transition-colors",
+                  "text-[8.5px] font-black uppercase tracking-[0.12em] flex items-center gap-1 transition-colors leading-none",
                   (isAdmin && isProfitRevealed) ? "text-emerald-700 dark:text-emerald-300" : "text-[#8b6f47] dark:text-[#d4a574]"
                 )} 
                 style={(!(isAdmin && isProfitRevealed) && totalStyle?.color) ? { color: totalStyle.color } : undefined}
               >
-                Tổng cộng thanh toán
+                Tổng thanh toán
               </span>
               <AnimatePresence>
                 {(isAdmin && isProfitRevealed) && (
@@ -766,7 +765,7 @@ function POSFloatingBubbles({
                     initial={{ opacity: 0, scale: 0.8 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.8 }}
-                    className="px-1.5 py-0.2 rounded-full text-[7.5px] font-black tracking-widest bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30"
+                    className="px-1.5 py-0.2 rounded-full text-[7px] font-black tracking-widest bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30"
                   >
                     BÍ MẬT
                   </m.span>
@@ -775,33 +774,20 @@ function POSFloatingBubbles({
             </div>
           </div>
 
-          {/* Main Total Number - Always Prominent & Big with spring resize flip */}
-          <div className="relative z-10 overflow-hidden flex items-baseline justify-end min-h-[34px] sm:min-h-[38px] w-full">
-            <AnimatePresence mode="popLayout" initial={false}>
-              <m.div 
-                key={`total-${effectiveTotal}`}
-                layout
-                initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -10, scale: 0.95, position: "absolute" }}
-                transition={{
-                  layout: { type: "spring", stiffness: 400, damping: 28 },
-                  y: { type: "spring", stiffness: 450, damping: 26 },
-                  opacity: { duration: 0.15 },
-                  scale: { duration: 0.15 }
-                }}
-                className="text-2xl sm:text-3xl font-black tracking-tighter tabular-nums flex items-baseline gap-1 ml-auto text-[#2d5016] dark:text-emerald-400 whitespace-nowrap"
+          {/* Main Total Number - Prominent & Compact */}
+          <div className="relative z-10 overflow-hidden flex items-baseline justify-end min-h-[28px] w-full">
+            <div 
+              className="text-xl sm:text-2xl font-black tracking-tighter tabular-nums flex items-baseline gap-0.5 ml-auto text-[#2d5016] dark:text-emerald-400 whitespace-nowrap leading-none"
+              style={totalStyle?.color ? { color: totalStyle.color } : undefined}
+            >
+              {formatNumber(effectiveTotal)}
+              <span 
+                className="text-xs font-bold ml-0.5 text-emerald-600 dark:text-emerald-400"
                 style={totalStyle?.color ? { color: totalStyle.color } : undefined}
               >
-                {formatNumber(effectiveTotal)}
-                <span 
-                  className="text-sm font-bold ml-0.5 text-emerald-600 dark:text-emerald-400"
-                  style={totalStyle?.color ? { color: totalStyle.color } : undefined}
-                >
-                  đ
-                </span>
-              </m.div>
-            </AnimatePresence>
+                đ
+              </span>
+            </div>
           </div>
 
           {/* Secret Profit Drawer - Revealed smoothly on long-press */}

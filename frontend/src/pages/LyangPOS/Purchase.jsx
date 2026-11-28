@@ -316,6 +316,25 @@ export default function Purchase() {
     const [historyLoading, setHistoryLoading] = useState(false);
     const [orderSwitchAnim, setOrderSwitchAnim] = useState(() => localStorage.getItem("pos_order_switch_animation") || "ring");
     const [navDirection, setNavDirection] = useState('prev');
+    const [cartExitMode, setCartExitMode] = useState(null);
+    const [exitingRowIds, setExitingRowIds] = useState({});
+    const [cascadeReplayKey, setCascadeReplayKey] = useState(0);
+    const [cartAddAnim, setCartAddAnim] = useState(null);
+    const cartAddAnimSeqRef = useRef(0);
+
+    const markCartRowAdded = (id, type = 'new') => {
+        if (gpuDisabled || !id) return;
+        const seq = ++cartAddAnimSeqRef.current;
+        setCartAddAnim({ id, type, seq });
+    };
+
+    const triggerCartWaterfallOut = async (mode = 'clear') => {
+        if (!cart || cart.length === 0 || gpuDisabled) return;
+        setCartExitMode(mode);
+        const visibleCount = Math.min(cart.length, 10);
+        const waitMs = Math.min(visibleCount * 32 + 200, 460);
+        await new Promise(res => setTimeout(res, waitMs));
+    };
     const [activeIndex, setActiveIndex] = useState(0);
     const [settings, setSettings] = useState(DEFAULT_SETTINGS);
     const [showQuickAddPartner, setShowQuickAddPartner] = useState(false);
@@ -1527,7 +1546,7 @@ export default function Purchase() {
                 handleSave(true);
             } else if (key === (settings.kb_new || 'F4').toUpperCase()) {
                 e.preventDefault();
-                resetForm();
+                triggerCartWaterfallOut('clear').then(() => resetForm());
             } else if (key === (settings.kb_hold || 'F8').toUpperCase()) {
                 e.preventDefault();
                 handleHold();
@@ -1615,14 +1634,17 @@ export default function Purchase() {
         const appliedPrice = customPrice !== null ? customPrice : (product.latest_cost_price || product.cost_price);
         const existing = cart.find(item => item.product_id === product.id && item.price === appliedPrice);
         if (existing) {
+            markCartRowAdded(existing.cartId, 'bump');
             setCart(prev => prev.map(item =>
                 (item.cartId === existing.cartId || (item.product_id === product.id && item.price === appliedPrice))
                     ? { ...item, quantity: item.quantity + qtyToAdd, price: appliedPrice, secondary_qty: (item.quantity + qtyToAdd) / (item.multiplier || 1) }
                     : item
             ));
         } else {
+            const newCartId = generateCartId();
+            markCartRowAdded(newCartId, 'new');
             setCart(prev => [{
-                cartId: generateCartId(),
+                cartId: newCartId,
                 product_id: product.id,
                 product_name: product.name,
                 unit: product.unit,
@@ -1662,16 +1684,30 @@ export default function Purchase() {
     };
 
     const removeFromCart = (indexOrCartId) => {
-        if (typeof indexOrCartId === 'number') {
-            const target = cart[indexOrCartId];
-            if (target && target.cartId) {
+        const target = typeof indexOrCartId === 'number'
+            ? cart[indexOrCartId]
+            : cart.find(item => item.cartId === indexOrCartId);
+        if (!target) return;
+        const removeNow = () => {
+            if (target.cartId) {
                 setCart(prev => prev.filter(item => item.cartId !== target.cartId));
-            } else {
+            } else if (typeof indexOrCartId === 'number') {
                 setCart(prev => prev.filter((_, i) => i !== indexOrCartId));
             }
-        } else {
-            setCart(prev => prev.filter(item => item.cartId !== indexOrCartId));
+        };
+        if (gpuDisabled || !target.cartId) {
+            removeNow();
+            return;
         }
+        setExitingRowIds(prev => ({ ...prev, [target.cartId]: true }));
+        setTimeout(() => {
+            removeNow();
+            setExitingRowIds(prev => {
+                const next = { ...prev };
+                delete next[target.cartId];
+                return next;
+            });
+        }, 210);
     };
 
     const handleSave = async (shouldPrint = true) => {
@@ -1807,17 +1843,23 @@ export default function Purchase() {
                         }
                     } catch (e) { }
                     window.print();
-                    setTimeout(() => {
+                    setTimeout(async () => {
                         if (!keepOrderAfterSave) {
+                            await triggerCartWaterfallOut('clear');
                             resetForm(false);
                             localStorage.removeItem('purchase_draft');
+                        } else {
+                            setCascadeReplayKey(k => k + 1);
                         }
                     }, 1000);
                 }, 300);
             } else {
                 if (!keepOrderAfterSave) {
+                    await triggerCartWaterfallOut('clear');
                     resetForm(false);
                     localStorage.removeItem('purchase_draft');
+                } else {
+                    setCascadeReplayKey(k => k + 1);
                 }
             }
         } catch (err) {
@@ -1828,6 +1870,8 @@ export default function Purchase() {
     };
 
     const resetForm = (keepPartner = false) => {
+        setCartExitMode(null);
+        setCartAddAnim(null);
         setCart([]);
         setWorkingItem({ product: null, quantity: 1, price: 0, secondary_qty: 0, multiplier: 1, name: '' });
         setRowSearchIdx(null);
@@ -1861,14 +1905,12 @@ export default function Purchase() {
         if (nextStep === 0) {
             setHistoryLoading(true);
             const switchStart = Date.now();
-            if (cart && cart.length > 0) {
-                setCart([]);
-                await new Promise(res => setTimeout(res, 180));
-            }
+            await triggerCartWaterfallOut('next');
             playPopSound();
             if (!loadDraft()) resetForm();
+            else setCartExitMode(null);
             const elapsed = Date.now() - switchStart;
-            const delay = Math.max(0, 400 - elapsed);
+            const delay = Math.max(0, 260 - elapsed);
             setTimeout(() => {
                 setHistoryLoading(false);
             }, delay);
@@ -1877,7 +1919,10 @@ export default function Purchase() {
         setHistoryLoading(true);
         const switchStart = Date.now();
         try {
-            const res = await axios.get(`/api/orders?type=Purchase&limit=1&page=${nextStep}`);
+            const [res] = await Promise.all([
+                axios.get(`/api/orders?type=Purchase&limit=1&page=${nextStep}`),
+                triggerCartWaterfallOut(direction === 'next' ? 'next' : 'prev')
+            ]);
             const items = res.data.items || res.data;
             if (items && items.length > 0) {
                 let order = items[0];
@@ -1889,10 +1934,8 @@ export default function Purchase() {
                         console.error("Error fetching full order details", e);
                     }
                 }
-                if (cart && cart.length > 0) {
-                    setCart([]);
-                    await new Promise(res => setTimeout(res, 150));
-                }
+                setCartExitMode(null);
+                setCartAddAnim(null);
                 loadOrder(order);
                 const partner = partners.find(p => p.id === order.partner_id);
                 const hasStoredOldDebt = order.old_debt !== undefined && order.old_debt !== null;
@@ -1901,11 +1944,16 @@ export default function Purchase() {
                 setHistoryStep(nextStep);
                 playPopSound();
             } else {
-                if (direction === 'prev') setToast({ message: "Không còn đơn nhập hàng cũ hơn.", type: "error" });
+                if (direction === 'prev') {
+                    setCartExitMode(null);
+                    setToast({ message: "Không còn đơn nhập hàng cũ hơn.", type: "error" });
+                }
                 else if (!loadDraft()) resetForm();
+                else setCartExitMode(null);
             }
         } catch (err) {
             console.error(err);
+            setCartExitMode(null);
             setToast({ message: "Lỗi khi tải lịch sử đơn nhập hàng", type: "error" });
         } finally {
             const elapsed = Date.now() - switchStart;
@@ -1916,7 +1964,7 @@ export default function Purchase() {
         }
     };
 
-    const handleHold = () => {
+    const handleHold = async () => {
         if (cart.length === 0) return;
         const newHeld = {
             id: Date.now(),
@@ -1930,6 +1978,7 @@ export default function Purchase() {
         };
         setHeldPurchases([newHeld, ...heldPurchases]);
         localStorage.removeItem('purchase_draft');
+        await triggerCartWaterfallOut('clear');
         resetForm();
         setIsHeldSidebarOpen(true);
     };
@@ -1940,7 +1989,12 @@ export default function Purchase() {
             message: `Bạn có chắc chắn muốn hủy đơn nhập #${order.display_id || order.id}?`,
             onConfirm: async () => {
                 try {
-                    await axios.delete(`/api/orders/${order.id}`);
+                    const isDeletingCurrent = (editOrderId && Number(editOrderId) === Number(order.id)) || (editingOriginalOrder?.id && Number(editingOriginalOrder.id) === Number(order.id));
+                    await Promise.all([
+                        axios.delete(`/api/orders/${order.id}`),
+                        isDeletingCurrent ? triggerCartWaterfallOut('clear') : Promise.resolve()
+                    ]);
+                    if (isDeletingCurrent) resetForm();
                     setToast({ message: 'Đã hủy đơn nhập hàng!', type: 'success' });
                     setIsHistoryPanelOpen(false);
                     fetchProducts();
@@ -2126,7 +2180,7 @@ export default function Purchase() {
             // F4: Reset Form (New Order)
             else if (e.keyCode === 115 || key === 'F4') {
                 e.preventDefault();
-                resetForm();
+                triggerCartWaterfallOut('clear').then(() => resetForm());
             }
             // F9: Save & Print
             else if (e.keyCode === 120 || key === 'F9') {
@@ -3530,46 +3584,29 @@ export default function Purchase() {
                                                         </td>
                                                     </tr>
 
-                                                    <AnimatePresence initial={false}>
-                                                        {cart.length > 0 && cart.map((item, idx) => (
-                                                            <m.tr
+                                                    <React.Fragment key={`${editOrderId ? `purchase-rows-${editOrderId}` : 'purchase-rows-new'}-${cascadeReplayKey}`}>
+                                                        {cart.length > 0 && cart.map((item, idx) => {
+                                                            const rowExitMode = cartExitMode || (item.cartId && exitingRowIds[item.cartId] ? 'single' : null);
+                                                            const rowAddAnimClass = cartAddAnim === null
+                                                                ? null
+                                                                : cartAddAnim.id && item.cartId === cartAddAnim.id
+                                                                    ? (cartAddAnim.type === 'bump'
+                                                                        ? (cartAddAnim.seq % 2 === 0 ? 'cart-row-qty-bump-a' : 'cart-row-qty-bump-b')
+                                                                        : 'cart-row-add-pop')
+                                                                    : (cartAddAnim.type === 'new' && idx > 0 && idx <= 10
+                                                                        ? (cartAddAnim.seq % 2 === 0 ? 'cart-row-shift-down-a' : 'cart-row-shift-down-b')
+                                                                        : '');
+                                                            const cascadeDelayMs = idx < 10 ? idx * 38 : Math.min(380 + (idx - 10) * 15, 500);
+                                                            const cascadeX = navDirection === 'next' ? '16px' : navDirection === 'prev' ? '-16px' : '-8px';
+                                                            const cascadeOvershoot = navDirection === 'next' ? '-1.5px' : navDirection === 'prev' ? '1.5px' : '1px';
+                                                            const outDelayMs = rowExitMode === 'single' ? 0 : (idx < 10 ? idx * 32 : Math.min(320 + (idx - 10) * 12, 400));
+                                                            const outX = rowExitMode === 'single' ? '32px' : rowExitMode === 'prev' ? '22px' : rowExitMode === 'next' ? '-22px' : '0px';
+                                                            const outY = rowExitMode === 'single' ? '0px' : rowExitMode === 'clear' ? '28px' : '16px';
+                                                            return (
+                                                            <tr
                                                                 key={item.cartId || `purchase-item-${item.product_id || 'prod'}-${idx}`}
-                                                                layout={historyLoading ? false : "position"}
-                                                                initial={(cartColorConfig?.cartRowAnimation || localStorage.getItem('pos_cart_row_animation') || 'waterfall') === 'waterfall' ? {
-                                                                    opacity: 0,
-                                                                    y: -14,
-                                                                    x: -6
-                                                                } : {
-                                                                    opacity: 0,
-                                                                    x: -20
-                                                                }}
-                                                                animate={(cartColorConfig?.cartRowAnimation || localStorage.getItem('pos_cart_row_animation') || 'waterfall') === 'waterfall' ? {
-                                                                    opacity: 1,
-                                                                    y: 0,
-                                                                    x: 0
-                                                                } : {
-                                                                    opacity: 1,
-                                                                    x: 0
-                                                                }}
-                                                                exit={{
-                                                                    opacity: 0,
-                                                                    x: 50,
-                                                                    scale: 0.95,
-                                                                    backgroundColor: "rgba(0,0,0,0)",
-                                                                    transition: {
-                                                                        duration: 0.2,
-                                                                        ease: "easeIn"
-                                                                    }
-                                                                }}
-                                                                transition={(cartColorConfig?.cartRowAnimation || localStorage.getItem('pos_cart_row_animation') || 'waterfall') === 'waterfall' ? {
-                                                                    duration: 0.28,
-                                                                    delay: Math.min(idx * 0.035, 0.45),
-                                                                    ease: [0.25, 1, 0.5, 1]
-                                                                } : {
-                                                                    duration: 0.22,
-                                                                    ease: "easeOut"
-                                                                }}
                                                                 className={cn(
+                                                                    rowExitMode ? "cart-row-waterfall-out" : (rowAddAnimClass !== null ? rowAddAnimClass : "cart-row-cascade"),
                                                                     "relative transition-colors duration-150 group cursor-pointer last:border-b-0",
                                                                     cartColorConfig.enableBorder !== false ? "border-b border-[var(--border-color)] dark:border-white/[0.06]" : "border-b-0",
                                                                     rowSearchIdx === idx
@@ -3577,6 +3614,12 @@ export default function Purchase() {
                                                                         : "z-[10] hover:z-[9999] group-hover:z-[9999] focus-within:z-[3000] bg-transparent hover:bg-primary/[0.045] dark:hover:bg-white/[0.04]"
                                                                 )}
                                                                 style={{
+                                                                    '--cascade-delay': `${cascadeDelayMs}ms`,
+                                                                    '--cascade-x': cascadeX,
+                                                                    '--cascade-overshoot': cascadeOvershoot,
+                                                                    '--cascade-out-delay': `${outDelayMs}ms`,
+                                                                    '--cascade-out-x': outX,
+                                                                    '--cascade-out-y': outY,
                                                                     borderColor: cartColorConfig.enableBorder === false ? 'transparent' : (cartColorConfig.borderColor !== 'default' ? `${cartColorConfig.borderColor}25` : undefined)
                                                                 }}
                                                                 onContextMenu={(e) => {
@@ -4312,9 +4355,10 @@ export default function Purchase() {
                                                                         <Trash2 size={17} strokeWidth={2.2} className="transition-transform duration-200 group-hover/del-btn:-rotate-12 group-hover/del-btn:scale-110" />
                                                                     </button>
                                                                 </td>
-                                                            </m.tr>
-                                                        ))}
-                                                    </AnimatePresence>
+                                                            </tr>
+                                                            );
+                                                        })}
+                                                    </React.Fragment>
                                                 </tbody>
                                             </table>
                                         </div>
@@ -5939,14 +5983,21 @@ export default function Purchase() {
                     onAddToCart={(prod) => {
                         const targetProd = (products || []).find(p => p.id === prod.id) || prod;
                         const appliedPrice = prod.last_price !== undefined ? prod.last_price : (targetProd.cost_price || targetProd.price || 0);
+                        const existingItem = cart.find(c => c.product_id === targetProd.id);
+                        const newCartId = existingItem ? existingItem.cartId : generateCartId();
+                        markCartRowAdded(newCartId, existingItem ? 'bump' : 'new');
                         setCart(prev => {
                             const newCart = [...prev];
                             const existingIdx = newCart.findIndex(c => c.product_id === targetProd.id);
                             if (existingIdx > -1) {
-                                newCart[existingIdx].quantity += 1;
-                                newCart[existingIdx].secondary_qty = newCart[existingIdx].quantity / (targetProd.multiplier || 1);
+                                newCart[existingIdx] = {
+                                    ...newCart[existingIdx],
+                                    quantity: newCart[existingIdx].quantity + 1,
+                                    secondary_qty: (newCart[existingIdx].quantity + 1) / (targetProd.multiplier || 1)
+                                };
                             } else {
                                 newCart.unshift({
+                                    cartId: newCartId,
                                     product_id: targetProd.id,
                                     product_name: targetProd.name,
                                     unit: targetProd.unit,

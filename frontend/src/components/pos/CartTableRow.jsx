@@ -50,6 +50,9 @@ const CartTableRow = React.memo(function CartTableRow({
   isSearchFocused = false,
   searchQuery = '',
   isReadOnly = false,
+  cascadeDirection = 'prev',
+  exitMode = null,
+  addAnimClass = null,
   // Callbacks
   onUpdateField,
   onRemove,
@@ -195,36 +198,30 @@ const CartTableRow = React.memo(function CartTableRow({
     }
   };
 
+  const cascadeDelayMs = index < 10 ? index * 38 : Math.min(380 + (index - 10) * 15, 500);
+  const cascadeX = cascadeDirection === 'next' ? '16px' : cascadeDirection === 'prev' ? '-16px' : '-8px';
+  const cascadeOvershoot = cascadeDirection === 'next' ? '-1.5px' : cascadeDirection === 'prev' ? '1.5px' : '1px';
+  const outDelayMs = exitMode === 'single' ? 0 : (index < 10 ? index * 32 : Math.min(320 + (index - 10) * 12, 400));
+  const outX = exitMode === 'single' ? '32px' : exitMode === 'prev' ? '22px' : exitMode === 'next' ? '-22px' : '0px';
+  const outY = exitMode === 'single' ? '0px' : exitMode === 'clear' ? '28px' : '16px';
+
   return (
-    <m.tr
-      initial={{
-        opacity: 0,
-        x: -8
-      }}
-      animate={{
-        opacity: 1,
-        x: 0
-      }}
-      exit={{
-        opacity: 0,
-        transition: {
-          duration: 0.08,
-          ease: "easeIn"
-        }
-      }}
-      transition={{
-        duration: 0.18,
-        delay: Math.min(index * 0.014, 0.14),
-        ease: [0.22, 1, 0.36, 1]
-      }}
+    <tr
       id={`cart-row-${index}`}
       className={cn(
-        "relative transition-[background-color,border-color] duration-150 group cursor-pointer last:border-b-0 transform-gpu",
+        exitMode ? "cart-row-waterfall-out" : (addAnimClass !== null ? addAnimClass : "cart-row-cascade"),
+        "relative transition-[background-color,border-color] duration-150 group cursor-pointer last:border-b-0",
         cartColorConfig?.enableBorder !== false ? "border-b border-[var(--border-color)] dark:border-white/[0.06]" : "border-b-0",
         item.isPacked && "line-through decoration-emerald-500/30 opacity-60",
         isSearchFocused ? "z-[3500] bg-primary/[0.08] dark:bg-emerald-500/[0.12]" : "z-[10] hover:z-[9999] group-hover:z-[9999] focus-within:z-[3000] bg-transparent hover:bg-primary/[0.045] dark:hover:bg-white/[0.04]"
       )}
       style={{
+        '--cascade-delay': `${cascadeDelayMs}ms`,
+        '--cascade-x': cascadeX,
+        '--cascade-overshoot': cascadeOvershoot,
+        '--cascade-out-delay': `${outDelayMs}ms`,
+        '--cascade-out-x': outX,
+        '--cascade-out-y': outY,
         borderColor: cartColorConfig?.enableBorder === false
           ? 'transparent'
           : (cartColorConfig?.borderColor !== 'default' ? `${cartColorConfig?.borderColor}25` : undefined)
@@ -931,7 +928,7 @@ const CartTableRow = React.memo(function CartTableRow({
           </button>
         )}
       </td>
-    </m.tr>
+    </tr>
   );
 });
 
@@ -1239,6 +1236,9 @@ function areCartRowPropsEqual(prev, next) {
   if (prev.cartColorConfig !== next.cartColorConfig) return false;
   if (prev.selectedPartner?.id !== next.selectedPartner?.id) return false;
   if (prev.isReadOnly !== next.isReadOnly) return false;
+  if (prev.exitMode !== next.exitMode) return false;
+  if (prev.cascadeDirection !== next.cascadeDirection) return false;
+  if (prev.addAnimClass !== next.addAnimClass) return false;
 
   const pIt = prev.item;
   const nIt = next.item;

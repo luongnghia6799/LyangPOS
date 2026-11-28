@@ -2865,7 +2865,7 @@ function POSPage({
         Ds();
         if (!ks()) Wt();
         const elapsed = Date.now() - switchStart;
-        const minDuration = posOrderSwitchAnim === "none" ? 0 : 120;
+        const minDuration = posOrderSwitchAnim === "none" ? 0 : 260;
         const delay = Math.max(0, minDuration - elapsed);
         if (delay === 0) {
           yn(!1);
@@ -2912,7 +2912,7 @@ function POSPage({
         });
       } finally {
         const elapsed = Date.now() - switchStart;
-        const minDuration = posOrderSwitchAnim === "none" ? 0 : 140;
+        const minDuration = posOrderSwitchAnim === "none" ? 0 : 280;
         const delay = Math.max(0, minDuration - elapsed);
         if (delay === 0) {
           yn(!1);
@@ -4696,7 +4696,7 @@ function POSPage({
                   draggable="false"
                 />
               </div>
-            )}<div className="w-full h-full relative bg-transparent"><div ref={cartScrollContainerRef} className="absolute top-0 left-0 right-0 overflow-y-scroll no-scrollbar-on-empty z-10 [scrollbar-gutter:stable] transition-[bottom] duration-180 ease-out" style={{ bottom: (Ze === "sidebar" && !ka) ? (cartColorConfig?.bubbleLayoutStyle === 'classic' ? "128px" : "98px") : 0 }}><div className={c("w-full transition-colors relative", (Ze === "sidebar" && !ka) ? "pb-4" : "pb-6")}><table className="w-full text-left border-collapse table-fixed"><colgroup><col style={{
+            )}<div className="w-full h-full relative bg-transparent"><div ref={cartScrollContainerRef} className={c("absolute top-0 left-0 right-0 overflow-y-scroll no-scrollbar-on-empty z-10 [scrollbar-gutter:stable] transition-[bottom,opacity] duration-150 ease-out", fn && posOrderSwitchAnim !== "none" ? "opacity-35" : "opacity-100")} style={{ bottom: (Ze === "sidebar" && !ka) ? (cartColorConfig?.bubbleLayoutStyle === 'classic' ? "128px" : "98px") : 0 }}><div className={c("w-full transition-colors relative", (Ze === "sidebar" && !ka) ? "pb-4" : "pb-6")}><table className="w-full text-left border-collapse table-fixed"><colgroup><col style={{
                             width: "3.5%"
                           }} /><col style={{
                             width: "3.5%"
@@ -5301,7 +5301,7 @@ function POSPage({
                                     secondary_qty: 0,
                                     name: ""
                                   });
-                                }} className="group/clear-btn w-7 h-7 mx-auto rounded-lg flex items-center justify-center text-slate-400/80 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 bg-transparent hover:bg-rose-500/15 dark:hover:bg-rose-500/20 border border-transparent hover:border-rose-500/30 dark:hover:border-rose-500/40 hover:shadow-[0_0_10px_rgba(244,63,94,0.25)] hover:scale-110 active:scale-95 transition-all duration-200 cursor-pointer" title="Xóa dòng tạm"><Comp_ke size={15} strokeWidth={2.5} className="transition-transform duration-200 group-hover/clear-btn:rotate-90" /></button>}</td></tr><P initial={!1}>{...Qi || []}{g !== "remote_inspect" && ve.length > 0 && ve.map((t, a) => (
+                                }} className="group/clear-btn w-7 h-7 mx-auto rounded-lg flex items-center justify-center text-slate-400/80 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 bg-transparent hover:bg-rose-500/15 dark:hover:bg-rose-500/20 border border-transparent hover:border-rose-500/30 dark:hover:border-rose-500/40 hover:shadow-[0_0_10px_rgba(244,63,94,0.25)] hover:scale-110 active:scale-95 transition-all duration-200 cursor-pointer" title="Xóa dòng tạm"><Comp_ke size={15} strokeWidth={2.5} className="transition-transform duration-200 group-hover/clear-btn:rotate-90" /></button>}</td></tr><React.Fragment key={Q ? `order-rows-${Q}` : "order-rows-new"}><P initial={true}>{...Qi || []}{g !== "remote_inspect" && ve.length > 0 && ve.map((t, a) => (
   <CartTableRow
     isReadOnly={isOrderLocked}
     key={t.cartId || `cart-row-${a}-${t.product_id}`}
@@ -5430,7 +5430,7 @@ function POSPage({
       }
     }}
   />
-))}</P></tbody></table></div></div><P>{ea && <x.div initial={{
+))}</P></React.Fragment></tbody></table></div></div><P>{ea && <x.div initial={{
                       opacity: 0
                     }} animate={{
                       opacity: 1

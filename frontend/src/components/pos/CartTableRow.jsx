@@ -199,25 +199,22 @@ const CartTableRow = React.memo(function CartTableRow({
     <m.tr
       initial={{
         opacity: 0,
-        y: 8,
         x: -8
       }}
       animate={{
         opacity: 1,
-        y: 0,
         x: 0
       }}
       exit={{
         opacity: 0,
-        x: 20,
         transition: {
-          duration: 0.12,
+          duration: 0.08,
           ease: "easeIn"
         }
       }}
       transition={{
-        duration: 0.27,
-        delay: Math.min(index * 0.02, 0.28),
+        duration: 0.18,
+        delay: Math.min(index * 0.014, 0.14),
         ease: [0.22, 1, 0.36, 1]
       }}
       id={`cart-row-${index}`}
@@ -353,7 +350,7 @@ const CartTableRow = React.memo(function CartTableRow({
                     <button
                       type="button"
                       onClick={handleOpenAI}
-                      className="group/ai-btn opacity-0 group-hover:opacity-100 group-hover/marquee-wrap:opacity-100 focus:opacity-100 inline-flex items-center justify-center w-7 h-7 rounded-xl bg-gradient-to-tr from-emerald-500/20 via-teal-400/20 to-cyan-500/20 hover:from-emerald-500 hover:via-teal-500 hover:to-cyan-500 text-emerald-700 hover:text-white dark:from-emerald-400/20 dark:via-teal-300/20 dark:to-cyan-400/20 dark:text-emerald-300 dark:hover:from-emerald-400 dark:hover:via-teal-400 dark:hover:to-cyan-400 dark:hover:text-slate-950 border border-emerald-500/30 hover:border-emerald-400 shadow-sm hover:shadow-[0_0_15px_rgba(16,185,129,0.5)] transition-all duration-300 hover:scale-120 hover:-translate-y-0.5 active:scale-95 shrink-0 cursor-pointer select-none ml-1 relative overflow-hidden backdrop-blur-md"
+                      className="group/ai-btn opacity-0 group-hover:opacity-100 group-hover/marquee-wrap:opacity-100 focus:opacity-100 inline-flex items-center justify-center w-7 h-7 rounded-xl bg-gradient-to-tr from-emerald-500/20 via-teal-400/20 to-cyan-500/20 hover:from-emerald-500 hover:via-teal-500 hover:to-cyan-500 text-emerald-700 hover:text-white dark:from-emerald-400/20 dark:via-teal-300/20 dark:to-cyan-400/20 dark:text-emerald-300 dark:hover:from-emerald-400 dark:hover:via-teal-400 dark:hover:to-cyan-400 dark:hover:text-slate-950 border border-emerald-500/30 hover:border-emerald-400 shadow-sm hover:shadow-[0_0_15px_rgba(16,185,129,0.5)] transition-all duration-200 hover:scale-110 hover:-translate-y-0.5 active:scale-95 shrink-0 cursor-pointer select-none ml-1 relative overflow-hidden"
                       title="Hỏi AI: Tra cứu nhanh công dụng, liều dùng & phối hợp thuốc"
                     >
                       <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent -translate-x-full group-hover/ai-btn:animate-[shimmer_1.2s_infinite] pointer-events-none" />
@@ -758,7 +755,7 @@ const CartTableRow = React.memo(function CartTableRow({
       <td className="py-2 px-2 text-right relative hover:z-[4000] focus-within:z-[4000]">
         <div className="flex flex-col items-center gap-1 group/price relative z-[10] group-hover/price:z-[4000] group-focus-within/price:z-[4000]">
           {/* Price Hover Tooltip */}
-          <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 p-1 bg-[#fbf9f4]/95 dark:bg-slate-900/95 backdrop-blur-2xl rounded-2xl border border-[#8b6f47]/30 dark:border-white/15 shadow-2xl shadow-[#8b6f47]/10 dark:shadow-black/50 flex items-stretch whitespace-nowrap z-[9999] opacity-0 group-hover/price:opacity-100 group-focus-within/price:opacity-100 transition-all duration-300 pointer-events-none translate-y-2 group-hover/price:translate-y-0 group-focus-within/price:translate-y-0 ring-1 ring-black/5 dark:ring-white/5">
+          <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 p-1 bg-[#fbf9f4]/98 dark:bg-slate-900/98 rounded-2xl border border-[#8b6f47]/30 dark:border-white/15 shadow-2xl shadow-[#8b6f47]/10 dark:shadow-black/50 flex items-stretch whitespace-nowrap z-[9999] opacity-0 group-hover/price:opacity-100 group-focus-within/price:opacity-100 transition-[opacity,transform] duration-200 pointer-events-none translate-y-2 group-hover/price:translate-y-0 group-focus-within/price:translate-y-0 ring-1 ring-black/5 dark:ring-white/5">
             <div className="flex flex-col items-center px-4 py-2 hover:bg-black/5 dark:hover:bg-white/5 rounded-xl transition-colors">
               <span className="text-[9px] uppercase font-black text-slate-500/80 dark:text-slate-400 leading-none mb-1.5 tracking-[0.1em]">
                 Vốn TB
@@ -846,80 +843,50 @@ const CartTableRow = React.memo(function CartTableRow({
           </div>
 
           {/* Price condition badges */}
-          <AnimatePresence mode="wait">
-            {isLoss && (
-              <m.div
-                initial={{ height: 0, opacity: 0, scale: 0.85, marginTop: 0 }}
-                animate={{ height: "auto", opacity: 1, scale: 1, marginTop: 4 }}
-                exit={{ height: 0, opacity: 0, scale: 0.85, marginTop: 0 }}
-                transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
-                key={`loss-${stableKey}`}
-                className="overflow-hidden"
+          {isLoss && (
+            <div className="mt-1">
+              <div
+                style={getBadgeComputedStyle(cartColorConfig, 'loss')}
+                className="bg-rose-500/25 dark:bg-rose-500/30 text-rose-950 dark:text-rose-200 text-[9.5px] px-2.5 py-0.5 rounded-full font-black whitespace-nowrap z-10 flex items-center gap-1.5 pointer-events-none border-2 border-rose-500/50 dark:border-rose-400/60 shadow-xs"
               >
-                <div 
-                  style={getBadgeComputedStyle(cartColorConfig, 'loss')}
-                  className="bg-rose-500/25 dark:bg-rose-500/30 text-rose-950 dark:text-rose-200 text-[9.5px] px-2.5 py-0.5 rounded-full font-black whitespace-nowrap z-10 flex items-center gap-1.5 pointer-events-none border-2 border-rose-500/50 dark:border-rose-400/60 shadow-xs"
-                >
-                  <CircleAlert size={11} strokeWidth={2.8} className="text-rose-700 dark:text-rose-400 shrink-0" style={getBadgeComputedStyle(cartColorConfig, 'loss')?.color ? { color: getBadgeComputedStyle(cartColorConfig, 'loss').color } : undefined} />
-                  <span>LỖ VỐN (VỐN: {formatNumber(item.cost_price)}đ)</span>
-                </div>
-              </m.div>
-            )}
-            {isBelowNewCost && (
-              <m.div
-                initial={{ height: 0, opacity: 0, scale: 0.85, marginTop: 0 }}
-                animate={{ height: "auto", opacity: 1, scale: 1, marginTop: 4 }}
-                exit={{ height: 0, opacity: 0, scale: 0.85, marginTop: 0 }}
-                transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
-                key={`below-new-${stableKey}`}
-                className="overflow-hidden"
+                <CircleAlert size={11} strokeWidth={2.8} className="text-rose-700 dark:text-rose-400 shrink-0" style={getBadgeComputedStyle(cartColorConfig, 'loss')?.color ? { color: getBadgeComputedStyle(cartColorConfig, 'loss').color } : undefined} />
+                <span>LỖ VỐN (VỐN: {formatNumber(item.cost_price)}đ)</span>
+              </div>
+            </div>
+          )}
+          {isBelowNewCost && (
+            <div className="mt-1">
+              <div
+                style={getBadgeComputedStyle(cartColorConfig, 'loss')}
+                className="bg-orange-500/25 dark:bg-orange-500/30 text-orange-950 dark:text-orange-200 text-[9.5px] px-2.5 py-0.5 rounded-full font-black whitespace-nowrap z-10 flex items-center gap-1.5 pointer-events-none border-2 border-orange-500/50 dark:border-orange-400/60 shadow-xs"
               >
-                <div 
-                  style={getBadgeComputedStyle(cartColorConfig, 'loss')}
-                  className="bg-orange-500/25 dark:bg-orange-500/30 text-orange-950 dark:text-orange-200 text-[9.5px] px-2.5 py-0.5 rounded-full font-black whitespace-nowrap z-10 flex items-center gap-1.5 pointer-events-none border-2 border-orange-500/50 dark:border-orange-400/60 shadow-xs"
-                >
-                  <TrendingDown size={11} strokeWidth={2.8} className="text-orange-700 dark:text-orange-400 shrink-0" style={getBadgeComputedStyle(cartColorConfig, 'loss')?.color ? { color: getBadgeComputedStyle(cartColorConfig, 'loss').color } : undefined} />
-                  <span>DƯỚI VỐN MỚI ({formatNumber(item.latest_cost_price)}đ)</span>
-                </div>
-              </m.div>
-            )}
-            {isLowPrice && (
-              <m.div
-                initial={{ height: 0, opacity: 0, scale: 0.85, marginTop: 0 }}
-                animate={{ height: "auto", opacity: 1, scale: 1, marginTop: 4 }}
-                exit={{ height: 0, opacity: 0, scale: 0.85, marginTop: 0 }}
-                transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
-                key={`low-price-${stableKey}`}
-                className="overflow-hidden"
+                <TrendingDown size={11} strokeWidth={2.8} className="text-orange-700 dark:text-orange-400 shrink-0" style={getBadgeComputedStyle(cartColorConfig, 'loss')?.color ? { color: getBadgeComputedStyle(cartColorConfig, 'loss').color } : undefined} />
+                <span>DƯỚI VỐN MỚI ({formatNumber(item.latest_cost_price)}đ)</span>
+              </div>
+            </div>
+          )}
+          {isLowPrice && (
+            <div className="mt-1">
+              <div
+                style={getBadgeComputedStyle(cartColorConfig, 'low_price')}
+                className="bg-[#d97706]/20 dark:bg-amber-500/25 text-[#78350f] dark:text-amber-200 text-[9.5px] px-2.5 py-0.5 rounded-full font-black whitespace-nowrap z-10 flex items-center gap-1.5 border-2 border-[#b45309]/50 dark:border-amber-400/50 shadow-xs"
               >
-                <div 
-                  style={getBadgeComputedStyle(cartColorConfig, 'low_price')}
-                  className="bg-[#d97706]/20 dark:bg-amber-500/25 text-[#78350f] dark:text-amber-200 text-[9.5px] px-2.5 py-0.5 rounded-full font-black whitespace-nowrap z-10 flex items-center gap-1.5 border-2 border-[#b45309]/50 dark:border-amber-400/50 shadow-xs"
-                >
-                  <BadgePercent size={11} strokeWidth={2.8} className="text-[#b45309] dark:text-amber-400 shrink-0" style={getBadgeComputedStyle(cartColorConfig, 'low_price')?.color ? { color: getBadgeComputedStyle(cartColorConfig, 'low_price').color } : undefined} />
-                  <span>GIÁ THẤP ({formatNumber((posMode === 'Wholesale' && product?.bulk_price) || product?.sale_price || item.sale_price)}đ)</span>
-                </div>
-              </m.div>
-            )}
-            {isPriceSynced && (
-              <m.div
-                initial={{ height: 0, opacity: 0, scale: 0.85, marginTop: 0 }}
-                animate={{ height: "auto", opacity: 1, scale: 1, marginTop: 4 }}
-                exit={{ height: 0, opacity: 0, scale: 0.85, marginTop: 0 }}
-                transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
-                key={`sync-${stableKey}`}
-                className="overflow-hidden"
+                <BadgePercent size={11} strokeWidth={2.8} className="text-[#b45309] dark:text-amber-400 shrink-0" style={getBadgeComputedStyle(cartColorConfig, 'low_price')?.color ? { color: getBadgeComputedStyle(cartColorConfig, 'low_price').color } : undefined} />
+                <span>GIÁ THẤP ({formatNumber((posMode === 'Wholesale' && product?.bulk_price) || product?.sale_price || item.sale_price)}đ)</span>
+              </div>
+            </div>
+          )}
+          {isPriceSynced && (
+            <div className="mt-1">
+              <div
+                style={getBadgeComputedStyle(cartColorConfig, 'stock')}
+                className="bg-[#2d5016]/20 dark:bg-emerald-500/25 text-[#1b340d] dark:text-emerald-200 text-[9.5px] px-2.5 py-0.5 rounded-full font-black whitespace-nowrap z-10 flex items-center gap-1.5 border-2 border-[#2d5016]/45 dark:border-emerald-400/50 shadow-xs"
               >
-                <div 
-                  style={getBadgeComputedStyle(cartColorConfig, 'stock')}
-                  className="bg-[#2d5016]/20 dark:bg-emerald-500/25 text-[#1b340d] dark:text-emerald-200 text-[9.5px] px-2.5 py-0.5 rounded-full font-black whitespace-nowrap z-10 flex items-center gap-1.5 border-2 border-[#2d5016]/45 dark:border-emerald-400/50 shadow-xs"
-                >
-                  <ArrowLeftRight size={11} strokeWidth={2.8} className="text-[#2d5016] dark:text-emerald-400 shrink-0" style={getBadgeComputedStyle(cartColorConfig, 'stock')?.color ? { color: getBadgeComputedStyle(cartColorConfig, 'stock').color } : undefined} />
-                  <span>ĐỒNG BỘ GIÁ</span>
-                </div>
-              </m.div>
-            )}
-          </AnimatePresence>
+                <ArrowLeftRight size={11} strokeWidth={2.8} className="text-[#2d5016] dark:text-emerald-400 shrink-0" style={getBadgeComputedStyle(cartColorConfig, 'stock')?.color ? { color: getBadgeComputedStyle(cartColorConfig, 'stock').color } : undefined} />
+                <span>ĐỒNG BỘ GIÁ</span>
+              </div>
+            </div>
+          )}
         </div>
       </td>
 

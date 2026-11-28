@@ -536,10 +536,13 @@ pub async fn ensure_schema(pool: &SqlitePool) -> anyhow::Result<()> {
     // 8. Argon Engine High-Frequency Composite Indexes
     let index_queries = [
         "CREATE INDEX IF NOT EXISTS idx_order_date_type ON \"order\"(date, type, status)",
+        "CREATE INDEX IF NOT EXISTS idx_order_type_date_id ON \"order\"(type, date, id)",
         "CREATE INDEX IF NOT EXISTS idx_order_partner_date ON \"order\"(partner_id, date)",
         "CREATE INDEX IF NOT EXISTS idx_order_detail_order_id ON order_detail(order_id)",
         "CREATE INDEX IF NOT EXISTS idx_order_detail_product_id ON order_detail(product_id)",
         "CREATE INDEX IF NOT EXISTS idx_cash_voucher_partner_date ON cash_voucher(partner_id, date, type)",
+        "CREATE INDEX IF NOT EXISTS idx_bank_tx_partner_date ON bank_transaction(partner_id, date)",
+        "CREATE INDEX IF NOT EXISTS idx_customer_price_partner_prod ON customer_price(partner_id, product_id)",
         "CREATE INDEX IF NOT EXISTS idx_product_active_cat ON product(is_active, category_id)",
         "CREATE INDEX IF NOT EXISTS idx_partner_type_debt ON partner(is_customer, is_supplier, debt_balance)",
         "CREATE INDEX IF NOT EXISTS idx_stock_batch_product_qty ON stock_batch(product_id, current_quantity)",

@@ -508,7 +508,10 @@ mod tests {
             let p = std::path::PathBuf::from(format!("{}{}", db_path.to_string_lossy(), suffix));
             let _ = std::fs::remove_file(p);
         }
-        std::fs::rename(&staging_path, &db_path).unwrap();
+        if std::fs::rename(&staging_path, &db_path).is_err() {
+            std::fs::copy(&staging_path, &db_path).unwrap();
+            let _ = std::fs::remove_file(&staging_path);
+        }
 
         let new_pool = create_pool(&app_db.database_url).await.unwrap();
         app_db.swap_pool(new_pool);

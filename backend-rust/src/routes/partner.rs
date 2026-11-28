@@ -460,9 +460,9 @@ pub async fn save_custom_price(
 }
 
 pub async fn recalculate_partner_debt_internal(pool: &SqlitePool, partner_id: i64) -> anyhow::Result<()> {
-    // 1. Fetch Orders for this partner
+    // 1. Fetch Orders for this partner (including current old_debt so we only UPDATE rows that actually changed)
     let orders = sqlx::query(
-        "SELECT id, date, type, payment_method, CAST(total_amount AS REAL) as total_amount, status \
+        "SELECT id, date, type, payment_method, CAST(total_amount AS REAL) as total_amount, CAST(old_debt AS REAL) as old_debt, status \
          FROM \"order\" WHERE partner_id = ? ORDER BY date ASC, id ASC"
     )
     .bind(partner_id)
@@ -497,7 +497,7 @@ pub async fn recalculate_partner_debt_internal(pool: &SqlitePool, partner_id: i6
     }
 
     enum EventType {
-        Order { id: i64, o_type: String, payment_method: String, total_amount: f64, is_draft: bool },
+        Order { id: i64, o_type: String, payment_method: String, total_amount: f64, current_old_debt: Option<f64>, is_draft: bool },
         Voucher { v_type: String, amount: f64 },
         Bank { b_type: String, amount: f64, is_debt: bool },
     }
@@ -517,6 +517,7 @@ pub async fn recalculate_partner_debt_internal(pool: &SqlitePool, partner_id: i6
         let o_type: String = o.get("type");
         let pm: Option<String> = o.get("payment_method");
         let total: f64 = o.get::<Option<f64>, _>("total_amount").unwrap_or(0.0);
+        let current_old_debt: Option<f64> = o.get("old_debt");
         let status: Option<String> = o.get("status");
         let is_draft = status.as_deref() == Some("Draft");
 
@@ -530,6 +531,7 @@ pub async fn recalculate_partner_debt_internal(pool: &SqlitePool, partner_id: i6
                     o_type,
                     payment_method: pm.unwrap_or_else(|| "Cash".into()),
                     total_amount: total,
+                    current_old_debt,
                     is_draft,
                 },
             });
@@ -590,8 +592,14 @@ pub async fn recalculate_partner_debt_internal(pool: &SqlitePool, partner_id: i6
 
     for ev in events {
         match ev.event {
-            EventType::Order { id, o_type, payment_method, total_amount, is_draft } => {
-                order_old_debts.push((id, running_balance));
+            EventType::Order { id, o_type, payment_method, total_amount, current_old_debt, is_draft } => {
+                let needs_update = match current_old_debt {
+                    Some(prev) => (prev - running_balance).abs() > 0.001,
+                    None => true,
+                };
+                if needs_update {
+                    order_old_debts.push((id, running_balance));
+                }
                 if !is_draft && payment_method == "Debt" {
                     if o_type == "Sale" {
                         running_balance += total_amount;
@@ -619,21 +627,24 @@ pub async fn recalculate_partner_debt_internal(pool: &SqlitePool, partner_id: i6
         }
     }
 
-    // Update partner debt_balance
+    // Batch partner debt_balance + changed order old_debts in a single SQLite transaction
+    let mut tx = pool.begin().await?;
+
     sqlx::query("UPDATE partner SET debt_balance = ? WHERE id = ?")
         .bind(running_balance)
         .bind(partner_id)
-        .execute(pool)
+        .execute(&mut *tx)
         .await?;
 
-    // Update all order old_debts for this partner
     for (order_id, old_debt) in order_old_debts {
         sqlx::query("UPDATE \"order\" SET old_debt = ? WHERE id = ?")
             .bind(old_debt)
             .bind(order_id)
-            .execute(pool)
+            .execute(&mut *tx)
             .await?;
     }
+
+    tx.commit().await?;
 
     Ok(())
 }
@@ -1276,12 +1287,18 @@ pub async fn save_custom_prices_bulk(
         }
     }
 
+    if entries.is_empty() {
+        return Ok(Json(json!({"message": "Đã lưu bảng giá riêng thành công!"})));
+    }
+
+    let mut tx = pool.begin().await?;
+
     for (p, pr, price) in entries {
         if price <= 0.0 {
             let _ = sqlx::query("DELETE FROM customer_price WHERE partner_id = ? AND product_id = ?")
                 .bind(p)
                 .bind(pr)
-                .execute(&pool)
+                .execute(&mut *tx)
                 .await;
             continue;
         }
@@ -1290,7 +1307,7 @@ pub async fn save_custom_prices_bulk(
             "SELECT CAST(sale_price AS REAL) FROM product WHERE id = ?"
         )
         .bind(pr)
-        .fetch_optional(&pool)
+        .fetch_optional(&mut *tx)
         .await
         .unwrap_or(None);
 
@@ -1300,7 +1317,7 @@ pub async fn save_custom_prices_bulk(
             let _ = sqlx::query("DELETE FROM customer_price WHERE partner_id = ? AND product_id = ?")
                 .bind(p)
                 .bind(pr)
-                .execute(&pool)
+                .execute(&mut *tx)
                 .await;
         } else {
             let res = sqlx::query(
@@ -1310,13 +1327,15 @@ pub async fn save_custom_prices_bulk(
             .bind(p)
             .bind(pr)
             .bind(price)
-            .execute(&pool)
+            .execute(&mut *tx)
             .await;
             if let Err(e) = res {
                 tracing::error!("Error saving customer_price (partner_id={}, product_id={}): {:?}", p, pr, e);
             }
         }
     }
+
+    tx.commit().await?;
 
     Ok(Json(json!({"message": "Đã lưu bảng giá riêng thành công!"})))
 }

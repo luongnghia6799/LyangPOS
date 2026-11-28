@@ -382,29 +382,45 @@ pub async fn get_orders(
     State(pool): State<SqlitePool>,
     Query(params): Query<OrderQueryDto>,
 ) -> Result<impl IntoResponse, AppError> {
-    let mut sql = String::from(
-        "SELECT DISTINCT o.id, o.date, o.partner_id, CAST(o.total_amount AS REAL) as total_amount, \
+    let has_search = params.search.as_deref().map(|s| !s.trim().is_empty()).unwrap_or(false);
+    let has_search_partner = params.search_partner.as_deref().map(|s| !s.trim().is_empty()).unwrap_or(false);
+    let has_search_product = params.search_product.as_deref().map(|s| !s.trim().is_empty()).unwrap_or(false);
+    let has_brand = params
+        .brand
+        .as_deref()
+        .map(|b| {
+            let t = b.trim();
+            !t.is_empty() && t != "All"
+        })
+        .unwrap_or(false);
+    let sort_by = params.sort_by.as_deref().unwrap_or("date");
+
+    let needs_detail_join = has_search || has_search_product || params.product_id.is_some() || has_brand;
+    let needs_partner_join = has_search || has_search_partner || sort_by == "partner_name";
+
+    let mut from_clause = String::from(" FROM \"order\" o");
+    if needs_partner_join {
+        from_clause.push_str(" LEFT JOIN partner p ON o.partner_id = p.id");
+    }
+    if needs_detail_join {
+        from_clause.push_str(" LEFT JOIN order_detail od ON o.id = od.order_id LEFT JOIN product prod ON od.product_id = prod.id");
+    }
+
+    let select_prefix = if needs_detail_join { "SELECT DISTINCT" } else { "SELECT" };
+    let count_expr = if needs_detail_join { "COUNT(DISTINCT o.id)" } else { "COUNT(*)" };
+
+    let mut sql = format!(
+        "{select_prefix} o.id, o.date, o.partner_id, CAST(o.total_amount AS REAL) as total_amount, \
          o.payment_method, o.type, o.note, CAST(o.amount_paid AS REAL) as amount_paid, \
          CAST(o.old_debt AS REAL) as old_debt, o.display_id, o.status, o.shipping_status, \
          o.shipping_address, o.shipping_phone, o.delivery_date, CAST(o.cash_given AS REAL) as cash_given, \
          o.created_by, CAST(o.is_duplicate_checked AS BOOLEAN) as is_duplicate_checked, \
          CAST(o.is_consignment AS BOOLEAN) as is_consignment, \
          CAST(o.is_invoiced AS BOOLEAN) as is_invoiced, o.invoice_no, o.invoice_date, o.invoice_note \
-         FROM \"order\" o \
-         LEFT JOIN partner p ON o.partner_id = p.id \
-         LEFT JOIN order_detail od ON o.id = od.order_id \
-         LEFT JOIN product prod ON od.product_id = prod.id \
-         WHERE 1=1"
+         {from_clause} WHERE 1=1"
     );
 
-    let mut count_sql = String::from(
-        "SELECT COUNT(DISTINCT o.id) \
-         FROM \"order\" o \
-         LEFT JOIN partner p ON o.partner_id = p.id \
-         LEFT JOIN order_detail od ON o.id = od.order_id \
-         LEFT JOIN product prod ON od.product_id = prod.id \
-         WHERE 1=1"
-    );
+    let mut count_sql = format!("SELECT {count_expr}{from_clause} WHERE 1=1");
 
     let mut conditions = String::new();
 
@@ -1438,6 +1454,8 @@ pub async fn create_order(
 
     // Post-transaction recalculations (only if non-draft)
     if !is_draft_order {
+        affected_product_ids.sort_unstable();
+        affected_product_ids.dedup();
         for pid in affected_product_ids {
             let _ = recalculate_product_cost_price(&pool, pid).await;
         }

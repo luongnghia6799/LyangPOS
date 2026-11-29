@@ -401,7 +401,7 @@ export default function DailyOrderHistoryModal({
                                     <CustomDatePicker
                                         value={selectedDate}
                                         onChange={(e) => setSelectedDate(e.target.value)}
-                                        className="w-auto"
+                                        className="manga-date-pill w-auto"
                                         inputClassName="!bg-black/[0.04] dark:!bg-white/[0.05] hover:!bg-[#8b6f47]/15 border-[#8b6f47]/20 dark:border-white/10 text-[#2d5016] dark:text-[#d4a574] shadow-none h-8 px-3 rounded-xl transition-all"
                                     />
 
@@ -898,7 +898,7 @@ export default function DailyOrderHistoryModal({
                             initial={{ scale: 0.92, opacity: 0, y: 15 }}
                             animate={{ scale: 1, opacity: 1, y: 0 }}
                             exit={{ scale: 0.92, opacity: 0, y: 15 }}
-                            className="bg-[#fbf9f4] dark:bg-[#1a1c1e] w-full max-w-3xl rounded-[2rem] border border-[#8b6f47]/30 dark:border-white/10 flex flex-col relative z-10 overflow-hidden shadow-2xl text-slate-900 dark:text-slate-100 my-auto"
+                            className="manga-modal bg-[#fbf9f4] dark:bg-[#1a1c1e] w-full max-w-3xl rounded-[2rem] border border-[#8b6f47]/30 dark:border-white/10 flex flex-col relative z-10 overflow-hidden shadow-2xl text-slate-900 dark:text-slate-100 my-auto"
                         >
                             {/* Modal Header */}
                             <div className="p-4 px-6 flex items-center justify-between border-b border-[#8b6f47]/15 dark:border-white/10 bg-transparent shrink-0">

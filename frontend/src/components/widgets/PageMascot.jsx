@@ -166,14 +166,29 @@ const PageMascot = ({ onOpenSettings, onPosChange, onOpenAiConsultant }) => {
     if (onPosChange) onPosChange(pos, config.size || 110);
   }, [pos, config.size]);
 
-  // Window resize bounds clamping
+  // Window resize proportional anchoring + bounds clamping (keeps mascot in place on zoom / fullscreen / window resize)
+  const lastViewportRef = useRef({
+    w: typeof window !== 'undefined' ? window.innerWidth : 1200,
+    h: typeof window !== 'undefined' ? window.innerHeight : 800,
+  });
+
   useEffect(() => {
     const handleResize = () => {
+      const newW = window.innerWidth || 1200;
+      const newH = window.innerHeight || 800;
+      const oldW = lastViewportRef.current.w || newW;
+      const oldH = lastViewportRef.current.h || newH;
+      if (newW === oldW && newH === oldH) return;
+
+      lastViewportRef.current = { w: newW, h: newH };
       setPos((prev) => {
         const size = config.size || 110;
+        const half = size / 2;
+        const scaledX = ((prev.x + half) / oldW) * newW - half;
+        const scaledY = ((prev.y + half) / oldH) * newH - half;
         const { minX, maxX, minY, maxY } = getBounds(size);
-        const newX = Math.min(Math.max(minX, prev.x), maxX);
-        const newY = Math.min(Math.max(minY, prev.y), maxY);
+        const newX = Math.round(Math.min(Math.max(minX, scaledX), maxX));
+        const newY = Math.round(Math.min(Math.max(minY, scaledY), maxY));
         if (newX !== prev.x || newY !== prev.y) {
           const updated = { x: newX, y: newY };
           try {
@@ -269,6 +284,7 @@ const PageMascot = ({ onOpenSettings, onPosChange, onOpenAiConsultant }) => {
 
   useEffect(() => {
     if (!config.enabled) return;
+    if (typeof window !== 'undefined' && /\/(pos|purchase)(-lite)?(\/|$)/i.test(window.location.pathname)) return;
 
     const handlePointerMove = (e) => {
       lastPointerRef.current.x = e.clientX;

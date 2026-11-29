@@ -38,7 +38,7 @@ export default function HeldOrdersDrawer({
                 damping: 32,
                 stiffness: 260
               }}
-              className="relative w-full max-w-[440px] h-full bg-[#f8f6f0]/95 dark:bg-[#022c22]/95 backdrop-blur-[100px] flex flex-col border-l border-[#8b6f47]/20 dark:border-white/10 shadow-2xl"
+              className="manga-drawer relative w-full max-w-[440px] h-full bg-[#f8f6f0]/95 dark:bg-[#022c22]/95 backdrop-blur-[100px] flex flex-col border-l border-[#8b6f47]/20 dark:border-white/10 shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Header */}

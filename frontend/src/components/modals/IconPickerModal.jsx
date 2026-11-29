@@ -5,6 +5,7 @@ import { getAllLucideIcons, POPULAR_ICONS, getLucideIconComponent } from '../../
 import { getAllDuoIcons } from '../../lib/duoIconsConfig';
 import { FEATURED_ICONIFY_LIST, searchIconifyApi, cacheIconPermanently, isIconifyName } from '../../lib/iconifyConfig';
 import { ICON_PACKS, SOLAR_DUOTONE_LIBRARY_ICONS, getStoredGlobalIconPack, setStoredGlobalIconPack } from '../../lib/iconPacks';
+import { getMangaTheme } from '../../lib/sakugaVfx';
 import { Icon as IconifyIcon } from '@iconify/react';
 import Portal from '../widgets/Portal';
 import { cn } from '../../lib/utils';
@@ -422,13 +423,16 @@ export default function IconPickerModal({
 
                             {pickerMode === 'pack' ? (
                                 <div className="flex-1 overflow-y-auto p-3 space-y-2 max-h-[385px]">
-                                    {ICON_PACKS.map((pack) => {
+                                    {ICON_PACKS.filter((pack) => (getMangaTheme() ? Boolean(pack.animeOnly) : !pack.animeOnly)).map((pack) => {
                                         const isActive = activeGlobalPack === pack.id;
                                         return (
                                             <button
                                                 key={pack.id}
                                                 type="button"
                                                 onClick={() => {
+                                                    if (pack.animeOnly) {
+                                                        try { localStorage.setItem('lyang_manga_chosen_icon_pack', pack.id); } catch {}
+                                                    }
                                                     setStoredGlobalIconPack(pack.id);
                                                     setActiveGlobalPack(pack.id);
                                                 }}

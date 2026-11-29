@@ -1,4 +1,5 @@
 import React, { useEffect, useState, memo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { Lunar } from 'lunar-javascript';
@@ -77,6 +78,7 @@ import { checkIsAdmin } from '../../lib/auth';
 import Toast from '../../components/widgets/Toast';
 import LoadingOverlay from '../../components/layout/LoadingOverlay';
 import Portal from '../../components/widgets/Portal';
+import { getMangaTheme, setMangaTheme, sakugaVfx } from '../../lib/sakugaVfx';
 
 
 ChartJS.register(
@@ -125,6 +127,179 @@ const itemVariants = {
     }
 };
 
+
+const MANGA_BORDER_PRESETS = ['#111111', '#1e293b', '#dc2626', '#059669', '#2563eb', '#9333ea', '#facc15', '#f8fafc'];
+
+const applyMangaBorderVars = (color, width) => {
+    if (typeof document === 'undefined') return;
+    const root = document.documentElement;
+    if (color) {
+        root.style.setProperty('--manga-ink', color);
+    } else {
+        root.style.removeProperty('--manga-ink');
+    }
+    if (width && width !== 1.8) {
+        root.style.setProperty('--manga-border-width', `${width}px`);
+    } else {
+        root.style.removeProperty('--manga-border-width');
+    }
+};
+
+const MangaThemeToggleButton = memo(() => {
+    const [isManga, setIsManga] = useState(() => getMangaTheme());
+    const [showMenu, setShowMenu] = useState(false);
+    const [menuPos, setMenuPos] = useState({ top: 0, right: 16 });
+    const [borderColor, setBorderColor] = useState(() => localStorage.getItem('manga_border_color') || '');
+    const [borderWidth, setBorderWidth] = useState(() => {
+        const saved = parseFloat(localStorage.getItem('manga_border_width'));
+        return Number.isFinite(saved) ? saved : 1.8;
+    });
+    const wrapRef = useRef(null);
+
+    useEffect(() => {
+        applyMangaBorderVars(borderColor, borderWidth);
+    }, [borderColor, borderWidth]);
+
+    useEffect(() => {
+        const sync = () => setIsManga(getMangaTheme());
+        window.addEventListener('manga_theme_changed', sync);
+        return () => window.removeEventListener('manga_theme_changed', sync);
+    }, []);
+
+    const menuRef = useRef(null);
+
+    useEffect(() => {
+        if (!showMenu) return;
+        const handleOutside = (e) => {
+            if (
+                wrapRef.current && !wrapRef.current.contains(e.target) &&
+                (!menuRef.current || !menuRef.current.contains(e.target))
+            ) {
+                setShowMenu(false);
+            }
+        };
+        document.addEventListener('mousedown', handleOutside);
+        return () => document.removeEventListener('mousedown', handleOutside);
+    }, [showMenu]);
+
+    const updateColor = (c) => {
+        setBorderColor(c);
+        if (c) localStorage.setItem('manga_border_color', c);
+        else localStorage.removeItem('manga_border_color');
+    };
+
+    const updateWidth = (w) => {
+        setBorderWidth(w);
+        localStorage.setItem('manga_border_width', String(w));
+    };
+
+    return (
+        <div ref={wrapRef} className="relative inline-flex">
+            <button
+                type="button"
+                onClick={(e) => {
+                    e.stopPropagation();
+                    const next = !isManga;
+                    setMangaTheme(next);
+                    setIsManga(next);
+                    if (next) {
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        requestAnimationFrame(() => {
+                            sakugaVfx.impactBurst(rect.left + rect.width * 0.5, rect.top + rect.height * 0.5, 'MANGA!', {
+                                accent: '#facc15',
+                                sfxFill: '#facc15',
+                                fontSize: 22
+                            });
+                        });
+                    }
+                }}
+                onContextMenu={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (wrapRef.current) {
+                        const rect = wrapRef.current.getBoundingClientRect();
+                        setMenuPos({
+                            top: Math.round(rect.bottom + 8),
+                            right: Math.max(12, Math.round(window.innerWidth - rect.right))
+                        });
+                    }
+                    setShowMenu((v) => !v);
+                }}
+                title={isManga ? 'Đang bật Theme Manga (Chuột phải để chỉnh màu & độ dày viền)' : 'Bấm để chuyển sang Theme Manga / Anime (Chuột phải để chỉnh viền)'}
+                className={cn(
+                    'manga-toggle-btn flex items-center gap-1.5 px-2.5 py-1 rounded-full cursor-pointer transition-all duration-150 select-none text-[10px] font-black uppercase tracking-wider border shrink-0',
+                    isManga
+                        ? 'bg-amber-400 text-zinc-950 border-zinc-950'
+                        : 'bg-primary/5 hover:bg-primary/15 dark:bg-white/5 dark:hover:bg-white/10 border-primary/20 dark:border-white/10 text-primary dark:text-emerald-300'
+                )}
+            >
+                <span className={cn('w-2 h-2 rounded-full transition-colors', isManga ? 'bg-rose-600' : 'bg-primary/40 dark:bg-white/30')} />
+                <span>{isManga ? 'MANGA ON' : 'MANGA'}</span>
+            </button>
+
+            {showMenu && typeof document !== 'undefined' && createPortal(
+                <div
+                    ref={menuRef}
+                    onClick={(e) => e.stopPropagation()}
+                    style={{ top: menuPos.top, right: menuPos.right }}
+                    className="fixed z-[999999] w-56 p-3 rounded-2xl bg-white dark:bg-zinc-900 border-2 border-zinc-900 dark:border-zinc-100 shadow-[4px_4px_0px_#111111] dark:shadow-[4px_4px_0px_#facc15] space-y-2.5 text-left"
+                >
+                    <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-zinc-800 dark:text-zinc-100">Viền Anime / Manga</span>
+                        <button
+                            type="button"
+                            onClick={() => { updateColor(''); updateWidth(1.8); }}
+                            className="text-[10px] font-bold text-rose-600 hover:underline cursor-pointer"
+                        >
+                            Mặc định
+                        </button>
+                    </div>
+                    <div className="space-y-1">
+                        <span className="text-[10px] font-bold text-zinc-500 dark:text-zinc-400">Màu viền</span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                            {MANGA_BORDER_PRESETS.map((c) => (
+                                <button
+                                    key={c}
+                                    type="button"
+                                    onClick={() => updateColor(c)}
+                                    className={cn(
+                                        'w-5 h-5 rounded-full border transition-transform hover:scale-110 cursor-pointer',
+                                        borderColor === c ? 'ring-2 ring-amber-400 scale-110 border-zinc-900' : 'border-zinc-400'
+                                    )}
+                                    style={{ backgroundColor: c }}
+                                    title={c}
+                                />
+                            ))}
+                            <input
+                                type="color"
+                                value={borderColor || '#111111'}
+                                onChange={(e) => updateColor(e.target.value)}
+                                className="w-6 h-6 p-0 border-0 rounded cursor-pointer bg-transparent"
+                                title="Chọn màu tùy chỉnh"
+                            />
+                        </div>
+                    </div>
+                    <div className="space-y-1">
+                        <div className="flex items-center justify-between text-[10px] font-bold text-zinc-500 dark:text-zinc-400">
+                            <span>Độ dày viền</span>
+                            <span className="font-black text-zinc-900 dark:text-amber-400">{borderWidth.toFixed(1)}px</span>
+                        </div>
+                        <input
+                            type="range"
+                            min="1"
+                            max="4"
+                            step="0.2"
+                            value={borderWidth}
+                            onChange={(e) => updateWidth(parseFloat(e.target.value))}
+                            className="w-full accent-amber-400 cursor-pointer"
+                        />
+                    </div>
+                </div>,
+                document.body
+            )}
+        </div>
+    );
+});
 
 // Helper to get initials for partner avatar badges
 const getInitials = (name) => {
@@ -978,7 +1153,7 @@ export default function Dashboard() {
                 initial="hidden"
                 animate="visible"
                 variants={containerVariants}
-                className={cn("px-2 sm:px-3 lg:px-4 py-2.5 sm:py-3 space-y-4 min-h-screen w-full relative overflow-y-auto no-scrollbar bg-transparent transition-colors duration-700", gpuDisabled ? "gpu-disabled-mode" : "")}
+                className={cn("manga-dashboard-surface px-2 sm:px-3 lg:px-4 py-2.5 sm:py-3 space-y-4 min-h-screen w-full relative overflow-y-auto no-scrollbar bg-transparent transition-colors duration-700", gpuDisabled ? "gpu-disabled-mode" : "")}
             >
 
                 {/* Avatar Customization Modal */}
@@ -1245,7 +1420,7 @@ export default function Dashboard() {
                         {/* Top Row: Integrated Clock & Weather Strip */}
                         <div
                             className={cn(
-                                "relative overflow-hidden rounded-[2rem] border border-[var(--border-color)] shadow-[var(--shadow-card)] grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-color)] transition-all duration-300",
+                                "manga-split-strip relative overflow-hidden rounded-[2rem] border border-[var(--border-color)] shadow-[var(--shadow-card)] grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-color)] transition-all duration-300",
                                 cardGlassEnabled ? "" : "bg-[var(--card-bg)] shadow-md"
                             )}
                             style={getCardGlassStyle()}
@@ -1384,6 +1559,7 @@ export default function Dashboard() {
                                     >
                                         Hôm qua
                                     </button>
+                                    <MangaThemeToggleButton />
                                 </div>
                             </div>
 
@@ -1406,14 +1582,14 @@ export default function Dashboard() {
                     <m.div variants={itemVariants} className="md:col-span-12 xl:col-span-12">
                         <div
                             className={cn(
-                                "relative overflow-hidden rounded-[2.5rem] border border-[var(--border-color)] shadow-[var(--shadow-card)] transition-all duration-300",
+                                "manga-split-outer relative overflow-hidden rounded-[2.5rem] border border-[var(--border-color)] shadow-[var(--shadow-card)] transition-all duration-300",
                                 cardGlassEnabled ? "" : "bg-[var(--card-bg)] shadow-lg"
                             )}
                             style={getCardGlassStyle()}
                         >
                             {/* 4 Primary Key Indicators Row */}
                             <div className={cn(
-                                "grid divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-color)]",
+                                "manga-split-strip grid divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-color)]",
                                 isAdmin ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4" : "grid-cols-1 sm:grid-cols-3 lg:grid-cols-3"
                             )}>
 
@@ -1581,7 +1757,7 @@ export default function Dashboard() {
 
                             {/* Secondary Indicators Strip with Watermark Details */}
                             <div className={cn(
-                                "divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-color)] border-t border-[var(--border-color)] bg-primary/[0.03] dark:bg-white/[0.02]",
+                                "manga-split-strip divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-color)] border-t border-[var(--border-color)] bg-primary/[0.03] dark:bg-white/[0.02]",
                                 isAdmin ? "grid grid-cols-2 lg:grid-cols-4" : "grid grid-cols-1 sm:grid-cols-3"
                             )}>
 
@@ -1646,7 +1822,7 @@ export default function Dashboard() {
                     <m.div layout="position" variants={itemVariants} className="md:col-span-12 xl:col-span-12">
                         <div
                             className={cn(
-                                "grid grid-cols-1 xl:grid-cols-12 overflow-hidden rounded-[2.5rem] border border-[var(--border-color)] shadow-[var(--shadow-card)] divide-y xl:divide-y-0 xl:divide-x divide-[var(--border-color)] transition-all duration-300",
+                                "manga-split-strip grid grid-cols-1 xl:grid-cols-12 overflow-hidden rounded-[2.5rem] border border-[var(--border-color)] shadow-[var(--shadow-card)] divide-y xl:divide-y-0 xl:divide-x divide-[var(--border-color)] transition-all duration-300",
                                 cardGlassEnabled ? "" : "bg-[var(--card-bg)] shadow-lg"
                             )}
                             style={getCardGlassStyle()}

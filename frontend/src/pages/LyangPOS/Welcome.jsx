@@ -903,7 +903,7 @@ export default function Welcome() {
     return (
         <div 
             className={cn(
-                "w-full relative select-none transition-colors duration-700",
+                "manga-welcome-surface w-full relative select-none transition-colors duration-700",
                 isMobileView
                     ? "h-[100dvh] overflow-x-hidden overflow-y-auto overscroll-y-contain touch-pan-y"
                     : "h-[100dvh] flex flex-col justify-between items-center overflow-hidden"
@@ -1298,7 +1298,7 @@ export default function Welcome() {
                                     exit={{ opacity: 0, scale: 0.96 }}
                                     transition={{ duration: 0.3 }}
                                     className={cn(
-                                        "p-6 sm:p-7 rounded-[2.5rem] border backdrop-blur-3xl shadow-2xl space-y-4 relative overflow-hidden transition-all",
+                                        "p-4 sm:p-5 rounded-[2rem] border backdrop-blur-3xl shadow-2xl space-y-3 relative overflow-hidden transition-all",
                                         activeStyles.borderClass,
                                         activeStyles.heroCardBg
                                     )}
@@ -1329,7 +1329,7 @@ export default function Welcome() {
                                     </div>
 
                                     {/* Users Grid */}
-                                    <div className="grid grid-cols-2 gap-3 max-h-[380px] overflow-y-auto no-scrollbar p-0.5">
+                                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-[340px] overflow-y-auto no-scrollbar p-2 -m-1.5">
                                         {users.map((u, uIdx) => {
                                             const avatarSrc = getUserAvatar(u, uIdx);
                                             const isCurrentSelected = selectedUserLoading === u.username;
@@ -1341,7 +1341,7 @@ export default function Welcome() {
                                                     whileTap={{ scale: 0.98 }}
                                                     onClick={() => handleSelectUser(u)}
                                                     className={cn(
-                                                        "p-3.5 sm:p-4 rounded-3xl border backdrop-blur-xl flex flex-col items-center justify-center text-center cursor-pointer transition-all duration-300 relative group overflow-hidden shadow-xs hover:shadow-lg",
+                                                        "p-2.5 sm:p-3 rounded-2xl border backdrop-blur-xl flex flex-col items-center justify-center text-center cursor-pointer transition-all duration-300 relative group overflow-hidden shadow-xs hover:shadow-lg",
                                                         activeStyles.borderClass,
                                                         isDark ? "bg-white/[0.04] hover:bg-white/[0.08]" : "bg-white/60 hover:bg-white/95"
                                                     )}
@@ -1356,9 +1356,9 @@ export default function Welcome() {
                                                     />
 
                                                     {/* Avatar */}
-                                                    <div className="relative mb-2">
+                                                    <div className="relative mb-1.5">
                                                         <div 
-                                                            className="w-14 h-14 sm:w-16 sm:h-16 rounded-full p-1 shadow-sm transition-transform duration-300 group-hover:scale-105"
+                                                            className="w-11 h-11 sm:w-12 sm:h-12 rounded-full p-0.5 shadow-sm transition-transform duration-300 group-hover:scale-105"
                                                             style={{
                                                                 background: `linear-gradient(135deg, ${activeStyles.primaryColor} 0%, ${activeStyles.secondaryColor} 100%)`
                                                             }}
@@ -1387,7 +1387,7 @@ export default function Welcome() {
 
                                                     {/* Quick Enter Action Badge - Theme colored */}
                                                     <div 
-                                                        className="mt-2.5 w-full py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider flex items-center justify-center gap-1 transition-all group-hover:scale-[1.02] shadow-2xs"
+                                                        className="mt-2 w-full py-1 rounded-xl text-[10px] font-black uppercase tracking-wider flex items-center justify-center gap-1 transition-all group-hover:scale-[1.02] shadow-2xs"
                                                         style={{
                                                             backgroundColor: `${activeStyles.primaryColor}18`,
                                                             color: isDark ? '#fff' : activeStyles.primaryColor
@@ -1412,7 +1412,7 @@ export default function Welcome() {
                                     exit={{ opacity: 0, scale: 0.96 }}
                                     transition={{ duration: 0.3 }}
                                     className={cn(
-                                        "p-6 sm:p-7 rounded-[2.5rem] border backdrop-blur-3xl shadow-2xl space-y-4 relative overflow-hidden transition-all",
+                                        "p-4 sm:p-5 rounded-[2rem] border backdrop-blur-3xl shadow-2xl space-y-3 relative overflow-hidden transition-all",
                                         activeStyles.borderClass,
                                         activeStyles.heroCardBg
                                     )}
@@ -1552,7 +1552,7 @@ export default function Welcome() {
                                     exit={{ opacity: 0, scale: 0.96 }}
                                     transition={{ duration: 0.3 }}
                                     className={cn(
-                                        "p-6 sm:p-7 rounded-[2.5rem] border backdrop-blur-3xl shadow-2xl space-y-4 relative overflow-hidden transition-all",
+                                        "p-4 sm:p-5 rounded-[2rem] border backdrop-blur-3xl shadow-2xl space-y-3 relative overflow-hidden transition-all",
                                         activeStyles.borderClass,
                                         activeStyles.heroCardBg
                                     )}

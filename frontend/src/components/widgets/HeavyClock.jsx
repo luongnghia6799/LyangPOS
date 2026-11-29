@@ -862,7 +862,7 @@ const HeavyClock = ({ variant = 'posnew', gpuDisabled = false, className = '' })
           } : undefined}
           className={cn(
             "group/clock relative overflow-hidden flex items-center justify-between gap-1.5 h-[26px]",
-            "bg-gradient-to-r from-[#2d5016] via-[#38631e] to-[#2d5016] dark:from-[#0b261b] dark:via-[#113828] dark:to-[#0b261b]",
+            "manga-clock-pill bg-gradient-to-r from-[#2d5016] via-[#38631e] to-[#2d5016] dark:from-[#0b261b] dark:via-[#113828] dark:to-[#0b261b]",
             "hover:brightness-110 active:scale-98",
             "border border-[#2d5016]/50 dark:border-emerald-500/40",
             "rounded-lg px-2.5 shadow-sm shadow-[#2d5016]/20",
@@ -922,7 +922,7 @@ const HeavyClock = ({ variant = 'posnew', gpuDisabled = false, className = '' })
           onClick={handleOpenCalendar}
           title="Bấm để xem lịch vạn niên & âm lịch chi tiết"
           className={cn(
-            "flex items-center gap-2.5 bg-white/90 dark:bg-slate-900/90 rounded-2xl px-3 py-1.5 border border-[#2d5016]/15 dark:border-emerald-500/20 hover:border-[#2d5016]/40 dark:hover:border-emerald-400/40 shadow-xs relative overflow-hidden group/clock transition-colors cursor-pointer active:scale-98",
+            "manga-clock-pill flex items-center gap-2.5 bg-white/90 dark:bg-slate-900/90 rounded-2xl px-3 py-1.5 border border-[#2d5016]/15 dark:border-emerald-500/20 hover:border-[#2d5016]/40 dark:hover:border-emerald-400/40 shadow-xs relative overflow-hidden group/clock transition-colors cursor-pointer active:scale-98",
             className
           )}
         >
@@ -957,7 +957,7 @@ const HeavyClock = ({ variant = 'posnew', gpuDisabled = false, className = '' })
           onClick={handleOpenCalendar}
           title="Bấm để xem lịch vạn niên & âm lịch"
           className={cn(
-            "group/clock flex items-center gap-2.5 bg-[#8b6f47]/5 hover:bg-[#8b6f47]/10 dark:bg-slate-900/40 dark:hover:bg-slate-900/60 backdrop-blur-xl rounded-full px-3 py-1 border border-[#8b6f47]/20 dark:border-white/10 hover:border-[#2d5016]/40 dark:hover:border-emerald-400/40 shadow-xs select-none cursor-pointer transition-all hover:scale-[1.02] active:scale-98",
+            "manga-clock-pill group/clock flex items-center gap-2.5 bg-[#8b6f47]/5 hover:bg-[#8b6f47]/10 dark:bg-slate-900/40 dark:hover:bg-slate-900/60 backdrop-blur-xl rounded-full px-3 py-1 border border-[#8b6f47]/20 dark:border-white/10 hover:border-[#2d5016]/40 dark:hover:border-emerald-400/40 shadow-xs select-none cursor-pointer transition-all hover:scale-[1.02] active:scale-98",
             className
           )}
         >

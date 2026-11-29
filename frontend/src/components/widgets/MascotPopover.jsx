@@ -6,6 +6,7 @@ import {
     MessageSquare, Check, Search, Bot 
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { sakugaVfx } from '../../lib/sakugaVfx';
 
 const MascotPopover = ({ isOpen, onClose, mascotPos, mascotSize = 110 }) => {
   const [config, setConfig] = useState(() => {
@@ -151,7 +152,7 @@ const MascotPopover = ({ isOpen, onClose, mascotPos, mascotSize = 110 }) => {
               maxHeight: popoverStyle.maxHeight,
               transformOrigin: `${popoverStyle.originX} ${popoverStyle.originY}`
             }}
-            className="pointer-events-auto bg-[#fcfaf6]/95 dark:bg-[#161a14]/95 backdrop-blur-2xl border-2 border-[#8b6f47]/30 dark:border-emerald-500/35 rounded-3xl shadow-[0_24px_60px_-10px_rgba(0,0,0,0.5)] flex flex-col overflow-hidden text-slate-800 dark:text-slate-100"
+            className="manga-mascot-popover pointer-events-auto bg-[#fcfaf6]/95 dark:bg-[#161a14]/95 backdrop-blur-2xl border-2 border-[#8b6f47]/30 dark:border-emerald-500/35 rounded-3xl shadow-[0_24px_60px_-10px_rgba(0,0,0,0.5)] flex flex-col overflow-hidden text-slate-800 dark:text-slate-100"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
@@ -214,9 +215,14 @@ const MascotPopover = ({ isOpen, onClose, mascotPos, mascotSize = 110 }) => {
                   return (
                     <div
                       key={char.id}
-                      onClick={() => handleSelectCharacter(char.id)}
+                      data-selected={isSelected ? "true" : "false"}
+                      onClick={(e) => {
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        sakugaVfx.impactBurst(rect.left + rect.width * 0.5, rect.top + rect.height * 0.4, "CHỌN!", { accent: "#facc15", fontSize: 16 });
+                        handleSelectCharacter(char.id);
+                      }}
                       className={cn(
-                        "p-2 min-h-[92px] rounded-2xl border-2 flex flex-col items-center justify-center gap-1 text-center cursor-pointer transition-all group relative overflow-hidden select-none",
+                        "manga-mascot-card p-2 min-h-[92px] rounded-2xl border-2 flex flex-col items-center justify-center gap-1 text-center cursor-pointer transition-all group relative overflow-hidden select-none",
                         isSelected
                           ? "border-emerald-500 bg-emerald-500/10 dark:bg-emerald-500/15 shadow-md shadow-emerald-500/15 ring-2 ring-emerald-500/30"
                           : "border-[#8b6f47]/20 dark:border-white/10 hover:border-emerald-400/60 hover:bg-black/[0.02] dark:hover:bg-white/[0.03]"
@@ -260,7 +266,7 @@ const MascotPopover = ({ isOpen, onClose, mascotPos, mascotSize = 110 }) => {
 
               {/* Sliders */}
               <div className="grid grid-cols-2 gap-2">
-                <div className="p-2.5 rounded-2xl bg-[#ede8dc] dark:bg-[#20251c] border border-[#8b6f47]/20 dark:border-white/10 flex flex-col gap-1">
+                <div className="manga-slider-box p-2.5 rounded-2xl bg-[#ede8dc] dark:bg-[#20251c] border border-[#8b6f47]/20 dark:border-white/10 flex flex-col gap-1">
                   <div className="flex justify-between items-center text-[10px] font-bold">
                     <span className="text-slate-600 dark:text-slate-400">Kích thước</span>
                     <span className="text-emerald-600 dark:text-emerald-400 font-mono font-black">{config.size || 110}px</span>
@@ -271,12 +277,13 @@ const MascotPopover = ({ isOpen, onClose, mascotPos, mascotSize = 110 }) => {
                     max="240"
                     step="5"
                     value={config.size || 110}
+                    style={{ '--slider-pct': `${Math.max(0, Math.min(100, (((config.size || 110) - 50) / (240 - 50)) * 100))}%` }}
                     onChange={(e) => updateConfig({ ...config, size: Number(e.target.value) })}
                     className="w-full accent-emerald-600 cursor-pointer h-1.5"
                   />
                 </div>
 
-                <div className="p-2.5 rounded-2xl bg-[#ede8dc] dark:bg-[#20251c] border border-[#8b6f47]/20 dark:border-white/10 flex flex-col gap-1">
+                <div className="manga-slider-box p-2.5 rounded-2xl bg-[#ede8dc] dark:bg-[#20251c] border border-[#8b6f47]/20 dark:border-white/10 flex flex-col gap-1">
                   <div className="flex justify-between items-center text-[10px] font-bold">
                     <span className="text-slate-600 dark:text-slate-400">Độ rõ nét</span>
                     <span className="text-emerald-600 dark:text-emerald-400 font-mono font-black">{Math.round((config.opacity ?? 1) * 100)}%</span>
@@ -287,6 +294,7 @@ const MascotPopover = ({ isOpen, onClose, mascotPos, mascotSize = 110 }) => {
                     max="1"
                     step="0.05"
                     value={config.opacity ?? 1}
+                    style={{ '--slider-pct': `${Math.max(0, Math.min(100, (((config.opacity ?? 1) - 0.3) / (1 - 0.3)) * 100))}%` }}
                     onChange={(e) => updateConfig({ ...config, opacity: Number(e.target.value) })}
                     className="w-full accent-emerald-600 cursor-pointer h-1.5"
                   />
@@ -297,6 +305,7 @@ const MascotPopover = ({ isOpen, onClose, mascotPos, mascotSize = 110 }) => {
               <div className="grid grid-cols-3 gap-2">
                 <button
                   type="button"
+                  data-active={config.locked ? "true" : "false"}
                   onClick={() => updateConfig({ ...config, locked: !config.locked })}
                   className={cn(
                     "p-2 rounded-2xl border-2 flex flex-col items-center justify-center gap-1 text-center transition-all cursor-pointer",
@@ -311,6 +320,7 @@ const MascotPopover = ({ isOpen, onClose, mascotPos, mascotSize = 110 }) => {
 
                 <button
                   type="button"
+                  data-active={config.soundEnabled ? "true" : "false"}
                   onClick={() => {
                     const updated = { ...config, soundEnabled: !config.soundEnabled };
                     updateConfig(updated);
@@ -329,6 +339,7 @@ const MascotPopover = ({ isOpen, onClose, mascotPos, mascotSize = 110 }) => {
 
                 <button
                   type="button"
+                  data-active={config.showQuotes ? "true" : "false"}
                   onClick={() => updateConfig({ ...config, showQuotes: !config.showQuotes })}
                   className={cn(
                     "p-2 rounded-2xl border-2 flex flex-col items-center justify-center gap-1 text-center transition-all cursor-pointer",
@@ -351,7 +362,7 @@ const MascotPopover = ({ isOpen, onClose, mascotPos, mascotSize = 110 }) => {
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-1.5 rounded-xl bg-gradient-to-r from-[#2d5016] to-emerald-600 hover:from-[#244211] hover:to-emerald-700 text-white font-black text-xs uppercase tracking-wider shadow-md shadow-[#2d5016]/20 transition-all cursor-pointer"
+                className="manga-mascot-close-btn px-4 py-1.5 rounded-xl bg-gradient-to-r from-[#2d5016] to-emerald-600 hover:from-[#244211] hover:to-emerald-700 text-white font-black text-xs uppercase tracking-wider shadow-md shadow-[#2d5016]/20 transition-all cursor-pointer"
               >
                 Đóng
               </button>

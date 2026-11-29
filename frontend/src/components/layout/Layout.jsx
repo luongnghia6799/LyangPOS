@@ -930,6 +930,7 @@ const NavItem = ({ icon: Icon, label, path, active, isCollapsed, onClick, liteTh
             <Link
                 ref={itemRef}
                 to={path}
+                data-nav-active={active ? "true" : undefined}
                 onClick={onClick}
                 style={{ ...linkStyle, outline: 'none', WebkitTapHighlightColor: 'transparent' }}
                 title={isCollapsed ? label : undefined}
@@ -1145,6 +1146,7 @@ const NavGroup = memo(({ item, isActive, isCollapsed, liteTheme, customSidebarSt
             <button
                 ref={headerBtnRef}
                 type="button"
+                data-nav-active={isGroupActive ? "true" : undefined}
                 onClick={handleHeaderClick}
                 style={{ ...groupStyle, outline: 'none', WebkitTapHighlightColor: 'transparent' }}
                 title={isCollapsed && !isFlyoutOpen ? item.label : undefined}
@@ -2676,14 +2678,14 @@ export default function Layout({ children }) {
                         backdropFilter: 'blur(20px)'
                     } : undefined}
                     className={cn(
-                        "absolute top-0 left-0 bottom-0 h-full max-h-screen flex flex-col z-[10050] print:hidden overflow-visible shrink-0 pt-4",
+                        "manga-left-sidebar absolute top-0 left-0 bottom-0 h-full max-h-screen flex flex-col z-[10050] print:hidden overflow-visible shrink-0 pt-4",
                         customSidebarStyle?.enabled ? "" : "bg-transparent"
                     )}
                 >
 
                     {/* Active Tab Mascot Logo Container */}
                     <div className="h-16 flex items-center justify-center shrink-0 px-4 mb-2 relative">
-                        <SidebarMascotLogo onClick={() => setShowUserMenu(!showUserMenu)} />
+                        <SidebarMascotLogo className="manga-mascot-logo" onClick={() => setShowUserMenu(!showUserMenu)} />
 
                         {/* User Dropdown positioning relative to top logo container */}
                         <AnimatePresence>
@@ -2699,7 +2701,7 @@ export default function Layout({ children }) {
                                         color: liteTheme.text
                                     } : {}}
                                     className={cn(
-                                        "absolute top-2 left-[calc(100%+12px)] w-72 max-h-[85vh] overflow-y-auto custom-scrollbar backdrop-blur-2xl rounded-2xl shadow-2xl p-2.5 z-[1100]",
+                                        "manga-dropdown absolute top-2 left-[calc(100%+12px)] w-72 max-h-[85vh] overflow-y-auto custom-scrollbar backdrop-blur-2xl rounded-2xl shadow-2xl p-2.5 z-[1100]",
                                         isLiteMode ? "border" : "bg-[#fbf8f2]/95 dark:bg-[#0d131f]/95 border border-[var(--border-color)] shadow-black/20"
                                     )}
                                 >
@@ -2821,7 +2823,7 @@ export default function Layout({ children }) {
                     <div className={cn("w-full mb-3 shrink-0 flex justify-center relative z-20", isSidebarCollapsed ? "px-0" : "px-3")}>
                         <div
                             className={cn(
-                                "backdrop-blur-2xl border border-white/20 dark:border-white/15 shadow-[inset_0_1px_1px_rgba(255,255,255,0.3),0_12px_32px_rgba(0,0,0,0.35),0_2px_8px_rgba(0,0,0,0.2)] text-white overflow-hidden",
+                                "manga-sidebar-cluster backdrop-blur-2xl border border-white/20 dark:border-white/15 shadow-[inset_0_1px_1px_rgba(255,255,255,0.3),0_12px_32px_rgba(0,0,0,0.35),0_2px_8px_rgba(0,0,0,0.2)] text-white overflow-hidden",
                                 isSidebarCollapsed ? "w-[48px] rounded-2xl p-1.5 flex flex-col items-center" : "w-full space-y-2 rounded-3xl p-2.5"
                             )}
                             style={hasCustomAccent ? {
@@ -3225,7 +3227,7 @@ export default function Layout({ children }) {
                                 animate={{ opacity: 1, scale: 1, y: 0 }}
                                 exit={{ opacity: 0, scale: 0.95, y: -20 }}
                                 transition={{ type: "spring", stiffness: 350, damping: 25 }}
-                                className="w-full max-w-2xl bg-slate-900/90 dark:bg-slate-950/90 border border-emerald-500/30 rounded-[2.5rem] shadow-[0_0_50px_rgba(16,185,129,0.15)] overflow-hidden flex flex-col cursor-default"
+                                className="manga-quick-search-modal w-full max-w-2xl bg-slate-900/90 dark:bg-slate-950/90 border border-emerald-500/30 rounded-[2.5rem] shadow-[0_0_50px_rgba(16,185,129,0.15)] overflow-hidden flex flex-col cursor-default"
                             >
                                 {/* Input Container */}
                                 <div className="flex items-center gap-4 px-6 py-5 border-b border-white/10 bg-slate-950/50">

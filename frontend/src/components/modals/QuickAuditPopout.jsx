@@ -13,6 +13,7 @@ import {
   Loader2
 } from "lucide-react";
 import { formatNumber, cn } from "../../lib/utils";
+import { sakugaVfx } from "../../lib/sakugaVfx";
 
 const QuickAuditPopout = ({
   product,
@@ -167,6 +168,7 @@ const QuickAuditPopout = ({
           },
         ],
       });
+      sakugaVfx.impactBurst(window.innerWidth * 0.5, window.innerHeight * 0.45, "ĐÃ KIỂM!", { accent: "#10b981" });
       onClose();
     } catch (err) {
       console.error("Quick Audit failed:", err);
@@ -201,7 +203,7 @@ const QuickAuditPopout = ({
         initial="hidden"
         animate="visible"
         exit="exit"
-        className="bg-card w-72 rounded-2xl border border-border flex flex-col relative z-10 overflow-hidden shadow-2xl"
+        className="manga-audit-popout bg-card w-72 rounded-2xl border border-border flex flex-col relative z-10 overflow-hidden shadow-2xl"
       >
         {/* Header */}
         <div className="p-5 flex items-start justify-between border-b border-border bg-card">

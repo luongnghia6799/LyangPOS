@@ -351,7 +351,7 @@ export default function OrderEditPopup({ isOpen, order, partner, onClose, onSave
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 0.95, y: 12 }}
                             transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-                            className="relative z-10 bg-white dark:bg-slate-950 border-2 border-[#d4a574]/30 dark:border-emerald-500/20 w-full max-w-7xl h-[92vh] max-h-[92vh] rounded-[2.5rem] shadow-[0_0_80px_rgba(16,185,129,0.15)] flex flex-col overflow-hidden text-slate-800 dark:text-white transform-gpu will-change-transform"
+                            className="manga-order-edit-modal relative z-10 bg-white dark:bg-slate-950 border-2 border-[#d4a574]/30 dark:border-emerald-500/20 w-full max-w-7xl h-[92vh] max-h-[92vh] rounded-[2.5rem] shadow-[0_0_80px_rgba(16,185,129,0.15)] flex flex-col overflow-hidden text-slate-800 dark:text-white transform-gpu will-change-transform"
                         >
                             {/* Header */}
                             <div className="px-8 py-6 flex items-center justify-between border-b border-slate-200 dark:border-white/5 bg-transparent shrink-0">
@@ -439,11 +439,11 @@ export default function OrderEditPopup({ isOpen, order, partner, onClose, onSave
                                         {/* Search Bar */}
                                         <div className="p-5 border-b border-slate-200 dark:border-white/5">
                                             <div className="relative">
-                                                <Search className="absolute left-4 top-4 text-slate-400" size={18} />
+                                                <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={18} />
                                                 <input
                                                     ref={searchInputRef}
                                                     type="text"
-                                                    placeholder="🔍 Tìm sản phẩm thêm vào đơn (Enter khi trống để thêm sản phẩm mới)..."
+                                                    placeholder="Tìm sản phẩm thêm vào đơn (Enter khi trống để thêm sản phẩm mới)..."
                                                     className="w-full pl-11 p-4 bg-transparent/50 dark:bg-white/5 border-0 border-transparent focus:border-transparent focus:ring-0 ring-0 outline-none focus:outline-none font-black text-base uppercase tracking-wider text-emerald-800 dark:text-white placeholder-slate-450 transition-all"
                                                     value={searchTerm}
                                                     onFocus={e => e.target.select()}

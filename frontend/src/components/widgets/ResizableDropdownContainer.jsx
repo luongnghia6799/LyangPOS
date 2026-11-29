@@ -178,7 +178,7 @@ function ResizableDropdownContainer({
       <DropdownMascot />
 
       {/* Main card body with frosted-glass, rounded-2xl, and overflow-hidden */}
-      <div className={`w-full flex-1 frosted-glass rounded-2xl overflow-hidden flex flex-col border border-black/10 dark:border-white/10 shadow-2xl relative ${className || ""}`}>
+      <div className={`manga-dropdown w-full flex-1 frosted-glass rounded-2xl overflow-hidden flex flex-col border border-black/10 dark:border-white/10 shadow-2xl relative ${className || ""}`}>
         {/* Right Edge Resize Handle */}
         <div
           onPointerDown={(e) => startDrag(e, "width")}

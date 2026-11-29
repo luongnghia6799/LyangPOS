@@ -15,6 +15,7 @@ import {
   getBadgeComputedStyle 
 } from '@/components/modals/CartColorCustomizerModal';
 import { checkIsAdmin } from '@/lib/auth';
+import { sakugaVfx } from '@/lib/sakugaVfx';
 
 /**
  * POSFloatingBubbles - High-performance isolated component for floating summary bubbles
@@ -102,7 +103,13 @@ function POSFloatingBubbles({
     : debtAfterOrder;
 
   return (
-    <>
+    <m.div
+      key="pos-floating-bubbles"
+      initial={false}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.94, y: 16, transition: { duration: 0.18, ease: "easeInOut" } }}
+      className="absolute inset-0 pointer-events-none z-[110]"
+    >
       {/* 1. Floating Partner Bubble (Bottom-Left) */}
       <m.div
         key="partner-bubble"
@@ -502,18 +509,24 @@ function POSFloatingBubbles({
         exit={{ opacity: 0, scale: 0.94, y: 16, transition: { duration: 0.18, ease: "easeInOut" } }}
         className="absolute bottom-3 right-3 z-[110] pointer-events-none flex items-end gap-2"
       >
+        <AnimatePresence mode="wait" initial={false}>
         {/* In Classic mode: Show Cash Given (F1) Bubble when isCash */}
         {isClassic && isCash && (
-          <div
+          <m.div
             key="cash-bubble"
             id="cash-bubble"
             data-bubble="cash"
+            layout
+            initial={{ opacity: 0, scale: 0.96, y: 4 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 4 }}
+            transition={{ duration: 0.1, ease: [0.22, 1, 0.36, 1], layout: { type: "spring", stiffness: 380, damping: 28, mass: 0.9 } }}
             style={cashStyle}
             onClick={() => {
               cashGivenInputRef?.current?.focus();
               cashGivenInputRef?.current?.select();
             }}
-            className="pointer-events-auto flex items-center group/cash-calculator cursor-pointer transition-all duration-150 hover:-translate-y-0.5 active:scale-[0.98] py-1.5 px-3 rounded-2xl border-[1.5px] border-[#8b6f47]/35 dark:border-[#d4a574]/30 bg-[#fbf9f4] dark:bg-[#1a1e17] hover:border-[#2d5016] dark:hover:border-emerald-400 shadow-[0_6px_16px_-4px_rgba(139,111,71,0.2)] dark:shadow-[0_8px_18px_-4px_rgba(0,0,0,0.6)] relative overflow-hidden min-w-[175px] h-[60px]"
+            className="pointer-events-auto flex items-center group/cash-calculator cursor-pointer transition-colors duration-150 hover:-translate-y-0.5 active:scale-[0.98] py-1.5 px-3 rounded-2xl border-[1.5px] border-[#8b6f47]/35 dark:border-[#d4a574]/30 bg-[#fbf9f4] dark:bg-[#1a1e17] hover:border-[#2d5016] dark:hover:border-emerald-400 shadow-[0_6px_16px_-4px_rgba(139,111,71,0.2)] dark:shadow-[0_8px_18px_-4px_rgba(0,0,0,0.6)] relative overflow-hidden min-w-[175px] h-[60px]"
           >
             <RefreshCcw 
               className="absolute -right-2.5 -bottom-2.5 w-14 h-14 text-[#8b6f47]/8 dark:text-[#d4a574]/8 -rotate-12 transition-transform group-hover/cash-calculator:scale-110 pointer-events-none select-none" 
@@ -558,21 +571,25 @@ function POSFloatingBubbles({
                 )}
               </div>
             </div>
-          </div>
+          </m.div>
         )}
 
         {/* In Debt mode: Show Amount Paid (F1) Bubble */}
         {!isCash && (
-          <div
+          <m.div
             key="debt-payment-bubble"
             id="debt-payment-bubble"
             data-bubble="debt-payment"
+            initial={{ opacity: 0, scale: 0.96, y: 4 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 4 }}
+            transition={{ duration: 0.1, ease: [0.22, 1, 0.36, 1] }}
             style={cashStyle}
             onClick={() => {
               activeAmountPaidRef?.current?.focus();
               activeAmountPaidRef?.current?.select();
             }}
-            className="pointer-events-auto flex items-center group/pay-calculator cursor-pointer transition-all duration-150 hover:-translate-y-0.5 active:scale-[0.98] py-1.5 px-3 rounded-2xl border-[1.5px] border-[#8b6f47]/35 dark:border-[#d4a574]/30 bg-[#fbf9f4] dark:bg-[#1a1e17] hover:border-[#2d5016] dark:hover:border-emerald-400 shadow-[0_6px_16px_-4px_rgba(139,111,71,0.2)] dark:shadow-[0_8px_18px_-4px_rgba(0,0,0,0.6)] relative overflow-hidden min-w-[200px] h-[60px]"
+            className="pointer-events-auto flex items-center group/pay-calculator cursor-pointer transition-colors duration-150 hover:-translate-y-0.5 active:scale-[0.98] py-1.5 px-3 rounded-2xl border-[1.5px] border-[#8b6f47]/35 dark:border-[#d4a574]/30 bg-[#fbf9f4] dark:bg-[#1a1e17] hover:border-[#2d5016] dark:hover:border-emerald-400 shadow-[0_6px_16px_-4px_rgba(139,111,71,0.2)] dark:shadow-[0_8px_18px_-4px_rgba(0,0,0,0.6)] relative overflow-hidden min-w-[200px] h-[60px]"
           >
             <Coins 
               className="absolute -right-2.5 -bottom-2.5 w-14 h-14 text-[#8b6f47]/8 dark:text-[#d4a574]/8 -rotate-12 transition-transform group-hover/pay-calculator:scale-110 pointer-events-none select-none" 
@@ -650,19 +667,25 @@ function POSFloatingBubbles({
                 </div>
               </div>
             </div>
-          </div>
+          </m.div>
         )}
+        </AnimatePresence>
 
+        <AnimatePresence initial={false}>
         {/* Payment Toggle Pill (Cash vs Debt) */}
         {(partner || isRemoteInspect) && (
-          <div
+          <m.div
             key="payment-toggle-bubble"
             data-bubble="payment"
+            initial={{ opacity: 0, scale: 0.92, y: 6 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.92, y: 6 }}
+            transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
             style={paymentStyle}
-            className="w-[140px] pointer-events-auto flex items-center bg-[#fbf9f4] dark:bg-[#1a1e17] p-1 rounded-2xl border-[1.5px] border-[#8b6f47]/35 dark:border-[#d4a574]/30 shadow-[0_6px_16px_-4px_rgba(139,111,71,0.2)] dark:shadow-[0_8px_18px_-4px_rgba(0,0,0,0.6)] hover:border-[#2d5016] dark:hover:border-emerald-400 group/payment-toggle relative h-[60px] transition-all duration-150 hover:-translate-y-0.5 active:scale-[0.98]"
+            className="w-[140px] pointer-events-auto flex items-center bg-[#fbf9f4] dark:bg-[#1a1e17] p-1 rounded-2xl border-[1.5px] border-[#8b6f47]/35 dark:border-[#d4a574]/30 shadow-[0_6px_16px_-4px_rgba(139,111,71,0.2)] dark:shadow-[0_8px_18px_-4px_rgba(0,0,0,0.6)] hover:border-[#2d5016] dark:hover:border-emerald-400 group/payment-toggle relative h-[60px] transition-colors duration-150 hover:-translate-y-0.5 active:scale-[0.98]"
           >
             <div
-              className="absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-xl shadow-md z-0 pointer-events-none transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)]"
+              className="manga-payment-pill absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-xl shadow-md z-0 pointer-events-none transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)]"
               style={{
                 ...getBubbleBadgeStyle(cartColorConfig, 'payment'),
                 transform: isCash ? "translate3d(0, 0, 0)" : "translate3d(100%, 0, 0)"
@@ -670,8 +693,13 @@ function POSFloatingBubbles({
             />
             <button
               type="button"
+              data-payment-active={isCash ? "true" : "false"}
               onClick={e => {
                 e.stopPropagation();
+                if (!isCash) {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  sakugaVfx.smearSplash(rect.left + rect.width * 0.5, rect.top + rect.height * 0.5, -1, "TIỀN MẶT!");
+                }
                 onSelectPaymentMethod?.("Cash");
               }}
               style={{
@@ -686,8 +714,13 @@ function POSFloatingBubbles({
             </button>
             <button
               type="button"
+              data-payment-active={!isCash ? "true" : "false"}
               onClick={e => {
                 e.stopPropagation();
+                if (isCash) {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  sakugaVfx.smearSplash(rect.left + rect.width * 0.5, rect.top + rect.height * 0.5, 1, "GHI NỢ!");
+                }
                 onSelectPaymentMethod?.("Debt");
               }}
               style={{
@@ -700,8 +733,9 @@ function POSFloatingBubbles({
               <History size={12} className={cn("transition-transform duration-300", !isCash ? "opacity-100 scale-110 rotate-0" : "opacity-45 scale-95 rotate-12")} />
               <span className="text-[8.5px] font-black uppercase tracking-wider leading-none">Ghi nợ</span>
             </button>
-          </div>
+          </m.div>
         )}
+        </AnimatePresence>
 
         {/* Total Amount Bubble */}
         <div
@@ -775,14 +809,14 @@ function POSFloatingBubbles({
           </div>
 
           {/* Main Total Number - Prominent & Compact */}
-          <div className="relative z-10 overflow-hidden flex items-baseline justify-end min-h-[28px] w-full">
+          <div className="relative z-10 overflow-hidden flex items-baseline justify-end min-h-[32px] w-full">
             <div 
-              className="text-xl sm:text-2xl font-black tracking-tighter tabular-nums flex items-baseline gap-0.5 ml-auto text-[#2d5016] dark:text-emerald-400 whitespace-nowrap leading-none"
+              className="text-2xl sm:text-[30px] font-black tracking-tighter tabular-nums flex items-baseline gap-0.5 ml-auto text-[#2d5016] dark:text-emerald-400 whitespace-nowrap leading-none"
               style={totalStyle?.color ? { color: totalStyle.color } : undefined}
             >
               {formatNumber(effectiveTotal)}
               <span 
-                className="text-xs font-bold ml-0.5 text-emerald-600 dark:text-emerald-400"
+                className="text-sm font-black ml-0.5 text-emerald-600 dark:text-emerald-400"
                 style={totalStyle?.color ? { color: totalStyle.color } : undefined}
               >
                 đ
@@ -834,18 +868,17 @@ function POSFloatingBubbles({
             exit={{ opacity: 0, y: 10, scale: 0.8 }}
             transition={{ type: "spring", stiffness: 450, damping: 25 }}
             onClick={onScrollDownCart}
-            className="absolute bottom-3 left-1/2 -translate-x-1/2 z-[115] cursor-pointer flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#fbf9f4]/95 dark:bg-[#1a1e17]/95 backdrop-blur-md border border-[#8b6f47]/40 dark:border-[#d4a574]/40 shadow-[0_4px_14px_rgba(0,0,0,0.12)] text-[#2d5016] dark:text-emerald-400 hover:border-[#2d5016] dark:hover:border-emerald-400 transition-all duration-150 hover:-translate-y-0.5 hover:scale-110 active:scale-95 select-none group pointer-events-auto"
+            className="manga-scroll-down-pill absolute bottom-3 left-1/2 -translate-x-1/2 z-[115] cursor-pointer flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#fbf9f4]/95 dark:bg-[#1a1e17]/95 backdrop-blur-md border border-[#8b6f47]/40 dark:border-[#d4a574]/40 shadow-[0_4px_14px_rgba(0,0,0,0.12)] text-[#2d5016] dark:text-emerald-400 hover:border-[#2d5016] dark:hover:border-emerald-400 transition-all duration-150 hover:-translate-y-0.5 hover:scale-110 active:scale-95 select-none group pointer-events-auto"
             title="Còn sản phẩm bên dưới - Bấm để cuộn xuống"
           >
             <span className="relative flex h-2 w-2 shrink-0">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
               <span className="relative inline-flex rounded-full h-2 w-2 bg-[#2d5016] dark:bg-emerald-400" />
             </span>
             <ChevronDown size={13} strokeWidth={3} className="text-[#8b6f47] dark:text-[#d4a574] group-hover:translate-y-0.5 transition-transform" />
           </m.button>
         )}
       </AnimatePresence>
-    </>
+    </m.div>
   );
 }
 

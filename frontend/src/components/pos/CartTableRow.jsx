@@ -249,12 +249,13 @@ const CartTableRow = React.memo(function CartTableRow({
       <td className="py-2 px-2 text-center">
         <button
           type="button"
+          data-packed={item.isPacked ? "true" : "false"}
           onClick={(e) => {
             e.stopPropagation();
             onTogglePack?.(index);
           }}
           className={cn(
-            "w-8 h-8 mx-auto rounded-xl flex items-center justify-center transition-all duration-200 border-2 cursor-pointer",
+            "manga-pack-check w-8 h-8 mx-auto rounded-xl flex items-center justify-center transition-all duration-200 border-2 cursor-pointer",
             item.isPacked
               ? "bg-emerald-500 border-emerald-500 text-white shadow-md shadow-emerald-500/25 scale-105"
               : "bg-transparent border-slate-300/80 dark:border-white/20 text-slate-400/80 dark:text-slate-500 hover:border-emerald-500 hover:text-emerald-500 hover:bg-emerald-500/10 hover:scale-110 active:scale-95 shadow-none hover:shadow-xs"

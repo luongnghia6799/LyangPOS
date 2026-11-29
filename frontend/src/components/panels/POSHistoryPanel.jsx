@@ -339,7 +339,7 @@ export default function POSHistoryPanel({ partner, isOpen, onClose, onAddToCart,
                             animate={{ x: 0, opacity: 1 }}
                             exit={{ x: '100%', opacity: 0 }}
                             transition={{ type: "spring", damping: 32, stiffness: 260 }}
-                            className="relative w-full max-w-[450px] h-full bg-[#fcfbf9] dark:bg-[#071510]/95 backdrop-blur-2xl shadow-[-20px_0_60px_rgba(0,0,0,0.15)] dark:shadow-[0_0_100px_rgba(0,0,0,0.85)] flex flex-col border-l border-stone-200 dark:border-white/10 text-stone-900 dark:text-white transition-colors"
+                            className="manga-drawer relative w-full max-w-[450px] h-full bg-[#fcfbf9] dark:bg-[#071510]/95 backdrop-blur-2xl shadow-[-20px_0_60px_rgba(0,0,0,0.15)] dark:shadow-[0_0_100px_rgba(0,0,0,0.85)] flex flex-col border-l border-stone-200 dark:border-white/10 text-stone-900 dark:text-white transition-colors"
                         >
                         {/* Header */}
                         <div className="p-5 border-b border-stone-200 dark:border-white/10 relative overflow-hidden group bg-white/70 dark:bg-transparent transition-colors">

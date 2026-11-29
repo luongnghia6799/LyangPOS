@@ -166,7 +166,7 @@ export default function ShippingPanel({ isOpen, onClose, onViewOrder }) {
                             animate={{ x: 0, opacity: 1 }}
                             exit={{ x: '100%', opacity: 0 }}
                             transition={{ type: "spring", damping: 28, stiffness: 260 }}
-                            className="relative w-full max-w-[620px] h-full bg-[#fbfbf9] dark:bg-[#151914] flex flex-col border-l border-black/10 dark:border-white/10 shadow-2xl text-slate-800 dark:text-slate-100 select-none"
+                            className="manga-drawer relative w-full max-w-[620px] h-full bg-[#fbfbf9] dark:bg-[#151914] flex flex-col border-l border-black/10 dark:border-white/10 shadow-2xl text-slate-800 dark:text-slate-100 select-none"
                         >
                             {/* Header */}
                             <div className="p-4 px-5 border-b border-black/5 dark:border-white/10 bg-white/80 dark:bg-black/20 backdrop-blur-md flex justify-between items-center shrink-0">

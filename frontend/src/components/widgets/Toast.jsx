@@ -64,12 +64,13 @@ const Toast = ({ message, type = 'success', onClose, duration = 3000 }) => {
     return (
         <Portal>
             <m.div
+                data-toast-type={type}
                 initial={{ opacity: 0, y: -16, scale: 0.95 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -16, scale: 0.95 }}
                 transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
                 className={cn(
-                    "fixed top-6 right-6 z-[2000000] flex items-center gap-3.5 px-5 py-3.5 rounded-2xl border backdrop-blur-2xl no-print overflow-hidden select-none",
+                    "pos-manga-toast fixed top-6 right-6 z-[2000000] flex items-center gap-3.5 px-5 py-3.5 rounded-2xl border backdrop-blur-2xl no-print overflow-hidden select-none",
                     "bg-[#fbf9f4]/95 dark:bg-[#1a1c1e]/95 text-slate-800 dark:text-slate-100",
                     "shadow-[0_16px_36px_-6px_rgba(45,80,22,0.16),0_4px_12px_rgba(139,111,71,0.08)] dark:shadow-[0_20px_45px_rgba(0,0,0,0.7)]",
                     "ring-1 ring-black/[0.04] dark:ring-white/[0.08]",

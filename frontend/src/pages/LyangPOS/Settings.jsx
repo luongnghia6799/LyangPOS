@@ -70,7 +70,26 @@ export default function Settings() {
     const [previewOrderSwitch, setPreviewOrderSwitch] = useState(null); // { style, title }
     const [showAppFontModal, setShowAppFontModal] = useState(false);
     const [cursorPickerTarget, setCursorPickerTarget] = useState(null);
+    const [mascotEnabled, setMascotEnabled] = useState(() => {
+        try {
+            const saved = localStorage.getItem('lyang_mascot_config');
+            if (saved) return JSON.parse(saved).enabled !== false;
+        } catch (e) {}
+        return true;
+    });
     const [isFetchingGeminiModels, setIsFetchingGeminiModels] = useState(false);
+
+    useEffect(() => {
+        const syncMascotState = () => {
+            try {
+                const saved = localStorage.getItem('lyang_mascot_config');
+                if (saved) setMascotEnabled(JSON.parse(saved).enabled !== false);
+                else setMascotEnabled(true);
+            } catch (e) {}
+        };
+        window.addEventListener('lyang_mascot_config_updated', syncMascotState);
+        return () => window.removeEventListener('lyang_mascot_config_updated', syncMascotState);
+    }, []);
     const [availableGeminiModels, setAvailableGeminiModels] = useState(() => {
         try {
             const saved = localStorage.getItem('lyang_ai_available_models');
@@ -2164,13 +2183,40 @@ export default function Settings() {
                                                                     <div className="text-[8px] font-bold text-gray-400 uppercase tracking-widest truncate mt-1">Dõi theo chuột, kéo thả tự do & tương tác cảm xúc</div>
                                                                 </div>
                                                             </div>
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => window.dispatchEvent(new CustomEvent('lyang_open_mascot_settings'))}
-                                                                className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold shadow-sm transition-all cursor-pointer"
-                                                            >
-                                                                Tùy chỉnh Mascot
-                                                            </button>
+                                                            <div className="flex items-center gap-3 shrink-0">
+                                                                <button
+                                                                    type="button"
+                                                                    role="switch"
+                                                                    aria-checked={mascotEnabled}
+                                                                    onClick={() => {
+                                                                        const next = !mascotEnabled;
+                                                                        setMascotEnabled(next);
+                                                                        try {
+                                                                            const saved = localStorage.getItem('lyang_mascot_config');
+                                                                            const parsed = saved ? JSON.parse(saved) : {};
+                                                                            localStorage.setItem('lyang_mascot_config', JSON.stringify({ ...parsed, enabled: next }));
+                                                                            window.dispatchEvent(new Event('lyang_mascot_config_updated'));
+                                                                        } catch (e) {}
+                                                                        setToast({ message: next ? 'Đã bật Linh vật AI' : 'Đã tắt Linh vật AI', type: 'info' });
+                                                                    }}
+                                                                    className={cn(
+                                                                        "w-11 h-6 rounded-full p-0.5 transition-colors duration-200 flex items-center cursor-pointer border",
+                                                                        mascotEnabled
+                                                                            ? "bg-emerald-500 border-emerald-500 justify-end"
+                                                                            : "bg-slate-200 dark:bg-slate-700 border-slate-300 dark:border-slate-600 justify-start"
+                                                                    )}
+                                                                    title={mascotEnabled ? "Bấm để tắt Linh vật AI" : "Bấm để bật Linh vật AI"}
+                                                                >
+                                                                    <span className="w-5 h-5 rounded-full bg-white shadow-sm block" />
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => window.dispatchEvent(new CustomEvent('lyang_open_mascot_settings'))}
+                                                                    className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold shadow-sm transition-all cursor-pointer"
+                                                                >
+                                                                    Tùy chỉnh Mascot
+                                                                </button>
+                                                            </div>
                                                         </div>
 
                                                         <div className="flex items-center justify-between p-4 bg-emerald-50/20 dark:bg-slate-800/40 rounded-xl border border-emerald-900/5 dark:border-slate-700 group hover:border-[#4a7c59]/20 transition-all">

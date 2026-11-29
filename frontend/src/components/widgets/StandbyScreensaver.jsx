@@ -256,7 +256,7 @@ export default function StandbyScreensaver({
                     transition={{ duration: 0.34, ease: [0.32, 0.72, 0, 1] }}
                     onClick={handleScreenClick}
                     className={cn(
-                        "fixed inset-0 z-[100] w-screen h-[100dvh] flex flex-col justify-between items-center select-none overflow-hidden cursor-pointer transition-colors duration-500",
+                        "manga-screensaver fixed inset-0 z-[100] w-screen h-[100dvh] flex flex-col justify-between items-center select-none overflow-hidden cursor-pointer transition-colors duration-500",
                         isLightSurface ? "bg-[#f6f7f5] text-slate-900" : "bg-[#060b07] text-slate-100"
                     )}
                     style={{ backgroundImage: backdropGradient }}

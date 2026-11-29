@@ -23,6 +23,7 @@ import { wsService } from './lib/websocket';
 import { IconProvider } from './context/IconContext';
 import GlobalIconPickerContainer from './components/widgets/GlobalIconPickerContainer';
 import GlobalScreensaver from './components/widgets/GlobalScreensaver';
+import SakugaVFXLayer from './components/widgets/SakugaVFXLayer';
 
 const DEFAULT_PORT = import.meta.env.VITE_BACKEND_PORT || '3579';
 
@@ -883,6 +884,7 @@ function App() {
             <FontLoader />
             <AppWallpaper />
             <GlobalScreensaver />
+            <SakugaVFXLayer />
 
             {/* Global Reminder Banner & Sound Alert across all tabs */}
             <GlobalReminderAlert onOpenManager={() => setShowReminderModal(true)} />

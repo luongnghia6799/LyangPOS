@@ -2221,7 +2221,7 @@ export default function Purchase() {
 
                         <div className="flex items-center gap-3 shrink-0 mr-2">
                             <div className="flex items-center gap-3 group cursor-default relative">
-                                <div className="flex flex-col">
+                                <div className="manga-page-brand flex flex-col">
                                     <h1 className="text-2xl font-black text-primary dark:text-[#d4a574] uppercase tracking-tighter flex items-center gap-2 leading-none" style={{ color: cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default' ? cartColorConfig.accentColor : undefined }}>
                                         NHẬP HÀNG
                                     </h1>

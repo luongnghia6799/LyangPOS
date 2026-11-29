@@ -720,7 +720,7 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
         stiffness: 300,
         damping: 30
       }}
-      className="flex flex-col bg-transparent min-h-0 relative z-[3000] shrink-0"
+      className="manga-pos-right-rail flex flex-col bg-transparent min-h-0 relative z-[3000] shrink-0"
     >
       <div className="p-1 transition-colors relative flex-1 flex flex-col min-h-0">
         <AnimatePresence mode="wait">
@@ -732,7 +732,7 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: 20 }}
               transition={{ type: "tween", duration: 0.2 }}
-              className="h-full flex flex-col relative bg-transparent border-2 border-[#8b6f47]/30 dark:border-[#d4a574]/20 rounded-3xl p-3.5 shadow-2xl shadow-[#8b6f47]/10 dark:shadow-black/50 text-slate-800 dark:text-white"
+              className="manga-pos-expanded-panel h-full flex flex-col relative bg-transparent border-2 border-[#8b6f47]/30 dark:border-[#d4a574]/20 rounded-3xl p-3.5 shadow-2xl shadow-[#8b6f47]/10 dark:shadow-black/50 text-slate-800 dark:text-white"
             >
               {/* Collapse Button */}
               <m.button
@@ -1288,42 +1288,61 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                 title={partner ? `Khách: ${partner.name}` : "Chưa chọn khách"}
               >
                 <Activity size={24} />
-                {partner && (
-                  <div className="absolute -top-1.5 -right-2 bg-gradient-to-tr from-[#2d5016] to-emerald-600 text-white text-[9px] font-black tracking-wider px-2 py-0.5 rounded-full border border-white/40 shadow-xs transition-transform z-20">
-                    #{partner.id}
-                  </div>
-                )}
+                <AnimatePresence>
+                  {partner && (
+                    <m.div
+                      key="partner-id-badge"
+                      initial={{ opacity: 0, scale: 0.6, y: 4 }}
+                      animate={{ opacity: 1, scale: 1, y: 0 }}
+                      exit={{ opacity: 0, scale: 0.6, y: 4 }}
+                      transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                      className="absolute -top-1.5 -right-2 bg-gradient-to-tr from-[#2d5016] to-emerald-600 text-white text-[9px] font-black tracking-wider px-2 py-0.5 rounded-full border border-white/40 shadow-xs z-20"
+                    >
+                      #{partner.id}
+                    </m.div>
+                  )}
+                </AnimatePresence>
               </m.div>
 
               {/* Action Buttons in Mini Sidebar */}
               <div className="flex flex-col items-center gap-3.5 shrink-0 relative z-[50]">
-                {partner && (
-                  <m.button
-                    whileHover={{ scale: 1.08, rotate: 5, y: -2 }}
-                    whileTap={{ scale: 0.92 }}
-                    transition={{ type: "spring", stiffness: 480, damping: 25 }}
-                    onClick={onOpenQuickDebt}
-                    style={getButtonComputedStyle(cartColorConfig, 'quick_debt')}
-                    className="w-14 h-14 bg-transparent text-[#8b6f47] dark:text-[#d4a574] rounded-2xl flex items-center justify-center border-2 border-[#8b6f47]/30 dark:border-[#d4a574]/30 hover:border-[#2d5016] dark:hover:border-emerald-400 hover:text-[#2d5016] dark:hover:text-emerald-400 hover:bg-black/5 dark:hover:bg-white/10 transition-colors group/qd relative overflow-hidden shadow-md shadow-[#8b6f47]/5 cursor-pointer"
-                    title="Ghi nợ nhanh"
-                  >
-                    <BookOpen size={22} strokeWidth={2.5} className="relative z-20" />
-                  </m.button>
-                )}
+                <AnimatePresence mode="popLayout">
+                  {partner && (
+                    <m.button
+                      key="quick-debt-mini-btn"
+                      initial={{ opacity: 0, scale: 0.72, y: -10 }}
+                      animate={{ opacity: 1, scale: 1, y: 0 }}
+                      exit={{ opacity: 0, scale: 0.72, y: -8 }}
+                      whileHover={{ scale: 1.08, rotate: 5, y: -2 }}
+                      whileTap={{ scale: 0.92 }}
+                      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                      onClick={onOpenQuickDebt}
+                      style={getButtonComputedStyle(cartColorConfig, 'quick_debt')}
+                      className="w-14 h-14 bg-transparent text-[#8b6f47] dark:text-[#d4a574] rounded-2xl flex items-center justify-center border-2 border-[#8b6f47]/30 dark:border-[#d4a574]/30 hover:border-[#2d5016] dark:hover:border-emerald-400 hover:text-[#2d5016] dark:hover:text-emerald-400 hover:bg-black/5 dark:hover:bg-white/10 transition-colors group/qd relative overflow-hidden shadow-md shadow-[#8b6f47]/5 cursor-pointer"
+                      title="Ghi nợ nhanh"
+                    >
+                      <BookOpen size={22} strokeWidth={2.5} className="relative z-20" />
+                    </m.button>
+                  )}
 
-                {partner && (
-                  <m.button
-                    whileHover={{ scale: 1.08, rotate: -5, y: -2 }}
-                    whileTap={{ scale: 0.92 }}
-                    transition={{ type: "spring", stiffness: 480, damping: 25 }}
-                    onClick={onOpenQuickVoucher}
-                    style={getButtonComputedStyle(cartColorConfig, 'quick_voucher')}
-                    className="w-14 h-14 bg-transparent text-[#8b6f47] dark:text-[#d4a574] rounded-2xl flex items-center justify-center border-2 border-[#8b6f47]/30 dark:border-[#d4a574]/30 hover:border-[#2d5016] dark:hover:border-emerald-400 hover:text-[#2d5016] dark:hover:text-emerald-400 hover:bg-black/5 dark:hover:bg-white/10 transition-colors group/qv relative overflow-hidden shadow-md shadow-[#8b6f47]/5 cursor-pointer"
-                    title="Lập phiếu nhanh"
-                  >
-                    <ReceiptText size={22} strokeWidth={2.5} className="relative z-20" />
-                  </m.button>
-                )}
+                  {partner && (
+                    <m.button
+                      key="quick-voucher-mini-btn"
+                      initial={{ opacity: 0, scale: 0.72, y: -10 }}
+                      animate={{ opacity: 1, scale: 1, y: 0 }}
+                      exit={{ opacity: 0, scale: 0.72, y: -8 }}
+                      whileHover={{ scale: 1.08, rotate: -5, y: -2 }}
+                      whileTap={{ scale: 0.92 }}
+                      transition={{ duration: 0.22, delay: 0.04, ease: [0.22, 1, 0.36, 1] }}
+                      onClick={onOpenQuickVoucher}
+                      style={getButtonComputedStyle(cartColorConfig, 'quick_voucher')}
+                      className="w-14 h-14 bg-transparent text-[#8b6f47] dark:text-[#d4a574] rounded-2xl flex items-center justify-center border-2 border-[#8b6f47]/30 dark:border-[#d4a574]/30 hover:border-[#2d5016] dark:hover:border-emerald-400 hover:text-[#2d5016] dark:hover:text-emerald-400 hover:bg-black/5 dark:hover:bg-white/10 transition-colors group/qv relative overflow-hidden shadow-md shadow-[#8b6f47]/5 cursor-pointer"
+                      title="Lập phiếu nhanh"
+                    >
+                      <ReceiptText size={22} strokeWidth={2.5} className="relative z-20" />
+                    </m.button>
+                  )}
+                </AnimatePresence>
 
                 <div className="relative group/ship-mini">
                   <m.button

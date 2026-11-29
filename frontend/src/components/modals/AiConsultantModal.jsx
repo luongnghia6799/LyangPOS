@@ -4773,7 +4773,7 @@ Nếu không có sản phẩm phù hợp trong kho, xuất:
                 >
                     {/* Main Modal Card Container - Màu sắc tùy chỉnh theo Settings, đậm đặc hoàn toàn */}
                     <div
-                        className={isStandalone ? "w-full h-full min-h-0 flex-1 flex flex-col overflow-hidden" : "w-full h-full text-stone-800 dark:text-stone-100 rounded-3xl shadow-[0_25px_65px_-12px_rgba(0,0,0,0.28),0_4px_16px_-2px_rgba(0,0,0,0.08)] flex flex-col overflow-hidden relative"}
+                        className={isStandalone ? "manga-ai-modal w-full h-full min-h-0 flex-1 flex flex-col overflow-hidden" : "manga-ai-modal w-full h-full text-stone-800 dark:text-stone-100 rounded-3xl shadow-[0_25px_65px_-12px_rgba(0,0,0,0.28),0_4px_16px_-2px_rgba(0,0,0,0.08)] flex flex-col overflow-hidden relative"}
                         style={{
                             backgroundColor: isTransparentBg ? 'transparent' : (isDark ? currentThemeConfig.darkBg : currentThemeConfig.lightBg)
                         }}

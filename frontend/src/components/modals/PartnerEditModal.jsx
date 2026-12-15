@@ -6,6 +6,7 @@ import { AnimatePresence } from 'framer-motion';
 import Toast from '../widgets/Toast';
 
 import Portal from '../widgets/Portal';
+import { BACKDROP_MOTION, MODAL_CARD_MOTION, BACKDROP_STYLE, MODAL_CARD_STYLE } from '../../lib/modalMotion';
 
 export default function PartnerEditModal({ partner, isOpen, onClose, onSave }) {
     const DEFAULT_PARTNER = {
@@ -87,20 +88,17 @@ export default function PartnerEditModal({ partner, isOpen, onClose, onSave }) {
         <Portal>
             <AnimatePresence>
                 {isOpen && (
-                    <div className="fixed inset-0 z-[500000] flex items-center justify-center p-4 overflow-y-auto bg-slate-950/70 backdrop-blur-sm android-webview">
+                    <div className="fixed inset-0 z-[500000] flex items-center justify-center p-4 overflow-y-auto android-webview" style={{ contain: 'layout style' }}>
                         <m.div
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            className="fixed inset-0"
+                            {...BACKDROP_MOTION}
+                            className="fixed inset-0 bg-slate-950/60 backdrop-blur-[3px] transform-gpu"
+                            style={BACKDROP_STYLE}
                             onClick={onClose}
                         />
                         <m.div
-                            initial={{ opacity: 0, scale: 0.95, y: 10 }}
-                            animate={{ opacity: 1, scale: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.95, y: 10 }}
-                            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                            className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white w-full max-w-lg rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col relative z-10 overflow-hidden"
+                            {...MODAL_CARD_MOTION}
+                            className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white w-full max-w-lg rounded-3xl border border-slate-200 dark:border-slate-800 shadow-[0_24px_70px_-16px_rgba(0,0,0,0.45)] flex flex-col relative z-10 overflow-hidden transform-gpu"
+                            style={MODAL_CARD_STYLE}
                         >
                             <div className="p-4 px-5 flex items-center justify-between border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0">
                                 <div className="flex items-center gap-3">

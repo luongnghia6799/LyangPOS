@@ -1,11 +1,12 @@
 import React, { useRef, useState } from 'react';
 import { m } from 'framer-motion';
 import { X, Image as ImageIcon, FileText, Copy, Check, Printer, Loader2, Sparkles, Truck, Package } from 'lucide-react';
-import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
 import { cn, normalizeUOM, formatDate, formatNumber } from '../../lib/utils';
 import { saveOrOpenFile } from '../../utils/downloadHelper';
+import { renderPurchaseOrderCanvas, openZaloDesktop } from '../../lib/copyOrderImage';
 import Portal from '../widgets/Portal';
+import { BACKDROP_MOTION, MODAL_CARD_MOTION, BACKDROP_STYLE, MODAL_CARD_STYLE } from '../../lib/modalMotion';
 
 export default function PurchaseOrderExportModal({
     isOpen,
@@ -34,283 +35,15 @@ export default function PurchaseOrderExportModal({
     const totalQty = cart.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
     const totalLines = cart.length;
 
-    // Helper to generate canvas
+    // Helper to generate crisp HiDPI Canvas 2D using the app's exact active font
     const generateCanvas = async () => {
-        if (!slipRef.current) return null;
-        try {
-            // Ensure fonts in main window are loaded before capturing
-            if (document.fonts && document.fonts.ready) {
-                await document.fonts.ready;
-            }
-
-            // Get current active app font from document styles
-            const computedFont = window.getComputedStyle(document.body).fontFamily || 
-                window.getComputedStyle(document.documentElement).getPropertyValue('--app-global-font') || 
-                '"Be Vietnam Pro", sans-serif';
-
-            return await html2canvas(slipRef.current, {
-                scale: 3, // Crisp resolution
-                useCORS: true,
-                allowTaint: true,
-                backgroundColor: '#ffffff',
-                logging: false,
-                scrollX: 0,
-                scrollY: 0,
-                onclone: async (clonedDoc) => {
-                    // Extract Google Font link from parent document to ensure same typography
-                    const fontLinks = document.querySelectorAll('link[href*="fonts.googleapis.com"]');
-                    fontLinks.forEach(link => {
-                        const newLink = clonedDoc.createElement('link');
-                        newLink.rel = 'stylesheet';
-                        newLink.href = link.href;
-                        clonedDoc.head.appendChild(newLink);
-                    });
-
-                    // Remove existing tailwind styles that might have unsupported CSS color functions
-                    const styles = clonedDoc.querySelectorAll('style, link[rel="stylesheet"]:not([href*="fonts.googleapis.com"])');
-                    styles.forEach(s => s.remove());
-
-                    // Inject clean, standard CSS for the exported slip using the user's active font
-                    const customStyle = clonedDoc.createElement('style');
-                    customStyle.innerHTML = `
-                        @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,600;0,700;0,800;0,900;1,400;1,600;1,700&display=swap');
-                        * {
-                            box-sizing: border-box !important;
-                            font-family: ${computedFont} !important;
-                            -webkit-print-color-adjust: exact !important;
-                            color-adjust: exact !important;
-                            margin: 0;
-                            padding: 0;
-                        }
-                        .po-slip-container {
-                            background-color: #ffffff !important;
-                            color: #0f172a !important;
-                            padding: 24px 32px !important;
-                            width: 650px !important;
-                            box-sizing: border-box !important;
-                            border: 1px solid #e2e8f0 !important;
-                            border-radius: 16px !important;
-                            box-shadow: none !important;
-                        }
-                        .po-header {
-                            display: flex !important;
-                            flex-direction: row !important;
-                            justify-content: space-between !important;
-                            align-items: center !important;
-                            border-bottom: 2px solid #0f172a !important;
-                            padding-bottom: 12px !important;
-                            margin-bottom: 16px !important;
-                        }
-                        .po-shop-name {
-                            font-size: 18px !important;
-                            font-weight: 900 !important;
-                            text-transform: uppercase !important;
-                            color: #0f172a !important;
-                            margin: 0 !important;
-                            line-height: 1.2 !important;
-                        }
-                        .po-shop-sub {
-                            font-size: 12px !important;
-                            color: #475569 !important;
-                            margin: 2px 0 0 !important;
-                            line-height: 1.3 !important;
-                        }
-                        .po-title-box {
-                            text-align: center !important;
-                            margin: 12px 0 16px 0 !important;
-                        }
-                        .po-title {
-                            font-size: 20px !important;
-                            font-weight: 900 !important;
-                            text-transform: uppercase !important;
-                            color: #065f46 !important;
-                            margin: 0 !important;
-                            letter-spacing: 0.5px !important;
-                            line-height: 1.2 !important;
-                        }
-                        .po-subtitle {
-                            font-size: 11px !important;
-                            font-weight: 600 !important;
-                            color: #64748b !important;
-                            font-style: italic !important;
-                            margin-top: 4px !important;
-                            line-height: 1.3 !important;
-                        }
-                        .po-info-box {
-                            background-color: #f8fafc !important;
-                            border: 1px solid #e2e8f0 !important;
-                            border-radius: 12px !important;
-                            padding: 12px 16px !important;
-                            margin: 14px 0 18px 0 !important;
-                            font-size: 12px !important;
-                        }
-                        .po-info-row {
-                            display: flex !important;
-                            flex-direction: row !important;
-                            align-items: center !important;
-                            min-height: 24px !important;
-                            line-height: 1.2 !important;
-                        }
-                        .po-info-label {
-                            font-weight: 800 !important;
-                            color: #334155 !important;
-                            width: 110px !important;
-                            min-width: 110px !important;
-                            flex-shrink: 0 !important;
-                            display: flex !important;
-                            align-items: center !important;
-                            line-height: 1.2 !important;
-                        }
-                        .po-partner-name {
-                            font-size: 14px !important;
-                            font-weight: 900 !important;
-                            color: #064e3b !important;
-                            text-transform: uppercase !important;
-                            line-height: 1.2 !important;
-                            display: flex !important;
-                            align-items: center !important;
-                        }
-                        .po-table-wrap {
-                            border: 1px solid #cbd5e1 !important;
-                            border-radius: 12px !important;
-                            overflow: hidden !important;
-                            margin-top: 14px !important;
-                        }
-                        .po-table {
-                            width: 100% !important;
-                            border-collapse: collapse !important;
-                            font-size: 12px !important;
-                            table-layout: fixed !important;
-                        }
-                        .po-table th {
-                            background-color: #f1f5f9 !important;
-                            color: #0f172a !important;
-                            font-weight: 900 !important;
-                            border-bottom: 1.5px solid #0f172a !important;
-                            font-size: 11px !important;
-                            text-transform: uppercase !important;
-                            padding: 0 !important;
-                            height: 38px !important;
-                        }
-                        .po-th-inner {
-                            height: 38px !important;
-                            display: flex !important;
-                            align-items: center !important;
-                            justify-content: center !important;
-                            line-height: 1 !important;
-                            padding: 0 6px !important;
-                        }
-                        .po-th-inner.po-th-name {
-                            justify-content: flex-start !important;
-                            padding-left: 12px !important;
-                        }
-                        .po-table td {
-                            border-bottom: 1px solid #f1f5f9 !important;
-                            padding: 0 !important;
-                            height: 48px !important;
-                        }
-                        .po-td-inner {
-                            min-height: 48px !important;
-                            display: flex !important;
-                            align-items: center !important;
-                            justify-content: center !important;
-                            padding: 6px !important;
-                            box-sizing: border-box !important;
-                        }
-                        .po-td-inner.po-td-name {
-                            justify-content: flex-start !important;
-                            padding-left: 12px !important;
-                        }
-                        .po-table tbody tr {
-                            background-color: #ffffff !important;
-                        }
-                        .po-table tbody tr:last-child td {
-                            border-bottom: none !important;
-                        }
-                        .po-prod-col {
-                            display: flex !important;
-                            flex-direction: column !important;
-                            justify-content: center !important;
-                            text-align: left !important;
-                        }
-                        .po-prod-name {
-                            display: block !important;
-                            font-weight: 800 !important;
-                            color: #0f172a !important;
-                            line-height: 1.25 !important;
-                            font-size: 13px !important;
-                        }
-                        .po-prod-ai {
-                            display: block !important;
-                            font-size: 11px !important;
-                            color: #64748b !important;
-                            font-style: italic !important;
-                            font-weight: normal !important;
-                            margin-top: 2px !important;
-                            line-height: 1.2 !important;
-                        }
-                        .po-spec-text {
-                            font-size: 11.5px !important;
-                            color: #334155 !important;
-                            font-weight: 600 !important;
-                            line-height: 1.2 !important;
-                            text-align: center !important;
-                            display: block !important;
-                        }
-                        .po-qty-cell {
-                            background-color: #f0fdf4 !important;
-                            color: #059669 !important;
-                            font-weight: 900 !important;
-                            font-size: 15px !important;
-                        }
-                        .po-table-tfoot {
-                            background-color: #f8fafc !important;
-                            font-weight: 900 !important;
-                            color: #0f172a !important;
-                        }
-                        .po-table-tfoot td {
-                            height: 42px !important;
-                            border-top: 1.5px solid #0f172a !important;
-                            padding: 0 !important;
-                        }
-                        .po-tfoot-inner-label {
-                            height: 42px !important;
-                            display: flex !important;
-                            align-items: center !important;
-                            justify-content: flex-end !important;
-                            padding: 0 12px !important;
-                            line-height: 1 !important;
-                            font-weight: 900 !important;
-                            font-size: 12px !important;
-                            text-transform: uppercase !important;
-                            letter-spacing: 0.5px !important;
-                        }
-                        .po-total-qty {
-                            background-color: #d1fae5 !important;
-                            color: #065f46 !important;
-                            border-top: 1.5px solid #0f172a !important;
-                        }
-                        .po-tfoot-inner-qty {
-                            height: 42px !important;
-                            display: flex !important;
-                            align-items: center !important;
-                            justify-content: center !important;
-                            font-size: 16px !important;
-                            font-weight: 900 !important;
-                            line-height: 1 !important;
-                        }
-                    `;
-                    clonedDoc.head.appendChild(customStyle);
-
-                    if (clonedDoc.fonts && clonedDoc.fonts.ready) {
-                        await clonedDoc.fonts.ready;
-                    }
-                }
-            });
-        } catch (canvasErr) {
-            console.error('html2canvas error:', canvasErr);
-            throw canvasErr;
-        }
+        return await renderPurchaseOrderCanvas({
+            cart,
+            partner,
+            note,
+            settings,
+            currentDateStr
+        });
     };
 
     // 1. Export as PNG Image
@@ -372,7 +105,8 @@ export default function PurchaseOrderExportModal({
                             new ClipboardItem({ 'image/png': blob })
                         ]);
                         setCopied(true);
-                        setExportStatus('Đã copy ảnh! Bạn có thể dán (Ctrl+V) vào Zalo ngay.');
+                        setExportStatus('Đã copy ảnh & đang mở Zalo! Dán (Ctrl+V) để gửi ngay.');
+                        setTimeout(() => { openZaloDesktop(); }, 120);
                         setTimeout(() => setCopied(false), 3000);
                         setTimeout(() => setExportStatus(''), 4000);
                     } else {
@@ -480,13 +214,17 @@ export default function PurchaseOrderExportModal({
 
     return (
         <Portal>
-            <div className="fixed inset-0 z-[99999] flex items-center justify-center p-3 md:p-6 bg-black/60 backdrop-blur-sm select-none">
+            <div className="fixed inset-0 z-[99999] flex items-center justify-center p-3 md:p-6 select-none" style={{ contain: 'layout style' }}>
                 <m.div
-                    initial={{ opacity: 0, scale: 0.95, y: 20 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                    transition={{ type: 'spring', damping: 25, stiffness: 350 }}
-                    className="relative w-full max-w-4xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]"
+                    {...BACKDROP_MOTION}
+                    onClick={onClose}
+                    className="fixed inset-0 bg-black/50 backdrop-blur-[3px] transform-gpu"
+                    style={BACKDROP_STYLE}
+                />
+                <m.div
+                    {...MODAL_CARD_MOTION}
+                    className="relative z-10 w-full max-w-4xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-[0_24px_70px_-16px_rgba(0,0,0,0.45)] overflow-hidden flex flex-col max-h-[92vh] transform-gpu"
+                    style={MODAL_CARD_STYLE}
                 >
                     {/* Header */}
                     <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/50">
@@ -596,7 +334,7 @@ export default function PurchaseOrderExportModal({
                                              <th className="font-black">
                                                  <div className="po-th-inner">ĐVT</div>
                                              </th>
-                                             <th className="font-black bg-emerald-50 text-emerald-900">
+                                             <th className="font-black">
                                                  <div className="po-th-inner">SỐ LƯỢNG</div>
                                              </th>
                                          </tr>

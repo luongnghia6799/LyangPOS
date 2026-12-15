@@ -6,6 +6,7 @@ import { AnimatePresence } from 'framer-motion';
 import { formatNumber, normalizeUOM, cn } from '../../lib/utils';
 import Toast from '../widgets/Toast';
 import Portal from '../widgets/Portal';
+import { BACKDROP_MOTION, MODAL_CARD_MOTION, BACKDROP_STYLE, MODAL_CARD_STYLE } from '../../lib/modalMotion';
 import { useQueryClient } from '@tanstack/react-query';
 import ActiveIngredientInput from '../forms/ActiveIngredientInput';
 import CustomSelect from '../forms/CustomSelect';
@@ -319,24 +320,23 @@ export default function ProductEditModal({ product, isOpen, onClose, onSave, exi
         <Portal zIndex={2000000}>
             <AnimatePresence>
                 {isOpen && (
-                    <m.div
-                        key="product-edit-backdrop"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 0.2 }}
-                        className="fixed inset-0 z-[2000000] flex items-center justify-center p-4 overflow-y-auto bg-slate-950/70 backdrop-blur-sm android-webview"
-                        style={{ zIndex: 2000000 }}
-                        onClick={onClose}
+                    <div
+                        className="fixed inset-0 z-[2000000] flex items-center justify-center p-4 overflow-y-auto android-webview"
+                        style={{ zIndex: 2000000, contain: 'layout style' }}
                     >
                         <m.div
+                            key="product-edit-backdrop"
+                            {...BACKDROP_MOTION}
+                            className="fixed inset-0 bg-slate-950/60 backdrop-blur-[3px] transform-gpu"
+                            style={BACKDROP_STYLE}
+                            onClick={onClose}
+                        />
+                        <m.div
                             key="product-edit-dialog"
-                            initial={{ opacity: 0, scale: 0.94, y: 20 }}
-                            animate={{ opacity: 1, scale: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.94, y: 20 }}
-                            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                            {...MODAL_CARD_MOTION}
                             onClick={e => e.stopPropagation()}
-                            className="bg-card text-foreground w-full max-w-4xl rounded-3xl border border-border shadow-2xl backdrop-blur-xl flex flex-col relative z-10 overflow-hidden max-h-[95vh]"
+                            className="bg-card text-foreground w-full max-w-4xl rounded-3xl border border-border shadow-[0_24px_70px_-16px_rgba(0,0,0,0.45)] flex flex-col relative z-10 overflow-hidden max-h-[95vh] transform-gpu"
+                            style={MODAL_CARD_STYLE}
                         >
                             {/* Header */}
                             <m.div 
@@ -868,7 +868,7 @@ export default function ProductEditModal({ product, isOpen, onClose, onSave, exi
                                 </div>
                             </form>
                         </m.div>
-                    </m.div>
+                    </div>
                 )}
             </AnimatePresence>
 

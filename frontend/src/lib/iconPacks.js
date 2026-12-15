@@ -54,6 +54,62 @@ export const ICON_PACKS = [
         previewIcons: ['flat-color-icons:shop', 'flat-color-icons:package', 'flat-color-icons:paid', 'flat-color-icons:sales-performance', 'flat-color-icons:settings'],
     },
     {
+        id: 'manga-anime',
+        name: 'Manga Anime Cel',
+        badge: 'Manga 1',
+        animeOnly: true,
+        desc: 'Đúng chuẩn Anime/Manga Nhật — viền mực sắc, màu cel-shaded full 100% icon',
+        previewIcons: [
+            'withicons-anime:shopping-cart',
+            'withicons-anime:store',
+            'withicons-anime:package',
+            'withicons-anime:wallet',
+            'withicons-anime:sparkles',
+        ],
+    },
+    {
+        id: 'manga-brutal',
+        name: 'Brutal Comic Ink',
+        badge: 'Manga 2',
+        animeOnly: true,
+        desc: 'Truyện tranh Neo-Brutalist: viền mực đen dày + bóng cứng + màu pop cực hợp Manga',
+        previewIcons: [
+            'withicons-brutal:shopping-cart',
+            'withicons-brutal:store',
+            'withicons-brutal:package',
+            'withicons-brutal:wallet',
+            'withicons-brutal:sparkles',
+        ],
+    },
+    {
+        id: 'manga-sticker',
+        name: 'Manga Sticker',
+        badge: 'Manga 3',
+        animeOnly: true,
+        desc: 'Nhãn dán truyện tranh viền cắt trắng + nét mực đậm, rõ nét khi bán hàng nhanh',
+        previewIcons: [
+            'withicons-sticker:shopping-cart',
+            'withicons-sticker:store',
+            'withicons-sticker:package',
+            'withicons-sticker:wallet',
+            'withicons-sticker:sparkles',
+        ],
+    },
+    {
+        id: 'manga-retro',
+        name: '90s Retro Manga',
+        badge: 'Manga 4',
+        animeOnly: true,
+        desc: 'Manga / City Pop Nhật thập niên 90 — nét mực cổ điển hợp tông giấy kem',
+        previewIcons: [
+            'withicons-retro:shopping-cart',
+            'withicons-retro:store',
+            'withicons-retro:package',
+            'withicons-retro:wallet',
+            'withicons-retro:sparkles',
+        ],
+    },
+    {
         id: 'manga-stickies',
         name: 'Manga Stickies',
         badge: 'Anime 1',
@@ -291,6 +347,43 @@ const SOLAR_MAP = {
     Mic: 'microphone-2',
     MicOff: 'microphone-slash',
     LogIn: 'login-2',
+    // Additional common app icons
+    DollarSign: 'dollar-minimalistic',
+    ShieldAlert: 'shield-warning',
+    FlaskConical: 'test-tube',
+    SprayCan: 'cosmetic',
+    ArrowUpRight: 'arrow-right-up',
+    ArrowDownLeft: 'arrow-left-down',
+    ArrowUpDown: 'sort-vertical',
+    Building2: 'buildings-2',
+    List: 'list',
+    Laptop: 'laptop',
+    CheckCheck: 'check-read',
+    Hammer: 'hammer',
+    Fuel: 'gas-station',
+    Layout: 'widget-2',
+    Share2: 'share',
+    Move: 'cursor-square',
+    Trophy: 'cup-star',
+    Award: 'medal-ribbon-star',
+    Target: 'target',
+    MessageSquare: 'chat-line',
+    Timer: 'stopwatch',
+    Lightbulb: 'lightbulb-bolt',
+    Map: 'map',
+    Megaphone: 'megaphone',
+    Link: 'link-round',
+    FileCheck: 'document-add',
+    Columns: 'slider-vertical',
+    Type: 'text-field',
+    Square: 'stop',
+    Hash: 'hashtag',
+    CloudRain: 'cloud-rain',
+    CloudLightning: 'cloud-storm',
+    CloudMoon: 'cloudy-moon',
+    Wind: 'wind',
+    ThermometerSun: 'temperature',
+    Bone: 'bone',
 };
 
 export const SOLAR_DUOTONE_LIBRARY_ICONS = [
@@ -506,6 +599,62 @@ const PH_MAP = {
     Compass: 'compass',
     Box: 'cube',
     Globe: 'globe',
+    // Additional common app icons
+    DollarSign: 'currency-dollar',
+    ShieldAlert: 'shield-warning',
+    FlaskConical: 'flask',
+    SprayCan: 'spray-bottle',
+    Image: 'image',
+    Archive: 'archive',
+    ArrowUpRight: 'arrow-up-right',
+    ArrowDownLeft: 'arrow-down-left',
+    ArrowUpDown: 'arrows-down-up',
+    Building2: 'buildings',
+    List: 'list',
+    Laptop: 'laptop',
+    PackageX: 'package',
+    PackageCheck: 'package',
+    PackageSearch: 'package',
+    CheckCheck: 'checks',
+    Hammer: 'hammer',
+    Fuel: 'gas-pump',
+    Layout: 'layout',
+    FileSpreadsheet: 'file-xls',
+    Share2: 'share-network',
+    Move: 'arrows-out-cardinal',
+    Maximize2: 'arrows-out-simple',
+    Minimize2: 'arrows-in-simple',
+    Trophy: 'trophy',
+    Award: 'medal',
+    Target: 'target',
+    MessageSquare: 'chat-text',
+    MessageSquareQuote: 'quotes',
+    Paintbrush: 'paint-brush',
+    Key: 'key',
+    Radio: 'radio',
+    Music: 'music-notes',
+    Mic: 'microphone',
+    Timer: 'timer',
+    Lightbulb: 'lightbulb',
+    Map: 'map-trifold',
+    Megaphone: 'megaphone',
+    MoreHorizontal: 'dots-three',
+    Send: 'paper-plane-tilt',
+    PanelRight: 'sidebar',
+    PanelBottom: 'browsers',
+    Satellite: 'broadcast',
+    Link: 'link',
+    FileCheck: 'file-text',
+    Columns: 'columns',
+    Type: 'text-t',
+    Square: 'square',
+    Hash: 'hash',
+    CloudRain: 'cloud-rain',
+    CloudLightning: 'cloud-lightning',
+    CloudMoon: 'cloud-moon',
+    Wind: 'wind',
+    ThermometerSun: 'thermometer',
+    Bone: 'bone',
 };
 
 // Tabler map (many match kebab-case directly; overrides for differences)
@@ -631,6 +780,76 @@ const TABLER_MAP = {
     Home: 'home',
     Box: 'box',
     Globe: 'world',
+    // Additional common app icons
+    Wheat: 'plant',
+    ExternalLink: 'external-link',
+    Info: 'info-circle',
+    RefreshCcw: 'refresh',
+    RefreshCw: 'refresh',
+    RotateCcw: 'rotate',
+    RotateCw: 'rotate-clockwise',
+    Activity: 'activity',
+    HelpCircle: 'help-circle',
+    DollarSign: 'currency-dollar',
+    ShieldAlert: 'shield-exclamation',
+    FlaskConical: 'flask',
+    SprayCan: 'spray',
+    Image: 'photo',
+    Archive: 'archive',
+    Tv: 'device-tv',
+    ArrowUpRight: 'arrow-up-right',
+    ArrowDownLeft: 'arrow-down-left',
+    ArrowUpDown: 'arrows-sort',
+    Building2: 'building',
+    Compass: 'compass',
+    List: 'list',
+    Laptop: 'device-laptop',
+    PackageX: 'package-off',
+    PackageCheck: 'package',
+    PackageSearch: 'package',
+    CheckCheck: 'checks',
+    Hammer: 'hammer',
+    Fuel: 'gas-station',
+    Layout: 'layout',
+    LayoutTemplate: 'layout-dashboard',
+    FileSpreadsheet: 'file-spreadsheet',
+    FilePlus: 'file-plus',
+    FileCheck: 'file-check',
+    Share2: 'share',
+    Move: 'arrows-move',
+    Maximize2: 'maximize',
+    Minimize2: 'minimize',
+    Trophy: 'trophy',
+    Award: 'award',
+    Target: 'target',
+    MessageSquare: 'message',
+    MessageSquareQuote: 'quote',
+    Paintbrush: 'brush',
+    Key: 'key',
+    Radio: 'radio',
+    HandCoins: 'coins',
+    Music: 'music',
+    Mic: 'microphone',
+    Timer: 'clock',
+    Lightbulb: 'bulb',
+    Map: 'map',
+    Megaphone: 'speakerphone',
+    MoreHorizontal: 'dots',
+    Send: 'send',
+    PanelRight: 'layout-sidebar-right',
+    PanelBottom: 'layout-bottombar',
+    Satellite: 'radar',
+    Link: 'link',
+    Columns: 'columns',
+    Type: 'typography',
+    Square: 'square',
+    Hash: 'hash',
+    CloudRain: 'cloud-rain',
+    CloudLightning: 'cloud-storm',
+    CloudMoon: 'cloud',
+    Wind: 'wind',
+    ThermometerSun: 'temperature',
+    Bone: 'bone',
 };
 
 // Flat Color Icons map (falls back to Solar Duotone for small directional/UI arrows)
@@ -999,64 +1218,172 @@ const MANGA_ICONPARK_MAP = {
     ArrowRight: 'icon-park:arrow-right',
 };
 
+// Lucide v0.562 canonical className -> legacy map key normalizer
+const LUCIDE_CANONICAL_ALIAS = {
+    House: 'Home',
+    SquarePen: 'Edit',
+    Pen: 'Edit',
+    PenLine: 'Edit3',
+    Edit2: 'Edit',
+    CircleCheck: 'CheckCircle2',
+    CheckCircle: 'CheckCircle2',
+    SquareCheck: 'CheckCircle2',
+    CheckSquare: 'CheckCircle2',
+    CircleAlert: 'AlertCircle',
+    TriangleAlert: 'AlertTriangle',
+    CircleHelp: 'HelpCircle',
+    CirclePause: 'PauseCircle',
+    CirclePlay: 'Play',
+    PlayCircle: 'Play',
+    CircleX: 'X',
+    XCircle: 'X',
+    CirclePlus: 'Plus',
+    PlusCircle: 'Plus',
+    CircleMinus: 'Minus',
+    MinusCircle: 'Minus',
+    Ellipsis: 'MoreHorizontal',
+    EllipsisVertical: 'MoreHorizontal',
+    LockOpen: 'Unlock',
+    ChartColumn: 'BarChart3',
+    ChartNoAxesColumn: 'BarChart2',
+    ChartPie: 'PieChart',
+    FilePenLine: 'FileText',
+    FileEdit: 'FileText',
+    KeyRound: 'Key',
+    CircleDollarSign: 'DollarSign',
+    BookmarkCheck: 'Bookmark',
+    BookmarkPlus: 'Bookmark',
+    Droplet: 'Droplets',
+    SunMedium: 'Sun',
+    Maximize: 'Maximize2',
+    Minimize: 'Minimize2',
+    Undo: 'RotateCcw',
+    Undo2: 'RotateCcw',
+    Redo: 'RotateCw',
+    Redo2: 'RotateCw',
+};
+
+const WITHICONS_PREFIX_MAP = {
+    'manga-anime': 'withicons-anime',
+    'manga-brutal': 'withicons-brutal',
+    'manga-sticker': 'withicons-sticker',
+    'manga-retro': 'withicons-retro',
+    'manga-kawaii': 'withicons-kawaii',
+};
+
+// Verified 1:1 alias map for Lucide icon names not directly present in withicons-* (1000-icon set)
+const WITHICONS_ALIAS = {
+    ArrowRightLeft: 'arrow-left-right',
+    BarChart3: 'chart-bar',
+    Beaker: 'flask-conical',
+    Box: 'package',
+    CheckCircle2: 'check-circle',
+    CircleAlert: 'alert-circle',
+    CircleCheck: 'check-circle',
+    Cuboid: 'package',
+    Delete: 'trash-2',
+    Edit2: 'pencil',
+    Edit3: 'pencil',
+    FileEdit: 'file-pen',
+    Flower2: 'flower',
+    FolderHeart: 'folder',
+    Gamepad2: 'gamepad',
+    Grid: 'layout-grid',
+    Grid2X2: 'grid-2x2',
+    House: 'home',
+    Info: 'info-circle',
+    Languages: 'globe',
+    Layout: 'layout-template',
+    Loader2: 'loader-circle',
+    MessageSquareQuote: 'message-square-text',
+    Mic: 'microphone',
+    MonitorPlay: 'monitor',
+    MoveVertical: 'move',
+    Music: 'music-note',
+    PackageSearch: 'package-open',
+    PieChart: 'chart-pie',
+    ReceiptIcon: 'receipt',
+    RectangleHorizontal: 'square',
+    RectangleVertical: 'square',
+    RefreshCcw: 'rotate-ccw',
+    RefreshCw: 'refresh',
+    Rotate3d: 'rotate-cw',
+    SlidersHorizontal: 'sliders',
+    Sparkle: 'sparkles',
+    SprayCan: 'droplets',
+    SquarePen: 'edit',
+    SunMedium: 'sun',
+    Tags: 'tag',
+    Tractor: 'truck',
+    TriangleAlert: 'alert-triangle',
+    Undo2: 'undo',
+    Volume2: 'volume',
+    VolumeX: 'volume-off',
+    X: 'close',
+    XSquare: 'x-circle',
+};
+
 export function resolvePackIcon(packId, baseName) {
     if (!packId || packId === 'lucide' || !baseName) return null;
+    const altName = LUCIDE_CANONICAL_ALIAS[baseName] || null;
+    const lookup = (map) => map[baseName] || (altName ? map[altName] : null);
 
-    if (packId === 'manga-stickies') {
-        if (MANGA_STICKIES_MAP[baseName]) return MANGA_STICKIES_MAP[baseName];
-        const solarFallback = SOLAR_MAP[baseName];
-        return solarFallback ? `solar:${solarFallback}-bold-duotone` : null;
+    const withIconsPrefix = WITHICONS_PREFIX_MAP[packId];
+    if (withIconsPrefix) {
+        const mapped = WITHICONS_ALIAS[baseName] || toKebabCase(baseName);
+        return `${withIconsPrefix}:${mapped}`;
     }
 
-    if (packId === 'manga-kawaii') {
-        if (MANGA_KAWAII_MAP[baseName]) return MANGA_KAWAII_MAP[baseName];
-        if (MANGA_STICKIES_MAP[baseName]) return MANGA_STICKIES_MAP[baseName];
-        const solarFallback = SOLAR_MAP[baseName];
+    if (packId === 'manga-stickies') {
+        const direct = lookup(MANGA_STICKIES_MAP);
+        if (direct) return direct;
+        const solarFallback = lookup(SOLAR_MAP);
         return solarFallback ? `solar:${solarFallback}-bold-duotone` : null;
     }
 
     if (packId === 'manga-plump') {
-        if (MANGA_PLUMP_MAP[baseName]) return MANGA_PLUMP_MAP[baseName];
-        if (MANGA_STICKIES_MAP[baseName]) return MANGA_STICKIES_MAP[baseName];
-        const solarFallback = SOLAR_MAP[baseName];
+        const direct = lookup(MANGA_PLUMP_MAP) || lookup(MANGA_STICKIES_MAP);
+        if (direct) return direct;
+        const solarFallback = lookup(SOLAR_MAP);
         return solarFallback ? `solar:${solarFallback}-bold-duotone` : null;
     }
 
     if (packId === 'manga-iconpark') {
-        if (MANGA_ICONPARK_MAP[baseName]) return MANGA_ICONPARK_MAP[baseName];
-        if (MANGA_STICKIES_MAP[baseName]) return MANGA_STICKIES_MAP[baseName];
-        const solarFallback = SOLAR_MAP[baseName];
+        const direct = lookup(MANGA_ICONPARK_MAP) || lookup(MANGA_STICKIES_MAP);
+        if (direct) return direct;
+        const solarFallback = lookup(SOLAR_MAP);
         return solarFallback ? `solar:${solarFallback}-bold-duotone` : null;
     }
 
     if (packId === 'solar-duotone') {
-        const mapped = SOLAR_MAP[baseName];
+        const mapped = lookup(SOLAR_MAP);
         return mapped ? `solar:${mapped}-bold-duotone` : null;
     }
 
     if (packId === 'solar-line-duotone') {
-        const mapped = SOLAR_MAP[baseName];
+        const mapped = lookup(SOLAR_MAP);
         return mapped ? `solar:${mapped}-line-duotone` : null;
     }
 
     if (packId === 'solar-linear') {
-        const mapped = SOLAR_MAP[baseName];
+        const mapped = lookup(SOLAR_MAP);
         return mapped ? `solar:${mapped}-linear` : null;
     }
 
     if (packId === 'ph-duotone') {
-        const mapped = PH_MAP[baseName];
+        const mapped = lookup(PH_MAP);
         return mapped ? `ph:${mapped}-duotone` : null;
     }
 
     if (packId === 'tabler') {
-        const mapped = TABLER_MAP[baseName];
+        const mapped = lookup(TABLER_MAP);
         return mapped ? `tabler:${mapped}` : null;
     }
 
     if (packId === 'flat-color') {
-        if (FLAT_COLOR_MAP[baseName]) return FLAT_COLOR_MAP[baseName];
-        const solarFallback = SOLAR_MAP[baseName];
+        const direct = lookup(FLAT_COLOR_MAP);
+        if (direct) return direct;
+        const solarFallback = lookup(SOLAR_MAP);
         return solarFallback ? `solar:${solarFallback}-bold-duotone` : null;
     }
 

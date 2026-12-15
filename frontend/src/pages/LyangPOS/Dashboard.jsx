@@ -130,7 +130,7 @@ const itemVariants = {
 
 const MANGA_BORDER_PRESETS = ['#111111', '#1e293b', '#dc2626', '#059669', '#2563eb', '#9333ea', '#facc15', '#f8fafc'];
 
-const applyMangaBorderVars = (color, width) => {
+const applyMangaBorderVars = (color, borderWidth, shadowSize) => {
     if (typeof document === 'undefined') return;
     const root = document.documentElement;
     if (color) {
@@ -138,10 +138,15 @@ const applyMangaBorderVars = (color, width) => {
     } else {
         root.style.removeProperty('--manga-ink');
     }
-    if (width && width !== 1.8) {
-        root.style.setProperty('--manga-border-width', `${width}px`);
+    if (Number.isFinite(borderWidth) && borderWidth !== 1.8) {
+        root.style.setProperty('--manga-border-width', `${borderWidth}px`);
     } else {
         root.style.removeProperty('--manga-border-width');
+    }
+    if (Number.isFinite(shadowSize) && shadowSize !== 3) {
+        root.style.setProperty('--manga-shadow-size', `${shadowSize}px`);
+    } else {
+        root.style.removeProperty('--manga-shadow-size');
     }
 };
 
@@ -154,11 +159,15 @@ const MangaThemeToggleButton = memo(() => {
         const saved = parseFloat(localStorage.getItem('manga_border_width'));
         return Number.isFinite(saved) ? saved : 1.8;
     });
+    const [shadowSize, setShadowSize] = useState(() => {
+        const saved = parseFloat(localStorage.getItem('manga_shadow_size'));
+        return Number.isFinite(saved) ? saved : 3;
+    });
     const wrapRef = useRef(null);
 
     useEffect(() => {
-        applyMangaBorderVars(borderColor, borderWidth);
-    }, [borderColor, borderWidth]);
+        applyMangaBorderVars(borderColor, borderWidth, shadowSize);
+    }, [borderColor, borderWidth, shadowSize]);
 
     useEffect(() => {
         const sync = () => setIsManga(getMangaTheme());
@@ -188,9 +197,14 @@ const MangaThemeToggleButton = memo(() => {
         else localStorage.removeItem('manga_border_color');
     };
 
-    const updateWidth = (w) => {
+    const updateBorderWidth = (w) => {
         setBorderWidth(w);
         localStorage.setItem('manga_border_width', String(w));
+    };
+
+    const updateShadowSize = (w) => {
+        setShadowSize(w);
+        localStorage.setItem('manga_shadow_size', String(w));
     };
 
     return (
@@ -248,7 +262,7 @@ const MangaThemeToggleButton = memo(() => {
                         <span className="text-[10px] font-black uppercase tracking-wider text-zinc-800 dark:text-zinc-100">Viền Anime / Manga</span>
                         <button
                             type="button"
-                            onClick={() => { updateColor(''); updateWidth(1.8); }}
+                            onClick={() => { updateColor(''); updateBorderWidth(1.8); updateShadowSize(3); }}
                             className="text-[10px] font-bold text-rose-600 hover:underline cursor-pointer"
                         >
                             Mặc định
@@ -286,11 +300,26 @@ const MangaThemeToggleButton = memo(() => {
                         </div>
                         <input
                             type="range"
-                            min="1"
+                            min="0"
                             max="4"
                             step="0.2"
                             value={borderWidth}
-                            onChange={(e) => updateWidth(parseFloat(e.target.value))}
+                            onChange={(e) => updateBorderWidth(parseFloat(e.target.value))}
+                            className="w-full accent-amber-400 cursor-pointer"
+                        />
+                    </div>
+                    <div className="space-y-1">
+                        <div className="flex items-center justify-between text-[10px] font-bold text-zinc-500 dark:text-zinc-400">
+                            <span>Độ dày mảng bóng viền</span>
+                            <span className="font-black text-zinc-900 dark:text-amber-400">{shadowSize.toFixed(1)}px</span>
+                        </div>
+                        <input
+                            type="range"
+                            min="0"
+                            max="6"
+                            step="0.5"
+                            value={shadowSize}
+                            onChange={(e) => updateShadowSize(parseFloat(e.target.value))}
                             className="w-full accent-amber-400 cursor-pointer"
                         />
                     </div>
@@ -1286,7 +1315,12 @@ export default function Dashboard() {
                                     whileHover={{ scale: 1.04 }}
                                     whileTap={{ scale: 0.96 }}
                                     onClick={() => setShowAvatarModal(true)}
-                                    className="w-32 h-32 sm:w-auto sm:h-full aspect-square shrink-0 rounded-3xl cursor-pointer overflow-hidden relative flex items-center justify-center bg-[#2d5016]/5 dark:bg-white/5 border border-[#8b6f47]/20 dark:border-white/10 shadow-sm hover:shadow-md transition-all min-h-[140px] max-h-[170px]"
+                                    className={cn(
+                                        "w-32 h-32 sm:w-auto sm:h-full aspect-square shrink-0 rounded-3xl cursor-pointer overflow-hidden relative flex items-center justify-center transition-all min-h-[140px] max-h-[170px]",
+                                        getAvatarSrc(avatarUrl)
+                                            ? "bg-[#2d5016]/5 dark:bg-white/5 border border-[#8b6f47]/20 dark:border-white/10 shadow-sm hover:shadow-md"
+                                            : "dashboard-default-logo bg-transparent border-0 shadow-none"
+                                    )}
                                 >
                                     {getAvatarSrc(avatarUrl) ? (
                                         <img
@@ -1299,7 +1333,7 @@ export default function Dashboard() {
                                             }}
                                         />
                                     ) : (
-                                        <div className="w-full h-full aspect-square flex items-center justify-center p-4">
+                                        <div className="w-full h-full aspect-square flex items-center justify-center p-1">
                                             <img src="/logo.png" alt="Logo LyangPOS" className="w-full h-full aspect-square object-contain drop-shadow-sm" />
                                         </div>
                                     )}

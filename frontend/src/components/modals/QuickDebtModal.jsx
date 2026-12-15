@@ -4,6 +4,7 @@ import { m, AnimatePresence } from 'framer-motion';
 import { X, CreditCard, Calendar, Clock } from 'lucide-react';
 import { cn, formatNumber, getLocalDateString } from '../../lib/utils';
 import Portal from '../widgets/Portal';
+import { BACKDROP_MOTION, MODAL_CARD_MOTION, BACKDROP_STYLE, MODAL_CARD_STYLE } from '../../lib/modalMotion';
 
 const QuickDebtModal = ({ isOpen, onClose, partner, onSave, initialData = null }) => {
     const [amount, setAmount] = useState('');
@@ -133,21 +134,17 @@ const QuickDebtModal = ({ isOpen, onClose, partner, onSave, initialData = null }
         <Portal zIndex={2000000}>
             <AnimatePresence>
                 {isOpen && (
-                    <div className="fixed inset-0 z-[2000000] flex items-center justify-center p-4 select-none" style={{ zIndex: 2000000 }}>
+                    <div className="fixed inset-0 z-[2000000] flex items-center justify-center p-4 select-none" style={{ zIndex: 2000000, contain: 'layout style' }}>
                         <m.div
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            transition={{ duration: 0.2 }}
+                            {...BACKDROP_MOTION}
                             onClick={onClose}
-                            className="fixed inset-0 bg-black/50 backdrop-blur-sm transform-gpu will-change-transform"
+                            className="fixed inset-0 bg-black/50 backdrop-blur-[3px] transform-gpu"
+                            style={BACKDROP_STYLE}
                         />
                         <m.div
-                            initial={{ scale: 0.95, opacity: 0, y: 10 }}
-                            animate={{ scale: 1, opacity: 1, y: 0 }}
-                            exit={{ scale: 0.95, opacity: 0, y: 10 }}
-                            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                            className="bg-[#fbf9f4]/95 dark:bg-[#181512]/95 backdrop-blur-2xl w-full max-w-sm rounded-3xl shadow-[0_25px_50px_-12px_rgba(0,0,0,0.35)] border-2 border-[#8b6f47]/30 dark:border-[#d4a574]/30 flex flex-col relative z-10 overflow-hidden text-foreground transform-gpu will-change-transform"
+                            {...MODAL_CARD_MOTION}
+                            className="bg-[#fbf9f4] dark:bg-[#181512] w-full max-w-sm rounded-3xl shadow-[0_25px_50px_-12px_rgba(0,0,0,0.4)] border-2 border-[#8b6f47]/30 dark:border-[#d4a574]/30 flex flex-col relative z-10 overflow-hidden text-foreground transform-gpu"
+                            style={MODAL_CARD_STYLE}
                         >
                 <div className="p-5 flex items-center justify-between border-b border-[#8b6f47]/20 dark:border-[#d4a574]/20 bg-transparent relative z-10">
                     <div className="flex items-center gap-3">

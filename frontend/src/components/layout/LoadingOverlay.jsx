@@ -87,8 +87,8 @@ const LoadingOverlay = ({
                         exit={{ opacity: 0 }}
                         transition={{ duration: 0.18, ease: "easeOut" }}
                         onClick={onDismiss}
-                        style={{ willChange: 'opacity' }}
-                        className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center p-4 select-none ${
+                        style={{ position: 'fixed', inset: 0, width: '100vw', height: '100vh', willChange: 'opacity' }}
+                        className={`fixed inset-0 w-screen h-screen z-[9999] flex items-center justify-center p-4 select-none ${
                             effectiveStyle === 'compact'
                                 ? 'bg-black/35 dark:bg-black/60'
                                 : effectiveStyle === 'vibrant'
@@ -101,24 +101,24 @@ const LoadingOverlay = ({
                         {/* ============================================================== */}
                         {isManga && !propStyle ? (
                             <m.div
-                                initial={{ scale: 0.9, opacity: 0, y: 8 }}
-                                animate={{ scale: 1, opacity: 1, y: 0 }}
-                                exit={{ scale: 0.9, opacity: 0, y: 8 }}
-                                transition={{ type: "spring", stiffness: 420, damping: 26 }}
+                                initial={{ scale: 0.92, opacity: 0 }}
+                                animate={{ scale: 1, opacity: 1 }}
+                                exit={{ scale: 0.92, opacity: 0 }}
+                                transition={{ type: "spring", stiffness: 420, damping: 28 }}
                                 onClick={(e) => e.stopPropagation()}
-                                className="relative px-7 py-5 rounded-2xl bg-[#fdfbf2] dark:bg-[#161824] border-[2.5px] border-[#111111] dark:border-[#f8fafc] shadow-[5px_5px_0px_#111111] dark:shadow-[5px_5px_0px_#facc15] flex flex-col items-center gap-3 min-w-[210px]"
+                                className="manga-loading-card relative px-8 py-6 rounded-2xl bg-[#fdfbf2] dark:bg-[#161824] border-[2px] border-[#111111] dark:border-[#f8fafc] shadow-[4px_4px_0px_#111111] dark:shadow-[4px_4px_0px_#facc15] flex flex-col items-center justify-center text-center gap-3 min-w-[230px]"
                             >
-                                <div className="relative flex items-center justify-center">
+                                <div className="relative w-14 h-14 flex items-center justify-center shrink-0">
                                     <m.div
                                         animate={{ rotate: 360 }}
                                         transition={{ repeat: Infinity, duration: 1.1, ease: "linear" }}
-                                        className="w-14 h-14 rounded-full border-[3px] border-dashed border-[#111111] dark:border-[#facc15]"
+                                        className="absolute inset-0 rounded-full border-[3px] border-dashed border-[#111111] dark:border-[#facc15]"
                                     />
-                                    <div className="absolute w-10 h-10 rounded-full bg-[#facc15] border-2 border-[#111111] shadow-[2px_2px_0px_#111111] flex items-center justify-center text-[#111111]">
-                                        <Zap size={20} strokeWidth={2.8} className="fill-[#111111]" />
+                                    <div className="relative z-10 w-9 h-9 rounded-full bg-[#facc15] border-2 border-[#111111] flex items-center justify-center text-[#111111]">
+                                        <Zap size={18} strokeWidth={2.8} className="fill-[#111111]" />
                                     </div>
                                 </div>
-                                <div className="px-2.5 py-0.5 rounded-full bg-[#111111] dark:bg-[#facc15] text-[#facc15] dark:text-[#111111] text-[10px] font-black italic uppercase tracking-widest">
+                                <div className="px-3 py-0.5 rounded-full bg-[#111111] dark:bg-[#facc15] text-[#facc15] dark:text-[#111111] text-[10px] font-black italic uppercase tracking-widest leading-normal">
                                     LOADING...
                                 </div>
                                 <p className="text-xs font-black uppercase tracking-wider text-[#111111] dark:text-[#f8fafc] text-center">

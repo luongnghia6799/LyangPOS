@@ -6,6 +6,7 @@ import { formatNumber, formatDate, cn, removeAccents } from '../../lib/utils';
 import ProductEditModal from './ProductEditModal';
 import Toast from '../widgets/Toast';
 import Portal from '../widgets/Portal';
+import { BACKDROP_MOTION, MODAL_CARD_MOTION, BACKDROP_STYLE, MODAL_CARD_STYLE } from '../../lib/modalMotion';
 import CustomDatePicker from '../forms/CustomDatePicker';
 
 export default function OrderEditPopup({ isOpen, order, partner, onClose, onSave }) {
@@ -334,24 +335,20 @@ export default function OrderEditPopup({ isOpen, order, partner, onClose, onSave
         <Portal zIndex={2000000}>
             <AnimatePresence>
                 {effectiveIsOpen && activeOrder && (
-                    <div className="fixed inset-0 z-[2000000] flex items-center justify-center p-3 sm:p-5 select-none" style={{ zIndex: 2000000 }}>
-                        {/* Backdrop with fade in/out matching ReminderModal */}
+                    <div className="fixed inset-0 z-[2000000] flex items-center justify-center p-3 sm:p-5 select-none" style={{ zIndex: 2000000, contain: 'layout style' }}>
+                        {/* Separate GPU-composited Backdrop */}
                         <m.div
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            transition={{ duration: 0.2 }}
+                            {...BACKDROP_MOTION}
                             onClick={onClose}
-                            className="fixed inset-0 bg-black/60 backdrop-blur-sm transform-gpu will-change-transform"
+                            className="fixed inset-0 bg-black/50 backdrop-blur-[3px] transform-gpu"
+                            style={BACKDROP_STYLE}
                         />
                         
-                        {/* Modal Dialog with smooth hardware-accelerated zoom & fade exit matching ReminderModal */}
+                        {/* Modal Dialog */}
                         <m.div
-                            initial={{ opacity: 0, scale: 0.95, y: 12 }}
-                            animate={{ opacity: 1, scale: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.95, y: 12 }}
-                            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-                            className="manga-order-edit-modal relative z-10 bg-white dark:bg-slate-950 border-2 border-[#d4a574]/30 dark:border-emerald-500/20 w-full max-w-7xl h-[92vh] max-h-[92vh] rounded-[2.5rem] shadow-[0_0_80px_rgba(16,185,129,0.15)] flex flex-col overflow-hidden text-slate-800 dark:text-white transform-gpu will-change-transform"
+                            {...MODAL_CARD_MOTION}
+                            className="manga-order-edit-modal relative z-10 bg-white dark:bg-slate-950 border-2 border-[#d4a574]/30 dark:border-emerald-500/20 w-full max-w-7xl h-[92vh] max-h-[92vh] rounded-[2.5rem] shadow-[0_24px_70px_-16px_rgba(0,0,0,0.45)] flex flex-col overflow-hidden text-slate-800 dark:text-white transform-gpu"
+                            style={MODAL_CARD_STYLE}
                         >
                             {/* Header */}
                             <div className="px-8 py-6 flex items-center justify-between border-b border-slate-200 dark:border-white/5 bg-transparent shrink-0">

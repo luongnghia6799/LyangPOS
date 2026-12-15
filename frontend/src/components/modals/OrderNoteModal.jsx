@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion as m, AnimatePresence } from 'framer-motion';
+import { BACKDROP_MOTION, MODAL_CARD_MOTION, BACKDROP_STYLE, MODAL_CARD_STYLE } from '../../lib/modalMotion';
 import { Leaf, X, Trash2, Check } from 'lucide-react';
 
 /**
@@ -38,34 +39,23 @@ const OrderNoteModal = React.memo(function OrderNoteModal({
   return createPortal(
     <AnimatePresence>
       {isOpen && (
-        <m.div 
-          key="order-note-modal-backdrop"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.18, ease: "easeInOut" }}
-          className="fixed inset-0 z-[300000] flex items-center justify-center bg-black/60 backdrop-blur-md p-4 select-none font-sans"
-          onClick={handleClose}
+        <div
+          className="fixed inset-0 z-[300000] flex items-center justify-center p-4 select-none font-sans"
+          style={{ contain: 'layout style' }}
         >
+          <m.div
+            key="order-note-modal-backdrop"
+            {...BACKDROP_MOTION}
+            className="fixed inset-0 bg-black/50 backdrop-blur-[3px] transform-gpu"
+            style={BACKDROP_STYLE}
+            onClick={handleClose}
+          />
           <m.div
             key="order-note-modal-card"
             onClick={(e) => e.stopPropagation()}
-            initial={{ scale: 0.9, opacity: 0, y: 20, filter: "blur(8px)" }}
-            animate={{ scale: 1, opacity: 1, y: 0, filter: "blur(0px)" }}
-            exit={{ 
-              scale: 0.9, 
-              opacity: 0, 
-              y: 16, 
-              filter: "blur(6px)",
-              transition: { duration: 0.18, ease: [0.32, 0, 0.67, 0] }
-            }}
-            transition={{ 
-              type: 'spring', 
-              stiffness: 380, 
-              damping: 26,
-              mass: 0.8
-            }}
-            className="bg-[#fcfbf9]/95 dark:bg-[#1a1612]/95 backdrop-blur-2xl w-full max-w-lg rounded-[2rem] border border-[#8b6f47]/30 dark:border-white/15 shadow-2xl overflow-hidden p-6 space-y-4"
+            {...MODAL_CARD_MOTION}
+            className="relative z-10 bg-[#fcfbf9] dark:bg-[#1a1612] w-full max-w-lg rounded-[2rem] border border-[#8b6f47]/30 dark:border-white/15 shadow-[0_24px_70px_-16px_rgba(0,0,0,0.45)] overflow-hidden p-6 space-y-4 transform-gpu"
+            style={MODAL_CARD_STYLE}
           >
             {/* Header */}
             <div className="flex items-center justify-between border-b border-[#8b6f47]/15 dark:border-white/10 pb-3">
@@ -146,7 +136,7 @@ const OrderNoteModal = React.memo(function OrderNoteModal({
               </div>
             </div>
           </m.div>
-        </m.div>
+        </div>
       )}
     </AnimatePresence>,
     document.body

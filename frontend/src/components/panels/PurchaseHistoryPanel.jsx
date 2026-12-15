@@ -4,6 +4,7 @@ import { m, AnimatePresence } from 'framer-motion';
 import { History, ShoppingBag, Clock, X, ChevronRight, Package, Calendar, Eye, Edit, Trash2, ChevronDown, ChevronUp } from 'lucide-react';
 import { formatCurrency, formatDate, formatNumber } from '../../lib/utils';
 import { cn } from '../../lib/utils';
+import { BACKDROP_MOTION, DRAWER_RIGHT_MOTION, BACKDROP_STYLE, DRAWER_STYLE } from '../../lib/modalMotion';
 
 export default function PurchaseHistoryPanel({ partner, isOpen, onClose, onAddToCart, onViewOrder, onEditOrder, onDeleteOrder }) {
     const [orders, setOrders] = useState([]);
@@ -94,20 +95,17 @@ export default function PurchaseHistoryPanel({ partner, isOpen, onClose, onAddTo
     return (
         <AnimatePresence>
             {isOpen && (
-                <div className="fixed inset-0 z-[5000] flex justify-end font-sans">
+                <div className="fixed inset-0 z-[5000] flex justify-end font-sans" style={{ contain: 'layout style' }}>
                     <m.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
+                        {...BACKDROP_MOTION}
                         onClick={onClose}
-                        className="absolute inset-0 bg-black/20 backdrop-blur-[2px]"
+                        className="absolute inset-0 bg-black/35 backdrop-blur-[2px] transform-gpu"
+                        style={BACKDROP_STYLE}
                     />
                     <m.div
-                        initial={{ x: '100%', opacity: 0 }}
-                        animate={{ x: 0, opacity: 1 }}
-                        exit={{ x: '100%', opacity: 0 }}
-                        transition={{ type: "spring", damping: 25, stiffness: 200 }}
-                        className="relative w-[400px] h-full bg-white/95 dark:bg-slate-950/95 backdrop-blur-xl shadow-2xl flex flex-col border-l border-[#d4a574]/30"
+                        {...DRAWER_RIGHT_MOTION}
+                        className="relative w-[400px] h-full bg-white dark:bg-slate-950 shadow-2xl flex flex-col border-l border-[#d4a574]/30 transform-gpu"
+                        style={DRAWER_STYLE}
                     >
                         {/* Header */}
                         <div className="p-6 border-b dark:border-slate-800 bg-gradient-to-r from-[#d4a574]/10 to-transparent flex justify-between items-center">

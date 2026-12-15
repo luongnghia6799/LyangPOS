@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import Portal from '../widgets/Portal';
+import { BACKDROP_MOTION, DRAWER_RIGHT_MOTION, BACKDROP_STYLE, DRAWER_STYLE } from '../../lib/modalMotion';
 import axios from 'axios';
 import { m, AnimatePresence } from 'framer-motion';
 import {
@@ -150,26 +151,23 @@ export default function ShippingPanel({ isOpen, onClose, onViewOrder }) {
         <Portal>
             <AnimatePresence>
                 {isOpen && (
-                    <div className="fixed inset-0 z-[500000] flex justify-end font-sans">
+                    <div className="fixed inset-0 z-[500000] flex justify-end font-sans" style={{ contain: 'layout style' }}>
                         {/* Backdrop */}
                         <m.div
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
+                            {...BACKDROP_MOTION}
                             onClick={onClose}
-                            className="absolute inset-0 bg-black/40 dark:bg-black/60 backdrop-blur-xs"
+                            className="absolute inset-0 bg-black/45 dark:bg-black/60 backdrop-blur-[3px] transform-gpu"
+                            style={BACKDROP_STYLE}
                         />
 
                         {/* Slide-out Drawer */}
                         <m.div
-                            initial={{ x: '100%', opacity: 0 }}
-                            animate={{ x: 0, opacity: 1 }}
-                            exit={{ x: '100%', opacity: 0 }}
-                            transition={{ type: "spring", damping: 28, stiffness: 260 }}
-                            className="manga-drawer relative w-full max-w-[620px] h-full bg-[#fbfbf9] dark:bg-[#151914] flex flex-col border-l border-black/10 dark:border-white/10 shadow-2xl text-slate-800 dark:text-slate-100 select-none"
+                            {...DRAWER_RIGHT_MOTION}
+                            className="manga-drawer relative w-full max-w-[620px] h-full bg-[#fbfbf9] dark:bg-[#151914] flex flex-col border-l border-black/10 dark:border-white/10 shadow-2xl text-slate-800 dark:text-slate-100 select-none transform-gpu"
+                            style={DRAWER_STYLE}
                         >
                             {/* Header */}
-                            <div className="p-4 px-5 border-b border-black/5 dark:border-white/10 bg-white/80 dark:bg-black/20 backdrop-blur-md flex justify-between items-center shrink-0">
+                            <div className="p-4 px-5 border-b border-black/5 dark:border-white/10 bg-[#fbfbf9] dark:bg-[#151914] flex justify-between items-center shrink-0">
                                 <div className="flex items-center gap-3">
                                     <div className="w-10 h-10 bg-emerald-600 text-white rounded-2xl flex items-center justify-center shadow-md shadow-emerald-600/20">
                                         <Truck size={20} strokeWidth={2.5} />

@@ -6,12 +6,14 @@ import { formatNumber, formatDate, cn } from '../../lib/utils';
 import { useNavigate } from 'react-router-dom';
 import QuickDebtModal from './QuickDebtModal';
 import OrderEditPopup from './OrderEditPopup';
+import OrderDetailViewModal from './OrderDetailViewModal';
 import PrintTemplate from '../panels/PrintTemplate';
 import { DEFAULT_SETTINGS } from '../../lib/settings';
 import { useReactToPrint } from 'react-to-print';
 import Toast from '../widgets/Toast';
 import ConfirmModal from './ConfirmModal';
 import Portal from '../widgets/Portal';
+import { BACKDROP_MOTION, MODAL_CARD_MOTION, BACKDROP_STYLE, MODAL_CARD_STYLE } from '../../lib/modalMotion';
 
 export default function PartnerHistoryModal({ isOpen, partner, onClose }) {
     const [orders, setOrders] = useState([]);
@@ -26,6 +28,7 @@ export default function PartnerHistoryModal({ isOpen, partner, onClose }) {
     const [debtCycles, setDebtCycles] = useState([]);
     const [selectedCycle, setSelectedCycle] = useState(null);
     const [editingOrder, setEditingOrder] = useState(null);
+    const [viewingOrder, setViewingOrder] = useState(null);
     const [editingVoucher, setEditingVoucher] = useState(null);
     const [excludeSettled, setExcludeSettled] = useState(false);
     const [toast, setToast] = useState(null);
@@ -369,19 +372,17 @@ export default function PartnerHistoryModal({ isOpen, partner, onClose }) {
         <Portal>
             <AnimatePresence>
                 {isOpen && (currentPartner || partner) && (
-                    <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 md:p-8 no-print backdrop-blur-sm bg-slate-900/40" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0 }}>
+                    <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 md:p-8 no-print" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, contain: 'layout style' }}>
                         <m.div
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
+                            {...BACKDROP_MOTION}
                             onClick={onClose}
-                            className="absolute inset-0"
+                            className="fixed inset-0 bg-slate-900/50 backdrop-blur-[3px] transform-gpu"
+                            style={BACKDROP_STYLE}
                         />
                         <m.div
-                            initial={{ scale: 0.9, opacity: 0, y: 20 }}
-                            animate={{ scale: 1, opacity: 1, y: 0 }}
-                            exit={{ scale: 0.9, opacity: 0, y: 20 }}
-                            className="relative bg-white dark:bg-slate-900 w-full max-w-6xl max-h-full md:max-h-[95vh] overflow-hidden rounded-[2rem] md:rounded-[2.5rem] shadow-2xl border border-border flex flex-col transition-colors"
+                            {...MODAL_CARD_MOTION}
+                            className="relative z-10 bg-white dark:bg-slate-900 w-full max-w-6xl max-h-full md:max-h-[95vh] overflow-hidden rounded-[2rem] md:rounded-[2.5rem] shadow-[0_24px_70px_-16px_rgba(0,0,0,0.45)] border border-border flex flex-col transform-gpu"
+                            style={MODAL_CARD_STYLE}
                         >
                             {/* Header */}
                             <div className="p-6 border-b dark:border-slate-800 bg-transparent/50 dark:bg-slate-800/50 flex justify-between items-center">
@@ -610,15 +611,22 @@ export default function PartnerHistoryModal({ isOpen, partner, onClose }) {
                                                                 {o.category === 'Order' && (
                                                                     <>
                                                                         <button
+                                                                            onClick={() => setViewingOrder(o)}
+                                                                            className="w-8 h-8 inline-flex items-center justify-center text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 rounded-xl transition-all cursor-pointer"
+                                                                            title="Xem chi tiết hóa đơn"
+                                                                        >
+                                                                            <Eye size={18} />
+                                                                        </button>
+                                                                        <button
                                                                             onClick={() => setEditingOrder(o)}
-                                                                            className="w-8 h-8 flex items-center justify-center text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-900/30 rounded-xl transition-all"
-                                                                            title="Xem/Sửa"
+                                                                            className="w-8 h-8 inline-flex items-center justify-center text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-900/30 rounded-xl transition-all cursor-pointer"
+                                                                            title="Sửa hóa đơn"
                                                                         >
                                                                             <Edit size={18} />
                                                                         </button>
                                                                         <button
                                                                             onClick={() => handleDeleteOrder(o)}
-                                                                            className="w-8 h-8 flex items-center justify-center text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/20 rounded-xl transition-all"
+                                                                            className="w-8 h-8 inline-flex items-center justify-center text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/20 rounded-xl transition-all cursor-pointer"
                                                                             title="Xóa"
                                                                         >
                                                                             <Trash2 size={18} />
@@ -732,6 +740,17 @@ export default function PartnerHistoryModal({ isOpen, partner, onClose }) {
             </div >
 
             {/* Order Edit Popup */}
+            <OrderDetailViewModal
+                isOpen={Boolean(viewingOrder)}
+                order={viewingOrder}
+                partner={currentPartner}
+                type={viewingOrder?.type || 'Sale'}
+                onClose={() => setViewingOrder(null)}
+                onEditOrder={(ord) => {
+                    setViewingOrder(null);
+                    setEditingOrder(ord);
+                }}
+            />
             <OrderEditPopup
                 isOpen={Boolean(editingOrder)}
                 order={editingOrder}

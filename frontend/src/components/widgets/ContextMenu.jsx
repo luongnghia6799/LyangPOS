@@ -24,8 +24,6 @@ import { toast } from 'react-hot-toast';
 import { cn } from '../../lib/utils';
 import { checkIsAdmin } from '../../lib/auth';
 import { MASCOT_LIST, DEFAULT_MASCOT_CONFIG } from '../../lib/mascots';
-import ButtonMascotPromptModal from './ButtonMascotPromptModal';
-import { getInteractiveTarget, getButtonSignature, getButtonLabel, getStoredButtonMascots } from '../../lib/buttonMascots';
 import { executeMisaAccountingSync } from '../../lib/misaSync';
 
 const ContextMenu = () => {
@@ -33,8 +31,6 @@ const ContextMenu = () => {
     const [position, setPosition] = useState({ x: 0, y: 0 });
     const [isDarkMode, setIsDarkMode] = useState(document.documentElement.classList.contains('dark'));
     const [isFullscreen, setIsFullscreen] = useState(!!document.fullscreenElement);
-    const [buttonMascotPromptInfo, setButtonMascotPromptInfo] = useState(null);
-    const [showButtonMascotPrompt, setShowButtonMascotPrompt] = useState(false);
     const [mascotConfig, setMascotConfig] = useState(() => {
         try {
             const saved = localStorage.getItem('lyang_mascot_config');
@@ -134,40 +130,6 @@ const ContextMenu = () => {
 
         // Bỏ qua nếu click vào mascot đang hiển thị
         if (target.closest('.group\\/btn-mascot') || target.closest('[data-no-button-mascot]')) {
-            return;
-        }
-
-        // Kiểm tra xem có đang click chuột phải vào nút bấm hoặc thẻ bubble/card không
-        const interactiveEl = getInteractiveTarget(target);
-        if (interactiveEl) {
-            // Không can thiệp nếu là các nút trong menu hoặc modal prompt
-            if (menuRef.current && menuRef.current.contains(interactiveEl)) {
-                return;
-            }
-            if (interactiveEl.closest('[data-no-button-mascot]')) {
-                return;
-            }
-
-            e.preventDefault();
-            e.stopPropagation();
-
-            const signature = getButtonSignature(interactiveEl);
-            const label = getButtonLabel(interactiveEl);
-            const stored = getStoredButtonMascots();
-            const existingMascot = stored[signature] || null;
-
-            let x = e.clientX;
-            let y = e.clientY;
-            setPosition({ x, y });
-
-            setButtonMascotPromptInfo({
-                element: interactiveEl,
-                signature,
-                label,
-                existingMascot
-            });
-            setShowButtonMascotPrompt(true);
-            setIsVisible(false);
             return;
         }
 
@@ -508,20 +470,6 @@ const ContextMenu = () => {
                 </AnimatePresence>,
                 document.body
             )}
-
-            <ButtonMascotPromptModal
-                isOpen={showButtonMascotPrompt}
-                buttonInfo={buttonMascotPromptInfo}
-                position={position}
-                onClose={() => setShowButtonMascotPrompt(false)}
-                onOpenSystemMenu={() => {
-                    setShowButtonMascotPrompt(false);
-                    setIsVisible(true);
-                }}
-                onActivateEditMode={(signature) => {
-                    window.dispatchEvent(new CustomEvent('activate_button_mascot_edit_mode', { detail: { signature } }));
-                }}
-            />
         </>
     );
 };

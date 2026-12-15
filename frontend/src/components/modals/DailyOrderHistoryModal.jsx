@@ -5,13 +5,16 @@ import {
     History, Clock, Search, X, SquarePen, Trash2, Eye, EyeOff, User, FileText,
     Calendar, RefreshCcw, ShoppingBag, Printer, Package,
     ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight,
-    Maximize2, Minimize2, TrendingUp, Coins, Banknote, CreditCard, AlertCircle
+    Maximize2, Minimize2, TrendingUp, Coins, Banknote, CreditCard, AlertCircle,
+    Camera, Check, Loader2
 } from 'lucide-react';
 import Portal from '../widgets/Portal';
 import CustomDatePicker from '../forms/CustomDatePicker';
 import CustomSelect from '../forms/CustomSelect';
 import { formatCurrency, formatNumber, formatDate, getLocalDateString, cn, removeAccents } from '../../lib/utils';
 import { checkIsAdmin } from '../../lib/auth';
+import { copyOrderImageToClipboard } from '../../lib/copyOrderImage';
+import { BACKDROP_MOTION, MODAL_CARD_MOTION, BACKDROP_STYLE, MODAL_CARD_STYLE } from '../../lib/modalMotion';
 
 // Custom sleek tooltip component replacing native browser titles
 const ActionTooltip = ({ text, children, position = "top", className = "" }) => (
@@ -69,6 +72,24 @@ export default function DailyOrderHistoryModal({
     const [pageSize, setPageSize] = useState(10);
     const [selectedDetailOrder, setSelectedDetailOrder] = useState(null);
     const [showDetailProfit, setShowDetailProfit] = useState(true);
+    const [copyState, setCopyState] = useState('idle');
+
+    const handleCopyDetailImage = async () => {
+        if (!selectedDetailOrder || copyState === 'copying') return;
+        setCopyState('copying');
+        try {
+            const res = await copyOrderImageToClipboard(selectedDetailOrder, {
+                partner: selectedDetailOrder.partner,
+                orderType: type
+            });
+            setCopyState(res?.mode === 'download' ? 'downloaded' : 'copied');
+            setTimeout(() => setCopyState('idle'), 2400);
+        } catch (err) {
+            console.error('Copy order image failed:', err);
+            setCopyState('error');
+            setTimeout(() => setCopyState('idle'), 2400);
+        }
+    };
     const isAdmin = useMemo(() => {
         try {
             const u = JSON.parse(sessionStorage.getItem('user') || '{}');
@@ -348,34 +369,26 @@ export default function DailyOrderHistoryModal({
                 {isOpen && (
                     <div
                         className="fixed inset-0 z-[500000] flex items-center justify-center p-2 sm:p-4 md:p-6 overflow-hidden font-sans no-print"
+                        style={{ contain: 'layout style' }}
                     >
                         {/* Smooth Animated Backdrop */}
                         <m.div
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            transition={{ duration: 0.2 }}
-                            className="fixed inset-0 bg-black/60 backdrop-blur-sm transform-gpu will-change-transform"
+                            {...BACKDROP_MOTION}
+                            className="fixed inset-0 bg-black/50 backdrop-blur-[3px] transform-gpu"
+                            style={BACKDROP_STYLE}
                             onClick={onClose}
                         />
 
-                        {/* Modal Box with Resize & Close Animation */}
+                        {/* Modal Box with GPU-composited Open/Close Animation */}
                         <m.div
-                            layout
-                            initial={{ scale: 0.95, opacity: 0, y: 14 }}
-                            animate={{ scale: 1, opacity: 1, y: 0 }}
-                            exit={{ scale: 0.95, opacity: 0, y: 14 }}
-                            transition={{
-                                duration: 0.22,
-                                ease: [0.16, 1, 0.3, 1],
-                                layout: { duration: 0.25, ease: [0.16, 1, 0.3, 1] }
-                            }}
+                            {...MODAL_CARD_MOTION}
                             className={cn(
-                                "bg-[#fbf9f4]/95 dark:bg-[#1a1c1e]/95 backdrop-blur-2xl rounded-[2rem] border border-[#8b6f47]/30 dark:border-white/10 flex flex-col relative z-10 overflow-hidden shadow-2xl text-slate-900 dark:text-slate-100 transition-[width,max-width,height,max-height] duration-300 ease-out transform-gpu will-change-transform",
+                                "bg-[#fbf9f4] dark:bg-[#1a1c1e] rounded-[2rem] border border-[#8b6f47]/30 dark:border-white/10 flex flex-col relative z-10 overflow-hidden shadow-[0_24px_70px_-16px_rgba(0,0,0,0.45)] text-slate-900 dark:text-slate-100 transition-[width,max-width,height,max-height] duration-200 ease-out transform-gpu",
                                 isMaximized
                                     ? "w-[98vw] max-w-[98vw] h-[95vh] max-h-[95vh]"
                                     : "w-full max-w-4xl max-h-[92vh]"
                             )}
+                            style={MODAL_CARD_STYLE}
                         >
                             {/* Header */}
                             <div className="p-5 flex items-center justify-between border-b border-[#8b6f47]/15 dark:border-white/10 bg-transparent shrink-0">
@@ -888,17 +901,34 @@ export default function DailyOrderHistoryModal({
             </AnimatePresence>
 
             {/* Order Detail Modal */}
-            <AnimatePresence>
+            <AnimatePresence mode="wait">
                 {selectedDetailOrder && (
                     <div
-                        className="fixed inset-0 z-[600000] flex items-center justify-center p-3 md:p-6 bg-black/50 backdrop-blur-md overflow-y-auto no-print"
-                        onClick={(e) => e.target === e.currentTarget && setSelectedDetailOrder(null)}
+                        className="fixed inset-0 z-[600000] flex items-center justify-center p-3 md:p-6 overflow-y-auto no-print"
+                        style={{ contain: 'layout style' }}
                     >
                         <m.div
-                            initial={{ scale: 0.92, opacity: 0, y: 15 }}
-                            animate={{ scale: 1, opacity: 1, y: 0 }}
-                            exit={{ scale: 0.92, opacity: 0, y: 15 }}
-                            className="manga-modal bg-[#fbf9f4] dark:bg-[#1a1c1e] w-full max-w-3xl rounded-[2rem] border border-[#8b6f47]/30 dark:border-white/10 flex flex-col relative z-10 overflow-hidden shadow-2xl text-slate-900 dark:text-slate-100 my-auto"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                            onClick={() => setSelectedDetailOrder(null)}
+                            className="fixed inset-0 bg-black/50 backdrop-blur-[3px] transform-gpu"
+                            style={{ willChange: 'opacity' }}
+                        />
+                        <m.div
+                            initial={{ opacity: 0, scale: 0.94, y: 18 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.96, y: 10, transition: { duration: 0.14, ease: [0.4, 0, 1, 1] } }}
+                            transition={{
+                                type: 'spring',
+                                stiffness: 460,
+                                damping: 34,
+                                mass: 0.72,
+                                opacity: { duration: 0.18, ease: [0.22, 1, 0.36, 1] }
+                            }}
+                            className="manga-modal bg-[#fbf9f4] dark:bg-[#1a1c1e] w-full max-w-3xl rounded-[2rem] border border-[#8b6f47]/30 dark:border-white/10 flex flex-col relative z-10 overflow-hidden shadow-[0_24px_70px_-16px_rgba(0,0,0,0.45)] text-slate-900 dark:text-slate-100 my-auto transform-gpu"
+                            style={{ willChange: 'transform, opacity', contain: 'layout paint style' }}
                         >
                             {/* Modal Header */}
                             <div className="p-4 px-6 flex items-center justify-between border-b border-[#8b6f47]/15 dark:border-white/10 bg-transparent shrink-0">
@@ -930,7 +960,13 @@ export default function DailyOrderHistoryModal({
                             </div>
 
                             {/* Modal Body */}
-                            <div className="p-5 md:p-6 overflow-y-auto max-h-[75vh] space-y-4 custom-scrollbar">
+                            <m.div
+                                initial={{ opacity: 0, y: 8 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ duration: 0.22, delay: 0.04, ease: [0.16, 1, 0.3, 1] }}
+                                className="p-5 md:p-6 overflow-y-auto max-h-[75vh] space-y-4 custom-scrollbar transform-gpu"
+                                style={{ willChange: 'transform, opacity' }}
+                            >
                                 {/* Info Cards Grid */}
                                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                                     <div className="p-3 bg-black/[0.02] dark:bg-white/[0.03] rounded-2xl border border-[#8b6f47]/15 dark:border-white/10">
@@ -1061,7 +1097,7 @@ export default function DailyOrderHistoryModal({
                                         </div>
                                     </div>
                                 </div>
-                            </div>
+                            </m.div>
 
                             {/* Modal Footer Actions */}
                             <div className="p-4 px-6 border-t border-[#8b6f47]/15 dark:border-white/10 bg-transparent flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
@@ -1091,6 +1127,39 @@ export default function DailyOrderHistoryModal({
                                             </button>
                                         </ActionTooltip>
                                     )}
+
+                                    <ActionTooltip text={
+                                        copyState === 'copied'
+                                            ? 'Đã copy ảnh! Dán (Ctrl+V) gửi khách'
+                                            : copyState === 'downloaded'
+                                                ? 'Đã tải ảnh toa hàng'
+                                                : copyState === 'error'
+                                                    ? 'Lỗi chụp ảnh toa'
+                                                    : 'Copy ảnh toa hàng'
+                                    }>
+                                        <button
+                                            type="button"
+                                            onClick={handleCopyDetailImage}
+                                            disabled={copyState === 'copying'}
+                                            className={cn(
+                                                "h-9 px-3 rounded-xl border transition-all active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer font-black text-[11px] uppercase tracking-wider whitespace-nowrap",
+                                                copyState === 'copied' || copyState === 'downloaded'
+                                                    ? "bg-emerald-600 text-white border-emerald-500 shadow-sm shadow-emerald-600/25"
+                                                    : "bg-sky-500/10 hover:bg-sky-600 text-sky-700 dark:text-sky-300 hover:text-white border-sky-500/25"
+                                            )}
+                                        >
+                                            {copyState === 'copying' ? (
+                                                <Loader2 size={15} className="animate-spin shrink-0" />
+                                            ) : copyState === 'copied' || copyState === 'downloaded' ? (
+                                                <Check size={15} strokeWidth={2.8} className="shrink-0" />
+                                            ) : (
+                                                <Camera size={15} strokeWidth={2.2} className="shrink-0" />
+                                            )}
+                                            <span className="hidden sm:inline">
+                                                {copyState === 'copied' ? 'Đã copy' : copyState === 'downloaded' ? 'Đã tải' : 'Copy ảnh'}
+                                            </span>
+                                        </button>
+                                    </ActionTooltip>
 
                                     <ActionTooltip text="Nạp ra giỏ (Sửa đơn)">
                                         <button

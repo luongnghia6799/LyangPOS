@@ -579,7 +579,7 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
               title={isAdmin ? "Bấm để xem lịch sử, bấm giữ để xem lợi nhuận đơn" : "Bấm để xem lịch sử đơn hàng"}
             >
               <div className="absolute inset-0 bg-gradient-to-b from-white/20 via-transparent to-transparent pointer-events-none" />
-              <div className="absolute -right-3 -bottom-4 text-white/15 pointer-events-none -rotate-12 transition-transform group-hover/total-main:scale-110 group-hover/total-main:-rotate-6 select-none">
+              <div className="absolute -right-3 -bottom-4 text-white/15 opacity-15 grayscale brightness-200 pointer-events-none -rotate-12 transition-transform group-hover/total-main:scale-110 group-hover/total-main:-rotate-6 select-none">
                 <Wallet size={76} strokeWidth={1.2} />
               </div>
               <div className="flex items-center justify-between relative z-10">
@@ -661,7 +661,7 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                   className="relative overflow-hidden flex-1 h-full bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-600 text-white rounded-xl flex items-center justify-center shadow-[0_0_20px_rgba(16,185,129,0.4)] hover:shadow-[0_0_28px_rgba(16,185,129,0.65)] border border-emerald-400/50 group/btn-print cursor-pointer"
                   title="Lưu và In hóa đơn [F9]"
                 >
-                  <div className="absolute -right-1 -bottom-2 text-white/15 pointer-events-none -rotate-6 transition-transform group-hover/btn-print:scale-115 select-none">
+                  <div className="absolute -right-1 -bottom-2 text-white/15 opacity-15 grayscale brightness-200 pointer-events-none -rotate-6 transition-transform group-hover/btn-print:scale-115 select-none">
                     <Printer size={28} strokeWidth={1.8} />
                   </div>
                   {isSaving ? (
@@ -762,7 +762,7 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                     }}
                     className="bg-transparent p-3 rounded-2xl border border-[#8b6f47]/25 dark:border-[#d4a574]/20 shadow-sm hover:border-[#2d5016]/40 dark:hover:border-emerald-500/40 transition-colors group/partner-sidebar cursor-pointer relative overflow-hidden"
                   >
-                    <Users className="absolute -right-3 -bottom-3 w-20 h-20 text-[#8b6f47]/10 dark:text-[#d4a574]/10 -rotate-12 pointer-events-none select-none" />
+                    <Users className="absolute -right-3 -bottom-3 w-20 h-20 text-[#8b6f47]/10 dark:text-[#d4a574]/10 opacity-[0.12] grayscale -rotate-12 pointer-events-none select-none" />
                     <div className="flex-1 min-w-0 relative z-10">
                       <div className="flex items-center justify-between gap-2 mb-1">
                         <div className="flex items-center gap-1.5">
@@ -855,7 +855,7 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                     title={partner ? "Xem lịch sử giao dịch khách hàng" : "Xem lịch sử đơn hàng"}
                   >
                     <div className="absolute inset-0 bg-gradient-to-tr from-white/10 via-transparent to-transparent pointer-events-none" />
-                    <ShoppingBag size={84} strokeWidth={1} className="absolute -right-3 -bottom-4 text-white/[0.08] pointer-events-none -rotate-12 select-none" />
+                    <ShoppingBag size={84} strokeWidth={1} className="absolute -right-3 -bottom-4 text-white/[0.08] opacity-[0.12] grayscale brightness-200 pointer-events-none -rotate-12 select-none" />
                     <div className="w-full flex items-center justify-start relative z-10 mb-1">
                       <div className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-200/90 flex items-center gap-1.5">
                         <Sparkles size={12} className="text-emerald-300" />
@@ -1213,7 +1213,7 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                       <span className="text-base font-bold opacity-80 ml-1">đ</span>
                     </span>
                   </div>
-                  <Coins className="text-white/20 shrink-0 ml-2 select-none relative z-10" size={36} />
+                  <Coins className="text-white/20 opacity-20 grayscale brightness-200 shrink-0 ml-2 select-none relative z-10" size={36} />
                 </div>
 
                 <div className="flex flex-col gap-2">

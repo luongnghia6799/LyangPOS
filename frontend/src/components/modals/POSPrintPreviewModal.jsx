@@ -85,14 +85,15 @@ const POSPrintPreviewModal = React.memo(function POSPrintPreviewModal({
 
   return (
     <Portal>
-      <div className="fixed inset-0 z-[1000] flex bg-slate-900/60 dark:bg-black/80 backdrop-blur-xl animate-in fade-in duration-300 font-sans overflow-hidden">
+      <div className="fixed inset-0 z-[1000] flex bg-slate-900/60 dark:bg-black/80 backdrop-blur-[3px] animate-in fade-in duration-150 font-sans overflow-hidden" style={{ contain: 'layout style' }}>
         {/* Left Settings Sidebar */}
         <m.div
-          initial={{ x: -100, opacity: 0 }}
+          initial={{ x: -80, opacity: 0 }}
           animate={{ x: 0, opacity: 1 }}
-          exit={{ x: -100, opacity: 0 }}
-          transition={{ type: "spring", stiffness: 220, damping: 25 }}
-          className="w-80 h-full bg-[#faf8f3] dark:bg-[#0c120c] text-slate-800 dark:text-slate-100 border-r border-[#8b6f47]/20 dark:border-white/10 flex flex-col z-50 relative shadow-2xl"
+          exit={{ x: -80, opacity: 0, transition: { duration: 0.14, ease: [0.4, 0, 1, 1] } }}
+          transition={{ type: "spring", stiffness: 440, damping: 36, mass: 0.75 }}
+          className="w-80 h-full bg-[#faf8f3] dark:bg-[#0c120c] text-slate-800 dark:text-slate-100 border-r border-[#8b6f47]/20 dark:border-white/10 flex flex-col z-50 relative shadow-2xl transform-gpu"
+          style={{ willChange: 'transform, opacity', contain: 'layout paint style' }}
           onClick={e => e.stopPropagation()}
         >
           {/* Header */}
@@ -240,7 +241,7 @@ const POSPrintPreviewModal = React.memo(function POSPrintPreviewModal({
         </m.div>
 
         {/* Floating Zoom Bar */}
-        <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[2100] flex items-center gap-2 p-1.5 bg-[#faf8f3]/90 dark:bg-slate-900/90 rounded-2xl border border-[#8b6f47]/20 dark:border-white/15 backdrop-blur-2xl shadow-2xl select-none">
+        <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[2100] flex items-center gap-2 p-1.5 bg-[#faf8f3] dark:bg-slate-900 rounded-2xl border border-[#8b6f47]/20 dark:border-white/15 shadow-2xl select-none">
           <m.button
             whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.9 }}

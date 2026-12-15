@@ -4,6 +4,7 @@ import { m, AnimatePresence } from 'framer-motion';
 import { X, ReceiptIcon, Wallet, Calendar, Clock, RotateCcw, Check, Sparkles } from 'lucide-react';
 import { cn, formatNumber, getLocalDateString } from '../../lib/utils';
 import Portal from '../widgets/Portal';
+import { BACKDROP_MOTION, MODAL_CARD_MOTION, BACKDROP_STYLE, MODAL_CARD_STYLE } from '../../lib/modalMotion';
 
 const QuickVoucherModal = ({ isOpen, onClose, partner, onSave, initialData }) => {
     const [amount, setAmount] = useState('');
@@ -21,6 +22,7 @@ const QuickVoucherModal = ({ isOpen, onClose, partner, onSave, initialData }) =>
     const [error, setError] = useState(null);
     const [successMessage, setSuccessMessage] = useState(null);
     const [livePartner, setLivePartner] = useState(partner);
+    const [editSnapshot, setEditSnapshot] = useState(null);
 
     const dayRef = useRef(null);
     const monthRef = useRef(null);
@@ -71,8 +73,66 @@ const QuickVoucherModal = ({ isOpen, onClose, partner, onSave, initialData }) =>
             setError(null);
             setSuccessMessage(null);
             setIsTimeDropdownOpen(false);
+            setEditSnapshot(null);
         }
     }, [isOpen, initialData, partner]);
+
+    // Fetch exact historical debt snapshot at the time of this voucher when editing
+    useEffect(() => {
+        if (!isOpen || !initialData?.id) {
+            setEditSnapshot(null);
+            return;
+        }
+        const partnerId = partner?.id || initialData?.partner_id;
+        if (!partnerId) return;
+
+        let cancelled = false;
+        axios.get(`/api/partners/${partnerId}/ledger`)
+            .then((res) => {
+                if (cancelled) return;
+                const data = res.data || {};
+                const ledger = Array.isArray(data.ledger) ? data.ledger : [];
+                const targetId = String(initialData.id).replace(/^v_/, '');
+                const entry = ledger.find(
+                    (item) => item.type === 'Voucher' && String(item.id) === targetId
+                );
+                const latestBalance = data.current_balance !== undefined && data.current_balance !== null
+                    ? Number(data.current_balance)
+                    : Number(data.partner?.debt_balance ?? partner?.debt_balance ?? 0);
+
+                if (data.partner) {
+                    setLivePartner((prev) => ({ ...(prev || {}), ...data.partner, debt_balance: latestBalance }));
+                }
+
+                if (entry) {
+                    const afterDebt = Number(entry.running_balance) || 0;
+                    const beforeDebt = afterDebt - (Number(entry.increase) || 0) + (Number(entry.decrease) || 0);
+                    setEditSnapshot({
+                        beforeDebt,
+                        afterDebt,
+                        latestBalance,
+                        loaded: true
+                    });
+                } else {
+                    const origAmt = parseFloat(initialData.amount) || 0;
+                    const origType = initialData.type || 'Receipt';
+                    const origEff = origType === 'Receipt' ? -origAmt : origAmt;
+                    setEditSnapshot({
+                        beforeDebt: latestBalance - origEff,
+                        afterDebt: latestBalance,
+                        latestBalance,
+                        loaded: false
+                    });
+                }
+            })
+            .catch(() => {
+                // Fallback handled synchronously during render
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [isOpen, initialData?.id, initialData?.amount, initialData?.type, initialData?.partner_id, partner?.id]);
 
     useEffect(() => {
         if (day.length === 2 && month.length === 2 && year.length === 4) {
@@ -171,9 +231,17 @@ const QuickVoucherModal = ({ isOpen, onClose, partner, onSave, initialData }) =>
                 const syncChannel = new BroadcastChannel('pos_data_sync');
                 syncChannel.postMessage({ type: 'PARTNER_UPDATED', partnerId: currentPartner.id });
                 syncChannel.close();
+                window.dispatchEvent(new CustomEvent('pos_data_sync', { detail: { type: 'PARTNER_UPDATED', partnerId: currentPartner.id } }));
 
-                // Update live partner balance inside modal
-                const delta = type === 'Receipt' ? -parsedAmount : parsedAmount;
+                // Update live partner balance inside modal using net delta (in edit mode, only apply difference vs old voucher)
+                const isEditReq = Boolean(initialData?.id);
+                const newEffect = type === 'Receipt' ? -parsedAmount : parsedAmount;
+                const oldEffect = isEditReq
+                    ? ((initialData.type || 'Receipt') === 'Receipt'
+                        ? -(parseFloat(initialData.amount) || 0)
+                        : (parseFloat(initialData.amount) || 0))
+                    : 0;
+                const delta = newEffect - oldEffect;
                 setLivePartner(prev => prev ? ({ ...prev, debt_balance: (prev.debt_balance || 0) + delta }) : null);
             }
 
@@ -206,21 +274,17 @@ const QuickVoucherModal = ({ isOpen, onClose, partner, onSave, initialData }) =>
         <Portal zIndex={2000000}>
             <AnimatePresence>
                 {isOpen && (
-                    <div className="fixed inset-0 z-[2000000] flex items-center justify-center p-4 select-none" style={{ zIndex: 2000000 }}>
+                    <div className="fixed inset-0 z-[2000000] flex items-center justify-center p-4 select-none" style={{ zIndex: 2000000, contain: 'layout style' }}>
                         <m.div
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            transition={{ duration: 0.2 }}
+                            {...BACKDROP_MOTION}
                             onClick={onClose}
-                            className="fixed inset-0 bg-black/60 backdrop-blur-sm transform-gpu will-change-transform"
+                            className="fixed inset-0 bg-black/50 backdrop-blur-[3px] transform-gpu"
+                            style={BACKDROP_STYLE}
                         />
                         <m.div
-                            initial={{ scale: 0.95, opacity: 0, y: 10 }}
-                            animate={{ scale: 1, opacity: 1, y: 0 }}
-                            exit={{ scale: 0.95, opacity: 0, y: 10 }}
-                            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                            className="bg-[#fbf9f4]/95 dark:bg-[#181512]/95 backdrop-blur-2xl w-full max-w-[430px] rounded-3xl shadow-[0_25px_50px_-12px_rgba(0,0,0,0.35)] border-2 border-[#8b6f47]/30 dark:border-[#d4a574]/30 flex flex-col relative z-10 overflow-visible text-foreground transform-gpu will-change-transform"
+                            {...MODAL_CARD_MOTION}
+                            className="bg-[#fbf9f4] dark:bg-[#181512] w-full max-w-[430px] rounded-3xl shadow-[0_25px_50px_-12px_rgba(0,0,0,0.4)] border-2 border-[#8b6f47]/30 dark:border-[#d4a574]/30 flex flex-col relative z-10 overflow-visible text-foreground transform-gpu"
+                            style={MODAL_CARD_STYLE}
                         >
                             {/* Modal Header */}
                             <div className="p-5 flex items-center justify-between border-b border-[#8b6f47]/20 dark:border-[#d4a574]/20 bg-transparent relative z-10">
@@ -567,15 +631,26 @@ const QuickVoucherModal = ({ isOpen, onClose, partner, onSave, initialData }) =>
                                         </div>
                                     </div>
 
-                                    {/* Nợ hiện tại */}
-                                    <div>
-                                        <label className="block text-[10px] font-black uppercase tracking-[0.1em] text-[#8b6f47] dark:text-[#c4a480] mb-2 ml-1 leading-none">
-                                            Nợ hiện tại
-                                        </label>
-                                        <div className="w-full bg-black/[0.03] dark:bg-white/[0.03] border border-[#8b6f47]/20 dark:border-[#d4a574]/20 rounded-2xl px-5 py-3.5 font-black text-lg text-[#2d5016] dark:text-[#e2d7c7] select-none">
-                                            {formatNumber(Math.abs(currentPartner.debt_balance || 0))} đ {currentPartner.debt_balance > 0 ? '(Khách nợ)' : currentPartner.debt_balance < 0 ? '(Mình nợ)' : ''}
-                                        </div>
-                                    </div>
+                                    {/* Nợ hiện tại / Nợ trước phiếu (snapshot thời điểm lập) */}
+                                    {(() => {
+                                        const origAmt = parseFloat(initialData?.amount) || 0;
+                                        const origType = initialData?.type || 'Receipt';
+                                        const oldEffect = isEditMode ? (origType === 'Receipt' ? -origAmt : origAmt) : 0;
+                                        const currentDebt = editSnapshot?.latestBalance ?? (currentPartner.debt_balance || 0);
+                                        const displayBaseDebt = isEditMode
+                                            ? (editSnapshot ? editSnapshot.beforeDebt : currentDebt - oldEffect)
+                                            : currentDebt;
+                                        return (
+                                            <div>
+                                                <label className="block text-[10px] font-black uppercase tracking-[0.1em] text-[#8b6f47] dark:text-[#c4a480] mb-2 ml-1 leading-none">
+                                                    {isEditMode ? 'Nợ trước phiếu (thời điểm lập)' : 'Nợ hiện tại'}
+                                                </label>
+                                                <div className="w-full bg-black/[0.03] dark:bg-white/[0.03] border border-[#8b6f47]/20 dark:border-[#d4a574]/20 rounded-2xl px-5 py-3.5 font-black text-lg text-[#2d5016] dark:text-[#e2d7c7] select-none">
+                                                    {formatNumber(Math.abs(displayBaseDebt))} đ {displayBaseDebt > 0 ? '(Khách nợ)' : displayBaseDebt < 0 ? '(Mình nợ)' : ''}
+                                                </div>
+                                            </div>
+                                        );
+                                    })()}
 
                                     {/* Số tiền thanh toán */}
                                     <div>
@@ -604,19 +679,41 @@ const QuickVoucherModal = ({ isOpen, onClose, partner, onSave, initialData }) =>
 
                                     {/* Dư nợ dự kiến */}
                                     {(() => {
-                                        const currentDebt = currentPartner.debt_balance || 0;
+                                        const origAmt = parseFloat(initialData?.amount) || 0;
+                                        const origType = initialData?.type || 'Receipt';
+                                        const oldEffect = isEditMode ? (origType === 'Receipt' ? -origAmt : origAmt) : 0;
+                                        const currentDebt = editSnapshot?.latestBalance ?? (currentPartner.debt_balance || 0);
                                         const val = parseFloat(amount) || 0;
-                                        const projected = type === 'Receipt' ? currentDebt - val : currentDebt + val;
+                                        const newEffect = type === 'Receipt' ? -val : val;
+                                        const baseBefore = isEditMode
+                                            ? (editSnapshot ? editSnapshot.beforeDebt : currentDebt - oldEffect)
+                                            : currentDebt;
+                                        const projected = baseBefore + newEffect;
+                                        const projectedLatest = isEditMode ? (currentDebt - oldEffect + newEffect) : projected;
+                                        const hasLaterTx = isEditMode && editSnapshot?.loaded && Math.abs(projectedLatest - projected) > 0.5;
                                         return (
                                             <div>
                                                 <label className="block text-[10px] font-black uppercase tracking-[0.1em] text-[#8b6f47] dark:text-[#c4a480] mb-2 ml-1 leading-none">
-                                                    Dư nợ dự kiến
+                                                    {isEditMode ? 'Dư nợ sau phiếu (dự kiến)' : 'Dư nợ dự kiến'}
                                                 </label>
                                                 <div className={cn(
                                                     "w-full bg-black/[0.03] dark:bg-white/[0.03] border border-[#8b6f47]/20 dark:border-[#d4a574]/20 rounded-2xl px-5 py-3.5 font-black text-lg select-none",
                                                     projected > 0 ? "text-rose-600 dark:text-rose-400" : projected < 0 ? "text-emerald-600 dark:text-emerald-400" : "text-[#2d5016] dark:text-[#e2d7c7]"
                                                 )}>
-                                                    {formatNumber(Math.abs(projected))} đ {projected > 0 ? '(Khách nợ)' : projected < 0 ? '(Mình nợ)' : ''}
+                                                    <div>
+                                                        {formatNumber(Math.abs(projected))} đ {projected > 0 ? '(Khách nợ)' : projected < 0 ? '(Mình nợ)' : ''}
+                                                    </div>
+                                                    {hasLaterTx && (
+                                                        <div className="mt-1 pt-1 border-t border-[#8b6f47]/15 dark:border-[#d4a574]/15 text-[11px] font-bold text-[#8b6f47] dark:text-[#c4a480]">
+                                                            Tổng nợ hiện tại sau sửa:{' '}
+                                                            <span className={cn(
+                                                                "font-black",
+                                                                projectedLatest > 0 ? "text-rose-600 dark:text-rose-400" : projectedLatest < 0 ? "text-emerald-600 dark:text-emerald-400" : "text-[#2d5016] dark:text-[#e2d7c7]"
+                                                            )}>
+                                                                {formatNumber(Math.abs(projectedLatest))} đ {projectedLatest > 0 ? '(Khách nợ)' : projectedLatest < 0 ? '(Mình nợ)' : ''}
+                                                            </span>
+                                                        </div>
+                                                    )}
                                                 </div>
                                             </div>
                                         );

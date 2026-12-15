@@ -9,9 +9,10 @@ import {
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import Portal from '../widgets/Portal';
+import { BACKDROP_MOTION, MODAL_CARD_MOTION, BACKDROP_STYLE, MODAL_CARD_STYLE } from '../../lib/modalMotion';
 import BubbleCustomizerTab, { getBubbleComputedStyle, getButtonComputedStyle, getBubbleBadgeStyle, adjustColor, BUBBLE_PRESETS } from './BubbleCustomizerTab';
 import BadgeCustomizerTab, { getBadgeComputedStyle, BADGE_PRESETS } from './BadgeCustomizerTab';
-import { getMangaTheme, getMangaBgPattern, setMangaBgPattern, MANGA_BG_PATTERNS, sakugaVfx } from '../../lib/sakugaVfx';
+import { getMangaTheme } from '../../lib/sakugaVfx';
 
 export { getBubbleComputedStyle, getButtonComputedStyle, getBubbleBadgeStyle, adjustColor, BUBBLE_PRESETS, getBadgeComputedStyle, BADGE_PRESETS };
 
@@ -603,16 +604,12 @@ export default function CartColorCustomizerModal({
     const [bubblesSubTab, setBubblesSubTab] = useState(() => (initialTab === 'badges' ? 'badges' : 'bubbles'));
     const [showTab1Preview, setShowTab1Preview] = useState(false);
     const [isMangaTheme, setIsMangaTheme] = useState(() => getMangaTheme());
-    const [mangaBgPattern, setMangaBgPatternState] = useState(() => getMangaBgPattern());
 
     useEffect(() => {
         const onMangaChange = () => setIsMangaTheme(getMangaTheme());
-        const onBgChange = () => setMangaBgPatternState(getMangaBgPattern());
         window.addEventListener('manga_theme_changed', onMangaChange);
-        window.addEventListener('manga_bg_changed', onBgChange);
         return () => {
             window.removeEventListener('manga_theme_changed', onMangaChange);
-            window.removeEventListener('manga_bg_changed', onBgChange);
         };
     }, []);
 
@@ -621,7 +618,7 @@ export default function CartColorCustomizerModal({
     const [showLastPurchaseBadge, setShowLastPurchaseBadge] = useState(() => localStorage.getItem("pos_show_last_purchase_badge") !== "false");
 
     // Mascot Watermark settings
-    const [mascotWatermarkVisible, setMascotWatermarkVisible] = useState(() => localStorage.getItem("pos_mascot_watermark_visible") !== "false");
+    const [mascotWatermarkVisible, setMascotWatermarkVisible] = useState(() => localStorage.getItem("pos_mascot_watermark_visible") === "true");
     const [mascotWatermarkPos, setMascotWatermarkPos] = useState(() => localStorage.getItem("pos_mascot_watermark_pos") || "bottom-right");
     const [mascotWatermarkScale, setMascotWatermarkScale] = useState(() => parseFloat(localStorage.getItem("pos_mascot_watermark_scale") || "100"));
     const [mascotWatermarkOpacity, setMascotWatermarkOpacity] = useState(() => parseFloat(localStorage.getItem("pos_mascot_watermark_opacity") || "15"));
@@ -655,7 +652,7 @@ export default function CartColorCustomizerModal({
         if (isOpen) {
             setTransparentCartTable(localStorage.getItem("pos_transparent_cart_table") === "true");
             setShowLastPurchaseBadge(localStorage.getItem("pos_show_last_purchase_badge") !== "false");
-            setMascotWatermarkVisible(localStorage.getItem("pos_mascot_watermark_visible") !== "false");
+            setMascotWatermarkVisible(localStorage.getItem("pos_mascot_watermark_visible") === "true");
             setMascotWatermarkPos(localStorage.getItem("pos_mascot_watermark_pos") || "bottom-right");
             setMascotWatermarkScale(parseFloat(localStorage.getItem("pos_mascot_watermark_scale") || "100"));
             setMascotWatermarkOpacity(parseFloat(localStorage.getItem("pos_mascot_watermark_opacity") || "15"));
@@ -1179,23 +1176,19 @@ export default function CartColorCustomizerModal({
                         className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-5 select-none"
                     >
                         <m.div
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            transition={{ duration: 0.18 }}
+                            {...BACKDROP_MOTION}
                             onClick={onClose}
-                            className="fixed inset-0 bg-black/60 backdrop-blur-sm transform-gpu will-change-transform"
+                            className="fixed inset-0 bg-black/50 backdrop-blur-[3px] transform-gpu"
+                            style={BACKDROP_STYLE}
                         />
 
                         <m.div
-                            initial={{ opacity: 0, scale: 0.95, y: 12 }}
-                            animate={{ opacity: 1, scale: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.95, y: 12 }}
-                            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                            className="relative w-full max-w-4xl bg-[#faf8f3] dark:bg-[#07130c] border border-[#8b6f47]/30 dark:border-emerald-500/30 rounded-[2rem] shadow-[0_25px_80px_rgba(0,0,0,0.55)] overflow-hidden z-10 flex flex-col max-h-[92vh] transform-gpu will-change-transform"
+                            {...MODAL_CARD_MOTION}
+                            className="relative w-full max-w-4xl bg-[#faf8f3] dark:bg-[#07130c] border border-[#8b6f47]/30 dark:border-emerald-500/30 rounded-[2rem] shadow-[0_24px_70px_-16px_rgba(0,0,0,0.45)] overflow-hidden z-10 flex flex-col max-h-[92vh] transform-gpu"
+                            style={MODAL_CARD_STYLE}
                         >
                             {/* Modal Header */}
-                            <div className="px-6 pt-5 pb-3 border-b border-[#8b6f47]/15 dark:border-white/10 bg-white/60 dark:bg-black/40 backdrop-blur-xl shrink-0">
+                            <div className="px-6 pt-5 pb-3 border-b border-[#8b6f47]/15 dark:border-white/10 bg-[#faf8f3] dark:bg-[#07130c] shrink-0">
                                 <div className="flex items-center justify-between mb-3.5">
                                     <div className="flex items-center gap-3">
                                         <div 
@@ -1436,109 +1429,6 @@ export default function CartColorCustomizerModal({
                                                 )}
                                             </div>
                                         </div>
-
-                                        {/* Section: 5 Kiểu Nền Anime / Manga (chỉ hiện khi bật chế độ Anime) */}
-                                        {isMangaTheme && (
-                                            <div className="p-4 rounded-2xl bg-amber-50/70 dark:bg-amber-950/20 border-2 border-amber-500/40 space-y-3 shadow-xs">
-                                                <div className="flex items-center justify-between gap-2">
-                                                    <div className="flex items-center gap-2.5">
-                                                        <div className="w-8 h-8 rounded-xl bg-amber-400 text-zinc-950 border border-zinc-900 flex items-center justify-center shadow-xs shrink-0">
-                                                            <Sparkles size={16} />
-                                                        </div>
-                                                        <div>
-                                                            <h4 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-amber-200 flex items-center gap-2">
-                                                                <span>Kiểu Nền Anime / Manga (9 Kiểu)</span>
-                                                                <span className="text-[9px] px-2 py-0.5 rounded-full bg-amber-400 text-zinc-950 font-black">
-                                                                    SAKUGA
-                                                                </span>
-                                                            </h4>
-                                                            <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5 font-medium">
-                                                                Đổi họa tiết giấy truyện tranh cho POS, Dashboard, Sidebar & Modal khi bật chế độ Manga
-                                                            </p>
-                                                        </div>
-                                                    </div>
-                                                </div>
-
-                                                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-                                                    {MANGA_BG_PATTERNS.map((p) => {
-                                                        const isSelected = mangaBgPattern === p.id;
-                                                        const previewStyle = (() => {
-                                                            if (p.id === 'halftone') {
-                                                                return {
-                                                                    backgroundColor: '#fdfbf2',
-                                                                    backgroundImage: 'radial-gradient(rgba(17,17,17,0.18) 1.3px, transparent 1.3px)',
-                                                                    backgroundSize: '8px 8px',
-                                                                };
-                                                            }
-                                                            if (p.id === 'grid') {
-                                                                return {
-                                                                    backgroundColor: '#fdfbf2',
-                                                                    backgroundImage: 'linear-gradient(to right, rgba(17,17,17,0.12) 1px, transparent 1px), linear-gradient(to bottom, rgba(17,17,17,0.12) 1px, transparent 1px)',
-                                                                    backgroundSize: '10px 10px',
-                                                                };
-                                                            }
-                                                            if (p.id === 'diagonal') {
-                                                                return {
-                                                                    backgroundColor: '#fdfbf2',
-                                                                    backgroundImage: 'repeating-linear-gradient(-45deg, rgba(17,17,17,0.11) 0 1.5px, transparent 1.5px 8px)',
-                                                                    backgroundSize: '12px 12px',
-                                                                };
-                                                            }
-                                                            if (p.id === 'sakura') {
-                                                                return {
-                                                                    backgroundColor: '#fdfbf2',
-                                                                    backgroundImage: 'radial-gradient(rgba(17,17,17,0.15) 1.4px, transparent 1.4px), radial-gradient(rgba(250,204,21,0.45) 1.8px, transparent 1.8px)',
-                                                                    backgroundSize: '14px 14px',
-                                                                    backgroundPosition: '0 0, 7px 7px',
-                                                                };
-                                                            }
-                                                            return {
-                                                                backgroundColor: '#fdfbf2',
-                                                                backgroundImage: 'none',
-                                                            };
-                                                        })();
-
-                                                        return (
-                                                            <button
-                                                                key={p.id}
-                                                                type="button"
-                                                                onClick={(e) => {
-                                                                    setMangaBgPattern(p.id);
-                                                                    setMangaBgPatternState(p.id);
-                                                                    const rect = e.currentTarget.getBoundingClientRect();
-                                                                    sakugaVfx.smokePuff(rect.left + rect.width * 0.5, rect.top + rect.height * 0.5, '', { accent: '#facc15' });
-                                                                }}
-                                                                className={cn(
-                                                                    "p-2 rounded-xl border-2 text-left transition-all cursor-pointer flex flex-col gap-1.5 relative group",
-                                                                    isSelected
-                                                                        ? "border-zinc-950 dark:border-amber-400 bg-amber-300/35 dark:bg-amber-400/20 shadow-[2px_2px_0px_#111111] dark:shadow-[2px_2px_0px_#facc15]"
-                                                                        : "border-black/15 dark:border-white/15 bg-white/80 dark:bg-white/5 hover:border-amber-500"
-                                                                )}
-                                                            >
-                                                                <div
-                                                                    className="w-full h-9 rounded-lg border border-black/20 flex items-center justify-end p-1"
-                                                                    style={previewStyle}
-                                                                >
-                                                                    {isSelected && (
-                                                                        <span className="w-4 h-4 rounded-full bg-amber-400 text-zinc-950 border border-zinc-950 flex items-center justify-center shadow-2xs">
-                                                                            <Check size={10} strokeWidth={3} />
-                                                                        </span>
-                                                                    )}
-                                                                </div>
-                                                                <div className="min-w-0">
-                                                                    <div className="text-[11px] font-black text-slate-900 dark:text-slate-100 truncate">
-                                                                        {p.name}
-                                                                    </div>
-                                                                    <div className="text-[9.5px] font-semibold text-slate-500 dark:text-slate-400 truncate">
-                                                                        {p.desc}
-                                                                    </div>
-                                                                </div>
-                                                            </button>
-                                                        );
-                                                    })}
-                                                </div>
-                                            </div>
-                                        )}
 
                                         {/* Section: Presets Themes Mẫu */}
                                         <div className="space-y-3.5">
@@ -2473,7 +2363,7 @@ export default function CartColorCustomizerModal({
                             </div>
 
                             {/* Modal Footer */}
-                            <div className="p-4 px-6 border-t border-[#8b6f47]/15 dark:border-white/10 bg-white/60 dark:bg-black/40 backdrop-blur-xl flex items-center justify-between shrink-0">
+                            <div className="p-4 px-6 border-t border-[#8b6f47]/15 dark:border-white/10 bg-[#faf8f3] dark:bg-[#07130c] flex items-center justify-between shrink-0">
                                 <span className="text-[11px] font-bold text-slate-400 flex items-center gap-1.5">
                                     <CheckCircle2 size={14} className="text-emerald-500" />
                                     Tự động lưu và đồng bộ toàn hệ thống

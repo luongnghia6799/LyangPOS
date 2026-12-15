@@ -141,7 +141,7 @@ const FloatingBackground = memo(({ themeId, isDark }) => {
     }, [themeId, isDark]);
 
     return (
-        <div className="fixed inset-0 overflow-hidden pointer-events-none z-0 select-none">
+        <div className="manga-welcome-ambient fixed inset-0 overflow-hidden pointer-events-none z-0 select-none">
             {/* 1. Base Solid Color Canvas */}
             <div 
                 className="absolute inset-0 transition-colors duration-700"
@@ -963,7 +963,7 @@ export default function Welcome() {
             <header className="w-full shrink-0 z-40 px-4 sm:px-8 py-3.5 flex items-center justify-between gap-3 max-w-7xl mx-auto">
                 {/* Left: Store Identity Transparent Glass Capsule */}
                 <div className={cn(
-                    "h-11 sm:h-12 flex items-center gap-2.5 px-3 rounded-full border backdrop-blur-xl shadow-xs transition-all group",
+                    "manga-header-pill h-11 sm:h-12 flex items-center gap-2.5 px-3 rounded-full border backdrop-blur-xl shadow-xs transition-all group",
                     activeStyles.borderClass,
                     isDark ? "bg-black/25 hover:bg-black/35" : "bg-black/[0.03] hover:bg-black/[0.05]"
                 )}>
@@ -1001,7 +1001,7 @@ export default function Welcome() {
 
                 {/* Right: Unified Segmented Action Island (Transparent Glass & Icon-Only) */}
                 <div className={cn(
-                    "h-11 sm:h-12 flex items-center gap-0.5 px-1.5 rounded-full border backdrop-blur-xl shadow-xs transition-all relative",
+                    "manga-header-pill h-11 sm:h-12 flex items-center gap-0.5 px-1.5 rounded-full border backdrop-blur-xl shadow-xs transition-all relative",
                     activeStyles.borderClass,
                     isDark ? "bg-black/25 hover:bg-black/35" : "bg-black/[0.03] hover:bg-black/[0.05]"
                 )}>
@@ -1165,19 +1165,19 @@ export default function Welcome() {
                     >
                         {/* 1. Brand Showcase Hero Card */}
                         <div className={cn(
-                            "p-7 sm:p-9 rounded-[2.5rem] border backdrop-blur-3xl shadow-2xl relative overflow-hidden transition-all flex flex-col justify-between space-y-6",
+                            "manga-hero-card p-7 sm:p-9 rounded-[2.5rem] border backdrop-blur-3xl shadow-2xl relative overflow-hidden transition-all flex flex-col justify-between space-y-6",
                             activeStyles.heroCardBg
                         )}>
                             {/* Ambient subtle card glow */}
                             <div 
-                                className="absolute -top-24 -left-24 w-64 h-64 rounded-full blur-3xl pointer-events-none opacity-40 transition-colors"
+                                className="manga-welcome-blob absolute -top-24 -left-24 w-64 h-64 rounded-full blur-3xl pointer-events-none opacity-40 transition-colors"
                                 style={{ background: activeStyles.primaryColor }}
                             />
 
                             {/* Top Row: Greeting & Live Clock */}
                             <div className="flex items-center justify-between gap-3 relative z-10">
                                 <span 
-                                    className="px-3.5 py-1.5 rounded-full text-[11px] font-black uppercase tracking-wider flex items-center gap-2 border shadow-xs"
+                                    className="manga-greeting-pill px-3.5 py-1.5 rounded-full text-[11px] font-black uppercase tracking-wider flex items-center gap-2 border shadow-xs"
                                     style={{
                                         backgroundColor: `${activeStyles.primaryColor}15`,
                                         borderColor: `${activeStyles.primaryColor}30`,
@@ -1187,7 +1187,7 @@ export default function Welcome() {
                                     <GreetingIcon size={14} />
                                     <span>{timeGreeting.title}</span>
                                 </span>
-                                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/[0.04] dark:bg-white/[0.06] border border-black/5 dark:border-white/10">
+                                <div className="manga-clock-pill flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/[0.04] dark:bg-white/[0.06] border border-black/5 dark:border-white/10">
                                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                                     <LiveClock />
                                 </div>
@@ -1198,11 +1198,11 @@ export default function Welcome() {
                                 <div className="relative group shrink-0">
                                     {/* Glowing pedestal under mascot */}
                                     <div 
-                                        className="absolute -inset-2 rounded-3xl blur-xl opacity-50 group-hover:opacity-80 transition-opacity"
+                                        className="manga-welcome-blob absolute -inset-2 rounded-3xl blur-xl opacity-50 group-hover:opacity-80 transition-opacity"
                                         style={{ background: `linear-gradient(135deg, ${activeStyles.primaryColor} 0%, ${activeStyles.secondaryColor} 100%)` }}
                                     />
                                     <div 
-                                        className="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl p-1.5 border-2 backdrop-blur-md shadow-xl shrink-0 flex items-center justify-center overflow-hidden relative z-10 bg-white/10 dark:bg-black/20"
+                                        className="manga-mascot-frame w-20 h-20 sm:w-24 sm:h-24 rounded-3xl p-1.5 border-2 backdrop-blur-md shadow-xl shrink-0 flex items-center justify-center overflow-hidden relative z-10 bg-white/10 dark:bg-black/20"
                                         style={{ borderColor: `${activeStyles.primaryColor}40` }}
                                     >
                                         <InteractiveMascotAvatar size="w-full h-full" shape="rounded" scale={1.22} />
@@ -1211,11 +1211,11 @@ export default function Welcome() {
 
                                 <div className="text-center sm:text-left min-w-0 flex-1">
                                     <h1 className="text-3xl sm:text-4xl font-black tracking-tight leading-none">
-                                        <span className={cn("bg-gradient-to-r bg-clip-text text-transparent font-black", activeStyles.brandGradient)}>
+                                        <span className={cn("manga-brand-wordmark bg-gradient-to-r bg-clip-text text-transparent font-black", activeStyles.brandGradient)}>
                                             LyangPOS
                                         </span>
                                     </h1>
-                                    <h2 className="text-lg sm:text-xl font-black tracking-tight mt-1 opacity-90 truncate">
+                                    <h2 className="manga-shop-title text-lg sm:text-xl font-black tracking-tight mt-1 opacity-90 truncate">
                                         {shopInfo.shop_name}
                                     </h2>
                                     <p className="text-xs sm:text-sm font-medium opacity-75 mt-2 leading-relaxed">
@@ -1226,21 +1226,21 @@ export default function Welcome() {
 
                             {/* Feature Highlights Pills (Desktop only) */}
                             <div className="hidden lg:grid grid-cols-3 gap-2.5 pt-2 border-t border-black/5 dark:border-white/10 relative z-10">
-                                <div className="p-2.5 rounded-2xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/5 dark:border-white/5 text-center flex flex-col items-center justify-center group hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-all">
+                                <div className="manga-feature-chip p-2.5 rounded-2xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/5 dark:border-white/5 text-center flex flex-col items-center justify-center group hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-all">
                                     <div className="flex items-center justify-center gap-1.5 text-emerald-600 dark:text-emerald-400">
                                         <Zap size={13} className="fill-emerald-500/25 shrink-0 group-hover:scale-110 transition-transform" />
                                         <span className="text-[10px] font-black uppercase tracking-wider">Tức Thì</span>
                                     </div>
                                     <p className="text-[11px] font-bold opacity-75 mt-0.5 truncate">SQLite WAL POS</p>
                                 </div>
-                                <div className="p-2.5 rounded-2xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/5 dark:border-white/5 text-center flex flex-col items-center justify-center group hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-all">
+                                <div className="manga-feature-chip p-2.5 rounded-2xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/5 dark:border-white/5 text-center flex flex-col items-center justify-center group hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-all">
                                     <div className="flex items-center justify-center gap-1.5 text-blue-600 dark:text-blue-400">
                                         <ShieldCheck size={13} className="fill-blue-500/25 shrink-0 group-hover:scale-110 transition-transform" />
                                         <span className="text-[10px] font-black uppercase tracking-wider">An Toàn</span>
                                     </div>
                                     <p className="text-[11px] font-bold opacity-75 mt-0.5 truncate">Bảo mật nội bộ</p>
                                 </div>
-                                <div className="p-2.5 rounded-2xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/5 dark:border-white/5 text-center flex flex-col items-center justify-center group hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-all">
+                                <div className="manga-feature-chip p-2.5 rounded-2xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/5 dark:border-white/5 text-center flex flex-col items-center justify-center group hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-all">
                                     <div className="flex items-center justify-center gap-1.5 text-amber-600 dark:text-amber-400">
                                         <Sprout size={13} className="fill-amber-500/25 shrink-0 group-hover:scale-110 transition-transform" />
                                         <span className="text-[10px] font-black uppercase tracking-wider">Nông Nghiệp</span>
@@ -1251,7 +1251,7 @@ export default function Welcome() {
                         </div>
 
                         {/* Quick Mode Navigation Switcher */}
-                        <div className="flex items-center gap-2 p-1.5 rounded-2xl bg-black/[0.04] dark:bg-white/[0.06] border border-black/5 dark:border-white/10">
+                        <div className="manga-mode-bar flex items-center gap-2 p-1.5 rounded-2xl bg-black/[0.04] dark:bg-white/[0.06] border border-black/5 dark:border-white/10">
                             <button
                                 type="button"
                                 onClick={() => setActiveTab('accounts')}
@@ -1298,14 +1298,14 @@ export default function Welcome() {
                                     exit={{ opacity: 0, scale: 0.96 }}
                                     transition={{ duration: 0.3 }}
                                     className={cn(
-                                        "p-4 sm:p-5 rounded-[2rem] border backdrop-blur-3xl shadow-2xl space-y-3 relative overflow-hidden transition-all",
+                                        "manga-auth-card p-4 sm:p-5 rounded-[2rem] border backdrop-blur-3xl shadow-2xl space-y-3 relative overflow-hidden transition-all",
                                         activeStyles.borderClass,
                                         activeStyles.heroCardBg
                                     )}
                                 >
                                     {/* Ambient subtle card glow matching theme */}
                                     <div 
-                                        className="absolute -top-24 -right-24 w-64 h-64 rounded-full blur-3xl pointer-events-none opacity-40 transition-colors"
+                                        className="manga-welcome-blob absolute -top-24 -right-24 w-64 h-64 rounded-full blur-3xl pointer-events-none opacity-40 transition-colors"
                                         style={{ background: activeStyles.secondaryColor }}
                                     />
 
@@ -1341,7 +1341,7 @@ export default function Welcome() {
                                                     whileTap={{ scale: 0.98 }}
                                                     onClick={() => handleSelectUser(u)}
                                                     className={cn(
-                                                        "p-2.5 sm:p-3 rounded-2xl border backdrop-blur-xl flex flex-col items-center justify-center text-center cursor-pointer transition-all duration-300 relative group overflow-hidden shadow-xs hover:shadow-lg",
+                                                        "manga-user-card p-2.5 sm:p-3 rounded-2xl border backdrop-blur-xl flex flex-col items-center justify-center text-center cursor-pointer transition-all duration-300 relative group overflow-hidden shadow-xs hover:shadow-lg",
                                                         activeStyles.borderClass,
                                                         isDark ? "bg-white/[0.04] hover:bg-white/[0.08]" : "bg-white/60 hover:bg-white/95"
                                                     )}
@@ -1387,7 +1387,7 @@ export default function Welcome() {
 
                                                     {/* Quick Enter Action Badge - Theme colored */}
                                                     <div 
-                                                        className="mt-2 w-full py-1 rounded-xl text-[10px] font-black uppercase tracking-wider flex items-center justify-center gap-1 transition-all group-hover:scale-[1.02] shadow-2xs"
+                                                        className="manga-enter-pill mt-2 w-full py-1 rounded-xl text-[10px] font-black uppercase tracking-wider flex items-center justify-center gap-1 transition-all group-hover:scale-[1.02] shadow-2xs"
                                                         style={{
                                                             backgroundColor: `${activeStyles.primaryColor}18`,
                                                             color: isDark ? '#fff' : activeStyles.primaryColor
@@ -1412,14 +1412,14 @@ export default function Welcome() {
                                     exit={{ opacity: 0, scale: 0.96 }}
                                     transition={{ duration: 0.3 }}
                                     className={cn(
-                                        "p-4 sm:p-5 rounded-[2rem] border backdrop-blur-3xl shadow-2xl space-y-3 relative overflow-hidden transition-all",
+                                        "manga-auth-card p-4 sm:p-5 rounded-[2rem] border backdrop-blur-3xl shadow-2xl space-y-3 relative overflow-hidden transition-all",
                                         activeStyles.borderClass,
                                         activeStyles.heroCardBg
                                     )}
                                 >
                                     {/* Ambient subtle card glow matching theme */}
                                     <div 
-                                        className="absolute -top-24 -right-24 w-64 h-64 rounded-full blur-3xl pointer-events-none opacity-40 transition-colors"
+                                        className="manga-welcome-blob absolute -top-24 -right-24 w-64 h-64 rounded-full blur-3xl pointer-events-none opacity-40 transition-colors"
                                         style={{ background: activeStyles.secondaryColor }}
                                     />
 
@@ -1552,14 +1552,14 @@ export default function Welcome() {
                                     exit={{ opacity: 0, scale: 0.96 }}
                                     transition={{ duration: 0.3 }}
                                     className={cn(
-                                        "p-4 sm:p-5 rounded-[2rem] border backdrop-blur-3xl shadow-2xl space-y-3 relative overflow-hidden transition-all",
+                                        "manga-auth-card p-4 sm:p-5 rounded-[2rem] border backdrop-blur-3xl shadow-2xl space-y-3 relative overflow-hidden transition-all",
                                         activeStyles.borderClass,
                                         activeStyles.heroCardBg
                                     )}
                                 >
                                     {/* Ambient subtle card glow matching theme */}
                                     <div 
-                                        className="absolute -top-24 -right-24 w-64 h-64 rounded-full blur-3xl pointer-events-none opacity-40 transition-colors"
+                                        className="manga-welcome-blob absolute -top-24 -right-24 w-64 h-64 rounded-full blur-3xl pointer-events-none opacity-40 transition-colors"
                                         style={{ background: activeStyles.secondaryColor }}
                                     />
                                     {/* Tabs */}

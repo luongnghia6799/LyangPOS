@@ -2761,24 +2761,6 @@ export default function Purchase() {
                                 <History size={16} strokeWidth={2.5} className="group-hover:!text-white group-active:!text-white transition-colors" />
                             </m.button>
 
-                            {/* 6.5 Nút ĐẶT HÀNG trên Header */}
-                            <m.button
-                                whileHover={{ y: -2, scale: 1.03 }}
-                                whileTap={{ scale: 0.97 }}
-                                disabled={cart.length === 0}
-                                onClick={() => setIsPOExportModalOpen(true)}
-                                className={cn(
-                                    "relative h-9 px-3 flex items-center gap-1.5 rounded-full transition-all duration-200 border shadow-xs shrink-0 cursor-pointer select-none text-xs font-black uppercase tracking-wider",
-                                    cart.length === 0
-                                        ? "opacity-40 cursor-not-allowed bg-[#8b6f47]/[0.08] text-[#8b6f47] dark:bg-white/[0.05] dark:text-[#d4a574] border-[#8b6f47]/25 dark:border-white/10"
-                                        : "bg-gradient-to-r from-amber-600 to-amber-700 hover:brightness-110 text-white border-amber-400/50 shadow-md shadow-amber-600/25"
-                                )}
-                                title="Xuất phiếu đặt hàng gửi NCC (Ảnh / PDF không lưu đơn)"
-                            >
-                                <FileText size={15} strokeWidth={2.5} />
-                                <span>ĐẶT HÀNG</span>
-                            </m.button>
-
                             {/* 7. Hamburger Action Menu (Thao tác) */}
                             <div className="relative" ref={actionMenuRef}>
                                 <m.button
@@ -4804,7 +4786,7 @@ export default function Purchase() {
                                             >
                                                 {/* Subtle glass reflection overlay */}
                                                 <div className="absolute inset-0 bg-gradient-to-b from-white/20 via-transparent to-transparent pointer-events-none" />
-                                                <div className="absolute -right-3 -bottom-4 text-white/15 pointer-events-none -rotate-12 transition-transform group-hover/total-main:scale-110 group-hover/total-main:-rotate-6 select-none">
+                                                <div className="absolute -right-3 -bottom-4 text-white/15 opacity-15 grayscale brightness-200 pointer-events-none -rotate-12 transition-transform group-hover/total-main:scale-110 group-hover/total-main:-rotate-6 select-none">
                                                     <ShoppingBag size={76} strokeWidth={1.2} />
                                                 </div>
                                                 <div className="flex items-center justify-between relative z-10">
@@ -4866,7 +4848,7 @@ export default function Purchase() {
                                                         className="relative overflow-hidden flex-1 h-full bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-600 text-white rounded-xl flex items-center justify-center shadow-[0_0_20px_rgba(16,185,129,0.4)] hover:shadow-[0_0_28px_rgba(16,185,129,0.65)] border border-emerald-400/50 hover:scale-[1.02] active:scale-95 transition-all group/btn-print"
                                                         title="Lưu và In hóa đơn [F9]"
                                                     >
-                                                        <div className="absolute -right-1 -bottom-2 text-white/15 pointer-events-none -rotate-6 transition-transform group-hover/btn-print:scale-115 select-none">
+                                                        <div className="absolute -right-1 -bottom-2 text-white/15 opacity-15 grayscale brightness-200 pointer-events-none -rotate-6 transition-transform group-hover/btn-print:scale-115 select-none">
                                                             <Printer size={28} strokeWidth={1.8} />
                                                         </div>
                                                         {loading ? <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin relative z-10" /> : <Printer size={17} strokeWidth={2.5} className="relative z-10" />}
@@ -5015,7 +4997,7 @@ export default function Purchase() {
                                                             title={selectedPartner ? "Xem lịch sử giao dịch nhà cung cấp" : "Xem lịch sử đơn nhập hàng hôm nay"}
                                                         >
                                                             <div className="absolute inset-0 bg-gradient-to-tr from-white/10 via-transparent to-transparent pointer-events-none" />
-                                                            <ShoppingBag size={84} strokeWidth={1} className="absolute -right-3 -bottom-4 text-white/[0.08] pointer-events-none -rotate-12 select-none" />
+                                                            <ShoppingBag size={84} strokeWidth={1} className="absolute -right-3 -bottom-4 text-white/[0.08] opacity-[0.12] grayscale brightness-200 pointer-events-none -rotate-12 select-none" />
                                                             <div className="w-full flex items-center justify-start relative z-10 mb-1">
                                                                 <div className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-200/90 flex items-center gap-1.5">
                                                                     <Sparkles size={12} className="text-emerald-300" />
@@ -5174,7 +5156,7 @@ export default function Purchase() {
                                                                 <span className="text-base font-bold opacity-80 ml-1">đ</span>
                                                             </span>
                                                         </div>
-                                                        <Coins className="text-white/20 shrink-0 ml-2 select-none relative z-10" size={36} />
+                                                        <Coins className="text-white/20 opacity-20 grayscale brightness-200 shrink-0 ml-2 select-none relative z-10" size={36} />
                                                     </div>
 
                                                     {/* Actions */}

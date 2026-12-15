@@ -5,10 +5,12 @@ import { History, ShoppingBag, Clock, X, ChevronRight, Package, Calendar, Eye, E
 import { formatCurrency, formatDate, formatNumber, removeAccents, cn } from '../../lib/utils';
 import Portal from '../widgets/Portal';
 import OrderEditPopup from '../modals/OrderEditPopup';
+import OrderDetailViewModal from '../modals/OrderDetailViewModal';
 import QuickVoucherModal from '../modals/QuickVoucherModal';
 import QuickDebtModal from '../modals/QuickDebtModal';
+import { BACKDROP_MOTION, DRAWER_RIGHT_MOTION, BACKDROP_STYLE, DRAWER_STYLE } from '../../lib/modalMotion';
 
-export default function POSHistoryPanel({ partner, isOpen, onClose, onAddToCart, onViewOrder, onEditOrder, onDeleteOrder, onEditVoucher, onDeleteVoucher, context = 'POS', defaultType = 'Sale' }) {
+export default function POSHistoryPanel({ partner, isOpen, onClose, onAddToCart, onViewOrder, onEditOrder, onDeleteOrder, onPrintOrder, onEditVoucher, onDeleteVoucher, context = 'POS', defaultType = 'Sale' }) {
     const [orders, setOrders] = useState([]);
     const [boughtProducts, setBoughtProducts] = useState([]);
     const [productSearch, setProductSearch] = useState('');
@@ -16,6 +18,7 @@ export default function POSHistoryPanel({ partner, isOpen, onClose, onAddToCart,
     const [activeTab, setActiveTab] = useState('invoices'); // invoices, products
     const [filterType, setFilterType] = useState('all'); // all, cash, debt
     const [editingOrder, setEditingOrder] = useState(null);
+    const [viewingOrder, setViewingOrder] = useState(null);
     const [editingVoucher, setEditingVoucher] = useState(null);
     const [editingDebtVoucher, setEditingDebtVoucher] = useState(null);
     const [page, setPage] = useState(1);
@@ -326,20 +329,17 @@ export default function POSHistoryPanel({ partner, isOpen, onClose, onAddToCart,
             <Portal zIndex={99999}>
                 <AnimatePresence>
                 {isOpen && (
-                    <div className="fixed inset-0 z-[99999] flex justify-end font-sans">
+                    <div className="fixed inset-0 z-[99999] flex justify-end font-sans" style={{ contain: 'layout style' }}>
                         <m.div
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
+                            {...BACKDROP_MOTION}
                             onClick={onClose}
-                            className="absolute inset-0 bg-black/60 backdrop-blur-md"
+                            className="absolute inset-0 bg-black/50 backdrop-blur-[3px] transform-gpu"
+                            style={BACKDROP_STYLE}
                         />
                         <m.div
-                            initial={{ x: '100%', opacity: 0 }}
-                            animate={{ x: 0, opacity: 1 }}
-                            exit={{ x: '100%', opacity: 0 }}
-                            transition={{ type: "spring", damping: 32, stiffness: 260 }}
-                            className="manga-drawer relative w-full max-w-[450px] h-full bg-[#fcfbf9] dark:bg-[#071510]/95 backdrop-blur-2xl shadow-[-20px_0_60px_rgba(0,0,0,0.15)] dark:shadow-[0_0_100px_rgba(0,0,0,0.85)] flex flex-col border-l border-stone-200 dark:border-white/10 text-stone-900 dark:text-white transition-colors"
+                            {...DRAWER_RIGHT_MOTION}
+                            className="manga-drawer relative w-full max-w-[450px] h-full bg-[#fcfbf9] dark:bg-[#071510] shadow-[-18px_0_45px_rgba(0,0,0,0.18)] dark:shadow-[-18px_0_60px_rgba(0,0,0,0.75)] flex flex-col border-l border-stone-200 dark:border-white/10 text-stone-900 dark:text-white transform-gpu"
+                            style={DRAWER_STYLE}
                         >
                         {/* Header */}
                         <div className="p-5 border-b border-stone-200 dark:border-white/10 relative overflow-hidden group bg-white/70 dark:bg-transparent transition-colors">
@@ -618,26 +618,37 @@ export default function POSHistoryPanel({ partner, isOpen, onClose, onAddToCart,
                                                         )}
                                                         onClick={(e) => {
                                                             if (!order.is_voucher) {
-                                                                setEditingOrder(order);
+                                                                setViewingOrder(order);
                                                             }
                                                         }}
                                                     >
                                                         <div className="flex items-center justify-between w-full">
                                                             <div className="flex items-center gap-2.5 flex-1 min-w-0">
-                                                                <div className={cn(
-                                                                    "w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border",
-                                                                    order.type === 'Purchase'
-                                                                        ? "bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-500/20 dark:text-indigo-300 dark:border-indigo-500/30"
-                                                                        : (order.type === 'DebtIncrease'
-                                                                            ? "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/30"
-                                                                            : (order.type === 'Receipt'
-                                                                                ? "bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-500/20 dark:text-teal-300 dark:border-teal-500/30"
-                                                                                : (order.type === 'Payment'
-                                                                                    ? "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/20 dark:text-rose-300 dark:border-rose-500/30"
-                                                                                    : "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-500/30")))
-                                                                )}>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={(e) => {
+                                                                        if (!order.is_voucher) {
+                                                                            e.stopPropagation();
+                                                                            setViewingOrder(order);
+                                                                        }
+                                                                    }}
+                                                                    title={!order.is_voucher ? "Xem chi tiết hóa đơn" : undefined}
+                                                                    className={cn(
+                                                                        "w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border transition-all",
+                                                                        !order.is_voucher && "cursor-pointer hover:scale-105 active:scale-95",
+                                                                        order.type === 'Purchase'
+                                                                            ? "bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-500/20 dark:text-indigo-300 dark:border-indigo-500/30"
+                                                                            : (order.type === 'DebtIncrease'
+                                                                                ? "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/30"
+                                                                                : (order.type === 'Receipt'
+                                                                                    ? "bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-500/20 dark:text-teal-300 dark:border-teal-500/30"
+                                                                                    : (order.type === 'Payment'
+                                                                                        ? "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/20 dark:text-rose-300 dark:border-rose-500/30"
+                                                                                        : "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-500/30")))
+                                                                    )}
+                                                                >
                                                                     {order.type === 'Purchase' ? <Package size={14} strokeWidth={2.5} /> : (order.type === 'DebtIncrease' ? <BookOpen size={14} strokeWidth={2.5} /> : (order.is_voucher ? <ReceiptText size={14} strokeWidth={2.5} /> : (showInfo ? <Eye size={14} strokeWidth={2.5} /> : <EyeOff size={14} strokeWidth={2.5} />)))}
-                                                                </div>
+                                                                </button>
                                                                 <div className="min-w-0">
                                                                     <div className={cn(
                                                                         "text-[12px] font-black uppercase tracking-wide leading-none mb-1 truncate pr-2 flex items-center gap-1",
@@ -825,6 +836,22 @@ export default function POSHistoryPanel({ partner, isOpen, onClose, onAddToCart,
             )}
         </AnimatePresence>
         </Portal>
+        <OrderDetailViewModal
+            isOpen={Boolean(viewingOrder)}
+            order={viewingOrder}
+            partner={partner || viewingOrder?.partner}
+            type={viewingOrder?.type || defaultType}
+            onClose={() => setViewingOrder(null)}
+            onPrintOrder={onPrintOrder}
+            onEditOrder={(ord) => {
+                setViewingOrder(null);
+                if (onEditOrder) {
+                    onEditOrder(ord);
+                } else {
+                    setEditingOrder(ord);
+                }
+            }}
+        />
         <OrderEditPopup
             isOpen={Boolean(editingOrder)}
             order={editingOrder}

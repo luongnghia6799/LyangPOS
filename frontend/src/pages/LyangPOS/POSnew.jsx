@@ -60,7 +60,6 @@ import ProductSearchItem from "../../components/pos/ProductSearchItem";
 import PartnerSearchItem from "../../components/pos/PartnerSearchItem";
 import POSSummaryPanel from "../../components/pos/POSSummaryPanel";
 import POSFloatingBubbles from "../../components/pos/POSFloatingBubbles";
-import LiAnRunner from "../../components/widgets/LiAnRunner";
 import POSPartnerDropdown from "../../components/pos/POSPartnerDropdown";
 import POSProductDropdown from "../../components/pos/POSProductDropdown";
 import PackingRepeatMenuPopover from "../../components/pos/PackingRepeatMenuPopover";
@@ -886,7 +885,7 @@ function POSPage({
     [soundThemeTyping, setSoundThemeTyping] = i.useState(() => localStorage.getItem("pos_sound_theme_typing") || "mechanical"),
     [soundThemeError, setSoundThemeError] = i.useState(() => localStorage.getItem("pos_sound_theme_error") || "buzz_low"),
     [showMascotCustomizer, setShowMascotCustomizer] = i.useState(false),
-    [mascotWatermarkVisible, setMascotWatermarkVisible] = i.useState(() => localStorage.getItem("pos_mascot_watermark_visible") !== "false"),
+    [mascotWatermarkVisible, setMascotWatermarkVisible] = i.useState(() => localStorage.getItem("pos_mascot_watermark_visible") === "true"),
     [mascotWatermarkPos, setMascotWatermarkPos] = i.useState(() => localStorage.getItem("pos_mascot_watermark_pos") || "bottom-right"),
     [mascotWatermarkScale, setMascotWatermarkScale] = i.useState(() => parseFloat(localStorage.getItem("pos_mascot_watermark_scale") || "100")),
     [mascotWatermarkOpacity, setMascotWatermarkOpacity] = i.useState(() => parseFloat(localStorage.getItem("pos_mascot_watermark_opacity") || "15")),
@@ -1590,6 +1589,9 @@ function POSPage({
     xs = i.useRef(null),
     hs = i.useRef(null),
     Ea = i.useRef(null),
+    pendingQtySelectRef = i.useRef(null),
+    qtyReplaceOnNextKeyRef = i.useRef({ main: false, sec: false }),
+    partnerBlurTimerRef = i.useRef(null),
     [cartColorConfig, setCartColorConfig] = i.useState(() => {
       try {
         const saved = localStorage.getItem("pos_cart_color_config");
@@ -1713,6 +1715,16 @@ function POSPage({
       };
     }
   }, [isProductSearchOpen]);
+  useLayoutEffect(() => {
+    const pending = pendingQtySelectRef.current;
+    if (!pending || !m?.product) return;
+    const el = pending === "sec" ? Pa.current : Pt.current;
+    if (!el) return;
+    pendingQtySelectRef.current = null;
+    qtyReplaceOnNextKeyRef.current[pending] = true;
+    el.focus();
+    try { el.select(); } catch {}
+  }, [m?.product?.id, m?.quantity, m?.secondary_qty]);
   i.useEffect(() => {
     if (!Zt) return;
     const t = a => {
@@ -3232,9 +3244,19 @@ function POSPage({
         }
       }
       if (s === (J.kb_partner || "F3").toUpperCase()) {
-        a.preventDefault(), a.stopPropagation(), W(!1), zi(!0), setTimeout(() => {
-          Et.current?.focus(), Et.current?.select();
-        }, 50);
+        a.preventDefault();
+        a.stopPropagation();
+        if (partnerBlurTimerRef.current) {
+          clearTimeout(partnerBlurTimerRef.current);
+          partnerBlurTimerRef.current = null;
+        }
+        W(!1);
+        zi(!0);
+        Ue(!0);
+        if (Et.current) {
+          Et.current.focus();
+          Et.current.select?.();
+        }
         return;
       }
       if (a.key === "Escape") tr(), (Me || va || ds || dr || pr || ps || Z || Tt !== null || lr || gs || Qt) && (Ue(!1), St(!1), Sa(!1), cr(!1), ur(!1), vt(!1), ae(""), ct(null), kt(!1), as(!1), La(!1), Dt(!1));else if (s === "F2" && a.shiftKey) {
@@ -4311,12 +4333,16 @@ function POSPage({
                         <Dr size={16} strokeWidth={2.8} />
                       </button>
                     </div>
-                  )}</div><div className="flex items-center gap-2.5 pl-4 border-l border-[#8b6f47]/20 dark:border-white/10 relative z-[2100]"><div className="relative shrink-0" onMouseEnter={() => { !Me && document.activeElement !== Et.current && W(!0); }} onMouseLeave={() => W(!1)} onBlur={t => { t.currentTarget.contains(t.relatedTarget) || setTimeout(() => { Ue(!1); }, 180); }}><div key={p ? `partner-sel-${p.id}` : "partner-empty"} style={(g === "remote_inspect" ? ze || k?.partner_name && k.partner_name !== "Khách lẻ" && k.partner_name !== "Khách bán lẻ" : p) && !Me && cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default' ? { background: `linear-gradient(to right, ${cartColorConfig.accentColor}, ${cartColorConfig.accentColor}dd)`, borderColor: cartColorConfig.accentColor, boxShadow: `0 4px 14px ${cartColorConfig.accentColor}40` } : undefined} className={c("pos-partner-pop manga-partner-input relative flex items-center rounded-full overflow-hidden w-44 md:w-52 h-9 border transition-[background-color,border-color,box-shadow] duration-150 ease-out", (g === "remote_inspect" ? ze || k?.partner_name && k.partner_name !== "Khách lẻ" && k.partner_name !== "Khách bán lẻ" : p) && !Me ? "bg-gradient-to-r from-[#2d5016] to-[#3d6820] dark:from-[#1e3a10] dark:to-[#2d5016] border-[#2d5016] dark:border-[#34d399]/40 shadow-md shadow-[#2d5016]/20 text-white" : "border-[#8b6f47]/30 dark:border-[#d4a574]/30 bg-[#8b6f47]/[0.05] dark:bg-white/[0.04] shadow-xs focus-within:border-[#2d5016] dark:focus-within:border-[#d4a574] focus-within:ring-2 focus-within:ring-[#2d5016]/10")}><div className="absolute left-2.5 top-1/2 -translate-y-1/2 flex items-center justify-center pointer-events-none z-10"><Ir style={!((g === "remote_inspect" ? ze || k?.partner_name && k.partner_name !== "Khách lẻ" && k.partner_name !== "Khách bán lẻ" : p) && !Me) && cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default' ? { color: cartColorConfig.accentColor } : undefined} className={(g === "remote_inspect" ? ze || k?.partner_name && k.partner_name !== "Khách lẻ" && k.partner_name !== "Khách bán lẻ" : p) && !Me ? "text-white shrink-0 drop-shadow-sm" : "text-[#2d5016] dark:text-[#d4a574] shrink-0"} size={15} strokeWidth={(g === "remote_inspect" ? ze || k?.partner_name && k.partner_name !== "Khách lẻ" && k.partner_name !== "Khách bán lẻ" : p) && !Me ? 2.8 : 2.5} /></div><input type="text" className={c("w-full pl-8 pr-7 py-1.5 h-full bg-transparent outline-none font-black text-xs text-slate-900 dark:text-white placeholder:text-muted/60 leading-normal", (g === "remote_inspect" ? ze || k?.partner_name && k.partner_name !== "Khách lẻ" && k.partner_name !== "Khách bán lẻ" : p) && !Me && "opacity-0 select-none cursor-pointer")} ref={Et} placeholder="Tìm đối tác (F3)..." value={(g === "remote_inspect" ? ze?.name || (k?.partner_name && k.partner_name !== "Khách lẻ" && k.partner_name !== "Khách bán lẻ" ? k.partner_name : "") || yt : p ? p.name : yt) || ""} onMouseDown={t => {
+                  )}</div><div className="flex items-center gap-2.5 pl-4 border-l border-[#8b6f47]/20 dark:border-white/10 relative z-[2100]"><div className="relative shrink-0" onMouseEnter={() => { !Me && document.activeElement !== Et.current && W(!0); }} onMouseLeave={() => W(!1)} onBlur={t => { if (!t.currentTarget.contains(t.relatedTarget)) { if (partnerBlurTimerRef.current) clearTimeout(partnerBlurTimerRef.current); partnerBlurTimerRef.current = setTimeout(() => { partnerBlurTimerRef.current = null; if (document.activeElement !== Et.current) Ue(!1); }, 180); } }}><div style={(g === "remote_inspect" ? ze || k?.partner_name && k.partner_name !== "Khách lẻ" && k.partner_name !== "Khách bán lẻ" : p) && !Me && cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default' ? { background: `linear-gradient(to right, ${cartColorConfig.accentColor}, ${cartColorConfig.accentColor}dd)`, borderColor: cartColorConfig.accentColor, boxShadow: `0 4px 14px ${cartColorConfig.accentColor}40` } : undefined} className={c("pos-partner-pop manga-partner-input relative flex items-center rounded-full overflow-hidden w-44 md:w-52 h-9 border transition-[background-color,border-color,box-shadow] duration-150 ease-out", (g === "remote_inspect" ? ze || k?.partner_name && k.partner_name !== "Khách lẻ" && k.partner_name !== "Khách bán lẻ" : p) && !Me ? "bg-gradient-to-r from-[#2d5016] to-[#3d6820] dark:from-[#1e3a10] dark:to-[#2d5016] border-[#2d5016] dark:border-[#34d399]/40 shadow-md shadow-[#2d5016]/20 text-white" : "border-[#8b6f47]/30 dark:border-[#d4a574]/30 bg-[#8b6f47]/[0.05] dark:bg-white/[0.04] shadow-xs focus-within:border-[#2d5016] dark:focus-within:border-[#d4a574] focus-within:ring-2 focus-within:ring-[#2d5016]/10")}><div className="absolute left-2.5 top-1/2 -translate-y-1/2 flex items-center justify-center pointer-events-none z-10"><Ir style={!((g === "remote_inspect" ? ze || k?.partner_name && k.partner_name !== "Khách lẻ" && k.partner_name !== "Khách bán lẻ" : p) && !Me) && cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default' ? { color: cartColorConfig.accentColor } : undefined} className={(g === "remote_inspect" ? ze || k?.partner_name && k.partner_name !== "Khách lẻ" && k.partner_name !== "Khách bán lẻ" : p) && !Me ? "text-white shrink-0 drop-shadow-sm" : "text-[#2d5016] dark:text-[#d4a574] shrink-0"} size={15} strokeWidth={(g === "remote_inspect" ? ze || k?.partner_name && k.partner_name !== "Khách lẻ" && k.partner_name !== "Khách bán lẻ" : p) && !Me ? 2.8 : 2.5} /></div><input type="text" className={c("w-full pl-8 pr-7 py-1.5 h-full bg-transparent outline-none font-black text-xs text-slate-900 dark:text-white placeholder:text-muted/60 leading-normal", (g === "remote_inspect" ? ze || k?.partner_name && k.partner_name !== "Khách lẻ" && k.partner_name !== "Khách bán lẻ" : p) && !Me && "opacity-0 cursor-pointer")} ref={Et} placeholder="Tìm đối tác (F3)..." value={(g === "remote_inspect" ? ze?.name || (k?.partner_name && k.partner_name !== "Khách lẻ" && k.partner_name !== "Khách bán lẻ" ? k.partner_name : "") || yt : p ? p.name : yt) || ""} onMouseDown={t => {
                       if (t.button === 2) {
                         t.preventDefault();
                       }
                     }} onClick={t => {
                       if (t.button === 0) {
+                        if (partnerBlurTimerRef.current) {
+                          clearTimeout(partnerBlurTimerRef.current);
+                          partnerBlurTimerRef.current = null;
+                        }
                         W(!1);
                         Ue(!0);
                         t.target.select?.();
@@ -4326,6 +4352,10 @@ function POSPage({
                         t.target.blur();
                         G({ message: "Hóa đơn đang khóa sửa. Vui lòng bấm 'Sửa đơn' nếu muốn thay đổi khách hàng!", type: "warning" });
                         return;
+                      }
+                      if (partnerBlurTimerRef.current) {
+                        clearTimeout(partnerBlurTimerRef.current);
+                        partnerBlurTimerRef.current = null;
                       }
                       if (window._preventPartnerFocusOpen) {
                         window._preventPartnerFocusOpen = false;
@@ -5163,36 +5193,45 @@ function POSPage({
                                       } else if (t.key === "Tab") {
                                         t.preventDefault();
                                         t.stopPropagation();
-                                        const focusAndSelectQty = (targetRef) => {
-                                          const run = () => {
-                                            const el = targetRef?.current;
-                                            if (!el) return;
+                                        const focusAndSelectQty = (targetKey, syncValue) => {
+                                          const targetRef = targetKey === "sec" ? Pa : Pt;
+                                          pendingQtySelectRef.current = targetKey;
+                                          qtyReplaceOnNextKeyRef.current[targetKey] = true;
+                                          const el = targetRef?.current;
+                                          if (el) {
+                                            if (syncValue !== undefined && syncValue !== null && el.value === "") {
+                                              el.value = String(syncValue);
+                                            }
                                             el.focus();
                                             try { el.select(); } catch {}
-                                          };
-                                          run();
-                                          requestAnimationFrame(run);
-                                          setTimeout(run, 30);
+                                          }
+                                          requestAnimationFrame(() => {
+                                            const cur = targetRef?.current;
+                                            if (cur && document.activeElement === cur && qtyReplaceOnNextKeyRef.current[targetKey]) {
+                                              try { cur.select(); } catch {}
+                                            }
+                                          });
                                         };
                                         if (m.product) {
-                                          const a = Te === "Wholesale" && m.product.secondary_unit ? Pa : Pt;
-                                          focusAndSelectQty(a);
+                                          const targetKey = Te === "Wholesale" && m.product.secondary_unit ? "sec" : "main";
+                                          focusAndSelectQty(targetKey);
                                         } else if (Z && (wt[De] || wt[0])) {
                                           const a = wt[De] || wt[0],
                                             r = m.quantity && m.quantity !== 0 ? m.quantity : 1,
-                                            hasCustomPrice = Boolean(p && p.id && R && R[a.id] !== void 0);
+                                            hasCustomPrice = Boolean(p && p.id && R && R[a.id] !== void 0),
+                                            secQty = r / (a.multiplier || 1);
                                           He({
                                             product: a,
                                             quantity: r,
                                             price: hasCustomPrice ? R[a.id] : a.sale_price,
-                                            secondary_qty: r / (a.multiplier || 1),
+                                            secondary_qty: secQty,
                                             name: a.name
                                           });
                                           ae(a.name);
-                                          const targetRef = Te === "Wholesale" && a.secondary_unit ? Pa : Pt;
-                                          focusAndSelectQty(targetRef);
+                                          const targetKey = Te === "Wholesale" && a.secondary_unit ? "sec" : "main";
+                                          focusAndSelectQty(targetKey, targetKey === "sec" ? secQty : r);
                                         } else {
-                                          focusAndSelectQty(Pt);
+                                          focusAndSelectQty("main");
                                         }
                                       }
                                     }} onFocus={t => {
@@ -5315,7 +5354,8 @@ function POSPage({
       handleApplyProductToCartRow(selectedProd);
     }}
   />
-)}</Ws></Fn></td><td className="py-2.5 px-2 text-center"><div className="font-bold font-sans text-slate-700 dark:text-slate-200 text-xs leading-normal">{m.product ? Ae(m.product.unit) : "-"}</div>{m.product && m.product.secondary_unit && <div className="text-[9.5px] text-primary dark:text-[#d4a574] font-black uppercase tracking-tighter leading-tight font-sans">1 {Ae(m.product.secondary_unit)} = {m.product.multiplier} {Ae(m.product.unit)}</div>}</td><td className="py-2.5 px-2">{m.product && m.product.secondary_unit ? <div className="flex items-center gap-1 h-10 px-2 bg-transparent border border-[#8b6f47]/25 dark:border-white/15 rounded-xl focus-within:border-primary/50 dark:focus-within:border-[#d4a574]/50 focus-within:ring-2 focus-within:ring-primary/15 transition-all text-primary dark:text-foreground"><input type="number" step="any" tabIndex={Te === "Wholesale" ? 0 : -1} className="w-full min-w-0 bg-transparent text-center font-black font-sans text-sm outline-none placeholder:text-muted-foreground/30 leading-normal [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" value={m.secondary_qty !== undefined && m.secondary_qty !== null && m.secondary_qty !== "" ? (typeof m.secondary_qty === 'number' ? Math.round((m.secondary_qty + Number.EPSILON) * 1000) / 1000 : m.secondary_qty) : ""} disabled={isOrderLocked} readOnly={isOrderLocked} id="working-sec-qty" ref={Pa} autoComplete="off" onFocus={t => { const el = t.target; el.select(); requestAnimationFrame(() => { if (document.activeElement === el) el.select(); }); setTimeout(() => { if (document.activeElement === el) el.select(); }, 25); }} onChange={t => {
+)}</Ws></Fn></td><td className="py-2.5 px-2 text-center"><div className="font-bold font-sans text-slate-700 dark:text-slate-200 text-xs leading-normal">{m.product ? Ae(m.product.unit) : "-"}</div>{m.product && m.product.secondary_unit && <div className="text-[9.5px] text-primary dark:text-[#d4a574] font-black uppercase tracking-tighter leading-tight font-sans">1 {Ae(m.product.secondary_unit)} = {m.product.multiplier} {Ae(m.product.unit)}</div>}</td><td className="py-2.5 px-2">{m.product && m.product.secondary_unit ? <div className="flex items-center gap-1 h-10 px-2 bg-transparent border border-[#8b6f47]/25 dark:border-white/15 rounded-xl focus-within:border-primary/50 dark:focus-within:border-[#d4a574]/50 focus-within:ring-2 focus-within:ring-primary/15 transition-all text-primary dark:text-foreground"><input type="number" step="any" tabIndex={Te === "Wholesale" ? 0 : -1} className="w-full min-w-0 bg-transparent text-center font-black font-sans text-sm outline-none placeholder:text-muted-foreground/30 leading-normal [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" value={m.secondary_qty !== undefined && m.secondary_qty !== null && m.secondary_qty !== "" ? (typeof m.secondary_qty === 'number' ? Math.round((m.secondary_qty + Number.EPSILON) * 1000) / 1000 : m.secondary_qty) : ""} disabled={isOrderLocked} readOnly={isOrderLocked} id="working-sec-qty" ref={Pa} autoComplete="off" onMouseDown={() => { if (document.activeElement === Pa.current) qtyReplaceOnNextKeyRef.current.sec = false; }} onBlur={() => { qtyReplaceOnNextKeyRef.current.sec = false; }} onFocus={t => { const el = t.target; qtyReplaceOnNextKeyRef.current.sec = true; el.select(); requestAnimationFrame(() => { if (document.activeElement === el && qtyReplaceOnNextKeyRef.current.sec) el.select(); }); }} onChange={t => {
+                                    qtyReplaceOnNextKeyRef.current.sec = false;
                                     const a = parseFloat(t.target.value) || 0;
                                     He(r => {
                                       const s = parseFloat(r.product?.multiplier) || 1;
@@ -5331,13 +5371,43 @@ function POSPage({
                                       if (t.shiftKey) {
                                         se.current?.focus(), se.current?.select?.();
                                       } else {
+                                        qtyReplaceOnNextKeyRef.current.main = true;
                                         Pt.current?.focus(), Pt.current?.select?.();
-                                        requestAnimationFrame(() => Pt.current?.select?.());
+                                        requestAnimationFrame(() => { if (document.activeElement === Pt.current && qtyReplaceOnNextKeyRef.current.main) Pt.current?.select?.(); });
                                       }
                                     } else if (t.key === "Enter") {
                                       t.preventDefault(), m.product && m.quantity !== 0 && ia(m.product, m.quantity, m.price);
+                                    } else if (!t.ctrlKey && !t.metaKey && !t.altKey && (t.key === "-" || t.code === "Minus" || t.code === "NumpadSubtract")) {
+                                      t.preventDefault();
+                                      if (!m.product) return;
+                                      He(r => {
+                                        const s = parseFloat(r.product?.multiplier) || 1;
+                                        const curSec = Number(r.secondary_qty) || 0;
+                                        const nextSec = curSec === 0 ? -1 : curSec * -1;
+                                        return {
+                                          ...r,
+                                          secondary_qty: nextSec,
+                                          quantity: nextSec * s
+                                        };
+                                      });
+                                    } else if (qtyReplaceOnNextKeyRef.current.sec && !t.ctrlKey && !t.metaKey && !t.altKey && /^[0-9]$/.test(t.key)) {
+                                      t.preventDefault();
+                                      qtyReplaceOnNextKeyRef.current.sec = false;
+                                      He(r => {
+                                        const s = parseFloat(r.product?.multiplier) || 1;
+                                        const sign = (Number(r.secondary_qty) || Number(r.quantity) || 0) < 0 ? -1 : 1;
+                                        const a = (parseFloat(t.key) || 0) * sign;
+                                        return {
+                                          ...r,
+                                          secondary_qty: a,
+                                          quantity: a * s
+                                        };
+                                      });
+                                    } else if (!["Shift", "Control", "Alt", "Meta"].includes(t.key)) {
+                                      qtyReplaceOnNextKeyRef.current.sec = false;
                                     }
-                                  }} /><span className="text-[10px] font-black font-sans text-muted-foreground uppercase pr-1 shrink-0 leading-normal">{Ae(m.product.secondary_unit)}</span></div> : <div className="text-center text-muted-foreground italic text-[10px] font-bold h-[40px] flex items-center justify-center font-sans">N/A</div>}</td><td className="py-2.5 px-2 group/qty"><div className="relative w-full"><input type="number" style={{ color: (cartColorConfig?.cartValuesColor && cartColorConfig.cartValuesColor !== 'default') ? cartColorConfig.cartValuesColor : undefined }} className="w-full h-10 text-center bg-transparent border border-[#8b6f47]/25 dark:border-white/15 rounded-xl focus:border-primary/50 dark:focus:border-[#d4a574]/50 focus:ring-2 focus:ring-primary/15 outline-none font-black font-sans text-base text-primary dark:text-foreground leading-normal tabular-nums pr-5 transition-all" value={m.product ? m.quantity : ""} disabled={isOrderLocked} readOnly={isOrderLocked} id="working-main-qty" ref={Pt} autoComplete="off" onFocus={t => { const el = t.target; el.select(); requestAnimationFrame(() => { if (document.activeElement === el) el.select(); }); setTimeout(() => { if (document.activeElement === el) el.select(); }, 25); }} onChange={t => {
+                                  }} /><span className="text-[10px] font-black font-sans text-muted-foreground uppercase pr-1 shrink-0 leading-normal">{Ae(m.product.secondary_unit)}</span></div> : <div className="text-center text-muted-foreground italic text-[10px] font-bold h-[40px] flex items-center justify-center font-sans">N/A</div>}</td><td className="py-2.5 px-2 group/qty"><div className="relative w-full"><input type="number" style={{ color: (cartColorConfig?.cartValuesColor && cartColorConfig.cartValuesColor !== 'default') ? cartColorConfig.cartValuesColor : undefined }} className={c("w-full h-10 text-center border rounded-xl outline-none font-black font-sans text-base leading-normal tabular-nums pr-5 transition-all", m.product && Number(m.quantity) < 0 ? "bg-rose-500/10 border-rose-500/60 text-rose-600 dark:text-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20" : "bg-transparent border-[#8b6f47]/25 dark:border-white/15 focus:border-primary/50 dark:focus:border-[#d4a574]/50 focus:ring-2 focus:ring-primary/15 text-primary dark:text-foreground")} value={m.product ? m.quantity : ""} disabled={isOrderLocked} readOnly={isOrderLocked} id="working-main-qty" ref={Pt} autoComplete="off" onMouseDown={() => { if (document.activeElement === Pt.current) qtyReplaceOnNextKeyRef.current.main = false; }} onBlur={() => { qtyReplaceOnNextKeyRef.current.main = false; }} onFocus={t => { const el = t.target; qtyReplaceOnNextKeyRef.current.main = true; el.select(); requestAnimationFrame(() => { if (document.activeElement === el && qtyReplaceOnNextKeyRef.current.main) el.select(); }); }} onChange={t => {
+                                    qtyReplaceOnNextKeyRef.current.main = false;
                                     const a = parseFloat(t.target.value) || 0;
                                     He(r => {
                                       const s = parseFloat(r.product?.multiplier) || 1;
@@ -5352,13 +5422,15 @@ function POSPage({
                                       t.preventDefault(), t.stopPropagation();
                                       if (t.shiftKey) {
                                         if (Te === "Wholesale" && m.product?.secondary_unit) {
+                                          qtyReplaceOnNextKeyRef.current.sec = true;
                                           Pa.current?.focus(), Pa.current?.select?.();
-                                          requestAnimationFrame(() => Pa.current?.select?.());
+                                          requestAnimationFrame(() => { if (document.activeElement === Pa.current && qtyReplaceOnNextKeyRef.current.sec) Pa.current?.select?.(); });
                                         } else {
                                           se.current?.focus(), se.current?.select?.();
                                         }
                                       } else {
                                         if (blockTabPrice) {
+                                          qtyReplaceOnNextKeyRef.current.main = true;
                                           t.target.select?.();
                                         } else {
                                           ms.current?.focus(), ms.current?.select?.();
@@ -5367,6 +5439,34 @@ function POSPage({
                                       }
                                     } else if (t.key === "Enter") {
                                       t.preventDefault(), m.product && m.quantity !== 0 && ia(m.product, m.quantity, m.price);
+                                    } else if (!t.ctrlKey && !t.metaKey && !t.altKey && (t.key === "-" || t.code === "Minus" || t.code === "NumpadSubtract")) {
+                                      t.preventDefault();
+                                      if (!m.product) return;
+                                      He(r => {
+                                        const s = parseFloat(r.product?.multiplier) || 1;
+                                        const curQty = Number(r.quantity) || 0;
+                                        const nextQty = curQty === 0 ? -1 : curQty * -1;
+                                        return {
+                                          ...r,
+                                          quantity: nextQty,
+                                          secondary_qty: Math.round(((nextQty / s) + Number.EPSILON) * 1000) / 1000
+                                        };
+                                      });
+                                    } else if (qtyReplaceOnNextKeyRef.current.main && !t.ctrlKey && !t.metaKey && !t.altKey && /^[0-9]$/.test(t.key)) {
+                                      t.preventDefault();
+                                      qtyReplaceOnNextKeyRef.current.main = false;
+                                      He(r => {
+                                        const s = parseFloat(r.product?.multiplier) || 1;
+                                        const sign = (Number(r.quantity) || 0) < 0 ? -1 : 1;
+                                        const a = (parseFloat(t.key) || 0) * sign;
+                                        return {
+                                          ...r,
+                                          quantity: a,
+                                          secondary_qty: Math.round(((a / s) + Number.EPSILON) * 1000) / 1000
+                                        };
+                                      });
+                                    } else if (!["Shift", "Control", "Alt", "Meta"].includes(t.key)) {
+                                      qtyReplaceOnNextKeyRef.current.main = false;
                                     }
                                   }} />{!isOrderLocked && m.product && <div className="absolute right-1 top-1/2 -translate-y-1/2 flex flex-col gap-0.5 opacity-0 group-hover/qty:opacity-100 group-focus-within/qty:opacity-100 transition-opacity z-20"><button type="button" tabIndex={-1} onMouseDown={e => e.preventDefault()} onClick={() => {
                                     He(r => {
@@ -5605,7 +5705,7 @@ function POSPage({
                           }} transition={{
                             duration: 0.85,
                             ease: "easeInOut"
-                          }} /></svg><div className="relative flex items-center justify-center mb-0.5"><x.div initial={{ scale: 0.5, rotate: -15 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 500, damping: 22 }} className="w-14 h-14 rounded-full bg-gradient-to-tr from-[#2d5016] to-emerald-600 text-white flex items-center justify-center shadow-lg shadow-[#2d5016]/25 relative z-10"><Os size={30} strokeWidth={3.5} /></x.div></div><div className="text-base sm:text-lg font-black uppercase tracking-tight text-[#2d5016] dark:text-emerald-400 whitespace-nowrap select-none">ĐÃ LƯU ĐƠN HÀNG THÀNH CÔNG!</div><div className="flex items-center flex-nowrap whitespace-nowrap gap-2 px-3.5 py-1 rounded-full bg-[#8b6f47]/10 dark:bg-[#d4a574]/15 border border-[#8b6f47]/25 dark:border-[#d4a574]/30 text-[#2d5016] dark:text-[#d4a574] text-xs font-black uppercase tracking-wide shrink-0"><span>ĐƠN #{ea.id}</span><span className="opacity-40">•</span><span>{ea.count} MÓN</span>{ea.partnerName && ea.partnerName !== "Khách lẻ" && <><span className="opacity-40">•</span><span className="truncate max-w-[140px]">{ea.partnerName}</span></>}</div></x.div></x.div>}</P><LiAnRunner /><P initial={false}>{Ze === "sidebar" && !ka && (
+                          }} /></svg><div className="relative flex items-center justify-center mb-0.5"><x.div initial={{ scale: 0.5, rotate: -15 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 500, damping: 22 }} className="w-14 h-14 rounded-full bg-gradient-to-tr from-[#2d5016] to-emerald-600 text-white flex items-center justify-center shadow-lg shadow-[#2d5016]/25 relative z-10"><Os size={30} strokeWidth={3.5} /></x.div></div><div className="text-base sm:text-lg font-black uppercase tracking-tight text-[#2d5016] dark:text-emerald-400 whitespace-nowrap select-none">ĐÃ LƯU ĐƠN HÀNG THÀNH CÔNG!</div><div className="flex items-center flex-nowrap whitespace-nowrap gap-2 px-3.5 py-1 rounded-full bg-[#8b6f47]/10 dark:bg-[#d4a574]/15 border border-[#8b6f47]/25 dark:border-[#d4a574]/30 text-[#2d5016] dark:text-[#d4a574] text-xs font-black uppercase tracking-wide shrink-0"><span>ĐƠN #{ea.id}</span><span className="opacity-40">•</span><span>{ea.count} MÓN</span>{ea.partnerName && ea.partnerName !== "Khách lẻ" && <><span className="opacity-40">•</span><span className="truncate max-w-[140px]">{ea.partnerName}</span></>}</div></x.div></x.div>}</P><P initial={false}>{Ze === "sidebar" && !ka && (
   <POSFloatingBubbles
     partner={p}
     livePartner={Pe}
@@ -6228,6 +6328,41 @@ function POSPage({
               });
             }} onDeleteOrder={t => {
               Sn(t);
+            }} onPrintOrder={(t, a = "Sale") => {
+              pn(a || "Sale");
+              const r = Y.find(n => n.id === t.partner_id) || p;
+              const enrichedDetails = (t.details || []).map(dItem => {
+                const prod = dItem.product || T.find(pr => pr.id === dItem.product_id);
+                const mult = Number(dItem.multiplier || prod?.multiplier) || 1;
+                const secUnit = dItem.secondary_unit || prod?.secondary_unit;
+                const secQty = (dItem.secondary_qty !== undefined && dItem.secondary_qty !== null && dItem.secondary_qty !== '')
+                  ? Number(dItem.secondary_qty)
+                  : (mult > 1 ? Number(dItem.quantity) / mult : undefined);
+                return {
+                  ...dItem,
+                  secondary_unit: secUnit,
+                  multiplier: mult,
+                  secondary_qty: secQty,
+                  product: prod || dItem.product
+                };
+              });
+              const s = {
+                ...t,
+                details: enrichedDetails,
+                old_debt: t.old_debt !== void 0 && t.old_debt !== null ? t.old_debt : r && r.debt_balance || 0,
+                partner: r || t.partner || null
+              };
+              Ur(s);
+              setTimeout(async () => {
+                try {
+                  await ensureFontLoaded(J?.invoice_font_family, J?.invoice_custom_font_name);
+                  if (document.fonts && document.fonts.ready) {
+                    await document.fonts.ready;
+                  }
+                  await new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)));
+                } catch (e) {}
+                window.print();
+              }, 350);
             }} />
             <ActionContextMenu
               isOpen={!!itemContextMenu}

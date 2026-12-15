@@ -393,7 +393,7 @@ const CalendarModal = ({ isOpen, onClose, initialDate, cartColorConfig: propConf
               transform: 'translateZ(0)',
             }}
             className={cn(
-              "relative z-10 w-full max-w-[460px] sm:max-w-[500px] h-full border-l shadow-[-16px_0_48px_-12px_rgba(0,0,0,0.22)] flex flex-col justify-between overflow-hidden will-change-transform",
+              "manga-calendar-drawer relative z-10 w-full max-w-[460px] sm:max-w-[500px] h-full border-l shadow-[-16px_0_48px_-12px_rgba(0,0,0,0.22)] flex flex-col justify-between overflow-hidden will-change-transform",
               isDark ? "bg-[#0a0f0a] text-slate-100" : "bg-[#f6f7f5] text-slate-900"
             )}
           >
@@ -431,7 +431,7 @@ const CalendarModal = ({ isOpen, onClose, initialDate, cartColorConfig: propConf
               {/* Right Capsule: Live Clock + Close */}
               <div
                 style={{ backgroundImage: botanicalCardBg }}
-                className="flex items-center gap-1 p-1 rounded-full bg-white/90 dark:bg-slate-900/90 border border-[#2d5016]/12 dark:border-emerald-500/20 shadow-[0_4px_14px_-6px_rgba(45,80,22,0.16)] shrink-0"
+                className="manga-cal-clock-pill flex items-center gap-1 p-1 rounded-full bg-white/90 dark:bg-slate-900/90 border border-[#2d5016]/12 dark:border-emerald-500/20 shadow-[0_4px_14px_-6px_rgba(45,80,22,0.16)] shrink-0"
               >
                 <div
                   style={{ color: isDark ? '#34d399' : theme.primary }}
@@ -456,18 +456,18 @@ const CalendarModal = ({ isOpen, onClose, initialDate, cartColorConfig: propConf
               {/* Unified Botanical Dual Hero Card */}
               <div
                 style={{ backgroundImage: botanicalCardBg }}
-                className="bg-white/90 dark:bg-slate-900/85 border border-[#2d5016]/12 dark:border-emerald-500/15 rounded-[22px] p-3 shadow-[0_8px_24px_-12px_rgba(45,80,22,0.12)] relative overflow-hidden space-y-2.5 shrink-0"
+                className="manga-cal-card bg-white/90 dark:bg-slate-900/85 border border-[#2d5016]/12 dark:border-emerald-500/15 rounded-[22px] p-3 shadow-[0_8px_24px_-12px_rgba(45,80,22,0.12)] relative overflow-hidden space-y-2.5 shrink-0"
               >
                 {/* Top Section: Dual Date Highlights */}
                 <div className="relative z-10 grid grid-cols-2 gap-2.5 items-stretch">
                   {/* Left: Dương Lịch Box */}
-                  <div className="flex items-center gap-2.5 p-2 rounded-2xl bg-[#f6f7f5]/85 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60">
+                  <div className="manga-cal-subbox flex items-center gap-2.5 p-2 rounded-2xl bg-[#f6f7f5]/85 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60">
                     <div
                       style={{
                         background: `linear-gradient(135deg, ${theme.primary}, ${theme.primaryDark})`,
                         boxShadow: `0 6px 14px -4px ${hexToRgba(theme.primary, 0.42)}`
                       }}
-                      className="w-12 h-12 rounded-[14px] text-white flex flex-col items-center justify-center shrink-0 px-0.5"
+                      className="manga-cal-solar-badge w-12 h-12 rounded-[14px] text-white flex flex-col items-center justify-center shrink-0 px-0.5"
                     >
                       <span className="text-[7px] font-extrabold uppercase tracking-wider opacity-85 leading-none">Tháng {selectedDetails.solarMonth}</span>
                       <span className="text-xl font-black leading-none mt-1 tabular-nums">{selectedDetails.solarDay}</span>
@@ -489,13 +489,13 @@ const CalendarModal = ({ isOpen, onClose, initialDate, cartColorConfig: propConf
                   </div>
 
                   {/* Right: Âm Lịch Box */}
-                  <div className="flex items-center gap-2.5 p-2 rounded-2xl bg-[#f6f7f5]/85 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60">
+                  <div className="manga-cal-subbox flex items-center gap-2.5 p-2 rounded-2xl bg-[#f6f7f5]/85 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60">
                     <div
                       style={{
                         background: `linear-gradient(135deg, ${theme.secondary}, ${theme.secondaryDark})`,
                         boxShadow: `0 6px 14px -4px ${hexToRgba(theme.secondary, 0.38)}`
                       }}
-                      className="w-12 h-12 rounded-[14px] text-white flex flex-col items-center justify-center shrink-0 px-0.5"
+                      className="manga-cal-lunar-badge w-12 h-12 rounded-[14px] text-white flex flex-col items-center justify-center shrink-0 px-0.5"
                     >
                       <span className="text-[7px] font-extrabold uppercase tracking-wider opacity-85 leading-none">
                         {selectedDetails.isLeap ? 'Nhuận' : 'Âm lịch'}
@@ -560,7 +560,7 @@ const CalendarModal = ({ isOpen, onClose, initialDate, cartColorConfig: propConf
               {/* Capsule Month Navigation */}
               <div
                 style={{ backgroundImage: botanicalCardBg }}
-                className="flex items-center justify-between bg-white/90 dark:bg-slate-900/85 border border-[#2d5016]/12 dark:border-emerald-500/15 rounded-full p-1.5 shadow-[0_4px_14px_-8px_rgba(45,80,22,0.12)] shrink-0"
+                className="manga-cal-nav flex items-center justify-between bg-white/90 dark:bg-slate-900/85 border border-[#2d5016]/12 dark:border-emerald-500/15 rounded-full p-1.5 shadow-[0_4px_14px_-8px_rgba(45,80,22,0.12)] shrink-0"
               >
                 <div className="flex items-center gap-1">
                   <button
@@ -594,7 +594,7 @@ const CalendarModal = ({ isOpen, onClose, initialDate, cartColorConfig: propConf
                       background: `linear-gradient(135deg, ${theme.primary}, ${theme.primaryDark})`,
                       boxShadow: `0 4px 12px -4px ${hexToRgba(theme.primary, 0.45)}`
                     }}
-                    className="px-3 h-8 rounded-full text-white text-[11px] font-black transition-all cursor-pointer active:scale-95 hover:brightness-110"
+                    className="manga-cal-primary-btn px-3 h-8 rounded-full text-white text-[11px] font-black transition-all cursor-pointer active:scale-95 hover:brightness-110"
                   >
                     Hôm nay
                   </button>
@@ -618,7 +618,7 @@ const CalendarModal = ({ isOpen, onClose, initialDate, cartColorConfig: propConf
               {/* Minimal Botanical Calendar Grid Container */}
               <div
                 style={{ backgroundImage: botanicalCardBg }}
-                className="bg-white/90 dark:bg-slate-900/85 border border-[#2d5016]/12 dark:border-emerald-500/15 rounded-[22px] p-3 shadow-[0_8px_24px_-12px_rgba(45,80,22,0.12)] space-y-2 flex-1 min-h-0 flex flex-col justify-between"
+                className="manga-cal-grid bg-white/90 dark:bg-slate-900/85 border border-[#2d5016]/12 dark:border-emerald-500/15 rounded-[22px] p-3 shadow-[0_8px_24px_-12px_rgba(45,80,22,0.12)] space-y-2 flex-1 min-h-0 flex flex-col justify-between"
               >
                 {/* Weekday Header Track */}
                 <div className="grid grid-cols-7 gap-1.5 px-1 pb-1 border-b border-slate-100 dark:border-slate-800/80 shrink-0">
@@ -665,7 +665,9 @@ const CalendarModal = ({ isOpen, onClose, initialDate, cartColorConfig: propConf
                         onClick={() => setSelectedDate(item.date)}
                         style={cellStyle}
                         className={cn(
-                          "relative overflow-hidden flex flex-col justify-between p-1.5 rounded-2xl transition-all duration-150 cursor-pointer select-none border text-left box-border h-full active:scale-95",
+                          "manga-cal-cell relative overflow-hidden flex flex-col justify-between p-1.5 rounded-2xl transition-all duration-150 cursor-pointer select-none border text-left box-border h-full active:scale-95",
+                          isSelected && "manga-cal-selected",
+                          !isSelected && isToday && "manga-cal-today",
                           isCurrent && !isSelected && !isToday && "bg-[#f6f7f5]/85 dark:bg-slate-800/55 border-slate-200/55 dark:border-slate-800 hover:bg-white dark:hover:bg-slate-800 hover:border-[#2d5016]/25 hover:shadow-xs",
                           !isCurrent && !isSelected && "bg-transparent border-transparent text-slate-400/45 dark:text-slate-600/60 opacity-45 hover:opacity-80",
                           isToday && !isSelected && "shadow-xs",
@@ -757,7 +759,7 @@ const CalendarModal = ({ isOpen, onClose, initialDate, cartColorConfig: propConf
                   background: `linear-gradient(135deg, ${theme.primary}, ${theme.primaryDark})`,
                   boxShadow: `0 6px 16px -4px ${hexToRgba(theme.primary, 0.42)}`
                 }}
-                className="py-2 px-5 hover:brightness-110 text-white rounded-full font-extrabold text-xs uppercase tracking-wider transition-all active:scale-95 cursor-pointer shrink-0"
+                className="manga-cal-primary-btn py-2 px-5 hover:brightness-110 text-white rounded-full font-extrabold text-xs uppercase tracking-wider transition-all active:scale-95 cursor-pointer shrink-0"
               >
                 Đóng lịch
               </button>

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { m, AnimatePresence } from 'framer-motion';
 import { Calendar, X, RotateCcw, Check } from 'lucide-react';
 import Portal from '../widgets/Portal';
+import { BACKDROP_MOTION, MODAL_CARD_MOTION, BACKDROP_STYLE, MODAL_CARD_STYLE } from '../../lib/modalMotion';
 import CustomDatePicker from '../forms/CustomDatePicker';
 
 export default function OrderDatePickerModal({
@@ -34,24 +35,20 @@ export default function OrderDatePickerModal({
     <Portal>
       <AnimatePresence>
         {isOpen && (
-          <div className="fixed inset-0 z-[999999] flex items-center justify-center p-4 select-none">
+          <div className="fixed inset-0 z-[999999] flex items-center justify-center p-4 select-none" style={{ contain: 'layout style' }}>
             {/* Backdrop with smooth fade in/out */}
             <m.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
+              {...BACKDROP_MOTION}
               onClick={onClose}
-              className="fixed inset-0 bg-black/60 backdrop-blur-sm transform-gpu will-change-transform"
+              className="fixed inset-0 bg-black/50 backdrop-blur-[3px] transform-gpu"
+              style={BACKDROP_STYLE}
             />
 
-            {/* Modal Dialog with smooth hardware-accelerated zoom & fade */}
+            {/* Modal Dialog with smooth hardware-accelerated spring */}
             <m.div
-              initial={{ opacity: 0, scale: 0.95, y: 12 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 12 }}
-              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-              className="relative z-10 w-full max-w-sm bg-[#faf8f3] dark:bg-[#121614] rounded-3xl shadow-2xl border border-[#8b6f47]/30 dark:border-white/10 flex flex-col overflow-hidden transform-gpu will-change-transform"
+              {...MODAL_CARD_MOTION}
+              className="relative z-10 w-full max-w-sm bg-[#faf8f3] dark:bg-[#121614] rounded-3xl shadow-[0_24px_70px_-16px_rgba(0,0,0,0.45)] border border-[#8b6f47]/30 dark:border-white/10 flex flex-col overflow-hidden transform-gpu"
+              style={MODAL_CARD_STYLE}
             >
               {/* Header */}
               <div className="p-4 sm:p-5 bg-gradient-to-r from-[#2d5016]/10 via-[#2d5016]/5 to-transparent dark:from-emerald-950/40 border-b border-[#8b6f47]/15 dark:border-white/10 flex items-center justify-between shrink-0">

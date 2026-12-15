@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import Portal from '../widgets/Portal';
+import { BACKDROP_MOTION, DRAWER_RIGHT_MOTION, BACKDROP_STYLE, DRAWER_STYLE } from '../../lib/modalMotion';
 import axios from 'axios';
 import { m, AnimatePresence } from 'framer-motion';
 import { Warehouse, X, Calendar, ChevronRight, Package, Check, ArrowDownToLine, RefreshCw, Plus, Minus, CheckCircle, ChevronDown, ChevronUp, Search, Eye, Layers } from 'lucide-react';
@@ -307,21 +308,18 @@ export default function ConsignmentPanel({ isOpen, onClose, onImportSuccess, par
         <Portal>
         <AnimatePresence>
             {isOpen && (
-                <div className="fixed inset-0 z-[500000] flex justify-end font-sans">
+                <div className="fixed inset-0 z-[500000] flex justify-end font-sans" style={{ contain: 'layout style' }}>
                     <m.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
+                        {...BACKDROP_MOTION}
                         onClick={onClose}
-                        className="absolute inset-0 bg-slate-950/40 dark:bg-black/60"
+                        className="absolute inset-0 bg-slate-950/45 dark:bg-black/60 backdrop-blur-[2px] transform-gpu"
+                        style={BACKDROP_STYLE}
                     />
                     
                     <m.div
-                        initial={{ x: '100%', opacity: 0 }}
-                        animate={{ x: 0, opacity: 1 }}
-                        exit={{ x: '100%', opacity: 0 }}
-                        transition={{ type: "spring", damping: 28, stiffness: 220 }}
-                        className="relative w-[520px] h-full bg-card shadow-2xl flex flex-col border-l border-border"
+                        {...DRAWER_RIGHT_MOTION}
+                        className="relative w-[520px] h-full bg-card shadow-2xl flex flex-col border-l border-border transform-gpu"
+                        style={DRAWER_STYLE}
                     >
                         {/* Header */}
                         <div className="p-5 border-b border-border bg-card flex justify-between items-center shrink-0">

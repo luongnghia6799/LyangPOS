@@ -8,23 +8,8 @@
 import { getStoredGlobalIconPack, setStoredGlobalIconPack, isAnimeIconPack } from './iconPacks';
 
 const STORAGE_KEY = 'lyang_manga_theme';
-const BG_PATTERN_KEY = 'lyang_manga_bg_pattern';
 const PREV_ICON_PACK_KEY = 'lyang_manga_prev_icon_pack';
 const CHOSEN_ANIME_PACK_KEY = 'lyang_manga_chosen_icon_pack';
-
-export const MANGA_BG_PATTERNS = [
-  { id: 'halftone', name: 'Chấm Halftone', desc: 'Chấm bi truyện tranh cổ điển' },
-  { id: 'grid', name: 'Ô Ly Manga', desc: 'Giấy bản thảo ô vuông Nhật' },
-  { id: 'diagonal', name: 'Sọc Chéo Speed', desc: 'Nét gạch chéo 45° năng động' },
-  { id: 'sakura', name: 'Chấm Bi Pop', desc: 'Họa tiết chấm bi 2 tầng anime' },
-  { id: 'paper', name: 'Giấy Trơn Clean', desc: 'Nền giấy Sumi tối giản sạch mắt' },
-  { id: 'starburst', name: 'Tia Nắng Shonen', desc: 'Tia sáng chéo kiểu bìa Shonen' },
-  { id: 'crosshatch', name: 'Đan Lưới Mực', desc: 'Nét bút mực đan chéo thủ công' },
-  { id: 'pixel', name: 'Lưới Pixel Retro', desc: 'Ô vuông nhỏ kiểu game/anime 8-bit' },
-  { id: 'wave', name: 'Sóng Seigaiha', desc: 'Họa tiết sóng Nhật Bản cổ điển' },
-];
-
-const VALID_BG_IDS = new Set(MANGA_BG_PATTERNS.map((p) => p.id));
 
 export function getMangaTheme() {
   if (typeof window === 'undefined') return false;
@@ -35,40 +20,10 @@ export function getMangaTheme() {
   }
 }
 
-export function getMangaBgPattern() {
-  if (typeof window === 'undefined') return 'halftone';
-  try {
-    const saved = localStorage.getItem(BG_PATTERN_KEY) || 'halftone';
-    return VALID_BG_IDS.has(saved) ? saved : 'halftone';
-  } catch {
-    return 'halftone';
-  }
-}
-
-export function applyMangaBgPattern(id) {
-  if (typeof document === 'undefined') return;
-  const validId = VALID_BG_IDS.has(id) ? id : 'halftone';
-  document.documentElement.dataset.mangaBg = validId;
-}
-
-export function setMangaBgPattern(id) {
-  const validId = VALID_BG_IDS.has(id) ? id : 'halftone';
-  try {
-    localStorage.setItem(BG_PATTERN_KEY, validId);
-  } catch {
-    // ignore storage errors
-  }
-  applyMangaBgPattern(validId);
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('manga_bg_changed', { detail: { pattern: validId } }));
-  }
-}
-
 export function applyMangaThemeClass(enabled) {
   if (typeof document === 'undefined') return;
   if (enabled) {
     document.documentElement.classList.add('theme-manga');
-    applyMangaBgPattern(getMangaBgPattern());
   } else {
     document.documentElement.classList.remove('theme-manga');
   }
@@ -104,8 +59,26 @@ export function setMangaTheme(enabled) {
 
 // Auto-apply saved Manga theme & chosen Anime icon pack on module import
 if (typeof window !== 'undefined') {
+  try {
+    document.documentElement.classList.remove('theme-liquid-glass');
+    delete document.documentElement.dataset.glassBg;
+    localStorage.removeItem('lyang_liquid_glass_theme');
+    localStorage.removeItem('lyang_liquid_glass_bg');
+  } catch {}
   const savedManga = getMangaTheme();
   applyMangaThemeClass(savedManga);
+  try {
+    const savedColor = localStorage.getItem('manga_border_color');
+    if (savedColor) document.documentElement.style.setProperty('--manga-ink', savedColor);
+    const savedWidth = parseFloat(localStorage.getItem('manga_border_width'));
+    if (Number.isFinite(savedWidth) && savedWidth !== 1.8) {
+      document.documentElement.style.setProperty('--manga-border-width', `${savedWidth}px`);
+    }
+    const savedShadow = parseFloat(localStorage.getItem('manga_shadow_size'));
+    if (Number.isFinite(savedShadow) && savedShadow !== 3) {
+      document.documentElement.style.setProperty('--manga-shadow-size', `${savedShadow}px`);
+    }
+  } catch {}
   if (savedManga && !isAnimeIconPack(getStoredGlobalIconPack())) {
     try {
       const cur = getStoredGlobalIconPack();

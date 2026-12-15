@@ -835,12 +835,12 @@ html.theme-manga.dark #partner-bubble .group\/fert svg {
   #root>div,
   main,
   .main-content,
-  div[class*="h-screen"],
-  div[class*="h-[100dvh]"],
-  div[class*="overflow-hidden"],
-  div[class*="overflow-y-auto"],
-  div[class*="flex-col"],
-  div[class*="flex-1"] {
+  div[class*="h-screen"]:not(.no-print):not([class*="print:hidden"]),
+  div[class*="h-[100dvh]"]:not(.no-print):not([class*="print:hidden"]),
+  div[class*="overflow-hidden"]:not(.no-print):not([class*="print:hidden"]),
+  div[class*="overflow-y-auto"]:not(.no-print):not([class*="print:hidden"]),
+  div[class*="flex-col"]:not(.no-print):not([class*="print:hidden"]),
+  div[class*="flex-1"]:not(.no-print):not([class*="print:hidden"]) {
     display: block !important;
     height: auto !important;
     min-height: 0 !important;
@@ -4553,6 +4553,48 @@ html.theme-manga.dark .manga-modal [class*="rounded-xl"][class*="border"]:not(bu
 /* ============================================================================
    GLOBAL MANGA / SAKUGA THEME (All Tabs, Modals, Popups, Toasts, Switches)
    ============================================================================ */
+html.theme-manga main {
+  background-color: var(--manga-paper) !important;
+  background-image: var(--manga-bg-image) !important;
+  background-size: var(--manga-bg-size) !important;
+  background-position: var(--manga-bg-pos, 0 0) !important;
+}
+
+html.theme-manga .manga-screensaver main,
+html.theme-manga .manga-welcome-surface main {
+  background: transparent !important;
+  background-image: none !important;
+}
+
+html.theme-manga main > div {
+  padding-right: 4px !important;
+  padding-bottom: 4px !important;
+}
+
+/* Global Manga Table styling across all tabs (excluding #print-template) */
+html.theme-manga main table:not(#print-template table) thead,
+html.theme-manga [role="dialog"] table:not(#print-template table) thead {
+  background-color: rgba(250, 204, 21, 0.14) !important;
+  border-bottom: var(--manga-border-width, 1.8px) solid var(--manga-ink) !important;
+}
+
+html.theme-manga main table:not(#print-template table) tbody tr,
+html.theme-manga [role="dialog"] table:not(#print-template table) tbody tr {
+  border-bottom: 1px dashed rgba(17, 17, 17, 0.18) !important;
+}
+
+html.theme-manga.dark main table:not(#print-template table) tbody tr,
+html.theme-manga.dark [role="dialog"] table:not(#print-template table) tbody tr {
+  border-bottom: 1px dashed rgba(248, 250, 252, 0.18) !important;
+}
+
+/* Ensure right & bottom hard Manga shadow on table containers is never clipped */
+html.theme-manga main [class*="rounded-"][class*="border"]:has(table) {
+  margin-right: 4px !important;
+  margin-bottom: 4px !important;
+  width: calc(100% - 4px) !important;
+}
+
 html.theme-manga main [class*="rounded-3xl"][class*="border"]:not(button),
 html.theme-manga main [class*="rounded-2xl"][class*="border"]:not(button):not(.manga-date-pill),
 html.theme-manga [role="dialog"],
@@ -4561,6 +4603,11 @@ html.theme-manga .fixed.inset-0 > div[class*="rounded-"]:not(.manga-screensaver)
   border: var(--manga-border-width, 1.8px) solid var(--manga-ink) !important;
   box-shadow: 3px 3px 0px var(--manga-ink) !important;
   backdrop-filter: none !important;
+}
+
+html.theme-manga main [class*="rounded-3xl"][class*="border"]:not(button),
+html.theme-manga main [class*="rounded-2xl"][class*="border"]:not(button):not(.manga-date-pill) {
+  margin-right: 4px !important;
 }
 
 html.theme-manga.dark main [class*="rounded-3xl"][class*="border"]:not(button),
@@ -4588,6 +4635,11 @@ html.theme-manga main button:not(:disabled):active,
 html.theme-manga [role="dialog"] button:not(:disabled):active {
   transform: scale(0.95, 1.04) !important;
   box-shadow: 0px 0px 0px var(--manga-ink) !important;
+}
+
+/* Keep icons inside text-white buttons crisp white */
+html.theme-manga button[class*="text-white"] svg {
+  color: #ffffff !important;
 }
 
 /* Prevent touching/overlapping borders between adjacent buttons & segmented wrappers */
@@ -4698,7 +4750,38 @@ html.theme-manga.dark #partner-bubble .group\/fert svg {
 }
 
 @media print {
-  .sakuga-vfx-canvas {
+  .sakuga-vfx-canvas,
+  .manga-cursor-ring,
+  .cursor-follower,
+  .page-mascot,
+  [data-mascot] {
     display: none !important;
+  }
+
+  html.theme-manga,
+  html.theme-manga body,
+  html.theme-manga #root,
+  html.theme-manga main,
+  html.theme-manga .pos-manga-surface {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+  }
+
+  html.theme-manga main [class*="rounded-"],
+  html.theme-manga #print-template {
+    border: none !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    background-image: none !important;
+  }
+
+  html.theme-manga #print-template,
+  html.theme-manga #print-template * {
+    border-color: #e5e7eb !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    font-style: normal !important;
   }
 }

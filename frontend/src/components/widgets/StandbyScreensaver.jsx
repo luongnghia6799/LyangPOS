@@ -3,6 +3,7 @@ import { m, AnimatePresence } from 'framer-motion';
 import { Palette, X, Timer, ChevronDown, Check, Moon, Sun, Leaf } from 'lucide-react';
 import { Lunar } from 'lunar-javascript';
 import { cn } from '../../lib/utils';
+import Portal from './Portal';
 
 // Vietnamese translations for GanZhi (Can Chi)
 const CAN_MAP = {
@@ -242,6 +243,7 @@ export default function StandbyScreensaver({
         : `radial-gradient(circle at 0% 0%, ${hexToRgba(accentMain, 0.14)} 0%, transparent 60%), radial-gradient(circle at 100% 100%, ${hexToRgba(accentSec, 0.12)} 0%, transparent 60%)`;
 
     return (
+        <Portal>
         <AnimatePresence>
             {isOpen && (
                 <m.div
@@ -256,7 +258,7 @@ export default function StandbyScreensaver({
                     transition={{ duration: 0.34, ease: [0.32, 0.72, 0, 1] }}
                     onClick={handleScreenClick}
                     className={cn(
-                        "manga-screensaver fixed inset-0 z-[100] w-screen h-[100dvh] flex flex-col justify-between items-center select-none overflow-hidden cursor-pointer transition-colors duration-500",
+                        "manga-screensaver fixed inset-0 z-[99990] w-screen h-[100dvh] flex flex-col justify-between items-center select-none overflow-hidden cursor-pointer transition-colors duration-500",
                         isLightSurface ? "bg-[#f6f7f5] text-slate-900" : "bg-[#060b07] text-slate-100"
                     )}
                     style={{ backgroundImage: backdropGradient }}
@@ -525,5 +527,6 @@ export default function StandbyScreensaver({
                 </m.div>
             )}
         </AnimatePresence>
+        </Portal>
     );
 }

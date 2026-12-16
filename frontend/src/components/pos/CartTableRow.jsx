@@ -73,6 +73,7 @@ const CartTableRow = React.memo(function CartTableRow({
 
   const isComboProduct = Boolean(item.is_combo || product?.is_combo);
   const [showComboDetails, setShowComboDetails] = React.useState(false);
+  const qtySelectRafRef = React.useRef(null);
   const [popoutCoords, setPopoutCoords] = React.useState(null);
 
   // Calculate Combo components stock and shortage status
@@ -674,11 +675,25 @@ const CartTableRow = React.memo(function CartTableRow({
               if (isReadOnly) return;
               const el = e.target;
               el.select();
-              requestAnimationFrame(() => { if (document.activeElement === el) el.select(); });
+              if (qtySelectRafRef.current) cancelAnimationFrame(qtySelectRafRef.current);
+              qtySelectRafRef.current = requestAnimationFrame(() => {
+                qtySelectRafRef.current = null;
+                if (document.activeElement === el) el.select();
+              });
+            }}
+            onBlur={() => {
+              if (qtySelectRafRef.current) {
+                cancelAnimationFrame(qtySelectRafRef.current);
+                qtySelectRafRef.current = null;
+              }
             }}
             autoComplete="off"
             onChange={(e) => {
               if (isReadOnly) return;
+              if (qtySelectRafRef.current) {
+                cancelAnimationFrame(qtySelectRafRef.current);
+                qtySelectRafRef.current = null;
+              }
               onUpdateField?.(index, "quantity", parseFloat(e.target.value) || 0);
             }}
             id={`qty-main-${index}`}
@@ -686,6 +701,10 @@ const CartTableRow = React.memo(function CartTableRow({
             readOnly={isReadOnly}
             onKeyDown={(e) => {
               if (isReadOnly) return;
+              if (qtySelectRafRef.current) {
+                cancelAnimationFrame(qtySelectRafRef.current);
+                qtySelectRafRef.current = null;
+              }
               if (e.key === "Enter") {
                 e.preventDefault();
                 focusProductSearch();

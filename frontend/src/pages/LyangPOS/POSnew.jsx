@@ -68,6 +68,7 @@ import QuickRowDeletePrompt from "../../components/pos/QuickRowDeletePrompt";
 import HeldOrdersDrawer from "../../components/pos/HeldOrdersDrawer";
 import RemoteTerminalInspectPopover from "../../components/pos/RemoteTerminalInspectPopover";
 import OrderSwitchOverlay from "../../components/pos/OrderSwitchOverlay";
+import LossConfirmModal from "../../components/modals/LossConfirmModal";
 import { checkIsAdmin } from "../../lib/auth";
 import { sakugaVfx, getMangaTheme, setMangaTheme } from "../../lib/sakugaVfx";
 
@@ -1590,6 +1591,7 @@ function POSPage({
     hs = i.useRef(null),
     Ea = i.useRef(null),
     pendingQtySelectRef = i.useRef(null),
+    pendingQtyDigitsRef = i.useRef(""),
     qtyReplaceOnNextKeyRef = i.useRef({ main: false, sec: false }),
     partnerBlurTimerRef = i.useRef(null),
     [cartColorConfig, setCartColorConfig] = i.useState(() => {
@@ -1721,10 +1723,31 @@ function POSPage({
     const el = pending === "sec" ? Pa.current : Pt.current;
     if (!el) return;
     pendingQtySelectRef.current = null;
+    const queuedDigits = pendingQtyDigitsRef.current;
+    pendingQtyDigitsRef.current = "";
+    if (queuedDigits) {
+      el.focus();
+      qtyReplaceOnNextKeyRef.current[pending] = false;
+      const numVal = parseFloat(queuedDigits) || 0;
+      el.value = "";
+      el.value = queuedDigits;
+      He(r => {
+        const s = parseFloat(r.product?.multiplier) || 1;
+        if (pending === "sec") {
+          return { ...r, secondary_qty: numVal, quantity: numVal * s };
+        }
+        return {
+          ...r,
+          quantity: numVal,
+          secondary_qty: Math.round(((numVal / s) + Number.EPSILON) * 1000) / 1000
+        };
+      });
+      return;
+    }
     qtyReplaceOnNextKeyRef.current[pending] = true;
     el.focus();
     try { el.select(); } catch {}
-  }, [m?.product?.id, m?.quantity, m?.secondary_qty]);
+  }, [m?.product?.id]);
   i.useEffect(() => {
     if (!Zt) return;
     const t = a => {
@@ -2495,7 +2518,7 @@ function POSPage({
       const a = Te === "Wholesale" ? "Debt" : "Cash";
       ge(a), a === "Cash" && re(0), Gt(null), Br(null), setIsPastOrderUnlocked(false), setCustomOrderDate(""), Ur(null), Vr(0), qt(null), ra(""), sa(""), ie.current && (ie.current[g] = null), Ds(), setTimeout(() => se.current?.focus(), 100);
     },
-    Re = async (t = !0, a = "Sale") => {
+    Re = async (t = !0, a = "Sale", skipLossConfirm = !1) => {
       if (isOrderLocked) {
         if (!t) {
           G({
@@ -2597,6 +2620,69 @@ function POSPage({
         }, ...r];
       }
       if (r.length !== 0) {
+        if (!skipLossConfirm) {
+          const lossItems = [];
+          const lowCustomPriceItems = [];
+          let totalSaleProfit = 0;
+          let totalLossAmount = 0;
+          let totalCustomDiff = 0;
+          for (const item of r) {
+            if (item.product_id == null) continue;
+            const prod = (T || []).find(x => x.id === item.product_id);
+            const costPrice = Number(item.cost_price ?? prod?.cost_price ?? 0);
+            const sellPrice = Number(item.price || 0);
+            const qty = Number(item.quantity || 0);
+            const isCustomPrice = Boolean(p && p.id && R && R[item.product_id] !== void 0);
+            const catalogPrice = prod
+              ? ((Te === "Wholesale" && prod.bulk_price) || (prod.bulk_quantity > 0 && qty >= prod.bulk_quantity && prod.bulk_price) || Number(prod.sale_price || 0))
+              : 0;
+            if (qty > 0) {
+              if (costPrice > 0) {
+                totalSaleProfit += (sellPrice - costPrice) * qty;
+              }
+              if (costPrice > 0 && sellPrice < costPrice) {
+                const loss = (costPrice - sellPrice) * qty;
+                totalLossAmount += loss;
+                lossItems.push({
+                  name: item.product_name || prod?.name || "Sản phẩm",
+                  sellPrice,
+                  costPrice,
+                  qty,
+                  loss,
+                  isCustomPrice
+                });
+              } else if (isCustomPrice && catalogPrice > 0 && sellPrice < catalogPrice) {
+                const diff = (catalogPrice - sellPrice) * qty;
+                totalCustomDiff += diff;
+                lowCustomPriceItems.push({
+                  name: item.product_name || prod?.name || "Sản phẩm",
+                  sellPrice,
+                  catalogPrice,
+                  qty,
+                  diff
+                });
+              }
+            }
+          }
+          if (lossItems.length > 0 || lowCustomPriceItems.length > 0) {
+            setLossConfirmState({
+              lossItems,
+              lowCustomPriceItems,
+              totalSaleProfit,
+              totalLossAmount,
+              totalCustomDiff,
+              onSyncPrices: () => {
+                setLossConfirmState(null);
+                handleSyncCustomerPricesToCurrent();
+              },
+              onConfirm: () => {
+                setLossConfirmState(null);
+                Re(t, a, !0);
+              }
+            });
+            return;
+          }
+        }
         if (String(J.ui_enable_smart_sorting) === "true") {
           r = Tn(r);
           H(r);
@@ -3493,6 +3579,57 @@ function POSPage({
         console.error(a);
       }
     };
+  const [lossConfirmState, setLossConfirmState] = i.useState(null);
+  const [isSyncingCustomPrices, setIsSyncingCustomPrices] = i.useState(false);
+  const customPriceCount = p && p.id && R ? Object.keys(R).length : 0;
+  const handleSyncCustomerPricesToCurrent = () => {
+    if (!p || !p.id || !customPriceCount || isSyncingCustomPrices) return;
+    if (isOrderLocked) {
+      G({ message: "Hóa đơn đang khóa sửa. Vui lòng bấm 'Sửa đơn' trước khi đồng bộ giá!", type: "warning" });
+      return;
+    }
+    const prodList = Array.isArray(he) ? he : (he?.items || T || []);
+    const getCurrentCatalogPrice = (prod, qty = 1) => {
+      if (!prod) return 0;
+      if (Te === "Wholesale" && prod.bulk_price) return prod.bulk_price;
+      if (prod.bulk_quantity > 0 && qty >= prod.bulk_quantity && prod.bulk_price) return prod.bulk_price;
+      return prod.sale_price || 0;
+    };
+    let updatedCount = 0;
+    H(prev => prev.map(item => {
+      if (item.product_id == null) return item;
+      const prod = prodList.find(x => x.id === item.product_id);
+      if (!prod) return item;
+      const nextPrice = getCurrentCatalogPrice(prod, item.quantity);
+      if (item.price !== nextPrice) {
+        updatedCount += 1;
+        return {
+          ...item,
+          price: nextPrice,
+          is_manual_price: true
+        };
+      }
+      return item;
+    }));
+    if (m?.product) {
+      const prod = prodList.find(x => x.id === m.product.id) || m.product;
+      const nextPrice = getCurrentCatalogPrice(prod, m.quantity || 1);
+      if (m.price !== nextPrice) {
+        updatedCount += 1;
+        He(prev => ({
+          ...prev,
+          price: nextPrice
+        }));
+      }
+    }
+    if (updatedCount > 0) {
+      Ve.success(`Đã áp giá hiện tại cho ${updatedCount} sản phẩm trong đơn (bảng giá riêng của ${p.name} vẫn giữ nguyên)!`);
+    } else if (y.length === 0 && !m?.product) {
+      Ve("Chưa có sản phẩm nào trong đơn để đồng bộ về giá hiện tại!", { icon: "ℹ️" });
+    } else {
+      Ve.success("Tất cả sản phẩm trong đơn đã đúng với giá bán hiện tại!");
+    }
+  };
   i.useEffect(() => {
     if (p && p.id) {
       ws(p.id);
@@ -5030,7 +5167,7 @@ function POSPage({
                                         className="w-2.5 h-2.5 rounded-full bg-white shadow-sm ring-1 ring-black/10"
                                       />
                                     </div>
-                                  </x.button></div></th><th className="py-2.5 px-3 text-center align-middle font-black uppercase text-[10px] tracking-wider whitespace-nowrap" style={{ color: cartColorConfig.headerText !== 'default' ? cartColorConfig.headerText : undefined }}><span className={cartColorConfig.headerText === 'default' ? "text-[#8b6f47] dark:text-[#d4a574]" : ""}>Đơn vị</span></th><th className="py-2 px-2 text-center align-middle font-black uppercase text-[10px] tracking-wider whitespace-nowrap" style={{ color: cartColorConfig.headerText !== 'default' ? cartColorConfig.headerText : undefined }}><div className="flex flex-col items-center justify-center leading-tight"><span className={cartColorConfig.headerText === 'default' ? "text-[#8b6f47] dark:text-[#d4a574]" : ""}>Quy đổi</span><span className={c("text-[10px] font-mono tabular-nums transition-colors mt-0.5", dl > 0 ? (cartColorConfig.headerText !== 'default' ? "" : "text-[#8b6f47] dark:text-[#d4a574]") + " font-black" : "opacity-40 font-normal")}>{dl > 0 ? z(dl) : "—"}</span></div></th><th className="py-2 px-2 text-center align-middle font-black uppercase text-[10px] tracking-wider whitespace-nowrap" style={{ color: cartColorConfig.headerText !== 'default' ? cartColorConfig.headerText : undefined }}><div className="flex flex-col items-center justify-center leading-tight"><span className={cartColorConfig.headerText === 'default' ? "text-[#8b6f47] dark:text-[#d4a574]" : ""}>Số lượng</span><span className={c("text-[10px] font-mono tabular-nums transition-colors mt-0.5", ol > 0 ? "text-primary dark:text-emerald-400 font-black" : "opacity-40 font-normal")}>{ol > 0 ? z(ol) : "—"}</span></div></th><th className="py-2.5 px-3 text-center align-middle font-black uppercase text-[10px] tracking-wider whitespace-nowrap" style={{ color: cartColorConfig.headerText !== 'default' ? cartColorConfig.headerText : undefined }}><span className={cartColorConfig.headerText === 'default' ? "text-[#8b6f47] dark:text-[#d4a574]" : ""}>Đơn giá</span></th><th className="py-2.5 px-3 text-center align-middle font-black uppercase text-[10px] tracking-wider whitespace-nowrap" style={{ color: cartColorConfig.headerText !== 'default' ? cartColorConfig.headerText : undefined }}><span className={cartColorConfig.headerText === 'default' ? "text-[#8b6f47] dark:text-[#d4a574]" : ""}>Thành tiền</span></th><th className="py-2.5 px-2 text-center align-middle" /></tr></thead><tbody className="divide-none"><tr className={c("pos-working-row sticky top-[44px] z-[150] hover:z-[1000] focus-within:z-[2001] transition-all duration-200 group/working-row bg-transparent border-b-0")} style={{ backgroundColor: cartColorConfig.rowBg && cartColorConfig.rowBg !== 'default' ? cartColorConfig.rowBg : 'transparent', borderBottom: 'none' }} onContextMenu={e => {
+                                  </x.button></div></th><th className="py-2.5 px-3 text-center align-middle font-black uppercase text-[10px] tracking-wider whitespace-nowrap" style={{ color: cartColorConfig.headerText !== 'default' ? cartColorConfig.headerText : undefined }}><span className={cartColorConfig.headerText === 'default' ? "text-[#8b6f47] dark:text-[#d4a574]" : ""}>Đơn vị</span></th><th className="py-2 px-2 text-center align-middle font-black uppercase text-[10px] tracking-wider whitespace-nowrap" style={{ color: cartColorConfig.headerText !== 'default' ? cartColorConfig.headerText : undefined }}><div className="flex flex-col items-center justify-center leading-tight"><span className={cartColorConfig.headerText === 'default' ? "text-[#8b6f47] dark:text-[#d4a574]" : ""}>Quy đổi</span><span className={c("text-[10px] font-mono tabular-nums transition-colors mt-0.5", dl > 0 ? (cartColorConfig.headerText !== 'default' ? "" : "text-[#8b6f47] dark:text-[#d4a574]") + " font-black" : "opacity-40 font-normal")}>{dl > 0 ? z(dl) : "—"}</span></div></th><th className="py-2 px-2 text-center align-middle font-black uppercase text-[10px] tracking-wider whitespace-nowrap" style={{ color: cartColorConfig.headerText !== 'default' ? cartColorConfig.headerText : undefined }}><div className="flex flex-col items-center justify-center leading-tight"><span className={cartColorConfig.headerText === 'default' ? "text-[#8b6f47] dark:text-[#d4a574]" : ""}>Số lượng</span><span className={c("text-[10px] font-mono tabular-nums transition-colors mt-0.5", ol > 0 ? "text-primary dark:text-emerald-400 font-black" : "opacity-40 font-normal")}>{ol > 0 ? z(ol) : "—"}</span></div></th><th className="py-2.5 px-3 text-center align-middle font-black uppercase text-[10px] tracking-wider whitespace-nowrap" style={{ color: cartColorConfig.headerText !== 'default' ? cartColorConfig.headerText : undefined }}><div className="inline-flex items-center justify-center gap-1.5"><span className={cartColorConfig.headerText === 'default' ? "text-[#8b6f47] dark:text-[#d4a574]" : ""}>Đơn giá</span>{g !== "remote_inspect" && p && p.id && customPriceCount > 0 && (<button type="button" disabled={isSyncingCustomPrices} onClick={handleSyncCustomerPricesToCurrent} className="w-5 h-5 rounded-full inline-flex items-center justify-center bg-amber-500/15 hover:bg-amber-500 text-amber-700 dark:text-amber-300 hover:text-white border border-amber-500/40 hover:border-amber-500 transition-all duration-150 hover:scale-110 active:scale-95 cursor-pointer" title={`Khách "${p.name}" có ${customPriceCount} sản phẩm giá riêng — Bấm để áp giá bán hiện tại cho các món trong đơn`}><Comp_oa size={11} strokeWidth={2.8} className={isSyncingCustomPrices ? "animate-spin" : ""} /></button>)}</div></th><th className="py-2.5 px-3 text-center align-middle font-black uppercase text-[10px] tracking-wider whitespace-nowrap" style={{ color: cartColorConfig.headerText !== 'default' ? cartColorConfig.headerText : undefined }}><span className={cartColorConfig.headerText === 'default' ? "text-[#8b6f47] dark:text-[#d4a574]" : ""}>Thành tiền</span></th><th className="py-2.5 px-2 text-center align-middle" /></tr></thead><tbody className="divide-none"><tr className={c("pos-working-row sticky top-[44px] z-[150] hover:z-[1000] focus-within:z-[2001] transition-all duration-200 group/working-row bg-transparent border-b-0")} style={{ backgroundColor: cartColorConfig.rowBg && cartColorConfig.rowBg !== 'default' ? cartColorConfig.rowBg : 'transparent', borderBottom: 'none' }} onContextMenu={e => {
   if (m.product) {
     e.preventDefault();
     e.stopPropagation();
@@ -5142,6 +5279,11 @@ function POSPage({
                                         G({ message: "Hóa đơn đang khóa sửa. Vui lòng bấm nút 'SỬA ĐƠN' để mở khóa!", type: "warning" });
                                         return;
                                       }
+                                      if (pendingQtySelectRef.current && !t.ctrlKey && !t.metaKey && !t.altKey && /^[0-9]$/.test(t.key)) {
+                                        t.preventDefault();
+                                        pendingQtyDigitsRef.current += t.key;
+                                        return;
+                                      }
                                       if (t.key === "Escape") {
                                         t.preventDefault(), ae(""), os(!1), He({
                                           product: null,
@@ -5195,22 +5337,26 @@ function POSPage({
                                         t.stopPropagation();
                                         const focusAndSelectQty = (targetKey, syncValue) => {
                                           const targetRef = targetKey === "sec" ? Pa : Pt;
-                                          pendingQtySelectRef.current = targetKey;
-                                          qtyReplaceOnNextKeyRef.current[targetKey] = true;
+                                          pendingQtyDigitsRef.current = "";
                                           const el = targetRef?.current;
                                           if (el) {
-                                            if (syncValue !== undefined && syncValue !== null && el.value === "") {
+                                            pendingQtySelectRef.current = null;
+                                            if (syncValue !== undefined && syncValue !== null) {
                                               el.value = String(syncValue);
                                             }
+                                            qtyReplaceOnNextKeyRef.current[targetKey] = true;
                                             el.focus();
                                             try { el.select(); } catch {}
+                                            requestAnimationFrame(() => {
+                                              const cur = targetRef?.current;
+                                              if (cur && document.activeElement === cur && qtyReplaceOnNextKeyRef.current[targetKey]) {
+                                                try { cur.select(); } catch {}
+                                              }
+                                            });
+                                          } else {
+                                            pendingQtySelectRef.current = targetKey;
+                                            qtyReplaceOnNextKeyRef.current[targetKey] = true;
                                           }
-                                          requestAnimationFrame(() => {
-                                            const cur = targetRef?.current;
-                                            if (cur && document.activeElement === cur && qtyReplaceOnNextKeyRef.current[targetKey]) {
-                                              try { cur.select(); } catch {}
-                                            }
-                                          });
                                         };
                                         if (m.product) {
                                           const targetKey = Te === "Wholesale" && m.product.secondary_unit ? "sec" : "main";
@@ -5392,11 +5538,18 @@ function POSPage({
                                       });
                                     } else if (qtyReplaceOnNextKeyRef.current.sec && !t.ctrlKey && !t.metaKey && !t.altKey && /^[0-9]$/.test(t.key)) {
                                       t.preventDefault();
+                                      pendingQtySelectRef.current = null;
                                       qtyReplaceOnNextKeyRef.current.sec = false;
+                                      const el = t.currentTarget;
+                                      const digit = parseFloat(t.key) || 0;
+                                      const sign = (Number(m.secondary_qty) || Number(m.quantity) || 0) < 0 ? -1 : 1;
+                                      const nextVal = digit * sign;
+                                      el.value = "";
+                                      el.value = String(nextVal);
                                       He(r => {
                                         const s = parseFloat(r.product?.multiplier) || 1;
-                                        const sign = (Number(r.secondary_qty) || Number(r.quantity) || 0) < 0 ? -1 : 1;
-                                        const a = (parseFloat(t.key) || 0) * sign;
+                                        const rSign = (Number(r.secondary_qty) || Number(r.quantity) || 0) < 0 ? -1 : 1;
+                                        const a = digit * rSign;
                                         return {
                                           ...r,
                                           secondary_qty: a,
@@ -5404,6 +5557,7 @@ function POSPage({
                                         };
                                       });
                                     } else if (!["Shift", "Control", "Alt", "Meta"].includes(t.key)) {
+                                      pendingQtySelectRef.current = null;
                                       qtyReplaceOnNextKeyRef.current.sec = false;
                                     }
                                   }} /><span className="text-[10px] font-black font-sans text-muted-foreground uppercase pr-1 shrink-0 leading-normal">{Ae(m.product.secondary_unit)}</span></div> : <div className="text-center text-muted-foreground italic text-[10px] font-bold h-[40px] flex items-center justify-center font-sans">N/A</div>}</td><td className="py-2.5 px-2 group/qty"><div className="relative w-full"><input type="number" style={{ color: (cartColorConfig?.cartValuesColor && cartColorConfig.cartValuesColor !== 'default') ? cartColorConfig.cartValuesColor : undefined }} className={c("w-full h-10 text-center border rounded-xl outline-none font-black font-sans text-base leading-normal tabular-nums pr-5 transition-all", m.product && Number(m.quantity) < 0 ? "bg-rose-500/10 border-rose-500/60 text-rose-600 dark:text-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20" : "bg-transparent border-[#8b6f47]/25 dark:border-white/15 focus:border-primary/50 dark:focus:border-[#d4a574]/50 focus:ring-2 focus:ring-primary/15 text-primary dark:text-foreground")} value={m.product ? m.quantity : ""} disabled={isOrderLocked} readOnly={isOrderLocked} id="working-main-qty" ref={Pt} autoComplete="off" onMouseDown={() => { if (document.activeElement === Pt.current) qtyReplaceOnNextKeyRef.current.main = false; }} onBlur={() => { qtyReplaceOnNextKeyRef.current.main = false; }} onFocus={t => { const el = t.target; qtyReplaceOnNextKeyRef.current.main = true; el.select(); requestAnimationFrame(() => { if (document.activeElement === el && qtyReplaceOnNextKeyRef.current.main) el.select(); }); }} onChange={t => {
@@ -5454,11 +5608,18 @@ function POSPage({
                                       });
                                     } else if (qtyReplaceOnNextKeyRef.current.main && !t.ctrlKey && !t.metaKey && !t.altKey && /^[0-9]$/.test(t.key)) {
                                       t.preventDefault();
+                                      pendingQtySelectRef.current = null;
                                       qtyReplaceOnNextKeyRef.current.main = false;
+                                      const el = t.currentTarget;
+                                      const digit = parseFloat(t.key) || 0;
+                                      const sign = (Number(m.quantity) || 0) < 0 ? -1 : 1;
+                                      const nextVal = digit * sign;
+                                      el.value = "";
+                                      el.value = String(nextVal);
                                       He(r => {
                                         const s = parseFloat(r.product?.multiplier) || 1;
-                                        const sign = (Number(r.quantity) || 0) < 0 ? -1 : 1;
-                                        const a = (parseFloat(t.key) || 0) * sign;
+                                        const rSign = (Number(r.quantity) || 0) < 0 ? -1 : 1;
+                                        const a = digit * rSign;
                                         return {
                                           ...r,
                                           quantity: a,
@@ -5466,6 +5627,7 @@ function POSPage({
                                         };
                                       });
                                     } else if (!["Shift", "Control", "Alt", "Meta"].includes(t.key)) {
+                                      pendingQtySelectRef.current = null;
                                       qtyReplaceOnNextKeyRef.current.main = false;
                                     }
                                   }} />{!isOrderLocked && m.product && <div className="absolute right-1 top-1/2 -translate-y-1/2 flex flex-col gap-0.5 opacity-0 group-hover/qty:opacity-100 group-focus-within/qty:opacity-100 transition-opacity z-20"><button type="button" tabIndex={-1} onMouseDown={e => e.preventDefault()} onClick={() => {
@@ -6098,7 +6260,7 @@ function POSPage({
               onConfirm={(name, price) => Cn(name, price)}
             /><P>{Ui && us && <Comp_rd order={us} partner={Y.find(t => t.id === us.partner_id)} onClose={() => Yt(!1)} onSave={() => {
               Yt(!1), _e && E.invalidateQueries(["orders"]);
-            }} />}</P><P>{Da && <Comp_sd isOpen={!!Da} title={Da.title} message={Da.message} onConfirm={Da.onConfirm} onCancel={() => et(null)} />}</P><Ee><P>{Qt && pt && <Comp_ld product={pt} isOpen={Qt} onClose={() => Dt(!1)} onSave={ml} coordinates={Ki} />}</P></Ee>            <QuickRowDeletePrompt
+            }} />}</P><P>{Da && <Comp_sd isOpen={!!Da} title={Da.title} message={Da.message} type={Da.type || "warning"} confirmText={Da.confirmText || "Xác nhận"} cancelText={Da.cancelText || "Hủy bỏ"} onConfirm={Da.onConfirm} onCancel={() => et(null)} />}</P><LossConfirmModal isOpen={!!lossConfirmState} lossItems={lossConfirmState?.lossItems || []} lowCustomPriceItems={lossConfirmState?.lowCustomPriceItems || []} totalSaleProfit={lossConfirmState?.totalSaleProfit || 0} totalLossAmount={lossConfirmState?.totalLossAmount || 0} totalCustomDiff={lossConfirmState?.totalCustomDiff || 0} onSyncPrices={lossConfirmState?.onSyncPrices} onConfirm={lossConfirmState?.onConfirm} onCancel={() => setLossConfirmState(null)} /><Ee><P>{Qt && pt && <Comp_ld product={pt} isOpen={Qt} onClose={() => Dt(!1)} onSave={ml} coordinates={Ki} />}</P></Ee>            <QuickRowDeletePrompt
               isOpen={Fi}
               value={mn}
               onChange={Wa}

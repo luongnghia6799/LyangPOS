@@ -12,6 +12,7 @@ export default function CustomSelect({
     buttonClassName,
     dropdownClassName,
     placeholder = "Chọn...",
+    icon = null,
     disabled = false,
     searchable,
     searchPlaceholder = "Tìm kiếm...",
@@ -306,12 +307,17 @@ export default function CustomSelect({
             >
                 <span
                     className={cn(
-                        "truncate font-preview-sample",
+                        "truncate font-preview-sample flex items-center gap-1.5 min-w-0",
                         !selectedOption && "text-stone-400 dark:text-stone-500 font-normal italic"
                     )}
                     style={selectedOption?.fontFamily ? { fontFamily: selectedOption.fontFamily } : undefined}
                 >
-                    {selectedOption ? selectedOption.label : placeholder}
+                    {(selectedOption?.icon || icon) && (
+                        <span className="shrink-0 inline-flex items-center opacity-80">
+                            {selectedOption?.icon || icon}
+                        </span>
+                    )}
+                    <span className="truncate">{selectedOption ? selectedOption.label : placeholder}</span>
                 </span>
                 <ChevronDown
                     size={13}
@@ -407,7 +413,14 @@ export default function CustomSelect({
                                                     !isSelected && !isHighlighted && "text-stone-700 dark:text-stone-300 font-medium"
                                                 )}
                                             >
-                                                <span className="truncate">{option.label}</span>
+                                                <span className="truncate flex items-center gap-2 min-w-0">
+                                                    {option.icon && (
+                                                        <span className={cn("shrink-0 inline-flex items-center", isSelected ? "text-white" : "text-primary/80 dark:text-emerald-400/80")}>
+                                                            {option.icon}
+                                                        </span>
+                                                    )}
+                                                    <span className="truncate">{option.label}</span>
+                                                </span>
                                                 {isSelected && (
                                                     <Check
                                                         size={14}

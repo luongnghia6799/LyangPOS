@@ -699,7 +699,7 @@ function POSPage({
                 price: d,
                 quantity: l,
                 secondary_qty: l,
-                cost_price: 0,
+                cost_price: d,
                 latest_cost_price: 0,
                 stock: 0,
                 is_combo: !1,
@@ -2415,7 +2415,7 @@ function POSPage({
             unit: l.unit || l.product_unit || "Cái",
             price: l.price || l.sale_price || 0,
             sale_price: l.price || l.sale_price || 0,
-            cost_price: l.cost_price || l.capital_price || (l.price ? l.price * 0.75 : 0),
+            cost_price: !l.product_id ? (l.price || l.sale_price || 0) : (l.cost_price || l.capital_price || (l.price ? l.price * 0.75 : 0)),
             code: l.code || l.sku || l.product_code || "",
             secondary_unit: l.secondary_unit || null,
             multiplier: Number(l.multiplier) || 1,
@@ -2479,10 +2479,10 @@ function POSPage({
   }, [$, p?.name]);
   const vs = i.useMemo(() => {
       const t = y.reduce((r, s) => {
-          const n = s.product_id == null ? s.price : s.cost_price || 0;
+          const n = !s.product_id ? s.price : s.cost_price || 0;
           return r + (s.price - n) * s.quantity;
         }, 0),
-        a = m.product ? (m.price - (m.product.cost_price || 0)) * m.quantity : 0;
+        a = m.product && m.product.id != null ? (m.price - (m.product.cost_price || 0)) * m.quantity : 0;
       return t + a;
     }, [y, m]),
     ll = i.useMemo(() => y.length + (m.product ? 1 : 0), [y, m.product]),
@@ -4156,7 +4156,7 @@ function POSPage({
           secondary_unit: null,
           multiplier: 1,
           price: a,
-          cost_price: 0,
+          cost_price: a,
           quantity: 1,
           secondary_qty: 1,
           stock: 0,

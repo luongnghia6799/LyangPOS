@@ -14,6 +14,31 @@ import ProductSearchItem from '../pos/ProductSearchItem';
 import { BACKDROP_MOTION, MODAL_CARD_MOTION, BACKDROP_STYLE, MODAL_CARD_STYLE } from '../../lib/modalMotion';
 import CustomDatePicker from '../forms/CustomDatePicker';
 
+const ORDER_POPUP_BACKDROP_MOTION = {
+    initial: { opacity: 0 },
+    animate: { opacity: 1 },
+    exit: { opacity: 0 },
+    transition: { duration: 0.16, ease: [0.22, 1, 0.36, 1] }
+};
+
+const ORDER_POPUP_CARD_MOTION = {
+    initial: { opacity: 0, scale: 0.965, y: 12 },
+    animate: {
+        opacity: 1,
+        scale: 1,
+        y: 0,
+        transition: { duration: 0.2, ease: [0.16, 1, 0.3, 1] }
+    },
+    exit: {
+        opacity: 0,
+        scale: 0.975,
+        y: 8,
+        transition: { duration: 0.13, ease: [0.4, 0, 1, 1] }
+    }
+};
+
+let cachedOrderPopupProducts = null;
+
 const roundDisplayQty = (val) => {
     if (val === '' || val === null || val === undefined) return '';
     const num = Number(val);
@@ -53,7 +78,7 @@ export default function OrderEditPopup({ isOpen, order, partner, onClose, onSave
     const [activeIndex, setActiveIndex] = useState(0);
     const [dropdownCoords, setDropdownCoords] = useState({ top: 0, left: 0, width: 640 });
     const [toast, setToast] = useState(null);
-    const [products, setProducts] = useState([]);
+    const [products, setProducts] = useState(() => cachedOrderPopupProducts || []);
 
     // New product modal state
     const [isNewProductModalOpen, setIsNewProductModalOpen] = useState(false);
@@ -160,25 +185,31 @@ export default function OrderEditPopup({ isOpen, order, partner, onClose, onSave
     const fetchProducts = async () => {
         try {
             const res = await axios.get('/api/products');
-            setProducts(res.data);
+            const list = Array.isArray(res.data) ? res.data : (res.data?.items || res.data?.products || []);
+            cachedOrderPopupProducts = list;
+            setProducts(list);
         } catch (err) { console.error(err); }
     };
 
     useEffect(() => {
         if (effectiveIsOpen && products.length === 0) {
-            fetchProducts();
+            // Defer product fetch until after the open animation finishes to keep 60fps
+            const timer = setTimeout(() => {
+                fetchProducts();
+            }, 220);
+            return () => clearTimeout(timer);
         }
     }, [effectiveIsOpen, products.length]);
 
-    // Auto-focus search input when popup opens
+    // Auto-focus search input after open animation completes
     useEffect(() => {
         if (effectiveIsOpen && !isOpeningDebt) {
             const timer = setTimeout(() => {
                 if (searchInputRef.current) {
-                    searchInputRef.current.focus();
+                    searchInputRef.current.focus({ preventScroll: true });
                     searchInputRef.current.select();
                 }
-            }, 80);
+            }, 210);
             return () => clearTimeout(timer);
         }
     }, [effectiveIsOpen, isOpeningDebt]);
@@ -422,24 +453,24 @@ export default function OrderEditPopup({ isOpen, order, partner, onClose, onSave
                 {effectiveIsOpen && activeOrder && (
                     <div
                         className={cn(
-                            'fixed inset-0 z-[2000000] flex items-center justify-center select-none transition-all',
+                            'fixed inset-0 z-[2000000] flex items-center justify-center select-none transition-[padding] duration-150',
                             isMaximized ? 'p-2' : 'p-3 sm:p-5'
                         )}
                         style={{ zIndex: 2000000, contain: 'layout style' }}
                     >
-                        {/* Backdrop */}
+                        {/* Backdrop — pure compositor opacity (no backdrop-blur readback lag) */}
                         <m.div
-                            {...BACKDROP_MOTION}
+                            {...ORDER_POPUP_BACKDROP_MOTION}
                             onClick={onClose}
-                            className="fixed inset-0 bg-slate-950/55 backdrop-blur-[4px] transform-gpu"
+                            className="fixed inset-0 bg-slate-950/50 transform-gpu"
                             style={BACKDROP_STYLE}
                         />
 
-                        {/* Modal Shell */}
+                        {/* Modal Shell — never use transition-all on Framer Motion element */}
                         <m.div
-                            {...MODAL_CARD_MOTION}
+                            {...ORDER_POPUP_CARD_MOTION}
                             className={cn(
-                                'manga-order-edit-modal relative z-10 bg-white dark:bg-slate-950 shadow-[0_30px_90px_-20px_rgba(0,0,0,0.5)] flex flex-col overflow-hidden text-slate-800 dark:text-white transform-gpu transition-all duration-200 border border-slate-200/80 dark:border-white/10',
+                                'manga-order-edit-modal relative z-10 bg-white dark:bg-slate-950 shadow-2xl flex flex-col overflow-hidden text-slate-800 dark:text-white transform-gpu transition-[width,height,border-radius] duration-200 border border-slate-200/80 dark:border-white/10',
                                 isMaximized
                                     ? 'w-[98vw] h-[96vh] max-w-none rounded-2xl'
                                     : 'w-full max-w-[1220px] h-[90vh] max-h-[90vh] rounded-[1.75rem]'
@@ -673,7 +704,7 @@ export default function OrderEditPopup({ isOpen, order, partner, onClose, onSave
                                         {/* Flat Hairline Ledger Table */}
                                         <div className="flex-1 overflow-y-auto custom-scrollbar">
                                             <table className="w-full text-left border-collapse">
-                                                <thead className="sticky top-0 z-10 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-b border-slate-200/80 dark:border-white/10 text-[10px] font-black uppercase tracking-widest text-slate-400">
+                                                <thead className="sticky top-0 z-10 bg-white dark:bg-slate-950 border-b border-slate-200/80 dark:border-white/10 text-[10px] font-black uppercase tracking-widest text-slate-400">
                                                     <tr>
                                                         <th className="py-3 pl-5 pr-2 w-10 text-center">#</th>
                                                         <th className="py-3 px-2">Sản phẩm</th>

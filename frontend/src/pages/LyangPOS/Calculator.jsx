@@ -1,22 +1,30 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { m, AnimatePresence } from 'framer-motion';
 import {
     Calculator as CalcIcon,
     Trash2,
     Plus,
+    Minus,
     X,
     History,
     Copy,
-    CheckCircle2
+    CheckCircle2,
+    Delete
 } from 'lucide-react';
+import { cn } from '../../lib/utils';
 import Toast from '../../components/widgets/Toast';
 import ConfirmModal from '../../components/modals/ConfirmModal';
 
 export default function Calculator() {
     const [inputValue, setInputValue] = useState('');
+    const [mode, setMode] = useState('add'); // 'add' | 'sub'
     const [tape, setTape] = useState(() => {
-        const saved = localStorage.getItem('debt_calculator_tape');
-        return saved ? JSON.parse(saved) : [];
+        try {
+            const saved = localStorage.getItem('debt_calculator_tape');
+            return saved ? JSON.parse(saved) : [];
+        } catch {
+            return [];
+        }
     });
     const [note, setNote] = useState('');
     const [toast, setToast] = useState(null);
@@ -24,7 +32,7 @@ export default function Calculator() {
     const inputRef = useRef(null);
     const scrollRef = useRef(null);
 
-    // F2 (focus and select raw input) and F4 (clear all history) keyboard shortcuts
+    // F2 (focus & select input) and F4 (clear all history) shortcuts
     useEffect(() => {
         const handleGlobalKeyDown = (e) => {
             if (e.key === 'F2') {
@@ -33,7 +41,7 @@ export default function Calculator() {
                 inputRef.current?.select();
             } else if (e.key === 'F4') {
                 e.preventDefault();
-                clearAll();
+                setShowClearConfirm(true);
             }
         };
         window.addEventListener('keydown', handleGlobalKeyDown);
@@ -47,30 +55,30 @@ export default function Calculator() {
         }
     }, [tape]);
 
+    const formatCurrency = (val) => new Intl.NumberFormat('vi-VN').format(val);
+
     const handleAdd = (e) => {
         e?.preventDefault();
-        const value = parseInt(inputValue.replace(/[^0-9]/g, ''));
-        if (isNaN(value)) return;
+        const raw = parseInt(inputValue.replace(/[^0-9]/g, ''), 10);
+        if (isNaN(raw) || raw === 0) return;
 
+        const signedValue = mode === 'sub' ? -raw : raw;
         const newItem = {
             id: Date.now(),
-            value: value,
-            note: note || '',
+            value: signedValue,
+            note: note.trim(),
             timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         };
 
         setTape(prev => [...prev, newItem]);
         setInputValue('');
         setNote('');
+        setMode('add');
         inputRef.current?.focus();
     };
 
     const removeLine = (id) => {
         setTape(prev => prev.filter(item => item.id !== id));
-    };
-
-    const clearAll = () => {
-        setShowClearConfirm(true);
     };
 
     const confirmClearAll = () => {
@@ -80,225 +88,341 @@ export default function Calculator() {
         inputRef.current?.focus();
     };
 
-    const total = tape.reduce((sum, item) => sum + item.value, 0);
+    const tapeWithRunning = useMemo(() => {
+        let running = 0;
+        return tape.map(item => {
+            running += Number(item.value || 0);
+            return { ...item, running };
+        });
+    }, [tape]);
 
-    const formatCurrency = (val) => {
-        return new Intl.NumberFormat('vi-VN').format(val);
-    };
+    const total = tapeWithRunning.length > 0 ? tapeWithRunning[tapeWithRunning.length - 1].running : 0;
 
     const copyTotal = () => {
         navigator.clipboard.writeText(total.toString());
-        setToast({ message: 'Đã sao chép tổng số tiền thành công!', type: 'success' });
+        setToast({ message: `Đã sao chép tổng: ${formatCurrency(total)} đ`, type: 'success' });
     };
 
     const handleQuickNumber = (num) => {
         setInputValue(prev => {
             const current = prev.replace(/[^0-9]/g, '');
-            const newValue = parseInt(current + num);
-            return formatCurrency(newValue || 0);
+            const combined = (current + num).slice(0, 12);
+            const parsed = parseInt(combined, 10);
+            return parsed ? formatCurrency(parsed) : '';
         });
+        inputRef.current?.focus();
+    };
+
+    const handleBackspace = () => {
+        setInputValue(prev => {
+            const current = prev.replace(/[^0-9]/g, '').slice(0, -1);
+            const parsed = parseInt(current, 10);
+            return parsed ? formatCurrency(parsed) : '';
+        });
+        inputRef.current?.focus();
     };
 
     return (
-        <div className="pt-2 px-4 pb-8 w-full h-full bg-transparent overflow-hidden flex flex-col gap-3 relative font-sans">
-            {/* Background Aesthetic Blur Elements removed per user request */}
-
-            {/* Header section */}
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-2 relative z-10 shrink-0">
-                <div className="flex items-center gap-3 relative z-10">
-                    <div>
-                        <h1 className="text-3xl md:text-4xl font-black text-primary uppercase tracking-tight flex items-center gap-3 pt-2 pb-0.5 leading-relaxed">
-                            <CalcIcon className="text-primary" size={32} />
-                            MÁY TÍNH SỔ NỢ
-                        </h1>
-                        <div className="flex items-center gap-2">
-                            <span className="px-2 py-0.5 bg-primary/10 text-primary text-[10px] font-black uppercase rounded-lg tracking-tighter">LyangPOS by Lyang</span>
-                            <span className="w-1.5 h-1.5 rounded-full bg-primary"></span>
-                            <p className="text-[11px] font-bold text-gray-400 dark:text-gray-500">Cộng dồn và đối soát lịch sử</p>
-                        </div>
+        <div className="pt-2 px-4 pb-3 w-full h-full min-h-0 bg-transparent overflow-hidden flex flex-col gap-3 relative font-sans">
+            {/* Compact Header */}
+            <div className="flex flex-wrap justify-between items-center gap-3 shrink-0 pt-0.5">
+                <div>
+                    <h1 className="text-2xl md:text-3xl font-black text-primary dark:text-emerald-400 uppercase tracking-tight flex items-center gap-2.5 leading-snug pt-0.5">
+                        <CalcIcon className="text-primary dark:text-emerald-400 shrink-0" size={26} />
+                        Máy tính sổ nợ
+                    </h1>
+                    <div className="flex items-center gap-2 mt-0.5">
+                        <span className="px-1.5 py-0.5 bg-primary/10 text-primary dark:text-emerald-300 text-[9px] font-black uppercase rounded-md tracking-tighter">
+                            LyangPOS
+                        </span>
+                        <span className="w-1 h-1 rounded-full bg-primary/60" />
+                        <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                            Cộng dồn, trừ nhanh và đối soát băng giấy lịch sử
+                        </p>
                     </div>
                 </div>
 
-                <m.button
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    onClick={clearAll}
-                    className="flex items-center gap-2 px-6 py-3 border border-red-500/20 hover:border-red-500/40 hover:bg-red-500/5 rounded-2xl text-red-500 font-black transition-all text-xs uppercase tracking-wider shadow-none"
-                >
-                    <Trash2 size={15} />
-                    <span>Xóa toàn bộ (F4)</span>
-                </m.button>
+                <div className="flex items-center gap-2 shrink-0">
+                    <button
+                        type="button"
+                        onClick={copyTotal}
+                        className="flex items-center gap-1.5 px-3.5 py-2 pos-card hover:bg-primary/10 rounded-xl text-primary dark:text-emerald-300 font-black transition-all text-xs uppercase tracking-wider cursor-pointer active:scale-95"
+                        title="Sao chép tổng số tiền"
+                    >
+                        <Copy size={14} />
+                        <span>Sao chép tổng</span>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setShowClearConfirm(true)}
+                        disabled={tape.length === 0}
+                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-600 hover:text-white text-rose-600 dark:text-rose-400 border border-rose-500/20 font-black transition-all text-xs uppercase tracking-wider cursor-pointer active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                        <Trash2 size={14} />
+                        <span>Xóa toàn bộ (F4)</span>
+                    </button>
+                </div>
             </div>
 
-            {/* Main Workspace grid */}
-            <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-0 relative z-10">
-                {/* Input Card Container (5 cols) */}
-                <div className="lg:col-span-5 flex flex-col gap-4 overflow-y-auto scrollbar-thin h-full">
-                    <div className="bg-transparent rounded-3xl p-4 md:p-6 border border-border flex flex-col gap-4 flex-1 shrink-0">
-                        <form onSubmit={handleAdd} className="space-y-5">
-                            <div>
-                                <label className="block text-[11px] font-black text-[#2d5016] dark:text-[#d4a574] uppercase mb-2 ml-1 tracking-widest">Số tiền cần cộng (F2)</label>
-                                <div className="relative">
-                                    <input
-                                        ref={inputRef}
-                                        autoFocus
-                                        type="text"
-                                        value={inputValue}
-                                        onChange={(e) => {
-                                            const val = e.target.value.replace(/[^0-9]/g, '');
-                                            setInputValue(val ? formatCurrency(parseInt(val)) : '');
-                                        }}
-                                        placeholder="0"
-                                        className="w-full bg-transparent border border-border focus:border-primary rounded-2xl px-6 py-6 text-4xl font-black text-[#2d5016] dark:text-[#fdfdfb] transition-all outline-none text-center"
-                                    />
-                                    <div className="absolute right-6 top-1/2 -translate-y-1/2 text-[#8b6f47] dark:text-[#d4a574] font-black text-2xl">đ</div>
-                                </div>
+            {/* Main 2-Column Workspace — fits 100% height with zero clipping */}
+            <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3.5 overflow-hidden">
+                {/* Left Input & Keypad Card (5 cols) */}
+                <div className="lg:col-span-5 pos-card rounded-2xl p-4 flex flex-col justify-between gap-3 h-full min-h-0 overflow-y-auto custom-scrollbar">
+                    <form onSubmit={handleAdd} className="space-y-3">
+                        {/* Mode Toggle + Label */}
+                        <div className="flex items-center justify-between gap-2">
+                            <label className="text-[10px] font-black text-primary/80 dark:text-emerald-300 uppercase tracking-widest ml-0.5">
+                                {mode === 'add' ? 'Số tiền cần cộng (F2)' : 'Số tiền cần trừ (F2)'}
+                            </label>
+                            <div className="flex items-center gap-1 bg-primary/[0.06] dark:bg-slate-800/70 p-0.5 rounded-xl border border-primary/15 dark:border-slate-700">
+                                <button
+                                    type="button"
+                                    onClick={() => { setMode('add'); inputRef.current?.focus(); }}
+                                    className={cn(
+                                        'px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider flex items-center gap-1 transition-all cursor-pointer',
+                                        mode === 'add'
+                                            ? 'bg-primary text-white shadow-xs'
+                                            : 'text-slate-500 dark:text-slate-400 hover:text-primary'
+                                    )}
+                                >
+                                    <Plus size={11} strokeWidth={3} /> Cộng
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => { setMode('sub'); inputRef.current?.focus(); }}
+                                    className={cn(
+                                        'px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider flex items-center gap-1 transition-all cursor-pointer',
+                                        mode === 'sub'
+                                            ? 'bg-rose-600 text-white shadow-xs'
+                                            : 'text-slate-500 dark:text-slate-400 hover:text-rose-600'
+                                    )}
+                                >
+                                    <Minus size={11} strokeWidth={3} /> Trừ
+                                </button>
                             </div>
+                        </div>
 
-                            <div>
-                                <label className="block text-[11px] font-black text-[#2d5016] dark:text-[#d4a574] uppercase mb-2 ml-1 tracking-widest">Ghi chú nhanh (không bắt buộc)</label>
-                                <input
-                                    type="text"
-                                    value={note}
-                                    onChange={(e) => setNote(e.target.value)}
-                                    placeholder="Ví dụ: Tiền cá, Tiền gạo, Thêm đợt mới..."
-                                    className="w-full bg-transparent border border-border rounded-2xl px-5 py-4 font-bold text-slate-800 dark:text-slate-200 outline-none focus:border-primary transition-all placeholder:text-slate-400/60"
-                                />
-                            </div>
+                        {/* Amount Display Input */}
+                        <div className="relative">
+                            <input
+                                ref={inputRef}
+                                autoFocus
+                                type="text"
+                                inputMode="numeric"
+                                value={inputValue}
+                                onChange={(e) => {
+                                    const raw = e.target.value;
+                                    if (raw.includes('-')) {
+                                        setMode('sub');
+                                    } else if (raw.includes('+')) {
+                                        setMode('add');
+                                    }
+                                    const val = raw.replace(/[^0-9]/g, '').slice(0, 12);
+                                    setInputValue(val ? formatCurrency(parseInt(val, 10)) : '');
+                                }}
+                                placeholder="0"
+                                className={cn(
+                                    'w-full bg-white/80 dark:bg-slate-900/60 border rounded-2xl pl-5 pr-12 py-4 text-3xl sm:text-4xl font-black tabular-nums transition-all outline-none text-right',
+                                    mode === 'sub'
+                                        ? 'border-rose-500/40 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/15 text-rose-600 dark:text-rose-400'
+                                        : 'border-primary/25 focus:border-primary focus:ring-2 focus:ring-primary/15 text-primary dark:text-emerald-300'
+                                )}
+                            />
+                            <span className={cn(
+                                'absolute left-4 top-1/2 -translate-y-1/2 text-xl font-black select-none',
+                                mode === 'sub' ? 'text-rose-500/70' : 'text-primary/50 dark:text-emerald-400/60'
+                            )}>
+                                {mode === 'sub' ? '−' : '+'}
+                            </span>
+                            <span className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 font-black text-lg select-none">
+                                đ
+                            </span>
+                        </div>
 
-                            <m.button
-                                whileHover={{ scale: 1.01 }}
-                                whileTap={{ scale: 0.99 }}
-                                type="submit"
-                                className="w-full bg-gradient-to-r from-[#2d5016] to-[#4a7c59] text-[#fdfdfb] py-5 rounded-2xl font-black text-lg shadow-none flex items-center justify-center gap-3 hover:scale-[1.01] active:scale-95 transition-all uppercase tracking-widest border border-white/10"
-                            >
-                                <Plus size={22} strokeWidth={2.5} />
-                                <span>Cộng vào sổ</span>
-                            </m.button>
-                        </form>
+                        {/* Quick Note */}
+                        <input
+                            type="text"
+                            value={note}
+                            onChange={(e) => setNote(e.target.value)}
+                            placeholder="Ghi chú nhanh (VD: Tiền phân, Tiền thuốc, Khách trả...)"
+                            className="w-full bg-white/75 dark:bg-slate-900/50 border border-primary/15 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all placeholder:text-slate-400"
+                        />
 
-                        {/* Divider Line */}
-                        <div className="h-px bg-gradient-to-r from-transparent via-[#d4a574]/30 to-transparent my-1"></div>
+                        {/* Submit Button */}
+                        <button
+                            type="submit"
+                            className={cn(
+                                'w-full py-3 rounded-xl font-black text-sm text-white shadow-sm flex items-center justify-center gap-2 hover:brightness-110 active:scale-[0.98] transition-all uppercase tracking-wider cursor-pointer',
+                                mode === 'sub'
+                                    ? 'bg-gradient-to-r from-rose-600 to-rose-500'
+                                    : 'bg-gradient-to-r from-primary via-[#3a681d] to-primary dark:from-emerald-600 dark:to-emerald-500'
+                            )}
+                        >
+                            {mode === 'sub' ? <Minus size={18} strokeWidth={2.8} /> : <Plus size={18} strokeWidth={2.8} />}
+                            <span>{mode === 'sub' ? 'Trừ khỏi sổ (Enter)' : 'Cộng vào sổ (Enter)'}</span>
+                        </button>
+                    </form>
 
-                        {/* Tactile Quick Numbers Pad */}
-                        <div className="grid grid-cols-4 gap-3">
+                    {/* Divider */}
+                    <div className="h-px bg-primary/10 dark:bg-slate-700/60 shrink-0" />
+
+                    {/* Compact Tactile Keypad */}
+                    <div className="space-y-2">
+                        <div className="grid grid-cols-4 gap-2">
                             {['1', '2', '3', '0', '4', '5', '6', '00', '7', '8', '9', '000'].map(num => (
-                                <m.button
-                                    whileHover={{ scale: 1.05, y: -2 }}
-                                    whileTap={{ scale: 0.95 }}
+                                <button
                                     key={num}
+                                    type="button"
                                     onClick={() => handleQuickNumber(num)}
-                                    className="py-4 bg-transparent border border-border hover:border-primary/50 hover:bg-primary/5 rounded-2xl font-black text-[#2d5016] dark:text-[#d4a574] transition-all text-xl"
+                                    className="py-3 bg-white/70 dark:bg-slate-900/50 border border-primary/15 dark:border-slate-700 hover:border-primary/45 hover:bg-primary/[0.06] active:scale-95 rounded-xl font-black text-primary dark:text-emerald-300 transition-all text-lg tabular-nums cursor-pointer select-none"
                                 >
                                     {num}
-                                </m.button>
+                                </button>
                             ))}
                         </div>
-                    </div>
-
-                    {/* Total Summary Gradient Card */}
-                    <div className="bg-gradient-to-r from-[#2d5016] to-[#4a7c59] rounded-3xl p-6 text-white shadow-none flex items-center justify-between border border-white/10 relative overflow-hidden group shrink-0">
-                        <div className="absolute top-[-30px] right-[-30px] p-10 opacity-10 group-hover:opacity-20 group-hover:rotate-12 transition-all duration-700 pointer-events-none">
-                            <CalcIcon size={140} className="text-white" />
+                        <div className="grid grid-cols-2 gap-2">
+                            <button
+                                type="button"
+                                onClick={() => { setInputValue(''); inputRef.current?.focus(); }}
+                                className="py-2 bg-slate-500/8 hover:bg-rose-500/10 hover:text-rose-600 border border-primary/10 dark:border-slate-700 rounded-xl font-black text-xs uppercase tracking-wider text-slate-500 dark:text-slate-300 transition-all cursor-pointer active:scale-95"
+                            >
+                                Xóa ô nhập (C)
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleBackspace}
+                                className="py-2 bg-slate-500/8 hover:bg-primary/10 hover:text-primary border border-primary/10 dark:border-slate-700 rounded-xl font-black text-xs uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95"
+                            >
+                                <Delete size={14} />
+                                <span>Lùi 1 số</span>
+                            </button>
                         </div>
-                        <div className="relative z-10">
-                            <p className="text-[10px] font-black text-emerald-100/60 uppercase tracking-widest mb-1.5 font-mono">Tổng cộng tạm tính</p>
-                            <h2 className="text-4xl md:text-5xl font-black tracking-tight tabular-nums">{formatCurrency(total)} <span className="text-2xl opacity-75">đ</span></h2>
-                        </div>
-                        <m.button
-                            whileHover={{ scale: 1.08 }}
-                            whileTap={{ scale: 0.92 }}
-                            onClick={copyTotal}
-                            className="w-14 h-14 rounded-2xl bg-white/15 backdrop-blur-md hover:bg-white/25 flex items-center justify-center transition-all shadow-lg border border-white/10 relative z-10"
-                            title="Sao chép tổng số tiền"
-                        >
-                            <Copy size={22} className="text-white" />
-                        </m.button>
                     </div>
                 </div>
 
-                {/* Tape History Container (7 cols) */}
-                <div className="lg:col-span-7 bg-transparent rounded-3xl border border-border flex flex-col overflow-hidden">
-                    <div className="px-6 py-4 border-b border-border flex items-center justify-between bg-transparent">
-                        <div className="flex items-center gap-2.5">
-                            <History size={20} className="text-[#2d5016] dark:text-[#d4a574]" />
-                            <span className="font-black text-[#2d5016] dark:text-[#fdfdfb] uppercase text-sm tracking-wider">Băng giấy lịch sử</span>
+                {/* Right Column: 2 Separate Bubbles (History Tape + Total Summary) */}
+                <div className="lg:col-span-7 flex flex-col gap-3 h-full min-h-0 overflow-hidden">
+                    {/* Bubble 1: History Tape Card */}
+                    <div className="pos-card rounded-2xl flex-1 min-h-0 flex flex-col overflow-hidden">
+                    {/* Tape Header */}
+                    <div className="px-4 py-3 border-b border-primary/10 dark:border-slate-700/60 bg-gradient-to-r from-primary/[0.07] via-transparent to-[#d4a574]/[0.06] flex items-center justify-between shrink-0">
+                        <div className="flex items-center gap-2">
+                            <div className="w-7 h-7 rounded-lg bg-primary/10 dark:bg-emerald-500/20 text-primary dark:text-emerald-300 flex items-center justify-center">
+                                <History size={15} />
+                            </div>
+                            <span className="font-black text-primary dark:text-emerald-300 uppercase text-xs tracking-wider">
+                                Băng giấy lịch sử
+                            </span>
                         </div>
-                        <span className="text-xs font-black text-[#8b6f47] dark:text-[#d4a574] bg-[#d4a574]/10 px-3 py-1 rounded-full">{tape.length} dòng đã nhập</span>
+                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-primary/10 dark:bg-emerald-500/15 text-primary dark:text-emerald-300 tabular-nums">
+                            {tape.length} dòng đã nhập
+                        </span>
                     </div>
 
+                    {/* Tape Entries */}
                     <div
                         ref={scrollRef}
-                        className="flex-1 overflow-y-auto p-6 md:p-8 space-y-4 custom-scrollbar"
+                        className="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-2 custom-scrollbar"
                     >
                         <AnimatePresence initial={false}>
-                            {tape.length === 0 ? (
-                                <m.div
-                                    initial={{ opacity: 0 }}
-                                    animate={{ opacity: 1 }}
-                                    className="h-full flex flex-col items-center justify-center text-slate-350 dark:text-slate-650 gap-4 py-20"
-                                >
-                                    <div className="w-20 h-20 rounded-full bg-transparent flex items-center justify-center border-2 border-dashed border-slate-200 dark:border-slate-800">
-                                        <CalcIcon size={40} strokeWidth={1} className="opacity-40 text-slate-400" />
+                            {tapeWithRunning.length === 0 ? (
+                                <div className="h-full flex flex-col items-center justify-center text-slate-400 gap-3 py-16">
+                                    <div className="w-16 h-16 rounded-2xl bg-primary/[0.06] text-primary/40 flex items-center justify-center">
+                                        <CalcIcon size={32} strokeWidth={1.6} />
                                     </div>
-                                    <p className="font-black text-sm uppercase tracking-wider text-center text-slate-400">
-                                        Chưa có số nào được nhập.<br />
-                                        <span className="text-xs font-bold text-slate-400/60 lowercase normal-case mt-1 block">Bắt đầu nhập số ở bảng bên trái</span>
-                                    </p>
-                                </m.div>
+                                    <div className="text-center">
+                                        <p className="font-black text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                            Chưa có số nào được nhập
+                                        </p>
+                                        <p className="text-[11px] font-semibold text-slate-400 mt-0.5">
+                                            Nhập số tiền bên trái rồi nhấn Enter để cộng dồn vào sổ
+                                        </p>
+                                    </div>
+                                </div>
                             ) : (
-                                tape.map((item, index) => (
-                                    <m.div
-                                        key={item.id}
-                                        initial={{ opacity: 0, y: 15 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        exit={{ opacity: 0, scale: 0.95 }}
-                                        className="group flex items-center justify-between bg-transparent p-5 rounded-2xl border border-border hover:bg-primary/5 transition-all"
-                                    >
-                                        <div className="flex items-center gap-4">
-                                            <div className="w-9 h-9 rounded-xl bg-transparent flex items-center justify-center text-xs font-black text-[#2d5016] dark:text-[#d4a574] border border-border">
-                                                {index + 1}
-                                            </div>
-                                            <div>
-                                                <div className="text-2xl font-black text-[#2d5016] dark:text-[#fdfdfb] tracking-tight tabular-nums">
-                                                    + {formatCurrency(item.value)} <span className="text-base font-bold text-slate-400">đ</span>
+                                tapeWithRunning.map((item, index) => {
+                                    const isNegative = item.value < 0;
+                                    return (
+                                        <m.div
+                                            key={item.id}
+                                            initial={{ opacity: 0, y: 10 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            exit={{ opacity: 0, scale: 0.96 }}
+                                            transition={{ duration: 0.16 }}
+                                            className="group flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-white/60 dark:bg-slate-900/40 border border-primary/10 dark:border-slate-700/60 hover:border-primary/30 hover:bg-primary/[0.04] transition-colors"
+                                        >
+                                            <div className="flex items-center gap-3 min-w-0">
+                                                <div className="w-7 h-7 rounded-lg bg-primary/[0.08] dark:bg-slate-800 flex items-center justify-center text-[11px] font-black text-primary dark:text-emerald-300 tabular-nums shrink-0">
+                                                    {index + 1}
                                                 </div>
-                                                {item.note && (
-                                                    <div className="text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mt-1 bg-emerald-500/5 dark:bg-emerald-500/10 w-fit px-2 py-0.5 rounded-lg border border-emerald-500/10">
-                                                        <CheckCircle2 size={13} className="text-emerald-600 dark:text-emerald-500" />
-                                                        {item.note}
+                                                <div className="min-w-0">
+                                                    <div className={cn(
+                                                        'text-lg font-black tracking-tight tabular-nums leading-tight',
+                                                        isNegative ? 'text-rose-600 dark:text-rose-400' : 'text-primary dark:text-emerald-300'
+                                                    )}>
+                                                        {isNegative ? '− ' : '+ '}
+                                                        {formatCurrency(Math.abs(item.value))}
+                                                        <span className="text-xs font-bold opacity-60 ml-1">đ</span>
                                                     </div>
-                                                )}
+                                                    {item.note && (
+                                                        <div className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1 mt-0.5 truncate">
+                                                            <CheckCircle2 size={11} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+                                                            <span className="truncate">{item.note}</span>
+                                                        </div>
+                                                    )}
+                                                </div>
                                             </div>
-                                        </div>
-                                        <div className="flex items-center gap-4">
-                                            <span className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase bg-transparent px-2.5 py-1.5 rounded-xl shadow-sm opacity-0 group-hover:opacity-100 transition-opacity">
-                                                {item.timestamp}
-                                            </span>
-                                            <m.button
-                                                whileHover={{ scale: 1.1 }}
-                                                whileTap={{ scale: 0.9 }}
-                                                onClick={() => removeLine(item.id)}
-                                                className="p-2.5 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-xl transition-all border-2 border-transparent hover:border-red-500/10"
-                                            >
-                                                <X size={18} strokeWidth={2.5} />
-                                            </m.button>
-                                        </div>
-                                    </m.div>
-                                ))
+
+                                            <div className="flex items-center gap-3 shrink-0">
+                                                <div className="text-right">
+                                                    <div className="text-xs font-black text-slate-700 dark:text-slate-200 tabular-nums">
+                                                        = {formatCurrency(item.running)} đ
+                                                    </div>
+                                                    <div className="text-[10px] font-semibold text-slate-400 tabular-nums">
+                                                        {item.timestamp}
+                                                    </div>
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => removeLine(item.id)}
+                                                    className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-500/10 rounded-lg transition-colors cursor-pointer"
+                                                    title="Xóa dòng này"
+                                                >
+                                                    <X size={15} strokeWidth={2.5} />
+                                                </button>
+                                            </div>
+                                        </m.div>
+                                    );
+                                })
                             )}
                         </AnimatePresence>
                     </div>
 
-                    {/* Tape Footer Summary Bar */}
-                    <div className="p-5 bg-transparent border-t border-border">
-                        <div className="flex items-center justify-between">
-                            <div className="text-xs font-black text-slate-400 uppercase tracking-widest">Tổng kết sổ nợ</div>
-                            <div className="text-3xl md:text-4xl font-black text-[#2d5016] dark:text-[#d4a574] tabular-nums tracking-tight">{formatCurrency(total)} đ</div>
+                    </div>
+
+                    {/* Bubble 2: Floating Total Summary Card */}
+                    <div className="rounded-2xl px-5 py-3.5 bg-gradient-to-r from-primary via-[#3a681d] to-primary dark:from-emerald-700 dark:via-emerald-600 dark:to-emerald-700 text-white border border-white/15 shadow-[0_12px_28px_-12px_rgba(45,80,22,0.45)] flex items-center justify-between gap-4 shrink-0">
+                        <div>
+                            <div className="text-[10px] font-black text-white/75 uppercase tracking-widest">
+                                Tổng kết sổ nợ
+                            </div>
+                            <div className="text-2xl sm:text-3xl font-black tracking-tight tabular-nums leading-tight mt-0.5">
+                                {formatCurrency(total)} <span className="text-base font-bold opacity-80">đ</span>
+                            </div>
                         </div>
+                        <button
+                            type="button"
+                            onClick={copyTotal}
+                            className="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white font-black text-xs uppercase tracking-wider flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer shrink-0"
+                            title="Sao chép tổng số tiền"
+                        >
+                            <Copy size={14} />
+                            <span>Copy</span>
+                        </button>
                     </div>
                 </div>
             </div>
+
             <ConfirmModal
                 isOpen={showClearConfirm}
                 title="Xóa toàn bộ lịch sử"

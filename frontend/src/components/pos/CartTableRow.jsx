@@ -66,9 +66,10 @@ const CartTableRow = React.memo(function CartTableRow({
   onKeyDownSearch
 }) {
   const product = item.product || (item.product_id ? productsList.find(s => s.id === item.product_id) : null) || item;
-  const isLoss = item.price < item.cost_price;
-  const isBelowNewCost = item.latest_cost_price > 0 && item.price < item.latest_cost_price && item.price >= item.cost_price;
-  const isLowPrice = product && item.price < product.sale_price && item.price >= (item.latest_cost_price || item.cost_price);
+  const isCustomItem = !item.product_id;
+  const isLoss = !isCustomItem && item.price < item.cost_price;
+  const isBelowNewCost = !isCustomItem && item.latest_cost_price > 0 && item.price < item.latest_cost_price && item.price >= item.cost_price;
+  const isLowPrice = !isCustomItem && product && item.price < product.sale_price && item.price >= (item.latest_cost_price || item.cost_price);
   const isPriceSynced = product && selectedPartner && partnerCustomPrices[item.product_id] !== undefined && item.price === product.sale_price;
   const stableKey = item.cartId || `prod-${item.product_id || index}`;
 

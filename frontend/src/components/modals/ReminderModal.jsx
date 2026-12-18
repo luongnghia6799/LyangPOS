@@ -26,6 +26,7 @@ import { queryClient } from '../../lib/queryClient';
 import Portal from '../widgets/Portal';
 import CustomSelect from '../forms/CustomSelect';
 import CustomDateTimePicker from '../forms/CustomDateTimePicker';
+import { useCardGlassStyle, useGlassTheme } from '../../utils/cardGlassStyle';
 
 const SOUND_THEMES = [
   { id: 'tts', name: 'Đọc Giọng Nói AI (Mặc định)', desc: 'Tự động phát âm Tiếng Việt qua giọng AI' },
@@ -54,6 +55,21 @@ const PRESET_COLORS = [
 ];
 
 export default function ReminderModal({ isOpen, onClose, initialData = null }) {
+  const isGlassTheme = useGlassTheme();
+  const rawModalGlassStyle = useCardGlassStyle({ opacityScale: 1.55, includeGlow: false });
+  const modalGlassStyle = isGlassTheme
+    ? {
+        ...rawModalGlassStyle,
+        backgroundColor: rawModalGlassStyle.backdropFilter
+          ? rawModalGlassStyle.backgroundColor
+          : (document.documentElement.classList.contains('dark')
+              ? 'rgba(14, 22, 16, 0.80)'
+              : 'rgba(255, 255, 255, 0.78)'),
+        backdropFilter: rawModalGlassStyle.backdropFilter || 'blur(20px)',
+        WebkitBackdropFilter: rawModalGlassStyle.WebkitBackdropFilter || 'blur(20px)',
+      }
+    : {};
+
   const [reminders, setReminders] = useState([]);
   const [loading, setLoading] = useState(false);
   const [filterTab, setFilterTab] = useState('pending'); // 'pending', 'all', 'completed'
@@ -315,7 +331,13 @@ export default function ReminderModal({ isOpen, onClose, initialData = null }) {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 12 }}
               transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-              className="relative z-10 w-full max-w-3xl bg-[#faf8f3] dark:bg-[#121614] rounded-3xl shadow-2xl border border-[#8b6f47]/30 dark:border-white/10 flex flex-col max-h-[90vh] overflow-hidden transform-gpu will-change-transform"
+              style={modalGlassStyle}
+              className={cn(
+                "relative z-10 w-full max-w-3xl rounded-3xl shadow-2xl border flex flex-col max-h-[90vh] overflow-hidden transform-gpu will-change-transform",
+                isGlassTheme
+                  ? "border-primary/20 dark:border-emerald-400/20"
+                  : "bg-[#faf8f3] dark:bg-[#121614] border-[#8b6f47]/30 dark:border-white/10"
+              )}
             >
               {/* Top Header */}
               <div className="p-4 sm:p-5 bg-gradient-to-r from-[#2d5016]/10 via-[#2d5016]/5 to-transparent dark:from-emerald-950/40 border-b border-[#8b6f47]/15 dark:border-white/10 flex items-center justify-between shrink-0">
@@ -374,7 +396,10 @@ export default function ReminderModal({ isOpen, onClose, initialData = null }) {
                     exit={{ y: -10 }}
                     transition={{ duration: 0.25, ease: 'easeOut' }}
                     onSubmit={handleSave}
-                    className="bg-white/95 dark:bg-slate-900/95 rounded-2xl p-4 sm:p-5 border border-emerald-500/30 shadow-lg space-y-4 mb-2"
+                    className={cn(
+                      "rounded-2xl p-4 sm:p-5 border border-emerald-500/30 shadow-lg space-y-4 mb-2",
+                      isGlassTheme ? "bg-white/65 dark:bg-slate-900/60 backdrop-blur-md" : "bg-white/95 dark:bg-slate-900/95"
+                    )}
                   >
                     <div className="flex items-center justify-between border-b border-slate-200/60 dark:border-slate-800 pb-2.5">
                     <h4 className="text-xs font-black uppercase tracking-wider text-[#2d5016] dark:text-emerald-400 flex items-center gap-2">
@@ -671,7 +696,9 @@ export default function ReminderModal({ isOpen, onClose, initialData = null }) {
                           ? 'bg-slate-50/60 dark:bg-slate-900/40 border-slate-200/60 dark:border-slate-800/60 opacity-60'
                           : isOverdue
                           ? 'bg-rose-50/50 dark:bg-rose-950/20 border-rose-500/30 shadow-xs'
-                          : 'bg-white/90 dark:bg-slate-900/80 border-[#8b6f47]/20 dark:border-slate-800 shadow-xs hover:border-[#2d5016]/40 dark:hover:border-emerald-500/40'
+                          : isGlassTheme
+                            ? 'bg-white/60 dark:bg-slate-900/50 border-primary/15 dark:border-emerald-400/15 shadow-xs hover:border-primary/35 dark:hover:border-emerald-400/35'
+                            : 'bg-white/90 dark:bg-slate-900/80 border-[#8b6f47]/20 dark:border-slate-800 shadow-xs hover:border-[#2d5016]/40 dark:hover:border-emerald-500/40'
                       )}
                     >
                       {/* Left Status Checkbox */}

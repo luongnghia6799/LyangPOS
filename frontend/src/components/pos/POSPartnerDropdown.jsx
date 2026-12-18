@@ -1,5 +1,5 @@
-import React, { memo } from 'react';
-import { motion as m, AnimatePresence } from 'framer-motion';
+import React, { memo, useRef, useCallback } from 'react';
+import { AnimatePresence } from 'framer-motion';
 import { User, Plus, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import ResizableDropdownContainer from '@/components/widgets/ResizableDropdownContainer';
@@ -19,10 +19,23 @@ const POSPartnerDropdown = memo(function POSPartnerDropdown({
   onSelectRetail,
   onSelectPartner,
   onCreateQuickPartner,
-  onContextMenu
+  onContextMenu,
+  showRetailOption = true,
+  defaultWidth = 600,
+  dropdownStyle
 }) {
+  const cbRef = useRef({ onHover, onSelectPartner, onContextMenu, activeIndex });
+  cbRef.current = { onHover, onSelectPartner, onContextMenu, activeIndex };
+
+  const stableHover = useCallback((index) => {
+    if (cbRef.current.activeIndex !== index) cbRef.current.onHover?.(index);
+  }, []);
+  const stableSelectPartner = useCallback((selected) => cbRef.current.onSelectPartner?.(selected), []);
+  const stableContextMenu = useCallback((e, p) => cbRef.current.onContextMenu?.(e, p), []);
+
   const hasSearch = Boolean(searchQuery);
-  const itemCount = filteredPartners.length + (hasSearch ? 1 : 0);
+  const showRetail = showRetailOption && !hasSearch;
+  const itemCount = filteredPartners.length + (hasSearch ? 1 : (showRetail ? 1 : 0));
 
   return (
     <AnimatePresence>
@@ -33,63 +46,58 @@ const POSPartnerDropdown = memo(function POSPartnerDropdown({
           dropdownKey="pos-partner-dropdown"
           storageKey="pos_partner_dropdown_size"
           coords={null}
-          defaultWidth={600}
+          defaultWidth={defaultWidth}
           defaultMaxHeight={500}
           className="!z-[3000] frosted-glass dropdown-frosted-glass"
+          style={dropdownStyle}
           scrollRef={scrollRef}
           itemCount={itemCount}
         >
           {/* Option: Default Retail Guest (Khách vãng lai) */}
-          {!hasSearch && (
-            <m.div
+          {showRetail && (
+            <div
               data-index={0}
+              style={{ contain: 'layout style' }}
               className={cn(
-                "dropdown-item flex items-center gap-3.5 px-4 py-3.5 transition-all relative cursor-pointer",
-                activeIndex === 0 && "active"
+                "pos-search-row relative flex items-center justify-between gap-3 px-3 py-2 rounded-xl cursor-pointer select-none border",
+                activeIndex === 0 ? "is-active" : "border-transparent"
               )}
-              onMouseMove={() => {
-                if (activeIndex !== 0) onHover?.(0);
+              onMouseMove={(e) => {
+                if (activeIndex !== 0 && (e.movementX !== 0 || e.movementY !== 0)) {
+                  stableHover(0);
+                }
               }}
               onMouseDown={e => {
                 e.preventDefault();
                 onSelectRetail?.();
               }}
             >
-              <div
+              <span
                 className={cn(
-                  "w-11 h-11 rounded-2xl flex items-center justify-center transition-all relative z-10 shrink-0 border",
-                  activeIndex === 0
-                    ? "bg-white/20 text-white border-transparent"
-                    : "bg-black/[0.04] dark:bg-white/10 text-slate-700 dark:text-slate-300 border-black/5 dark:border-white/10 shadow-xs"
+                  "pos-search-accent absolute left-1 top-2 bottom-2 w-[3px] rounded-full",
+                  activeIndex === 0 ? "opacity-100" : "opacity-0"
                 )}
-              >
-                <User size={22} strokeWidth={2.5} />
+              />
+              <div className="flex items-center gap-2.5 pl-1 min-w-0">
+                <div className="pos-search-avatar w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border bg-primary/[0.07] dark:bg-white/[0.08] text-primary dark:text-emerald-300 border-primary/12 dark:border-white/10">
+                  <User size={17} strokeWidth={2.4} />
+                </div>
+                <div className="min-w-0">
+                  <p className="pos-search-title font-black uppercase tracking-tight text-[14.5px] leading-snug text-slate-800 dark:text-slate-100">
+                    Khách vãng lai
+                  </p>
+                  <p className="pos-search-sub text-[10.5px] font-bold text-slate-500 dark:text-slate-400 leading-snug">
+                    Mặc định không lưu công nợ
+                  </p>
+                </div>
               </div>
-              <div className="relative z-10 py-1">
-                <p
-                  className={cn(
-                    "font-black uppercase tracking-tight text-base md:text-[17px] leading-snug pt-0.5",
-                    activeIndex === 0 ? "text-white" : "text-slate-900 dark:text-white"
-                  )}
-                >
-                  KHÁCH VÃNG LAI
-                </p>
-                <p
-                  className={cn(
-                    "text-[11px] font-bold uppercase tracking-widest leading-relaxed mt-0.5",
-                    activeIndex === 0 ? "text-white/80" : "text-slate-500 dark:text-slate-400"
-                  )}
-                >
-                  MẶC ĐỊNH KHÔNG LƯU NỢ
-                </p>
-              </div>
-            </m.div>
+            </div>
           )}
 
           {/* List of matched partners */}
           {filteredPartners.map((partner, idx) => {
-            const isItemActive = hasSearch ? activeIndex === idx : activeIndex === idx + 1;
-            const targetIndex = hasSearch ? idx : idx + 1;
+            const targetIndex = showRetail ? idx + 1 : idx;
+            const isItemActive = activeIndex === targetIndex;
             return (
               <PartnerSearchItem
                 key={partner.id}
@@ -97,9 +105,9 @@ const POSPartnerDropdown = memo(function POSPartnerDropdown({
                 isActive={isItemActive}
                 index={idx}
                 targetIndex={targetIndex}
-                onHover={(index) => onHover?.(index)}
-                onSelect={(selected) => onSelectPartner?.(selected)}
-                onContextMenu={(e, p) => onContextMenu?.(e, p)}
+                onHover={stableHover}
+                onSelect={stableSelectPartner}
+                onContextMenu={stableContextMenu}
               />
             );
           })}
@@ -107,26 +115,30 @@ const POSPartnerDropdown = memo(function POSPartnerDropdown({
           {/* Option: Quick create new partner */}
           {hasSearch && (
             <div
-              className="dropdown-item flex items-center justify-between group/add border-t border-black/5 dark:border-white/5 px-4 py-3 cursor-pointer"
-              onMouseDown={e => {
-                e.preventDefault();
-                onCreateQuickPartner?.(searchQuery);
-              }}
+              className="mt-1 pt-1 border-t border-primary/10 dark:border-white/10"
             >
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 bg-primary/10 rounded-xl flex items-center justify-center group-hover/add:rotate-90 transition-transform text-primary shrink-0">
-                  <Plus size={18} strokeWidth={3} />
+              <div
+                className="flex items-center justify-between group/add px-3 py-2 rounded-xl hover:bg-primary/[0.08] dark:hover:bg-emerald-500/15 cursor-pointer transition-colors"
+                onMouseDown={e => {
+                  e.preventDefault();
+                  onCreateQuickPartner?.(searchQuery);
+                }}
+              >
+                <div className="flex items-center gap-2.5 pl-1">
+                  <div className="w-8 h-8 bg-primary/12 dark:bg-emerald-500/20 rounded-xl flex items-center justify-center group-hover/add:rotate-90 transition-transform text-primary dark:text-emerald-300 shrink-0">
+                    <Plus size={16} strokeWidth={3} />
+                  </div>
+                  <div>
+                    <p className="text-[9.5px] font-black uppercase tracking-widest text-slate-400 leading-none">
+                      Đối tác mới
+                    </p>
+                    <p className="text-xs font-black tracking-tight text-primary dark:text-emerald-300 leading-snug mt-0.5">
+                      Tạo nhanh "{searchQuery}"
+                    </p>
+                  </div>
                 </div>
-                <div className="py-0.5">
-                  <p className="text-[10px] font-black uppercase tracking-widest opacity-60 leading-normal">
-                    Đối tác mới
-                  </p>
-                  <p className="text-sm font-black uppercase tracking-tight text-primary leading-snug pt-0.5">
-                    Tạo nhanh "{searchQuery}"
-                  </p>
-                </div>
+                <ChevronRight size={16} strokeWidth={2.5} className="text-primary/60 dark:text-emerald-400/70 group-hover/add:translate-x-0.5 transition-transform" />
               </div>
-              <ChevronRight size={18} strokeWidth={3} className="opacity-40 group-hover/add:translate-x-1 transition-transform" />
             </div>
           )}
         </ResizableDropdownContainer>

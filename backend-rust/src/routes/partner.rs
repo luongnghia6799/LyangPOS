@@ -931,7 +931,11 @@ pub async fn get_partner_ledger(
                 let prod_id: Option<i64> = row.get("product_id");
                 let qty: f64 = row.get::<Option<f64>, _>("quantity").unwrap_or(0.0);
                 let price: f64 = row.get::<Option<f64>, _>("price").unwrap_or(0.0);
-                let cost_price: f64 = row.get::<Option<f64>, _>("cost_price").unwrap_or(0.0);
+                let cost_price: f64 = if prod_id.is_none() {
+                    price
+                } else {
+                    row.get::<Option<f64>, _>("cost_price").unwrap_or(0.0)
+                };
                 let p_name: Option<String> = row.get("product_name");
                 let p_override: Option<String> = row.get("product_name_override");
                 let name = p_override.or(p_name).unwrap_or_else(|| "Sản phẩm".into());

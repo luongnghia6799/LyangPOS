@@ -1,17 +1,20 @@
 import React from 'react';
-import { 
-  PackageX, 
-  CircleAlert, 
-  PackageCheck, 
-  ReceiptText, 
-  Clock 
+import {
+  PackageX,
+  CircleAlert,
+  PackageCheck,
+  ReceiptText,
+  Clock
 } from 'lucide-react';
 import { cn, formatNumber, formatRelativePurchaseDate, normalizeUOM } from '@/lib/utils';
 import MarqueeText from '@/components/widgets/MarqueeText';
 
 /**
  * Memoized single item in Product Search Dropdown.
- * Only re-renders when its own `isActive` status or data changes.
+ * Spotlight / Raycast-inspired Theme Glass row:
+ * - Floating rounded-xl selection pill with left theme accent bar
+ * - Preserves semantic badge colors (stock, combo, last purchase) when active
+ * - Compact 2-line hierarchy so more products are visible at once
  */
 const ProductSearchItem = React.memo(function ProductSearchItem({
   product,
@@ -31,7 +34,11 @@ const ProductSearchItem = React.memo(function ProductSearchItem({
 
   return (
     <div
-      onMouseEnter={() => onHover?.(index)}
+      onMouseMove={(e) => {
+        if (!isActive && (e.movementX !== 0 || e.movementY !== 0)) {
+          onHover?.(index);
+        }
+      }}
       onMouseDown={(e) => {
         e.preventDefault();
         onSelect?.(product);
@@ -41,11 +48,24 @@ const ProductSearchItem = React.memo(function ProductSearchItem({
         e.stopPropagation();
         onContextMenu?.(e, product);
       }}
-      className={cn("dropdown-item flex justify-between items-center", isActive && "active")}
+      style={{ contain: 'layout style' }}
+      className={cn(
+        "pos-search-row group/item relative flex justify-between items-center gap-3 px-3 py-2 rounded-xl cursor-pointer select-none border",
+        isActive ? "is-active" : "border-transparent"
+      )}
     >
-      <div className="flex-1 flex flex-col gap-1.5 relative z-10 min-w-0 overflow-hidden mr-3">
-        {/* Row 1: Name + Badges */}
-        <div className="flex items-center gap-3 min-w-0">
+      {/* Left Accent Indicator Pill */}
+      <span
+        className={cn(
+          "pos-search-accent absolute left-1 top-2 bottom-2 w-[3px] rounded-full",
+          isActive ? "opacity-100" : "opacity-0"
+        )}
+      />
+
+      {/* Left Column: Name + Metadata */}
+      <div className="flex-1 flex flex-col gap-1 relative z-10 min-w-0 overflow-hidden pl-1">
+        {/* Row 1: Product Name + Inline Status Badges */}
+        <div className="flex items-center gap-2 min-w-0">
           <div className="min-w-0 flex-1 overflow-hidden">
             <MarqueeText
               text={product.name}
@@ -55,36 +75,30 @@ const ProductSearchItem = React.memo(function ProductSearchItem({
                 onContextMenu?.(e, product);
               }}
               isActive={isActive}
-              className="font-black tracking-tight leading-relaxed"
-              style={{
-                color: isActive ? colorTheme.accent : colorTheme.main,
-                fontSize: "16px",
-                transform: isActive ? "translateX(4px)" : "none",
-                transition: "transform 140ms ease, color 140ms ease"
-              }}
+              className="pos-search-title font-black tracking-tight leading-snug text-[14.5px] text-slate-800 dark:text-slate-100"
             />
           </div>
 
           {product.is_combo && (
-            <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-500/15 via-amber-500/20 to-orange-500/15 text-amber-700 dark:text-amber-300 text-[10px] font-black tracking-widest border border-amber-500/30 dark:border-amber-400/40 shadow-xs shadow-amber-500/10">
+            <span className="shrink-0 px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[9.5px] font-black tracking-widest border border-amber-500/25">
               COMBO
             </span>
           )}
 
           {showLastPurchaseBadge && lastPurchase && (
-            <span 
-              className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-indigo-500/15 via-indigo-500/20 to-violet-500/15 dark:from-indigo-500/25 dark:to-violet-500/30 text-indigo-700 dark:text-indigo-300 text-[10.5px] font-black border border-indigo-500/30 dark:border-indigo-400/40 shadow-xs shadow-indigo-500/10 animate-in fade-in zoom-in-90 duration-200 transition-all hover:scale-105 select-none backdrop-blur-md" 
+            <span
+              className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-500/12 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 text-[10px] font-extrabold border border-indigo-500/25 select-none"
               title={`Đã mua: ${formatRelativePurchaseDate(lastPurchase.last_date)} (Giá: ${formatNumber(lastPurchase.last_price)}đ)`}
             >
-              <Clock size={11} className="text-indigo-600 dark:text-indigo-400 shrink-0" />
-              Đã mua: {formatRelativePurchaseDate(lastPurchase.last_date)}
+              <Clock size={10} className="shrink-0" />
+              {formatRelativePurchaseDate(lastPurchase.last_date)}
             </span>
           )}
         </div>
 
-        {/* Row 2: Stock, Barcode, Unit, Ingredients */}
-        <div className="flex items-center gap-2 text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest flex-wrap">
-          {/* Stock Badge */}
+        {/* Row 2: Compact Stock, Code, Unit & Active Ingredient */}
+        <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500 dark:text-slate-400 flex-wrap">
+          {/* Interactive Stock Pill */}
           <div
             onClick={(e) => {
               e.stopPropagation();
@@ -97,94 +111,77 @@ const ProductSearchItem = React.memo(function ProductSearchItem({
               });
             }}
             className={cn(
-              "px-2.5 py-0.5 rounded-full text-[11px] font-black transition-all flex items-center gap-1.5 hover:scale-105 active:scale-95 group/stock cursor-pointer select-none shadow-xs shrink-0 normal-case border backdrop-blur-md",
+              "pos-search-stock px-2 py-0.5 rounded-md text-[10.5px] font-black transition-colors flex items-center gap-1.5 cursor-pointer select-none shrink-0 border",
               product.stock <= 0
-                ? "bg-gradient-to-r from-rose-500/15 via-red-500/20 to-rose-600/15 dark:from-rose-500/25 dark:to-rose-600/30 text-rose-700 dark:text-rose-300 border-rose-500/35 dark:border-rose-400/45 shadow-rose-500/10 hover:border-rose-500/60"
+                ? "bg-rose-500/12 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 border-rose-500/25 hover:border-rose-500/50"
                 : product.stock < 10
-                  ? "bg-gradient-to-r from-amber-500/15 via-orange-500/20 to-amber-600/15 dark:from-amber-500/25 dark:to-amber-600/30 text-amber-800 dark:text-amber-300 border-amber-500/35 dark:border-amber-400/45 shadow-amber-500/10 hover:border-amber-500/60"
-                  : "bg-gradient-to-r from-emerald-500/15 via-teal-500/20 to-emerald-600/15 dark:from-emerald-500/25 dark:to-emerald-600/30 text-emerald-800 dark:text-emerald-300 border-emerald-500/35 dark:border-emerald-400/45 shadow-emerald-500/10 hover:border-emerald-500/60"
+                  ? "bg-amber-500/12 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border-amber-500/25 hover:border-amber-500/50"
+                  : "bg-emerald-500/12 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border-emerald-500/25 hover:border-emerald-500/50"
             )}
-            title="Kiểm tồn nhanh"
+            title="Bấm để kiểm tồn nhanh"
           >
             <div className="flex items-center gap-1 tabular-nums">
               {product.stock <= 0 ? (
-                <PackageX size={12} strokeWidth={2.6} className="text-rose-600 dark:text-rose-400 shrink-0" />
+                <PackageX size={11} strokeWidth={2.5} className="text-rose-600 dark:text-rose-400 shrink-0" />
               ) : product.stock < 10 ? (
-                <CircleAlert size={12} strokeWidth={2.6} className="text-amber-600 dark:text-amber-400 shrink-0" />
+                <CircleAlert size={11} strokeWidth={2.5} className="text-amber-600 dark:text-amber-400 shrink-0" />
               ) : (
-                <PackageCheck size={12} strokeWidth={2.6} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <PackageCheck size={11} strokeWidth={2.5} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
               )}
-              <span className="tabular-nums font-black">
-                {product.stock}
-              </span>
+              <span className="tabular-nums font-black">{product.stock}</span>
             </div>
 
             {accountingEnabled && (
               <>
-                <span className="w-px h-3 bg-current opacity-25 shrink-0" />
-                <div 
-                  className="inline-flex items-center gap-1 shrink-0 whitespace-nowrap opacity-90" 
+                <span className="w-px h-2.5 bg-current opacity-25 shrink-0" />
+                <div
+                  className="inline-flex items-center gap-0.5 shrink-0 whitespace-nowrap opacity-85"
                   title="Tồn sổ sách kế toán"
                 >
-                  <ReceiptText size={11} strokeWidth={2.4} className="shrink-0" />
-                  <span className="tabular-nums font-black">
-                    {product.accounting_stock || 0}
-                  </span>
+                  <ReceiptText size={10} strokeWidth={2.3} className="shrink-0" />
+                  <span className="tabular-nums font-black">{product.accounting_stock || 0}</span>
                 </div>
               </>
             )}
           </div>
 
-          {/* Barcode / Code */}
+          {/* Code */}
           {product.code && (
-            <span className={cn(
-              "shrink-0 px-2 py-0.5 rounded-md font-mono text-[9.5px] font-black tabular-nums transition-colors",
-              isActive ? "bg-white/20 text-white" : "bg-slate-900/10 dark:bg-white/10 text-slate-600 dark:text-slate-300"
-            )}>
+            <span className="pos-search-code shrink-0 px-1.5 py-0.5 rounded-md font-mono text-[9.5px] font-bold tabular-nums bg-slate-900/[0.05] dark:bg-white/[0.07] text-slate-500 dark:text-slate-400">
               {product.code}
             </span>
           )}
 
-          {/* Main Unit */}
-          <span className={cn(
-            "px-2.5 py-0.5 rounded-md transition-colors font-bold",
-            isActive ? "bg-white/20 text-white" : "bg-black/[0.05] dark:bg-white/[0.08] text-slate-700 dark:text-slate-300"
-          )}>
+          {/* Unit + Multiplier */}
+          <span className="pos-search-unit shrink-0 px-1.5 py-0.5 rounded-md text-[9.5px] font-extrabold uppercase tracking-wide bg-slate-900/[0.04] dark:bg-white/[0.06] text-slate-600 dark:text-slate-300">
             {normalizeUOM(product.unit)}
+            {product.multiplier > 1 && (
+              <span className="opacity-65 font-bold ml-1">
+                · {normalizeUOM(product.secondary_unit)} ×{product.multiplier}
+              </span>
+            )}
           </span>
-
-          {/* Secondary Unit */}
-          {product.multiplier > 1 && (
-            <span className={isActive ? "text-white/60" : "text-slate-500 opacity-60"}>
-              / {normalizeUOM(product.secondary_unit)} (x{product.multiplier})
-            </span>
-          )}
 
           {/* Active Ingredient */}
           {product.active_ingredient && (
-            <span 
-              className="text-[11px] font-bold italic tracking-wide text-slate-400 dark:text-slate-400 normal-case truncate max-w-[280px]" 
-              style={{ color: isActive ? colorTheme.accentMuted : colorTheme.muted }} 
+            <span
+              className="pos-search-sub text-[10.5px] font-semibold italic text-slate-400 dark:text-slate-400 truncate max-w-[260px]"
               title={product.active_ingredient}
             >
-              • {product.active_ingredient}
+              · {product.active_ingredient}
             </span>
           )}
         </div>
       </div>
 
-      {/* Right Column: Price & Latest Cost Price */}
-      <div className="flex items-center gap-4 relative z-10 shrink-0">
-        <div className="flex flex-col items-end gap-1">
-          <div 
-            className="text-[22px] font-black tracking-tighter tabular-nums" 
-            style={{ color: isActive ? colorTheme.accent : colorTheme.main }}
-          >
-            {formatNumber(price)}
-          </div>
-          <div className="text-[10px] font-black text-slate-500 dark:text-slate-500 uppercase tracking-widest opacity-80">
-            NHẬP CUỐI: {formatNumber(product.latest_cost_price)}
-          </div>
+      {/* Right Column: Price + Latest Cost (flush right, zero wasted space) */}
+      <div className="flex flex-col items-end relative z-10 shrink-0">
+        <div className="pos-search-price text-[18px] font-black tracking-tight tabular-nums leading-tight text-slate-800 dark:text-white">
+          {formatNumber(price)}
+          <span className="text-[11px] font-bold opacity-55 ml-0.5">₫</span>
+        </div>
+        <div className="pos-search-cost text-[10px] font-bold text-slate-400 dark:text-slate-500 tabular-nums mt-0.5">
+          Nhập: {formatNumber(product.latest_cost_price)}
         </div>
       </div>
     </div>

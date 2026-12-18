@@ -304,11 +304,11 @@ export default function Settings() {
     const [uiSubTab, setUiSubTab] = useState('sidebar');
 
     const TABS = [
-        { id: 'general', label: 'Cửa hàng & Ngân quỹ', icon: Building, desc: 'Tên trang trại, hotline, địa chỉ và ngân quỹ' },
-        { id: 'network', label: 'Mạng & Đồng bộ LAN', icon: Wifi, desc: 'Cấu hình máy chủ, máy trạm và cổng nội bộ' },
-        { id: 'database', label: 'Cơ sở dữ liệu', icon: Database, desc: 'Sao lưu, phục hồi, dọn dẹp và tối ưu máy chủ' },
-        { id: 'ui', label: 'Cá nhân hóa UI/UX', icon: Monitor, desc: 'Ẩn/Hiện Menu Sidebar, Mascot, phân hệ & danh mục' },
-        { id: 'shortcuts', label: 'Phím tắt thao tác', icon: Keyboard, desc: 'Tùy biến phím tắt bán hàng nhanh (F1 - F12)' }
+        { id: 'general', label: 'Cửa hàng & Ngân quỹ', shortLabel: 'Cửa hàng', icon: Building, desc: 'Tên trang trại, hotline, địa chỉ và ngân quỹ' },
+        { id: 'network', label: 'Mạng & Đồng bộ LAN', shortLabel: 'Mạng LAN', icon: Wifi, desc: 'Cấu hình máy chủ, máy trạm và cổng nội bộ' },
+        { id: 'database', label: 'Cơ sở dữ liệu', shortLabel: 'Dữ liệu', icon: Database, desc: 'Sao lưu, phục hồi, dọn dẹp và tối ưu máy chủ' },
+        { id: 'ui', label: 'Cá nhân hóa UI/UX', shortLabel: 'UI / UX', icon: Monitor, desc: 'Ẩn/Hiện Menu Sidebar, Mascot, phân hệ & danh mục' },
+        { id: 'shortcuts', label: 'Phím tắt thao tác', shortLabel: 'Phím tắt', icon: Keyboard, desc: 'Tùy biến phím tắt bán hàng nhanh (F1 - F12)' }
     ];
 
     useEffect(() => {
@@ -809,106 +809,82 @@ export default function Settings() {
     };
 
     return (
-        <div className="pt-2 px-4 pb-8 w-full h-full bg-transparent overflow-hidden flex flex-col relative font-sans">
-            <div className="flex-1 flex flex-col overflow-hidden">
+        <div className="pt-2 px-4 pb-2 w-full h-full min-h-0 bg-transparent overflow-hidden flex flex-col relative font-sans">
+            <div className="flex-1 min-h-0 flex flex-col gap-3 overflow-hidden">
                 {/* Visual background brand icon */}
                 <div className="absolute top-0 right-0 p-12 opacity-[0.015] pointer-events-none -mr-12 -mt-12 dark:opacity-[0.03]">
                     <Tractor size={320} className="text-emerald-700" />
                 </div>
 
-                {/* Compact Premium Header */}
-                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-8 relative z-10 px-4 md:px-0">
+                {/* Theme Glass Header: Title + Main 5-Tab Glass Switcher + Save Button */}
+                <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-3 shrink-0 relative z-20 pt-0.5">
                     <div>
-                        <h1 className="text-3xl md:text-4xl font-black text-primary tracking-tight flex items-center gap-3 pt-2 pb-0.5 leading-relaxed">
-                            <SettingsIcon className="text-primary" size={32} />
-                            CẤU HÌNH HỆ THỐNG
+                        <h1 className="text-2xl md:text-3xl font-black text-primary dark:text-emerald-400 tracking-tight uppercase flex items-center gap-2.5 leading-snug pt-0.5">
+                            <SettingsIcon className="text-primary dark:text-emerald-400 shrink-0" size={26} />
+                            Cấu hình hệ thống
                         </h1>
-                        <div className="flex items-center gap-2">
-                            <span className="px-2 py-0.5 bg-primary/10 text-primary text-[10px] font-black uppercase rounded-lg tracking-tighter">LyangPOS Argon Engine</span>
-                            <span className="w-1.5 h-1.5 rounded-full bg-primary"></span>
-                            <p className="text-[11px] font-bold text-gray-400 dark:text-gray-500">Quản trị & Cá nhân hóa vận hành POS</p>
+                        <div className="flex items-center gap-2 mt-0.5">
+                            <span className="px-1.5 py-0.5 bg-primary/10 text-primary dark:text-emerald-300 text-[9px] font-black uppercase rounded-md tracking-tighter">
+                                LyangPOS Argon Engine
+                            </span>
+                            <span className="w-1 h-1 rounded-full bg-primary/60" />
+                            <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                                Quản trị & Cá nhân hóa vận hành POS
+                            </p>
                         </div>
                     </div>
-                    <m.button
-                        whileHover={{ scale: 1.02, y: -1 }}
-                        whileTap={{ scale: 0.98 }}
-                        onClick={handleSave}
-                        disabled={loading}
-                        className="flex items-center gap-2 bg-primary hover:opacity-95 text-white px-6 py-3 rounded-xl font-black shadow-md shadow-primary/20 active:scale-95 disabled:opacity-50 transition-all uppercase text-[10px] tracking-[0.15em] border border-white/10 shrink-0 cursor-pointer"
-                    >
-                        <Save size={14} />
-                        {loading ? 'ĐANG LƯU...' : 'LƯU THAY ĐỔI'}
-                    </m.button>
+
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        {/* Theme Glass Main Tab Switcher */}
+                        <div className="pos-card flex items-center p-1 rounded-2xl gap-0.5 overflow-x-auto no-scrollbar">
+                            {TABS.map((tab) => {
+                                const Icon = tab.icon;
+                                const isSelected = activeTab === tab.id;
+                                return (
+                                    <button
+                                        key={tab.id}
+                                        type="button"
+                                        onClick={() => setActiveTab(tab.id)}
+                                        title={`${tab.label} — ${tab.desc}`}
+                                        className={cn(
+                                            "relative px-3.5 py-2 rounded-xl text-xs font-extrabold tracking-wide transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap select-none",
+                                            isSelected
+                                                ? "text-primary dark:text-emerald-300"
+                                                : "text-slate-600/85 dark:text-slate-300/80 hover:text-primary dark:hover:text-emerald-300"
+                                        )}
+                                    >
+                                        {isSelected && (
+                                            <m.div
+                                                layoutId="settingsMainTabIndicator"
+                                                className="absolute inset-0 rounded-xl bg-white/85 dark:bg-white/12 border border-primary/20 dark:border-emerald-400/30 shadow-[0_2px_10px_-2px_rgba(45,80,22,0.16),inset_0_1px_0_rgba(255,255,255,0.9)] dark:shadow-[0_2px_10px_-2px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.14)]"
+                                                transition={{ type: "spring", stiffness: 460, damping: 34, mass: 0.7 }}
+                                            />
+                                        )}
+                                        <Icon size={14} className={cn("relative z-10 shrink-0", isSelected ? "opacity-100" : "opacity-70")} />
+                                        <span className="relative z-10">{tab.shortLabel}</span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+
+                        {/* Theme Glass Save Action Pill */}
+                        <div className="pos-card p-1 rounded-2xl shrink-0">
+                            <button
+                                type="button"
+                                onClick={handleSave}
+                                disabled={loading}
+                                className="px-3.5 py-2 rounded-xl bg-primary/[0.11] hover:bg-primary hover:text-white dark:bg-emerald-400/15 dark:hover:bg-emerald-400 dark:hover:text-slate-950 text-primary dark:text-emerald-300 font-extrabold flex items-center gap-1.5 text-xs tracking-wide active:scale-95 disabled:opacity-50 transition-all whitespace-nowrap cursor-pointer"
+                            >
+                                <Save size={14} />
+                                <span>{loading ? 'Đang lưu...' : 'Lưu thay đổi'}</span>
+                            </button>
+                        </div>
+                    </div>
                 </div>
 
-                {/* Compact Dashboard Container Grid */}
-                <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start relative z-10 flex-1 overflow-hidden">
-
-                    {/* Left Side Tab Navigation List */}
-                    <div className="lg:col-span-1 flex flex-col gap-2 bg-[var(--card-bg)] backdrop-blur-md p-2.5 rounded-3xl border border-[var(--border-color)] shadow-xs">
-                        <div className="px-3.5 py-2 border-b border-[var(--border-color)] mb-0.5 flex items-center justify-between">
-                            <span className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">Danh Mục Cài Đặt</span>
-                            <span className="text-[9px] font-bold text-stone-400 dark:text-stone-500 font-mono">5 mục</span>
-                        </div>
-                        {TABS.map((tab) => {
-                            const Icon = tab.icon;
-                            const isSelected = activeTab === tab.id;
-                            return (
-                                <button
-                                    key={tab.id}
-                                    onClick={() => setActiveTab(tab.id)}
-                                    className={cn(
-                                        "flex items-center gap-3.5 p-3 rounded-2xl text-left transition-all duration-150 group cursor-pointer border",
-                                        isSelected
-                                            ? "bg-primary/10 border-primary/35 shadow-xs"
-                                            : "border-transparent hover:bg-primary/5"
-                                    )}
-                                >
-                                    <div className={cn(
-                                        "w-10 h-10 rounded-xl transition-all duration-150 flex items-center justify-center shrink-0 shadow-xs",
-                                        isSelected
-                                            ? "bg-primary text-white"
-                                            : "bg-stone-200/50 dark:bg-stone-800/60 text-stone-500 dark:text-stone-400 group-hover:bg-primary/10 group-hover:text-primary"
-                                    )}>
-                                        <Icon size={18} />
-                                    </div>
-                                    <div className="min-w-0 flex-1">
-                                        <p className={cn(
-                                            "text-xs font-black uppercase tracking-wider leading-tight mb-1 transition-colors duration-150",
-                                            isSelected
-                                                ? "text-primary"
-                                                : "text-stone-700 dark:text-stone-300 group-hover:text-primary"
-                                        )}>
-                                            {tab.label}
-                                        </p>
-                                        <p className={cn(
-                                            "text-[10px] font-medium line-clamp-1 leading-snug transition-colors duration-150",
-                                            isSelected
-                                                ? "text-primary/75"
-                                                : "text-stone-400 dark:text-stone-500 group-hover:text-stone-600 dark:group-hover:text-stone-400"
-                                        )}>
-                                            {tab.desc}
-                                        </p>
-                                    </div>
-                                    {isSelected && (
-                                        <div className="w-1.5 h-1.5 rounded-full bg-primary shrink-0 mr-1" />
-                                    )}
-                                </button>
-                            );
-                        })}
-                    </div>
-
-                    {/* Right Side Main Tab Panel */}
-                    <div className="lg:col-span-3 h-full overflow-y-auto custom-scrollbar pb-6 pr-2">
-                        <AnimatePresence mode="wait">
-                            <m.div
-                                key={activeTab}
-                                initial={{ opacity: 0, y: 10 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                exit={{ opacity: 0, y: -10 }}
-                                transition={{ duration: 0.2 }}
-                                className="bg-transparent p-2 md:p-4 rounded-[2rem] flex flex-col justify-between"
-                            >
+                {/* Full-Width Scrollable Content Panel (Zero left-sidebar squeeze) */}
+                <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden custom-scrollbar pb-10 relative z-10">
+                    <div key={activeTab} className="w-full flex flex-col justify-between">
                                 {/* TAB CONTENT: GENERAL (Cửa hàng & Ngân quỹ) */}
                                 {activeTab === 'general' && (
                                     <div className="space-y-6 animate-[fadeIn_0.2s_ease-out]">
@@ -997,8 +973,9 @@ export default function Settings() {
                                                     </div>
                                                 </div>
 
-                                                <div className="pt-2 text-[10px] text-stone-500 dark:text-slate-400 font-medium italic border-t border-stone-200/50 dark:border-slate-800">
-                                                    💡 Thông tin này sẽ tự động xuất hiện ở đầu hóa đơn in nhiệt / hóa đơn A4 và chứng từ kho.
+                                                <div className="pt-2 text-[10px] text-stone-500 dark:text-slate-400 font-medium italic border-t border-stone-200/50 dark:border-slate-800 flex items-start gap-1.5">
+                                                    <Info size={13} className="text-primary dark:text-emerald-400 shrink-0 mt-0.5" />
+                                                    <span>Thông tin này sẽ tự động xuất hiện ở đầu hóa đơn in nhiệt / hóa đơn A4 và chứng từ kho.</span>
                                                 </div>
                                             </div>
 
@@ -1080,8 +1057,9 @@ export default function Settings() {
                                                     </div>
                                                 </div>
 
-                                                <div className="pt-2 text-[10px] text-stone-500 dark:text-slate-400 font-medium italic border-t border-stone-200/50 dark:border-slate-800">
-                                                    💡 Mã VietQR tạo ra từ tài khoản này sẽ hiển thị ở màn hình POS để khách quét chuyển tiền trực tiếp.
+                                                <div className="pt-2 text-[10px] text-stone-500 dark:text-slate-400 font-medium italic border-t border-stone-200/50 dark:border-slate-800 flex items-start gap-1.5">
+                                                    <Info size={13} className="text-primary dark:text-emerald-400 shrink-0 mt-0.5" />
+                                                    <span>Mã VietQR tạo ra từ tài khoản này sẽ hiển thị ở màn hình POS để khách quét chuyển tiền trực tiếp.</span>
                                                 </div>
                                             </div>
                                         </div>
@@ -1160,8 +1138,9 @@ export default function Settings() {
                                                         />
                                                     </div>
 
-                                                    <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium italic pt-1 leading-relaxed">
-                                                        💡 Khi chọn tại đây, toàn bộ hệ thống (Trợ lý AI, Quét HĐ nhập hàng, Tra cứu hoạt chất) sẽ tự động sử dụng mô hình này.
+                                                    <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium italic pt-1 leading-relaxed flex items-start gap-1.5">
+                                                        <Info size={13} className="text-primary dark:text-emerald-400 shrink-0 mt-0.5" />
+                                                        <span>Khi chọn tại đây, toàn bộ hệ thống (Trợ lý AI, Quét HĐ nhập hàng, Tra cứu hoạt chất) sẽ tự động sử dụng mô hình này.</span>
                                                     </p>
                                                 </div>
 
@@ -1169,8 +1148,9 @@ export default function Settings() {
                                                 <div className="space-y-3 p-4 bg-white/70 dark:bg-slate-950/40 rounded-2xl border border-stone-200/80 dark:border-slate-800 shadow-2xs">
                                                     <div className="space-y-1">
                                                         <div className="flex items-center justify-between">
-                                                            <label className="text-[10px] font-black text-stone-600 dark:text-stone-400 uppercase tracking-wider ml-0.5">
-                                                                🔑 Gemini API Key Chính (Key #1)
+                                                            <label className="text-[10px] font-black text-stone-600 dark:text-stone-400 uppercase tracking-wider ml-0.5 flex items-center gap-1.5">
+                                                                <Key size={12} className="text-primary dark:text-emerald-400 shrink-0" />
+                                                                <span>Gemini API Key Chính (Key #1)</span>
                                                             </label>
                                                             <span className="text-[9px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-1.5 py-0.2 rounded border border-emerald-500/20">Ưu tiên 1</span>
                                                         </div>
@@ -1186,8 +1166,9 @@ export default function Settings() {
 
                                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                                         <div className="space-y-1">
-                                                            <label className="text-[10px] font-black text-stone-600 dark:text-stone-400 uppercase tracking-wider ml-0.5">
-                                                                🔑 Key Dự phòng 2 (Key #2)
+                                                            <label className="text-[10px] font-black text-stone-600 dark:text-stone-400 uppercase tracking-wider ml-0.5 flex items-center gap-1.5">
+                                                                <Key size={12} className="text-primary dark:text-emerald-400 shrink-0" />
+                                                                <span>Key Dự phòng 2 (Key #2)</span>
                                                             </label>
                                                             <input
                                                                 name="gemini_api_key_2"
@@ -1199,8 +1180,9 @@ export default function Settings() {
                                                             />
                                                         </div>
                                                         <div className="space-y-1">
-                                                            <label className="text-[10px] font-black text-stone-600 dark:text-stone-400 uppercase tracking-wider ml-0.5">
-                                                                🔑 Key Dự phòng 3 (Key #3)
+                                                            <label className="text-[10px] font-black text-stone-600 dark:text-stone-400 uppercase tracking-wider ml-0.5 flex items-center gap-1.5">
+                                                                <Key size={12} className="text-primary dark:text-emerald-400 shrink-0" />
+                                                                <span>Key Dự phòng 3 (Key #3)</span>
                                                             </label>
                                                             <input
                                                                 name="gemini_api_key_3"
@@ -1213,8 +1195,9 @@ export default function Settings() {
                                                         </div>
                                                     </div>
 
-                                                    <p className="text-[10px] text-stone-500 dark:text-slate-400 font-medium italic pt-1 leading-relaxed">
-                                                        💡 Hệ thống tự động <strong>xoay vòng và kích hoạt key dự phòng</strong> nếu key chính hết hạn ngạch (Rate Limit/Quota), đảm bảo hoạt động liên tục 24/7.
+                                                    <p className="text-[10px] text-stone-500 dark:text-slate-400 font-medium italic pt-1 leading-relaxed flex items-start gap-1.5">
+                                                        <Info size={13} className="text-primary dark:text-emerald-400 shrink-0 mt-0.5" />
+                                                        <span>Hệ thống tự động <strong>xoay vòng và kích hoạt key dự phòng</strong> nếu key chính hết hạn ngạch (Rate Limit/Quota), đảm bảo hoạt động liên tục 24/7.</span>
                                                     </p>
                                                 </div>
                                             </div>
@@ -1602,136 +1585,146 @@ export default function Settings() {
 
                                 {/* TAB CONTENT: DATABASE (Dữ liệu & Bảo mật) */}
                                 {activeTab === 'database' && (
-                                    <div className="space-y-6 animate-[fadeIn_0.2s_ease-out]">
-                                        {/* Header Section */}
-                                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-stone-200/80 dark:border-stone-800">
-                                            <div className="flex items-center gap-3.5">
-                                                <div className="w-11 h-11 bg-emerald-500/15 dark:bg-emerald-900/30 rounded-2xl flex items-center justify-center text-[#2d5016] dark:text-emerald-400 border border-emerald-500/25 shadow-2xs">
-                                                    <Database size={22} />
-                                                </div>
+                                    <div className="space-y-4">
+                                        {/* Unified 3-Column Theme Glass Stats Strip */}
+                                        <div className="pos-card rounded-2xl overflow-hidden grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-primary/10 dark:divide-slate-700/60">
+                                            <div className="px-5 py-3.5 flex items-center justify-between gap-3 bg-gradient-to-br from-primary/[0.06] via-transparent to-transparent">
                                                 <div>
-                                                    <h2 className="text-base font-black text-stone-800 dark:text-stone-100 uppercase tracking-wide">Quản trị Cơ sở dữ liệu</h2>
-                                                    <p className="text-[11px] font-medium text-stone-500 dark:text-stone-400 mt-0.5">Tải tệp sao lưu, phục hồi dữ liệu, tối ưu hóa và dọn dẹp hệ thống</p>
+                                                    <span className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">Dung lượng Cơ sở dữ liệu</span>
+                                                    <div className="flex items-baseline gap-1 mt-1">
+                                                        <span className="text-2xl font-black text-primary dark:text-emerald-300 tracking-tight tabular-nums">{dbStats?.db_size_mb || 0}</span>
+                                                        <span className="text-[10px] font-black text-primary/65 dark:text-emerald-400 uppercase">MB</span>
+                                                    </div>
+                                                </div>
+                                                <div className="w-10 h-10 rounded-xl bg-primary/10 dark:bg-emerald-500/20 text-primary dark:text-emerald-300 flex items-center justify-center shrink-0">
+                                                    <Database size={18} />
                                                 </div>
                                             </div>
-                                        </div>
 
-                                        {/* Live Stats Cards Grid */}
-                                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                                            <div className="p-4.5 bg-[#fbf9f5] dark:bg-stone-900/60 rounded-2xl border border-stone-200/80 dark:border-stone-800 shadow-xs flex flex-col justify-between min-h-[90px]">
-                                                <span className="text-[10px] font-black text-stone-500 dark:text-stone-400 uppercase tracking-wider">Dung lượng Cơ sở dữ liệu</span>
-                                                <div className="flex items-baseline gap-1 mt-2">
-                                                    <span className="text-2xl font-black text-[#2d5016] dark:text-emerald-400 tracking-tight">{dbStats?.db_size_mb || 0}</span>
-                                                    <span className="text-[10px] font-black text-[#2d5016]/60 dark:text-emerald-500 uppercase">MB</span>
+                                            <div className="px-5 py-3.5 flex items-center justify-between gap-3">
+                                                <div>
+                                                    <span className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">Tổng số đơn hàng đã bán</span>
+                                                    <div className="text-2xl font-black text-primary dark:text-emerald-300 tracking-tight tabular-nums mt-1">
+                                                        {(dbStats?.orders || 0).toLocaleString('vi-VN')}
+                                                    </div>
+                                                </div>
+                                                <div className="w-10 h-10 rounded-xl bg-primary/10 dark:bg-emerald-500/20 text-primary dark:text-emerald-300 flex items-center justify-center shrink-0">
+                                                    <Archive size={18} />
                                                 </div>
                                             </div>
-                                            <div className="p-4.5 bg-[#fbf9f5] dark:bg-stone-900/60 rounded-2xl border border-stone-200/80 dark:border-stone-800 shadow-xs flex flex-col justify-between min-h-[90px]">
-                                                <span className="text-[10px] font-black text-stone-500 dark:text-stone-400 uppercase tracking-wider">Tổng số đơn hàng đã bán</span>
-                                                <span className="text-2xl font-black text-[#2d5016] dark:text-emerald-400 tracking-tight mt-2">{dbStats?.orders || 0}</span>
-                                            </div>
-                                            <div className="p-4.5 bg-[#fbf9f5] dark:bg-stone-900/60 rounded-2xl border border-stone-200/80 dark:border-stone-800 shadow-xs flex flex-col justify-between min-h-[90px]">
-                                                <span className="text-[10px] font-black text-stone-500 dark:text-stone-400 uppercase tracking-wider">Máy chủ dịch vụ</span>
-                                                <div className="mt-2 flex">
-                                                    <span className="px-3 py-1 bg-emerald-500/10 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 text-[10px] font-black rounded-lg uppercase tracking-wider border border-emerald-500/20 shadow-2xs">
-                                                        Đang hoạt động (OK)
-                                                    </span>
+
+                                            <div className="px-5 py-3.5 flex items-center justify-between gap-3">
+                                                <div>
+                                                    <span className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">Máy chủ dịch vụ</span>
+                                                    <div className="mt-1.5 flex">
+                                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-primary/10 dark:bg-emerald-500/15 text-primary dark:text-emerald-300 text-[10px] font-black rounded-lg uppercase tracking-wider border border-primary/20">
+                                                            <span className="w-1.5 h-1.5 rounded-full bg-primary dark:bg-emerald-400 animate-pulse" />
+                                                            Đang hoạt động (OK)
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                                <div className="w-10 h-10 rounded-xl bg-primary/10 dark:bg-emerald-500/20 text-primary dark:text-emerald-300 flex items-center justify-center shrink-0">
+                                                    <Activity size={18} />
                                                 </div>
                                             </div>
                                         </div>
 
                                         {/* Main Administrative Control Grid */}
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
                                             {/* Backups & Actions container */}
-                                            <div className="bg-emerald-50/10 dark:bg-slate-900/30 p-5 rounded-3xl border border-emerald-900/5 dark:border-slate-800 space-y-4 shadow-sm">
-                                                <h3 className="text-[11px] font-black uppercase tracking-[0.15em] text-[#2d5016] dark:text-emerald-400 flex items-center gap-2 pb-2 border-b border-emerald-900/5 dark:border-slate-800">
-                                                    <Database size={14} className="text-[#2d5016] dark:text-emerald-400" /> Lưu trữ & An toàn dữ liệu
+                                            <div className="pos-card p-5 rounded-2xl space-y-3.5">
+                                                <h3 className="text-xs font-black uppercase tracking-wider text-primary dark:text-emerald-300 flex items-center gap-2 pb-2.5 border-b border-primary/10 dark:border-slate-700/60">
+                                                    <Database size={15} className="text-primary dark:text-emerald-400" /> Lưu trữ & An toàn dữ liệu
                                                 </h3>
 
-                                                <div className="space-y-4">
-                                                    <div className="p-4 bg-white/40 dark:bg-slate-900/40 rounded-2xl border border-emerald-900/5 dark:border-slate-800/80">
-                                                        <h4 className="text-[10px] font-black text-gray-700 dark:text-emerald-300/80 uppercase tracking-wider">Sao lưu vật lý (.db)</h4>
-                                                        <p className="text-[9px] font-bold text-gray-400 dark:text-slate-400 mt-1 leading-normal uppercase">
+                                                <div className="space-y-3">
+                                                    <div className="p-3.5 bg-white/65 dark:bg-slate-900/50 rounded-xl border border-primary/12 dark:border-slate-700/70">
+                                                        <h4 className="text-xs font-black text-slate-800 dark:text-slate-100 uppercase tracking-wide">Sao lưu vật lý (.db)</h4>
+                                                        <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
                                                             Tải tệp tin database của máy để lưu trữ hoặc chuyển đổi thiết bị bán hàng.
                                                         </p>
                                                         <button
+                                                            type="button"
                                                             onClick={() => {
                                                                 const baseUrl = axios.defaults.baseURL;
                                                                 window.open(`${baseUrl}/api/backup`, '_blank');
                                                             }}
-                                                            className="w-full mt-3.5 flex items-center justify-center gap-2 py-3 bg-[#2d5016] hover:bg-[#203c0e] dark:bg-emerald-600 dark:hover:bg-emerald-700 text-white rounded-xl font-black text-[10px] uppercase tracking-[0.15em] shadow-sm transition-all active:scale-95 border border-white/10"
+                                                            className="w-full mt-3 flex items-center justify-center gap-2 py-2.5 bg-primary hover:brightness-110 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-slate-950 rounded-xl font-black text-[11px] uppercase tracking-wider shadow-xs transition-all active:scale-[0.99] cursor-pointer"
                                                         >
-                                                            <Download size={14} /> TẢI FILE SAO LƯU (.db)
+                                                            <Download size={14} /> Tải file sao lưu (.db)
                                                         </button>
                                                     </div>
 
-                                                    <div className="p-4 bg-white/40 dark:bg-slate-900/40 rounded-2xl border border-emerald-900/5 dark:border-slate-800/80">
-                                                        <h4 className="text-[10px] font-black text-gray-700 dark:text-emerald-300/80 uppercase tracking-wider">Phục hồi dữ liệu</h4>
-                                                        <p className="text-[9px] font-bold text-gray-400 dark:text-slate-400 mt-1 leading-normal uppercase">
+                                                    <div className="p-3.5 bg-white/65 dark:bg-slate-900/50 rounded-xl border border-primary/12 dark:border-slate-700/70">
+                                                        <h4 className="text-xs font-black text-slate-800 dark:text-slate-100 uppercase tracking-wide">Phục hồi dữ liệu</h4>
+                                                        <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
                                                             Chọn tệp sao lưu `.db` đã lưu trước đó để ghi đè, khôi phục lại dữ liệu gốc.
                                                         </p>
                                                         <input type="file" id="restoreFile" accept=".db" className="hidden" onChange={handleRestore} />
                                                         <button
+                                                            type="button"
                                                             onClick={() => document.getElementById('restoreFile').click()}
-                                                            className="w-full mt-3.5 flex items-center justify-center gap-2 py-3 bg-transparent hover:bg-rose-50 dark:hover:bg-rose-950/20 text-rose-600 dark:text-rose-400 border border-rose-500/20 rounded-xl font-black text-[10px] uppercase tracking-[0.15em] shadow-sm transition-all active:scale-95"
+                                                            className="w-full mt-3 flex items-center justify-center gap-2 py-2.5 bg-white/80 dark:bg-slate-800/70 hover:bg-primary/[0.08] text-slate-700 hover:text-primary dark:text-slate-200 dark:hover:text-emerald-300 border border-primary/20 dark:border-slate-700 rounded-xl font-extrabold text-[11px] uppercase tracking-wider transition-all active:scale-[0.99] cursor-pointer"
                                                         >
-                                                            <RefreshCcw size={14} /> TẢI FILE ĐỂ KHÔI PHỤC
+                                                            <RefreshCcw size={14} /> Tải file để khôi phục
                                                         </button>
                                                     </div>
 
                                                     {/* Chốt Sổ Năm & Lưu Trữ Dữ Liệu Cũ */}
-                                                    <div className="p-4 bg-gradient-to-br from-emerald-500/10 via-[#2d5016]/5 to-[#4a7c59]/10 dark:bg-emerald-950/20 rounded-2xl border border-emerald-500/25 dark:border-emerald-800/40 shadow-inner">
-                                                        <div className="flex items-center gap-2 mb-1">
-                                                            <Archive size={14} className="text-[#2d5016] dark:text-emerald-400" />
-                                                            <h4 className="text-[10px] font-black text-[#2d5016] dark:text-emerald-300 uppercase tracking-wider">Chốt sổ năm tài chính & Kết chuyển số dư</h4>
+                                                    <div className="p-3.5 bg-primary/[0.06] dark:bg-emerald-500/[0.08] rounded-xl border border-primary/20 dark:border-emerald-500/25">
+                                                        <div className="flex items-center gap-1.5">
+                                                            <Archive size={14} className="text-primary dark:text-emerald-400 shrink-0" />
+                                                            <h4 className="text-xs font-black text-primary dark:text-emerald-300 uppercase tracking-wide">Chốt sổ năm tài chính & Kết chuyển số dư</h4>
                                                         </div>
-                                                        <p className="text-[9px] font-bold text-gray-500 dark:text-slate-400 mt-1 leading-normal uppercase">
+                                                        <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 mt-1 leading-snug">
                                                             Đóng gói lưu trữ an toàn dữ liệu năm cũ, tự động kết chuyển công nợ, tồn kho và số dư quỹ tiền mặt sang năm mới.
                                                         </p>
                                                         <button
                                                             type="button"
                                                             onClick={() => setShowArchiveModal(true)}
-                                                            className="w-full mt-3.5 flex items-center justify-center gap-2 py-3 bg-gradient-to-r from-emerald-700 to-[#2d5016] hover:from-emerald-800 hover:to-[#203c0e] text-white rounded-xl font-black text-[10px] uppercase tracking-[0.15em] shadow-sm transition-all active:scale-95 border border-white/10"
+                                                            className="w-full mt-3 flex items-center justify-center gap-2 py-2.5 bg-primary/[0.12] hover:bg-primary text-primary hover:text-white dark:bg-emerald-500/20 dark:hover:bg-emerald-500 dark:text-emerald-300 dark:hover:text-slate-950 border border-primary/25 dark:border-emerald-400/30 rounded-xl font-black text-[11px] uppercase tracking-wider transition-all active:scale-[0.99] cursor-pointer"
                                                         >
-                                                            <Archive size={14} /> CHỐT SỔ NĂM & LÀM MỚI DATABASE
+                                                            <Archive size={14} /> Chốt sổ năm & Làm mới Database
                                                         </button>
                                                     </div>
                                                 </div>
                                             </div>
 
-
                                             {/* Performance Optimization Actions */}
-                                            <div className="bg-emerald-50/10 dark:bg-slate-900/30 p-5 rounded-3xl border border-emerald-900/5 dark:border-slate-800 space-y-4 shadow-sm">
-                                                <h3 className="text-[11px] font-black uppercase tracking-[0.15em] text-[#2d5016] dark:text-emerald-400 flex items-center gap-2 pb-2 border-b border-emerald-900/5 dark:border-slate-800">
-                                                    <Activity size={14} className="text-[#2d5016] dark:text-emerald-400" /> Tối ưu & Dọn dẹp máy chủ
+                                            <div className="pos-card p-5 rounded-2xl space-y-3.5">
+                                                <h3 className="text-xs font-black uppercase tracking-wider text-primary dark:text-emerald-300 flex items-center gap-2 pb-2.5 border-b border-primary/10 dark:border-slate-700/60">
+                                                    <Activity size={15} className="text-primary dark:text-emerald-400" /> Tối ưu & Dọn dẹp máy chủ
                                                 </h3>
 
-                                                <div className="space-y-3.5">
-                                                    <div className="grid grid-cols-2 gap-3">
+                                                <div className="space-y-3">
+                                                    <div className="grid grid-cols-2 gap-2.5">
                                                         <button
+                                                            type="button"
                                                             onClick={handleOptimize}
                                                             disabled={optimizing}
-                                                            className="flex items-center justify-center gap-2 py-3 bg-white dark:bg-slate-900 text-[#2d5016] dark:text-emerald-400 border border-emerald-600/20 dark:border-emerald-500/20 rounded-xl font-black tracking-wider text-[9px] uppercase shadow-sm hover:bg-emerald-50 dark:hover:bg-slate-800 transition-all active:scale-95"
+                                                            className="flex items-center justify-center gap-1.5 py-2.5 bg-white/75 dark:bg-slate-900/60 text-primary dark:text-emerald-300 border border-primary/20 dark:border-emerald-500/25 rounded-xl font-extrabold tracking-wider text-[10px] uppercase hover:bg-primary/[0.08] transition-all active:scale-[0.99] cursor-pointer disabled:opacity-50"
                                                         >
                                                             <RefreshCcw size={13} className={optimizing ? "animate-spin" : ""} />
-                                                            {optimizing ? "ĐANG TỐI ƯU..." : "Tối ưu hóa Database"}
+                                                            {optimizing ? "Đang tối ưu..." : "Tối ưu Database"}
                                                         </button>
 
                                                         <button
+                                                            type="button"
                                                             onClick={handleNormalizeUom}
                                                             disabled={normalizingUom}
-                                                            className="flex items-center justify-center gap-2 py-3 bg-[#4a7c59] dark:bg-emerald-600 text-white rounded-xl font-black tracking-wider text-[9px] uppercase shadow-sm hover:bg-[#3d664a] dark:hover:bg-emerald-700 transition-all active:scale-95 border border-white/10"
+                                                            className="flex items-center justify-center gap-1.5 py-2.5 bg-primary/[0.12] hover:bg-primary text-primary hover:text-white dark:bg-emerald-500/15 dark:hover:bg-emerald-500 dark:text-emerald-300 dark:hover:text-slate-950 border border-primary/25 dark:border-emerald-400/30 rounded-xl font-extrabold tracking-wider text-[10px] uppercase transition-all active:scale-[0.99] cursor-pointer disabled:opacity-50"
                                                         >
                                                             <Activity size={13} className={normalizingUom ? "animate-spin" : ""} />
-                                                            {normalizingUom ? "ĐANG CHUẨN HÓA..." : "Chuẩn hóa đơn vị"}
+                                                            {normalizingUom ? "Đang chuẩn hóa..." : "Chuẩn hóa đơn vị"}
                                                         </button>
                                                     </div>
 
                                                     {/* Sửa chữa & Vá dữ liệu */}
-                                                    <div className="p-4 bg-white/40 dark:bg-slate-900/40 rounded-2xl border border-emerald-900/5 dark:border-slate-800/80 space-y-3.5">
+                                                    <div className="p-3.5 bg-white/65 dark:bg-slate-900/50 rounded-xl border border-primary/12 dark:border-slate-700/70 space-y-3">
                                                         <div className="flex items-start justify-between gap-4">
                                                             <div className="text-left">
-                                                                <span className="text-[10px] font-black text-gray-800 dark:text-emerald-300 uppercase tracking-wider block">Tự động Vá lỗi khi khởi động</span>
-                                                                <span className="text-[8.5px] font-bold text-gray-400 dark:text-slate-400 block mt-1 leading-normal uppercase">Tự động sửa lỗi liên kết lô hàng và tính lại giá vốn khi mở máy chủ.</span>
+                                                                <span className="text-xs font-black text-slate-800 dark:text-slate-100 uppercase tracking-wide block">Tự động vá lỗi khi khởi động</span>
+                                                                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mt-0.5 leading-snug">Tự động sửa lỗi liên kết lô hàng và tính lại giá vốn khi mở máy chủ.</span>
                                                             </div>
                                                             <label className="relative inline-flex items-center cursor-pointer shrink-0 mt-0.5">
                                                                 <input
@@ -1743,25 +1736,26 @@ export default function Settings() {
                                                                     }}
                                                                     className="sr-only peer"
                                                                 />
-                                                                <div className="w-8 h-4.5 bg-gray-200 dark:bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-emerald-500"></div>
+                                                                <div className="w-9 h-5 bg-slate-200 dark:bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary dark:peer-checked:bg-emerald-500"></div>
                                                             </label>
                                                         </div>
                                                         <button
+                                                            type="button"
                                                             onClick={handleRepairBackend}
                                                             disabled={repairing}
-                                                            className="w-full flex items-center justify-center gap-2 py-3 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white rounded-xl font-black text-[10px] uppercase tracking-[0.15em] shadow-sm transition-all active:scale-95 border border-white/10"
+                                                            className="w-full flex items-center justify-center gap-2 py-2.5 bg-primary/[0.11] hover:bg-primary text-primary hover:text-white dark:bg-emerald-500/15 dark:hover:bg-emerald-500 dark:text-emerald-300 dark:hover:text-slate-950 border border-primary/25 dark:border-emerald-400/30 rounded-xl font-black text-[11px] uppercase tracking-wider transition-all active:scale-[0.99] cursor-pointer disabled:opacity-50"
                                                         >
                                                             <RefreshCcw size={13} className={repairing ? "animate-spin" : ""} />
-                                                            {repairing ? "ĐANG THỰC HIỆN..." : "SỬA LỖI & VÁ DỮ LIỆU NGAY"}
+                                                            {repairing ? "Đang thực hiện..." : "Sửa lỗi & Vá dữ liệu ngay"}
                                                         </button>
                                                     </div>
 
                                                     {/* Tối ưu & Dọn RAM */}
-                                                    <div className="p-4 bg-white/40 dark:bg-slate-900/40 rounded-2xl border border-emerald-900/5 dark:border-slate-800/80 space-y-3.5">
+                                                    <div className="p-3.5 bg-white/65 dark:bg-slate-900/50 rounded-xl border border-primary/12 dark:border-slate-700/70 space-y-3">
                                                         <div className="flex items-start justify-between gap-4">
                                                             <div className="text-left">
-                                                                <span className="text-[10px] font-black text-gray-800 dark:text-emerald-300 uppercase tracking-wider block">Dọn dẹp rác RAM tự động</span>
-                                                                <span className="text-[8.5px] font-bold text-gray-400 dark:text-slate-400 block mt-1 leading-normal uppercase">Định kỳ giải phóng bộ nhớ của tiến trình chính và các luồng chạy ẩn.</span>
+                                                                <span className="text-xs font-black text-slate-800 dark:text-slate-100 uppercase tracking-wide block">Dọn dẹp rác RAM tự động</span>
+                                                                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mt-0.5 leading-snug">Định kỳ giải phóng bộ nhớ của tiến trình chính và các luồng chạy ẩn.</span>
                                                             </div>
                                                             <label className="relative inline-flex items-center cursor-pointer shrink-0 mt-0.5">
                                                                 <input
@@ -1773,13 +1767,13 @@ export default function Settings() {
                                                                     }}
                                                                     className="sr-only peer"
                                                                 />
-                                                                <div className="w-8 h-4.5 bg-gray-200 dark:bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-emerald-500"></div>
+                                                                <div className="w-9 h-5 bg-slate-200 dark:bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary dark:peer-checked:bg-emerald-500"></div>
                                                             </label>
                                                         </div>
 
                                                         {settings.ram_cleanup_auto_enabled === 'true' && (
-                                                            <div className="space-y-1.5 animate-[fadeIn_0.2s_ease-out]">
-                                                                <label className="text-[8.5px] font-black text-gray-400 dark:text-emerald-300/40 uppercase tracking-widest ml-1">Chu kỳ dọn dẹp (Phút)</label>
+                                                            <div className="space-y-1">
+                                                                <label className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider ml-0.5">Chu kỳ dọn dẹp (Phút)</label>
                                                                 <input
                                                                     type="number"
                                                                     min="1"
@@ -1787,33 +1781,35 @@ export default function Settings() {
                                                                     name="ram_cleanup_interval_minutes"
                                                                     value={settings.ram_cleanup_interval_minutes || '10'}
                                                                     onChange={handleChange}
-                                                                    className="w-full p-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl font-bold text-xs text-gray-800 dark:text-emerald-50 focus:border-[#4a7c59] outline-none shadow-sm transition-all"
+                                                                    className="w-full px-3 py-2 bg-white/85 dark:bg-slate-900 border border-primary/15 dark:border-slate-700 rounded-xl font-bold text-xs text-slate-800 dark:text-slate-100 focus:border-primary outline-none transition-all tabular-nums"
                                                                 />
                                                             </div>
                                                         )}
 
                                                         <button
+                                                            type="button"
                                                             onClick={handleManualRamClean}
                                                             disabled={cleaningRam}
-                                                            className="w-full flex items-center justify-center gap-2 py-3 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white rounded-xl font-black text-[10px] uppercase tracking-[0.15em] shadow-sm transition-all active:scale-95 border border-white/10"
+                                                            className="w-full flex items-center justify-center gap-2 py-2.5 bg-primary/[0.11] hover:bg-primary text-primary hover:text-white dark:bg-emerald-500/15 dark:hover:bg-emerald-500 dark:text-emerald-300 dark:hover:text-slate-950 border border-primary/25 dark:border-emerald-400/30 rounded-xl font-black text-[11px] uppercase tracking-wider transition-all active:scale-[0.99] cursor-pointer disabled:opacity-50"
                                                         >
                                                             <Sparkles size={13} className={cleaningRam ? "animate-spin" : ""} />
-                                                            {cleaningRam ? "ĐANG DỌN DẸP..." : "GIẢI PHÓNG & TỐI ƯU RAM NGAY"}
+                                                            {cleaningRam ? "Đang dọn dẹp..." : "Giải phóng & Tối ưu RAM ngay"}
                                                         </button>
                                                     </div>
 
-                                                    {/* Danger zone container */}
-                                                    <div className="p-4 border border-rose-500/20 bg-rose-500/5 rounded-2xl space-y-3">
+                                                    {/* Danger zone container (Soft Rose Glass) */}
+                                                    <div className="p-3.5 border border-rose-500/20 bg-rose-500/[0.05] dark:bg-rose-500/[0.08] rounded-xl space-y-2.5">
                                                         <div className="flex items-center gap-1.5">
-                                                            <ShieldAlert size={14} className="text-rose-500" />
-                                                            <span className="text-[9px] font-black text-rose-500 uppercase tracking-widest">Khu vực nguy hiểm (Danger Zone)</span>
+                                                            <ShieldAlert size={14} className="text-rose-600 dark:text-rose-400" />
+                                                            <span className="text-[10px] font-black text-rose-600 dark:text-rose-400 uppercase tracking-widest">Khu vực nguy hiểm (Danger Zone)</span>
                                                         </div>
                                                         <button
+                                                            type="button"
                                                             onClick={handleResetData}
                                                             disabled={isReseting}
-                                                            className="w-full flex items-center justify-center gap-2 py-3 bg-rose-500 hover:bg-rose-600 text-white rounded-xl font-black text-[10px] uppercase tracking-[0.15em] shadow-sm active:scale-95 transition-all border border-white/10"
+                                                            className="w-full flex items-center justify-center gap-2 py-2.5 bg-rose-500/12 hover:bg-rose-600 text-rose-600 hover:text-white dark:bg-rose-500/15 dark:hover:bg-rose-600 dark:text-rose-300 dark:hover:text-white border border-rose-500/25 rounded-xl font-black text-[11px] uppercase tracking-wider active:scale-[0.99] transition-all cursor-pointer disabled:opacity-50"
                                                         >
-                                                            <Trash2 size={13} /> XOÁ SẠCH TOÀN BỘ DỮ LIỆU GỐC
+                                                            <Trash2 size={13} /> Xoá sạch toàn bộ dữ liệu gốc
                                                         </button>
                                                     </div>
                                                 </div>
@@ -1825,19 +1821,19 @@ export default function Settings() {
                                 {/* TAB CONTENT: PERSONALIZATION (Cá nhân hóa với Subtabs) */}
                                 {activeTab === 'ui' && (
                                     <div className="space-y-6 animate-[fadeIn_0.2s_ease-out]">
-                                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-[#d4a574]/10">
-                                            <div className="flex items-center gap-3.5">
-                                                <div className="p-2.5 bg-emerald-100/50 dark:bg-emerald-900/30 rounded-xl text-[#2d5016] dark:text-emerald-400">
-                                                    <Monitor size={20} />
+                                        <div className="pos-card px-4 py-3 rounded-2xl flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                                            <div className="flex items-center gap-3">
+                                                <div className="w-9 h-9 bg-primary/10 dark:bg-emerald-500/20 rounded-xl flex items-center justify-center text-primary dark:text-emerald-400 shrink-0">
+                                                    <Monitor size={18} />
                                                 </div>
                                                 <div>
-                                                    <h2 className="text-lg font-black text-gray-800 dark:text-emerald-50 uppercase tracking-tight">Cá nhân hóa Trải nghiệm UI/UX</h2>
-                                                    <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">Tùy biến hiển thị Sidebar, bật/tắt trợ lý ảo và quản lý danh mục</p>
+                                                    <h2 className="text-sm font-black text-slate-800 dark:text-emerald-50 uppercase tracking-tight">Cá nhân hóa Trải nghiệm UI/UX</h2>
+                                                    <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5">Tùy biến hiển thị Sidebar, icon toàn app, trợ lý ảo và danh mục ngành hàng</p>
                                                 </div>
                                             </div>
 
-                                            {/* Subtab Navigation Pill Switcher */}
-                                            <div className="flex items-center gap-1.5 p-1.5 bg-stone-200/60 dark:bg-stone-900/80 rounded-2xl border border-stone-300/40 dark:border-stone-800 self-start sm:self-auto overflow-x-auto no-scrollbar">
+                                            {/* Theme Glass Subtab Switcher (Full-width, zero clipping) */}
+                                            <div className="flex flex-wrap items-center gap-1 p-1 bg-primary/[0.06] dark:bg-slate-900/70 rounded-xl border border-primary/12 dark:border-slate-700/70 self-start lg:self-auto">
                                                 {[
                                                     { id: 'sidebar', label: 'Menu Sidebar', icon: Layers, desc: 'Ẩn/hiện các trang' },
                                                     { id: 'icons', label: 'Tùy biến Icon', icon: Edit3, desc: 'Đổi icon toàn app' },
@@ -1851,15 +1847,23 @@ export default function Settings() {
                                                             key={sub.id}
                                                             type="button"
                                                             onClick={() => setUiSubTab(sub.id)}
+                                                            title={sub.desc}
                                                             className={cn(
-                                                                "flex items-center gap-2 px-3.5 py-2 rounded-xl font-bold text-xs uppercase tracking-wider transition-all shrink-0 cursor-pointer",
+                                                                "relative flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-extrabold text-xs tracking-wide transition-colors whitespace-nowrap cursor-pointer select-none",
                                                                 isActive
-                                                                    ? "bg-[#2d5016] text-white dark:bg-emerald-600 shadow-xs"
-                                                                    : "text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/5"
+                                                                    ? "text-primary dark:text-emerald-300"
+                                                                    : "text-slate-600/85 dark:text-slate-300/80 hover:text-primary dark:hover:text-emerald-300"
                                                             )}
                                                         >
-                                                            <Icon size={14} />
-                                                            <span>{sub.label}</span>
+                                                            {isActive && (
+                                                                <m.div
+                                                                    layoutId="settingsUiSubTabIndicator"
+                                                                    className="absolute inset-0 rounded-lg bg-white/90 dark:bg-white/12 border border-primary/20 dark:border-emerald-400/30 shadow-xs"
+                                                                    transition={{ type: "spring", stiffness: 460, damping: 34, mass: 0.7 }}
+                                                                />
+                                                            )}
+                                                            <Icon size={13} className="relative z-10 shrink-0" />
+                                                            <span className="relative z-10">{sub.label}</span>
                                                         </button>
                                                     );
                                                 })}
@@ -1917,8 +1921,9 @@ export default function Settings() {
                                                     </div>
 
                                                     <div className="p-4 bg-white/70 dark:bg-slate-900/60 rounded-2xl border border-amber-500/20 text-xs space-y-2">
-                                                        <div className="font-bold text-slate-800 dark:text-slate-200">
-                                                            💡 Cách sử dụng linh hoạt:
+                                                        <div className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                                                            <Info size={14} className="text-primary dark:text-emerald-400 shrink-0" />
+                                                            <span>Cách sử dụng linh hoạt:</span>
                                                         </div>
                                                         <ul className="list-disc list-inside space-y-1 text-slate-600 dark:text-slate-400">
                                                             <li><strong>Cách 1:</strong> Bấm phím tắt <kbd className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-mono font-bold text-amber-600">Alt + I</kbd> ở bất kỳ đâu trên màn hình, hoặc bấm chuột phải chọn <em>"Tùy biến Icon"</em>. Khi đó các icon có thể đổi sẽ phát sáng viền vàng, bạn chỉ cần bấm vào để chọn icon mới!</li>
@@ -3063,12 +3068,10 @@ export default function Settings() {
                                     </div>
                                 )}
 
-                                {/* Toast and Modals Integration */}
+                                {/* Version Footer */}
                                 <div className="mt-6 flex justify-end">
-                                    <p className="text-[8px] font-black text-gray-400 uppercase tracking-widest">PHIÊN BẢN HỆ THỐNG: V3.14.0 • AGRI EDITION</p>
+                                    <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Phiên bản hệ thống: v3.14.0 • Agri Edition</p>
                                 </div>
-                            </m.div>
-                        </AnimatePresence>
                     </div>
                 </div>
 

@@ -1,8 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
 import { m, AnimatePresence } from 'framer-motion';
-import { LayoutDashboard, TrendingUp, Users, Package, Truck, Calendar, Download, RefreshCcw, Search, ChevronUp, ChevronDown, ArrowUpDown, Wheat, Droplets, Leaf, Sprout, Coins, BarChart3, X, ExternalLink, PieChart, List, Timer, FileText } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import {
+    TrendingUp, Users, Package, Truck, Calendar, Download, RefreshCcw,
+    Search, ChevronUp, ChevronDown, ArrowUpDown, Wheat, Coins, X,
+    ExternalLink, PieChart, Timer, FileText, ChevronLeft, ChevronRight,
+    CalendarRange, CalendarDays, BarChart3, Clock, Layers, Tag,
+    RotateCcw, Printer, FileSpreadsheet, ArrowRight
+} from 'lucide-react';
 import { formatCurrency, formatNumber, cn } from '../../lib/utils';
 import OrderEditPopup from '../../components/modals/OrderEditPopup';
 import SearchableSelect from '../../components/forms/SearchableSelect';
@@ -10,41 +15,39 @@ import CustomSelect from '../../components/forms/CustomSelect';
 import CustomDatePicker from '../../components/forms/CustomDatePicker';
 import Portal from '../../components/widgets/Portal';
 
-const StatCard = ({ label, value, color, icon: Icon }) => (
-    <m.div
-        whileHover={{ y: -4, scale: 1.01 }}
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="relative overflow-hidden p-6 rounded-2xl border border-border pos-card bg-transparent shadow-none group transition-all duration-300"
-    >
-        <div className={`absolute top-0 right-0 w-24 h-24 ${color} opacity-5 rounded-bl-full -mr-8 -mt-8`} />
-        <div className="flex items-center justify-between">
-            <div className="p-3.5 rounded-xl bg-primary/10 text-primary">
-                <Icon size={22} />
-            </div>
-            <div className="text-right">
-                <p className="text-[9px] font-black text-muted uppercase tracking-[0.15em]">{label}</p>
-                <h3 className="text-2xl font-black text-foreground tracking-tight mt-1">{value}</h3>
-            </div>
-        </div>
-    </m.div>
-);
+const toLocalYMD = (d) => {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+};
+
+const getVal = (val) => {
+    if (typeof val === 'object' && val !== null) {
+        if ('target' in val) return val.target?.value;
+        if ('value' in val) return val.value;
+    }
+    return val;
+};
+
+const formatMoneyRounded = (val) => formatCurrency(Math.round(Number(val) || 0));
+
+const TABS = [
+    { id: 'products', label: 'Sản phẩm', icon: Wheat, searchPlaceholder: 'Tìm theo tên sản phẩm, mã hàng...' },
+    { id: 'customers', label: 'Khách hàng', icon: Users, searchPlaceholder: 'Tìm theo tên khách hàng, SĐT...' },
+    { id: 'suppliers', label: 'Nhà cung cấp', icon: Truck, searchPlaceholder: 'Tìm theo tên nhà cung cấp, SĐT...' },
+    { id: 'synthesis', label: 'Tổng hợp', icon: PieChart, searchPlaceholder: 'Tìm sản phẩm hoặc đối tác...' },
+    { id: 'unsold', label: 'Hàng tồn lâu', icon: Timer, searchPlaceholder: 'Tìm tên sản phẩm, mã hàng tồn lâu...' },
+];
 
 export default function Reports() {
-    const navigate = useNavigate();
-    
-    const getAbsoluteUrl = (path) => {
-        const savedIp = localStorage.getItem('server_ip');
-        const baseUrl = axios.defaults.baseURL;
-        return `${baseUrl}${path}`;
-    };
     const [tab, setTab] = useState('products');
     const [year, setYear] = useState(new Date().getFullYear());
     const [month, setMonth] = useState(new Date().getMonth() + 1);
-    const [quarter, setQuarter] = useState("");
-    const [day, setDay] = useState(new Date().getDate());
+    const [quarter, setQuarter] = useState(String(Math.ceil((new Date().getMonth() + 1) / 3)));
     const [data, setData] = useState([]);
-    const [searchTerm, setSearchTerm] = useState("");
+    const [searchTerm, setSearchTerm] = useState('');
+    const [debouncedSearch, setDebouncedSearch] = useState('');
     const [loading, setLoading] = useState(false);
     const [showClosing, setShowClosing] = useState(false);
 
@@ -53,102 +56,126 @@ export default function Reports() {
     const [limit, setLimit] = useState(30);
     const [totalItems, setTotalItems] = useState(0);
     const [totalPages, setTotalPages] = useState(1);
-    const [sortBy, setSortBy] = useState(tab === 'products' ? 'revenue' : 'total_amount');
+    const [sortBy, setSortBy] = useState('revenue');
     const [sortOrder, setSortOrder] = useState('desc');
+
+    // Brand & Synthesis filters
     const [brands, setBrands] = useState([]);
     const [selectedBrand, setSelectedBrand] = useState('');
+    const [synthesisType, setSynthesisType] = useState('Sale'); // 'Sale' | 'Purchase'
+    const [groupByBrand, setGroupByBrand] = useState(false);
+    const [synthesisBaseData, setSynthesisBaseData] = useState([]);
+    const [synthesisPartnerId, setSynthesisPartnerId] = useState('');
+    const [synthesisProductId, setSynthesisProductId] = useState('');
+
+    // Unified Time Filter: 'day' | 'month' | 'quarter' | 'year' | 'range' | 'all'
+    const [filterMode, setFilterMode] = useState('day');
+    const [exactDate, setExactDate] = useState(() => toLocalYMD(new Date()));
+    const [rangeStartDate, setRangeStartDate] = useState(() => {
+        const d = new Date();
+        d.setDate(1);
+        return toLocalYMD(d);
+    });
+    const [rangeEndDate, setRangeEndDate] = useState(() => toLocalYMD(new Date()));
+
+    // Detail drill-down modal
     const [selectedItem, setSelectedItem] = useState(null);
     const [itemOrders, setItemOrders] = useState([]);
     const [showItemOrders, setShowItemOrders] = useState(false);
     const [itemOrdersPage, setItemOrdersPage] = useState(1);
     const [itemOrdersTotalPages, setItemOrdersTotalPages] = useState(1);
     const [itemOrdersLimit] = useState(20);
+    const [itemOrdersLoading, setItemOrdersLoading] = useState(false);
     const [editingOrder, setEditingOrder] = useState(null);
-    const [synthesisType, setSynthesisType] = useState('Sale'); // 'Sale' | 'Purchase'
-    const [groupByBrand, setGroupByBrand] = useState(false);
-    const [synthesisBaseData, setSynthesisBaseData] = useState([]);
 
-    const partnerOptions = React.useMemo(() => {
-        const unique = [];
-        const seen = new Set();
-        synthesisBaseData.forEach(item => {
-            const pid = item.partner_id !== undefined && item.partner_id !== null ? String(item.partner_id) : '0';
-            if (!seen.has(pid)) {
-                seen.add(pid);
-                unique.push({
-                    id: pid,
-                    name: item.partner_name || (synthesisType === 'Sale' ? 'KHÁCH LẺ' : 'NCC VÃNG LAI')
-                });
-            }
-        });
-        return unique.sort((a, b) => a.name.localeCompare(b.name, 'vi'));
-    }, [synthesisBaseData, synthesisType]);
-
-    const productOptions = React.useMemo(() => {
-        const unique = [];
-        const seen = new Set();
-        synthesisBaseData.forEach(item => {
-            const prodId = item.product_id ? String(item.product_id) : '';
-            if (prodId && !seen.has(prodId)) {
-                seen.add(prodId);
-                unique.push({
-                    id: prodId,
-                    name: item.product_name
-                });
-            }
-        });
-        return unique.sort((a, b) => a.name.localeCompare(b.name, 'vi'));
-    }, [synthesisBaseData]);
-
-    // Synthesis Filters
-    const [synthesisStartDate, setSynthesisStartDate] = useState('');
-    const [synthesisEndDate, setSynthesisEndDate] = useState('');
-    const [synthesisPartnerId, setSynthesisPartnerId] = useState('');
-    const [synthesisProductId, setSynthesisProductId] = useState('');
-
-    // Data lists for filters
-    const [allPartners, setAllPartners] = useState([]);
-    const [allProducts, setAllProducts] = useState([]);
-    const [allCategories, setAllCategories] = useState([]);
-
-    // Clear Filter Mode: 'day' | 'month' | 'quarter' | 'year' | 'all'
-    const [filterMode, setFilterMode] = useState('day');
-    const [exactDate, setExactDate] = useState(() => {
-        const d = new Date();
-        const y = d.getFullYear();
-        const m = String(d.getMonth() + 1).padStart(2, '0');
-        const dayStr = String(d.getDate()).padStart(2, '0');
-        return `${y}-${m}-${dayStr}`;
+    const [overallTotals, setOverallTotals] = useState({
+        revenue: 0,
+        profit: 0,
+        count: 0,
+        stock: 0,
+        value: 0,
+        items_count: 0,
+        unique_partners: 0,
+        unique_products: 0,
     });
 
-    const filterModeOptions = [
-        { value: 'day', label: 'Theo Ngày' },
-        { value: 'month', label: 'Theo Tháng' },
-        { value: 'quarter', label: 'Theo Quý' },
-        { value: 'year', label: 'Theo Năm' },
-        { value: 'all', label: 'Tất Cả Thời Gian' },
-    ];
+    // Debounce search input so typing feels instant
+    useEffect(() => {
+        const t = setTimeout(() => setDebouncedSearch(searchTerm), 220);
+        return () => clearTimeout(t);
+    }, [searchTerm]);
 
-    const monthListOptions = React.useMemo(() => {
-        const opts = [];
-        for (let i = 1; i <= 12; i++) opts.push({ value: String(i), label: `Tháng ${i}` });
-        return opts;
+    const filterModeOptions = useMemo(() => [
+        { value: 'day', label: 'Theo Ngày', icon: <Calendar size={13} /> },
+        { value: 'month', label: 'Theo Tháng', icon: <CalendarDays size={13} /> },
+        { value: 'quarter', label: 'Theo Quý', icon: <BarChart3 size={13} /> },
+        { value: 'year', label: 'Theo Năm', icon: <TrendingUp size={13} /> },
+        { value: 'range', label: 'Khoảng Ngày', icon: <CalendarRange size={13} /> },
+        { value: 'all', label: 'Tất Cả', icon: <Clock size={13} /> },
+    ], []);
+
+    const monthListOptions = useMemo(() => {
+        return Array.from({ length: 12 }, (_, i) => ({
+            value: String(i + 1),
+            label: `Tháng ${i + 1}`,
+        }));
     }, []);
 
-    const quarterListOptions = [
-        { value: "1", label: "Quý 1 (Tháng 1 - 3)" },
-        { value: "2", label: "Quý 2 (Tháng 4 - 6)" },
-        { value: "3", label: "Quý 3 (Tháng 7 - 9)" },
-        { value: "4", label: "Quý 4 (Tháng 10 - 12)" },
-    ];
+    const quarterListOptions = useMemo(() => [
+        { value: '1', label: 'Quý 1 (T1 - T3)' },
+        { value: '2', label: 'Quý 2 (T4 - T6)' },
+        { value: '3', label: 'Quý 3 (T7 - T9)' },
+        { value: '4', label: 'Quý 4 (T10 - T12)' },
+    ], []);
 
-    const yearListOptions = React.useMemo(() => {
+    const yearListOptions = useMemo(() => {
         const opts = [];
         for (let i = 2023; i <= new Date().getFullYear() + 1; i++) {
             opts.push({ value: String(i), label: `Năm ${i}` });
         }
         return opts;
     }, []);
+
+    const limitOptions = useMemo(() => [
+        { value: '10', label: '10 dòng' },
+        { value: '30', label: '30 dòng' },
+        { value: '50', label: '50 dòng' },
+        { value: '100', label: '100 dòng' },
+    ], []);
+
+    const synthesisTypeOptions = useMemo(() => [
+        { value: 'Sale', label: 'Hàng Bán' },
+        { value: 'Purchase', label: 'Hàng Nhập' },
+    ], []);
+
+    const partnerOptions = useMemo(() => {
+        const unique = [];
+        const seen = new Set();
+        synthesisBaseData.forEach((item) => {
+            const pid = item.partner_id !== undefined && item.partner_id !== null ? String(item.partner_id) : '0';
+            if (!seen.has(pid)) {
+                seen.add(pid);
+                unique.push({
+                    id: pid,
+                    name: item.partner_name || (synthesisType === 'Sale' ? 'KHÁCH LẺ' : 'NCC VÃNG LAI'),
+                });
+            }
+        });
+        return unique.sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+    }, [synthesisBaseData, synthesisType]);
+
+    const productOptions = useMemo(() => {
+        const unique = [];
+        const seen = new Set();
+        synthesisBaseData.forEach((item) => {
+            const prodId = item.product_id ? String(item.product_id) : '';
+            if (prodId && !seen.has(prodId)) {
+                seen.add(prodId);
+                unique.push({ id: prodId, name: item.product_name });
+            }
+        });
+        return unique.sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+    }, [synthesisBaseData]);
 
     const getFilterParams = () => {
         const p = {};
@@ -169,86 +196,90 @@ export default function Reports() {
             p.quarter = String(quarter || '1');
         } else if (filterMode === 'year') {
             p.year = String(year);
-        } else if (filterMode === 'all') {
-            // all time: no year/month/day/quarter filter
+        } else if (filterMode === 'range') {
+            if (rangeStartDate) p.start_date = rangeStartDate;
+            if (rangeEndDate) p.end_date = rangeEndDate;
         }
         return p;
     };
 
-    useEffect(() => {
+    // Quick preset helpers
+    const todayStr = toLocalYMD(new Date());
+    const yesterdayStr = (() => {
+        const d = new Date();
+        d.setDate(d.getDate() - 1);
+        return toLocalYMD(d);
+    })();
+    const nowYear = new Date().getFullYear();
+    const nowMonth = new Date().getMonth() + 1;
+    const nowQuarter = String(Math.ceil(nowMonth / 3));
+
+    const applyQuickPreset = (preset) => {
         setPage(1);
-        setSortBy(tab === 'products' ? 'revenue' : 'total_amount');
-        setSortOrder('desc');
-    }, [tab]);
-
-    useEffect(() => {
-        fetchData();
-    }, [tab, filterMode, exactDate, year, month, quarter, page, limit, sortBy, sortOrder, searchTerm, selectedBrand, synthesisType, synthesisStartDate, synthesisEndDate, synthesisPartnerId, synthesisProductId, groupByBrand]);
-
-    useEffect(() => {
-        if (!selectedBrand) {
-            setGroupByBrand(false);
+        if (preset === 'today') {
+            setFilterMode('day');
+            setExactDate(todayStr);
+        } else if (preset === 'yesterday') {
+            setFilterMode('day');
+            setExactDate(yesterdayStr);
+        } else if (preset === 'this_month') {
+            setFilterMode('month');
+            setYear(nowYear);
+            setMonth(nowMonth);
+        } else if (preset === 'this_quarter') {
+            setFilterMode('quarter');
+            setYear(nowYear);
+            setQuarter(nowQuarter);
         }
-        setSynthesisProductId('');
-        setSynthesisPartnerId('');
-    }, [selectedBrand]);
-
-    useEffect(() => {
-        const fetchBaseData = async () => {
-            if (tab !== 'synthesis') return;
-            try {
-                const dateParams = getFilterParams();
-                const params = new URLSearchParams({
-                    ...dateParams,
-                    search: searchTerm,
-                    brand: selectedBrand,
-                    type: synthesisType,
-                    flatten: 'true'
-                });
-                if (synthesisStartDate) params.append('start_date', synthesisStartDate);
-                if (synthesisEndDate) params.append('end_date', synthesisEndDate);
-                
-                const res = await axios.get(`/api/reports/synthesis?${params.toString()}`);
-                const fullData = res.data.items || res.data;
-                setSynthesisBaseData(fullData);
-            } catch (err) {
-                console.error(err);
-            }
-        };
-        fetchBaseData();
-    }, [tab, filterMode, exactDate, year, month, quarter, searchTerm, selectedBrand, synthesisType, synthesisStartDate, synthesisEndDate]);
-
-    useEffect(() => {
-        const fetchAllPartners = async () => {
-            if (tab === 'customers' || tab === 'suppliers') {
-                try {
-                    const res = await axios.get(`/api/partners?type=${tab === 'customers' ? 'Customer' : 'Supplier'}`);
-                    setAllPartners(res.data);
-                } catch (err) {
-                    console.error(err);
-                }
-            }
-        };
-        fetchAllPartners();
-    }, [tab]);
-
-    useEffect(() => {
-        fetchBrands();
-    }, []);
-
-    const fetchBrands = async () => {
-        try {
-            const res = await axios.get('/api/products/brands');
-            setBrands(res.data);
-
-            const prodRes = await axios.get('/api/products');
-            setAllProducts(prodRes.data);
-
-            const catRes = await axios.get('/api/categories');
-            setAllCategories(catRes.data);
-        } catch (err) { console.error(err); }
     };
 
+    // Step forward/backward by 1 day/month/quarter/year
+    const stepPeriod = (delta) => {
+        setPage(1);
+        if (filterMode === 'day') {
+            const base = exactDate ? new Date(`${exactDate}T00:00:00`) : new Date();
+            base.setDate(base.getDate() + delta);
+            setExactDate(toLocalYMD(base));
+        } else if (filterMode === 'month') {
+            const d = new Date(year, Number(month) - 1 + delta, 1);
+            setYear(d.getFullYear());
+            setMonth(d.getMonth() + 1);
+        } else if (filterMode === 'quarter') {
+            let q = parseInt(quarter || '1', 10) + delta;
+            let y = year;
+            if (q < 1) { q = 4; y -= 1; }
+            else if (q > 4) { q = 1; y += 1; }
+            setQuarter(String(q));
+            setYear(y);
+        } else if (filterMode === 'year') {
+            setYear((y) => y + delta);
+        }
+    };
+
+    const periodLabel = useMemo(() => {
+        if (filterMode === 'day') {
+            if (!exactDate) return 'Theo ngày';
+            const [y, m, d] = exactDate.split('-');
+            return `Ngày ${d}/${m}/${y}`;
+        }
+        if (filterMode === 'month') return `Tháng ${month}/${year}`;
+        if (filterMode === 'quarter') return `Quý ${quarter}/${year}`;
+        if (filterMode === 'year') return `Năm ${year}`;
+        if (filterMode === 'range') {
+            const fmt = (s) => (s ? s.split('-').reverse().join('/') : '...');
+            return `${fmt(rangeStartDate)} → ${fmt(rangeEndDate)}`;
+        }
+        return 'Tất cả thời gian';
+    }, [filterMode, exactDate, month, quarter, year, rangeStartDate, rangeEndDate]);
+
+    // Fetch brands once
+    useEffect(() => {
+        axios.get('/api/products/brands')
+            .then((res) => setBrands(Array.isArray(res.data) ? res.data : []))
+            .catch((err) => console.error(err));
+    }, []);
+
+    // Escape key closes modals (without locking main-content scroll!)
     useEffect(() => {
         const handleKeyDown = (e) => {
             if (e.key === 'Escape') {
@@ -258,29 +289,48 @@ export default function Reports() {
             }
         };
         window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, []);
 
-        if (showClosing || showItemOrders || editingOrder || loading) {
-            document.body.style.overflow = 'hidden';
-            const mainContent = document.getElementById('main-content');
-            if (mainContent) mainContent.style.overflow = 'hidden';
-        } else {
-            document.body.style.overflow = '';
-            const mainContent = document.getElementById('main-content');
-            if (mainContent) mainContent.style.overflow = 'auto';
-        }
+    useEffect(() => {
+        setPage(1);
+        setSortBy(tab === 'products' || tab === 'synthesis' ? 'revenue' : 'total_amount');
+        setSortOrder('desc');
+    }, [tab]);
 
-        return () => {
-            window.removeEventListener('keydown', handleKeyDown);
-            document.body.style.overflow = '';
-            const mainContent = document.getElementById('main-content');
-            if (mainContent) mainContent.style.overflow = 'auto';
+    useEffect(() => {
+        if (!selectedBrand) setGroupByBrand(false);
+        setSynthesisProductId('');
+        setSynthesisPartnerId('');
+    }, [selectedBrand]);
+
+    // Fetch synthesis options base data
+    useEffect(() => {
+        if (tab !== 'synthesis') return;
+        const fetchBaseData = async () => {
+            try {
+                const dateParams = getFilterParams();
+                const params = new URLSearchParams({
+                    ...dateParams,
+                    search: debouncedSearch,
+                    brand: selectedBrand,
+                    type: synthesisType,
+                    flatten: 'true',
+                });
+                const res = await axios.get(`/api/reports/synthesis?${params.toString()}`);
+                const fullData = res.data.items || res.data || [];
+                setSynthesisBaseData(Array.isArray(fullData) ? fullData : []);
+            } catch (err) {
+                console.error(err);
+            }
         };
-    }, [showClosing, showItemOrders, editingOrder, loading]);
+        fetchBaseData();
+    }, [tab, filterMode, exactDate, year, month, quarter, rangeStartDate, rangeEndDate, debouncedSearch, selectedBrand, synthesisType]);
 
+    // Fetch main table data
     const fetchData = async () => {
         setLoading(true);
         try {
-            let res;
             const dateParams = getFilterParams();
             const params = new URLSearchParams({
                 ...dateParams,
@@ -288,10 +338,11 @@ export default function Reports() {
                 limit,
                 sort_by: sortBy,
                 sort_order: sortOrder,
-                search: searchTerm,
-                brand: selectedBrand
+                search: debouncedSearch,
+                brand: selectedBrand,
             });
 
+            let res;
             if (tab === 'products') {
                 res = await axios.get(`/api/reports/products?${params.toString()}`);
             } else if (tab === 'customers') {
@@ -305,22 +356,20 @@ export default function Reports() {
             } else if (tab === 'synthesis') {
                 params.append('type', synthesisType);
                 params.append('flatten', 'true');
-                if (synthesisStartDate) params.append('start_date', synthesisStartDate);
-                if (synthesisEndDate) params.append('end_date', synthesisEndDate);
                 if (synthesisPartnerId) params.append('partner_id', synthesisPartnerId);
                 if (synthesisProductId) params.append('product_id', synthesisProductId);
                 if (groupByBrand) params.append('group_by_brand', 'true');
-
                 res = await axios.get(`/api/reports/synthesis?${params.toString()}`);
             }
 
-            if (res.data.items) {
+            if (res?.data?.items) {
                 setData(res.data.items);
-                setTotalItems(res.data.total);
-                setTotalPages(res.data.pages);
+                setTotalItems(res.data.total ?? res.data.items.length);
+                setTotalPages(res.data.pages || 1);
             } else {
-                setData(res.data);
-                setTotalItems(res.data.length);
+                const arr = Array.isArray(res?.data) ? res.data : [];
+                setData(arr);
+                setTotalItems(arr.length);
                 setTotalPages(1);
             }
         } catch (err) {
@@ -330,36 +379,28 @@ export default function Reports() {
         }
     };
 
-    const handleSort = (field) => {
-        if (sortBy === field) {
-            setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
-        } else {
-            setSortBy(field);
-            setSortOrder('desc');
-        }
-        setPage(1);
-    };
+    useEffect(() => {
+        fetchData();
+    }, [tab, filterMode, exactDate, year, month, quarter, rangeStartDate, rangeEndDate, page, limit, sortBy, sortOrder, debouncedSearch, selectedBrand, synthesisType, synthesisPartnerId, synthesisProductId, groupByBrand]);
 
-    const SortIcon = ({ field }) => {
-        if (sortBy !== field) return <ArrowUpDown size={14} className="ml-1 opacity-20 group-hover:opacity-50 transition-all" />;
-        return sortOrder === 'asc' ? <ChevronUp size={14} className="ml-1 text-[#4a7c59]" /> : <ChevronDown size={14} className="ml-1 text-[#4a7c59]" />;
-    };
-
-    const [overallTotals, setOverallTotals] = useState({ revenue: 0, profit: 0, count: 0 });
-
+    // Fetch overall KPI totals
     useEffect(() => {
         const fetchTotals = async () => {
             try {
                 const dateParams = getFilterParams();
-                const params = new URLSearchParams({ ...dateParams, search: searchTerm, brand: selectedBrand });
+                const params = new URLSearchParams({
+                    ...dateParams,
+                    search: debouncedSearch,
+                    brand: selectedBrand,
+                });
                 let res;
                 if (tab === 'products') {
                     res = await axios.get(`/api/reports/products?${params.toString()}`);
+                } else if (tab === 'unsold') {
+                    res = await axios.get(`/api/reports/unsold?${params.toString()}`);
                 } else if (tab === 'synthesis') {
                     params.append('type', synthesisType);
                     params.append('flatten', 'true');
-                    if (synthesisStartDate) params.append('start_date', synthesisStartDate);
-                    if (synthesisEndDate) params.append('end_date', synthesisEndDate);
                     if (synthesisPartnerId) params.append('partner_id', synthesisPartnerId);
                     if (synthesisProductId) params.append('product_id', synthesisProductId);
                     if (groupByBrand) params.append('group_by_brand', 'true');
@@ -368,37 +409,66 @@ export default function Reports() {
                     params.append('type', tab === 'customers' ? 'Customer' : 'Supplier');
                     res = await axios.get(`/api/reports/partners?${params.toString()}`);
                 }
-                const fullData = res.data.items || res.data;
-                let rev = 0, prof = 0, cnt = 0, stock = 0, value = 0, items_count = 0;
+                const fullData = Array.isArray(res?.data?.items) ? res.data.items : (Array.isArray(res?.data) ? res.data : []);
+                let rev = 0, prof = 0, cnt = 0, stock = 0, value = 0, items_count = 0, unique_partners = 0, unique_products = 0;
+
                 if (tab === 'unsold') {
                     items_count = fullData.length;
-                    stock = fullData.reduce((s, i) => s + (i.stock || 0), 0);
-                    value = fullData.reduce((s, i) => s + (i.total_value || 0), 0);
+                    stock = fullData.reduce((s, i) => s + (Number(i.stock) || 0), 0);
+                    value = fullData.reduce((s, i) => s + (Number(i.total_value) || 0), 0);
+                } else if (tab === 'synthesis') {
+                    rev = fullData.reduce((s, i) => s + (Number(i.revenue) || 0), 0);
+                    cnt = fullData.reduce((s, i) => s + (Number(i.quantity) || 0), 0);
+                    items_count = fullData.length;
+                    unique_partners = new Set(fullData.map((i) => i.partner_name || 'KHÁCH LẺ')).size;
+                    unique_products = new Set(fullData.map((i) => i.product_name || i.product_id)).size;
                 } else {
-                    rev = (tab === 'synthesis') ? 0 : fullData.reduce((sum, item) => sum + (item.revenue || item.total_amount || item.total || 0), 0);
-                    prof = (tab === 'products' || tab === 'customers') ? fullData.reduce((sum, item) => sum + (item.profit || 0), 0) : 0;
-                    if (tab === 'synthesis') {
-                        cnt = fullData.reduce((s, i) => s + (i.quantity || 0), 0);
-                    } else {
-                        cnt = tab === 'products' ? fullData.length : fullData.reduce((s, i) => s + (i.count || 0), 0);
-                    }
+                    rev = fullData.reduce((s, i) => s + (Number(i.revenue || i.total_amount || i.total) || 0), 0);
+                    prof = (tab === 'products' || tab === 'customers')
+                        ? fullData.reduce((s, i) => s + (Number(i.profit) || 0), 0)
+                        : 0;
+                    cnt = tab === 'products'
+                        ? fullData.reduce((s, i) => s + (Number(i.quantity) || 0), 0)
+                        : fullData.reduce((s, i) => s + (Number(i.count) || 0), 0);
+                    items_count = fullData.length;
                 }
-                setOverallTotals({ revenue: rev, profit: prof, count: cnt, stock, value, items_count });
-            } catch (e) { console.error(e); }
+                setOverallTotals({ revenue: rev, profit: prof, count: cnt, stock, value, items_count, unique_partners, unique_products });
+            } catch (e) {
+                console.error(e);
+            }
         };
         fetchTotals();
-    }, [tab, filterMode, exactDate, year, month, quarter, searchTerm, selectedBrand, synthesisType, synthesisStartDate, synthesisEndDate, synthesisPartnerId, synthesisProductId, groupByBrand]);
+    }, [tab, filterMode, exactDate, year, month, quarter, rangeStartDate, rangeEndDate, debouncedSearch, selectedBrand, synthesisType, synthesisPartnerId, synthesisProductId, groupByBrand]);
+
+    const handleSort = (field) => {
+        if (sortBy === field) {
+            setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'));
+        } else {
+            setSortBy(field);
+            setSortOrder('desc');
+        }
+        setPage(1);
+    };
+
+    const SortIcon = ({ field }) => {
+        if (sortBy !== field) return <ArrowUpDown size={12} className="ml-1 opacity-30 group-hover:opacity-70 transition-opacity shrink-0" />;
+        return sortOrder === 'asc'
+            ? <ChevronUp size={13} className="ml-1 text-primary shrink-0" />
+            : <ChevronDown size={13} className="ml-1 text-primary shrink-0" />;
+    };
 
     const viewItemOrders = async (item, pageNum = 1) => {
+        if (tab === 'unsold') return;
         setSelectedItem(item);
         setItemOrdersPage(pageNum);
-        setLoading(true);
+        setItemOrdersLoading(true);
+        setShowItemOrders(true);
         try {
             const dateParams = getFilterParams();
             const params = new URLSearchParams({
                 ...dateParams,
                 page: pageNum,
-                limit: itemOrdersLimit
+                limit: itemOrdersLimit,
             });
             if (tab === 'products') {
                 params.append('product_id', item.id);
@@ -406,15 +476,7 @@ export default function Reports() {
             } else if (tab === 'synthesis') {
                 params.append('type', synthesisType);
                 if (item.product_id) params.append('product_id', item.product_id);
-                if (item.partner_id !== undefined && item.partner_id !== null) {
-                    params.append('partner_id', item.partner_id);
-                } else {
-                    params.append('partner_id', '0');
-                }
-
-                if (synthesisStartDate) params.append('start_date', synthesisStartDate);
-                if (synthesisEndDate) params.append('end_date', synthesisEndDate);
-
+                params.append('partner_id', item.partner_id !== undefined && item.partner_id !== null ? item.partner_id : '0');
             } else {
                 params.append('partner_id', item.id);
                 params.append('type', tab === 'customers' ? 'Sale' : 'Purchase');
@@ -422,60 +484,45 @@ export default function Reports() {
             const res = await axios.get(`/api/orders?${params.toString()}`);
             if (res.data.items) {
                 setItemOrders(res.data.items);
-                setItemOrdersTotalPages(res.data.pages);
+                setItemOrdersTotalPages(res.data.pages || 1);
             } else {
-                setItemOrders(res.data);
+                setItemOrders(Array.isArray(res.data) ? res.data : []);
                 setItemOrdersTotalPages(1);
             }
-            setShowItemOrders(true);
-        } catch (err) { console.error(err); }
-        finally { setLoading(false); }
+        } catch (err) {
+            console.error(err);
+        } finally {
+            setItemOrdersLoading(false);
+        }
     };
 
     const handlePrintSummary = () => {
         const modal = document.getElementById('summary-modal-content');
         if (!modal) return;
-
         const iframe = document.createElement('iframe');
-        iframe.style.position = 'fixed';
-        iframe.style.right = '0';
-        iframe.style.bottom = '0';
-        iframe.style.width = '0';
-        iframe.style.height = '0';
-        iframe.style.border = 'none';
+        iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:none;';
         document.body.appendChild(iframe);
-
         const doc = iframe.contentWindow.document;
         doc.open();
         doc.write(`
             <html>
                 <head>
-                    <title>Báo cáo vụ mùa</title>
+                    <title>Báo cáo kinh doanh</title>
                     <style>
                         @page { size: auto; margin: 15mm; }
                         body { margin: 0; padding: 0; font-family: sans-serif; }
-                        h2 { text-transform: uppercase; color: #065f46; border-bottom: 2px solid #065f46; padding-bottom: 10px; }
-                        .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px; }
-                        .stat-item { border: 1px solid #e2e8f0; padding: 15px; border-radius: 10px; }
-                        .stat-label { font-size: 10px; font-weight: bold; text-transform: uppercase; color: #64748b; }
-                        .stat-value { font-size: 20px; font-weight: 900; color: #0f172a; margin-top: 5px; }
                         .no-print { display: none !important; }
                     </style>
                 </head>
-                <body>
-                    ${modal.innerHTML}
-                </body>
+                <body>${modal.innerHTML}</body>
             </html>
         `);
         doc.close();
-
-        const headStyles = document.querySelectorAll('style');
-        headStyles.forEach(style => {
-            const newStyle = doc.createElement('style');
-            newStyle.textContent = style.textContent;
-            doc.head.appendChild(newStyle);
+        document.querySelectorAll('style').forEach((style) => {
+            const s = doc.createElement('style');
+            s.textContent = style.textContent;
+            doc.head.appendChild(s);
         });
-
         setTimeout(() => {
             iframe.contentWindow.focus();
             iframe.contentWindow.print();
@@ -485,558 +532,849 @@ export default function Reports() {
 
     const handleExportSynthesis = async () => {
         try {
-            const params = new URLSearchParams();
-            params.append('type', synthesisType);
-            params.append('flatten', 'true');
-            if (synthesisStartDate) params.append('start_date', synthesisStartDate);
-            if (synthesisEndDate) params.append('end_date', synthesisEndDate);
+            const dateParams = getFilterParams();
+            const params = new URLSearchParams({
+                ...dateParams,
+                type: synthesisType,
+                flatten: 'true',
+            });
             if (synthesisPartnerId) params.append('partner_id', synthesisPartnerId);
             if (synthesisProductId) params.append('product_id', synthesisProductId);
             if (selectedBrand) params.append('brand', selectedBrand);
             if (groupByBrand) params.append('group_by_brand', 'true');
-            
+
             const res = await axios.get(`/api/reports/synthesis?${params.toString()}`);
             const items = res.data.items || res.data || [];
-            
+
             const XLSX = await import('xlsx');
-            const excelRows = items.map(r => ({
+            const excelRows = items.map((r) => ({
                 'Đối Tác': r.partner_name || (synthesisType === 'Sale' ? 'KHÁCH LẺ' : 'NCC VÃNG LAI'),
                 'Số Điện Thoại': r.partner_phone || '',
                 'Sản Phẩm': r.product_name || '',
                 'Hãng': r.brand || '',
                 'ĐVT': r.unit || '',
                 'Số Lượng': r.quantity || 0,
-                'Doanh Thu': r.revenue || 0,
-                'Ghi Chú': r.is_from_combo ? `Từ Combo: ${r.original_combo}` : ''
+                'Doanh Thu': Math.round(r.revenue || 0),
+                'Ghi Chú': r.is_from_combo ? `Từ Combo: ${r.original_combo}` : '',
             }));
 
             const ws = XLSX.utils.json_to_sheet(excelRows);
             const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, "BaoCaoTongHop");
-            
+            XLSX.utils.book_append_sheet(wb, ws, 'BaoCaoTongHop');
+
             const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
             const blob = new Blob([wbout], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-            
+
             const { saveOrOpenFile } = await import('../../utils/downloadHelper');
-            const todayStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-            await saveOrOpenFile(blob, `bao_cao_tong_hop_${synthesisType}_${todayStr}.xlsx`);
+            const todayTag = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+            await saveOrOpenFile(blob, `bao_cao_tong_hop_${synthesisType}_${todayTag}.xlsx`);
         } catch (err) {
-            console.error("Export Synthesis Error:", err);
+            console.error('Export Synthesis Error:', err);
         }
     };
 
+    const activeTabMeta = TABS.find((t) => t.id === tab) || TABS[0];
+    const profitMargin = overallTotals.revenue > 0
+        ? ((overallTotals.profit / overallTotals.revenue) * 100).toFixed(1)
+        : '0.0';
+
+    const maxRowRevenue = useMemo(() => {
+        if (!data.length) return 1;
+        return Math.max(...data.map((i) => Number(i.revenue || i.total_amount || i.total || i.total_value || 0)), 1);
+    }, [data]);
+
+    const hasSubFilters = Boolean(searchTerm || selectedBrand || synthesisPartnerId || synthesisProductId || groupByBrand);
+
+    const resetSubFilters = () => {
+        setSearchTerm('');
+        setSelectedBrand('');
+        setSynthesisPartnerId('');
+        setSynthesisProductId('');
+        setGroupByBrand(false);
+        setPage(1);
+    };
+
     return (
-        <div className="pt-2 px-4 pb-20 w-full transition-colors duration-300">
-            <div className="flex-1 flex flex-col overflow-hidden">
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-8 px-4 md:px-0">
-                <div>
-                    <h1 className="text-3xl md:text-4xl font-black text-[#2d5016] dark:text-[#4a7c59] uppercase tracking-tight flex items-center gap-3 pt-2 pb-0.5 leading-relaxed">
-                        <FileText className="text-[#2d5016] dark:text-[#4a7c59]" size={32} />
-                        BÁO CÁO KINH DOANH
-                    </h1>
-                    <div className="flex items-center gap-2">
-                        <span className="px-2 py-0.5 bg-primary/10 text-primary text-[10px] font-black uppercase rounded-lg tracking-tighter">LyangPOS by Lyang</span>
-                        <span className="w-1.5 h-1.5 rounded-full bg-primary"></span>
-                        <p className="text-[11px] font-bold text-gray-400 dark:text-gray-500">Số liệu doanh thu và hiệu quả kinh doanh</p>
-                    </div>
-                </div>
-
-                {/* Redesigned Clean Filter Bar - Transparent Background */}
-                <div className="flex flex-wrap items-center gap-2 p-1 rounded-2xl bg-transparent border border-border shadow-none">
-                    {/* Mode selector */}
-                    <div className="flex items-center gap-1.5 pl-2 pr-1">
-                        <Calendar size={18} className="text-primary shrink-0" />
-                        <CustomSelect
-                            value={filterMode}
-                            onChange={(val) => {
-                                const mode = typeof val === 'object' && val !== null && 'target' in val ? val.target.value : (typeof val === 'object' && val !== null && 'value' in val ? val.value : val);
-                                setFilterMode(mode);
-                                setPage(1);
-                            }}
-                            options={filterModeOptions}
-                            className="min-w-[135px] bg-transparent border-none text-xs font-black text-primary"
-                        />
+        <div className="pt-1.5 px-4 pb-20 w-full max-w-[1600px] mx-auto transition-colors duration-300 font-sans">
+            <div className="flex flex-col gap-3">
+                {/* 1. Compact Header + Actions */}
+                <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
+                    <div>
+                        <h1 className="text-2xl md:text-3xl font-black text-primary uppercase tracking-tight flex items-center gap-2.5 leading-tight">
+                            <FileText className="text-primary shrink-0" size={26} />
+                            Báo cáo kinh doanh
+                        </h1>
+                        <div className="flex items-center gap-2 mt-0.5">
+                            <span className="px-1.5 py-0.5 bg-primary/10 text-primary text-[9px] font-black uppercase rounded-md tracking-tighter">LyangPOS</span>
+                            <span className="w-1 h-1 rounded-full bg-primary/60" />
+                            <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                                Doanh thu, lợi nhuận, khách hàng & tồn kho theo kỳ • <strong className="text-primary dark:text-[#d4a574]">{periodLabel}</strong>
+                            </p>
+                        </div>
                     </div>
 
-                    <div className="w-px h-5 bg-border/60"></div>
-
-                    {/* Contextual selector based on filterMode */}
-                    {filterMode === 'day' && (
-                        <div className="flex items-center gap-2">
-                            <CustomDatePicker
-                                value={exactDate}
-                                onChange={(val) => {
-                                    const dateVal = typeof val === 'object' && val?.target ? val.target.value : val;
-                                    setExactDate(dateVal || '');
-                                    setPage(1);
-                                }}
-                                className="w-[145px]"
-                                inputClassName="bg-transparent border-none shadow-none text-xs font-bold text-primary dark:text-white px-2 py-1.5"
-                            />
-                        </div>
-                    )}
-
-                    {filterMode === 'month' && (
-                        <div className="flex items-center gap-1">
-                            <CustomSelect
-                                value={String(month)}
-                                onChange={(val) => {
-                                    const m = typeof val === 'object' && val !== null && 'target' in val ? val.target.value : (typeof val === 'object' && val !== null && 'value' in val ? val.value : val);
-                                    setMonth(m);
-                                    setPage(1);
-                                }}
-                                options={monthListOptions}
-                                placeholder="Chọn tháng..."
-                                className="min-w-[110px] bg-transparent border-none text-xs font-bold"
-                            />
-                            <div className="w-px h-4 bg-border/40"></div>
-                            <CustomSelect
-                                value={String(year)}
-                                onChange={(val) => {
-                                    const y = typeof val === 'object' && val !== null && 'target' in val ? val.target.value : (typeof val === 'object' && val !== null && 'value' in val ? val.value : val);
-                                    setYear(parseInt(y) || new Date().getFullYear());
-                                    setPage(1);
-                                }}
-                                options={yearListOptions}
-                                placeholder="Năm..."
-                                className="min-w-[95px] bg-transparent border-none text-xs font-bold"
-                            />
-                        </div>
-                    )}
-
-                    {filterMode === 'quarter' && (
-                        <div className="flex items-center gap-1">
-                            <CustomSelect
-                                value={String(quarter || '1')}
-                                onChange={(val) => {
-                                    const q = typeof val === 'object' && val !== null && 'target' in val ? val.target.value : (typeof val === 'object' && val !== null && 'value' in val ? val.value : val);
-                                    setQuarter(q);
-                                    setPage(1);
-                                }}
-                                options={quarterListOptions}
-                                placeholder="Chọn quý..."
-                                className="min-w-[150px] bg-transparent border-none text-xs font-bold"
-                            />
-                            <div className="w-px h-4 bg-border/40"></div>
-                            <CustomSelect
-                                value={String(year)}
-                                onChange={(val) => {
-                                    const y = typeof val === 'object' && val !== null && 'target' in val ? val.target.value : (typeof val === 'object' && val !== null && 'value' in val ? val.value : val);
-                                    setYear(parseInt(y) || new Date().getFullYear());
-                                    setPage(1);
-                                }}
-                                options={yearListOptions}
-                                placeholder="Năm..."
-                                className="min-w-[95px] bg-transparent border-none text-xs font-bold"
-                            />
-                        </div>
-                    )}
-
-                    {filterMode === 'year' && (
-                        <div className="flex items-center gap-2">
-                            <CustomSelect
-                                value={String(year)}
-                                onChange={(val) => {
-                                    const y = typeof val === 'object' && val !== null && 'target' in val ? val.target.value : (typeof val === 'object' && val !== null && 'value' in val ? val.value : val);
-                                    setYear(parseInt(y) || new Date().getFullYear());
-                                    setPage(1);
-                                }}
-                                options={yearListOptions}
-                                placeholder="Năm..."
-                                className="min-w-[105px] bg-transparent border-none text-xs font-bold"
-                            />
-                        </div>
-                    )}
-
-                    {filterMode === 'all' && (
-                        <div className="px-3 py-1.5 text-xs font-black text-primary/80">
-                            Toàn bộ lịch sử
-                        </div>
-                    )}
-                </div>
-
-                <div className="flex gap-2">
-                    <button onClick={() => fetchData()} className="p-3 bg-transparent hover:bg-primary/10 rounded-2xl border border-border text-primary hover:border-border transition-all active:scale-95 shadow-none" title="Tải lại dữ liệu"><RefreshCcw size={20} /></button>
-                    <button onClick={() => setShowClosing(true)} className="flex items-center gap-2 bg-primary hover:bg-primary-hover text-white px-6 py-3 rounded-2xl font-black active:scale-95 transition-all shadow-none"><Download size={20} /> XUẤT BÁO CÁO</button>
-                </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-                <StatCard label={tab === 'synthesis' ? "Tổng số lượng hàng" : tab === 'unsold' ? "Tổng tồn kho ế" : "Tổng doanh thu"} value={tab === 'synthesis' ? formatNumber(overallTotals.count) : tab === 'unsold' ? formatNumber(overallTotals.stock) : formatCurrency(overallTotals.revenue)} color="bg-primary" icon={tab === 'synthesis' ? Package : tab === 'unsold' ? Package : Coins} />
-                <StatCard label={tab === 'synthesis' ? "Loại báo cáo" : tab === 'unsold' ? "Tổng giá trị tồn" : "Tổng lợi nhuận"} value={tab === 'synthesis' ? (synthesisType === 'Sale' ? 'Hàng Bán' : 'Hàng Nhập') : tab === 'unsold' ? formatCurrency(overallTotals.value) : formatCurrency(overallTotals.profit)} color="bg-primary" icon={TrendingUp} />
-                <StatCard label={tab === 'unsold' ? "Số lượng mặt hàng" : "Số lượng giao dịch"} value={tab === 'synthesis' ? "-" : tab === 'unsold' ? formatNumber(overallTotals.items_count) : overallTotals.count} color="bg-primary" icon={Sprout} />
-            </div>
-
-            <div className="pos-card bg-transparent border border-border rounded-3xl overflow-hidden shadow-none flex flex-col">
-                <div className="flex p-1.5 bg-transparent gap-2 relative border-b border-border">
-                    <button
-                        onClick={() => setTab('products')}
-                        className={cn(
-                            "relative z-10 flex-1 py-4 font-black uppercase tracking-widest text-xs flex items-center justify-center gap-2 transition-all rounded-xl",
-                            tab === 'products' ? 'text-white' : 'text-[#8b6f47] hover:bg-[#d4a574]/10'
-                        )}
-                    >
-                        <Wheat size={18} /> SẢN PHẨM
-                        {tab === 'products' && (
-                            <m.div
-                                layoutId="reportsTabIndicator"
-                                className="absolute inset-0 bg-primary rounded-xl -z-10"
-                                transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
-                            />
-                        )}
-                    </button>
-                    <button
-                        onClick={() => setTab('customers')}
-                        className={cn(
-                            "relative z-10 flex-1 py-4 font-black uppercase tracking-widest text-xs flex items-center justify-center gap-2 transition-all rounded-xl",
-                            tab === 'customers' ? 'text-white' : 'text-[#8b6f47] hover:bg-[#d4a574]/10'
-                        )}
-                    >
-                        <Users size={18} /> KHÁCH HÀNG
-                        {tab === 'customers' && (
-                            <m.div
-                                layoutId="reportsTabIndicator"
-                                className="absolute inset-0 bg-primary rounded-xl -z-10"
-                                transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
-                            />
-                        )}
-                    </button>
-                    <button
-                        onClick={() => setTab('suppliers')}
-                        className={cn(
-                            "relative z-10 flex-1 py-4 font-black uppercase tracking-widest text-xs flex items-center justify-center gap-2 transition-all rounded-xl",
-                            tab === 'suppliers' ? 'text-white' : 'text-[#8b6f47] hover:bg-[#d4a574]/10'
-                        )}
-                    >
-                        <Truck size={18} /> NHÀ CUNG CẤP
-                        {tab === 'suppliers' && (
-                            <m.div
-                                layoutId="reportsTabIndicator"
-                                className="absolute inset-0 bg-primary rounded-xl -z-10"
-                                transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
-                            />
-                        )}
-                    </button>
-                    <button
-                        onClick={() => setTab('synthesis')}
-                        className={cn(
-                            "relative z-10 flex-1 py-4 font-black uppercase tracking-widest text-xs flex items-center justify-center gap-2 transition-all rounded-xl",
-                            tab === 'synthesis' ? 'text-white' : 'text-[#8b6f47] hover:bg-[#d4a574]/10'
-                        )}
-                    >
-                        <PieChart size={18} /> TỔNG HỢP
-                        {tab === 'synthesis' && (
-                            <m.div
-                                layoutId="reportsTabIndicator"
-                                className="absolute inset-0 bg-primary rounded-xl -z-10"
-                                transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
-                            />
-                        )}
-                    </button>
-                    <button
-                        onClick={() => setTab('unsold')}
-                        className={cn(
-                            "relative z-10 flex-1 py-4 font-black uppercase tracking-widest text-xs flex items-center justify-center gap-2 transition-all rounded-xl",
-                            tab === 'unsold' ? 'text-white' : 'text-[#8b6f47] hover:bg-[#d4a574]/10'
-                        )}
-                    >
-                        <Timer size={18} /> HÀNG TỒN LÂU
-                        {tab === 'unsold' && (
-                            <m.div
-                                layoutId="reportsTabIndicator"
-                                className="absolute inset-0 bg-primary rounded-xl -z-10"
-                                transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
-                            />
-                        )}
-                    </button>
-                </div>
-
-                <div className="p-4 bg-transparent border-b border-border flex flex-wrap items-center justify-between gap-4">
-                    <div className="relative max-w-md flex-1">
-                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-primary" size={18} />
-                        <input type="text" placeholder={`Tìm kiếm trong vụ mùa...`} className="w-full pl-12 pr-4 py-2.5 bg-transparent border border-border rounded-xl outline-none focus:border-primary font-bold text-sm text-primary transition-all shadow-none" value={searchTerm} onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }} />
-                    </div>
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-2 shrink-0">
+                        <button
+                            onClick={() => fetchData()}
+                            className="p-2 bg-surface/80 hover:bg-primary/10 rounded-xl border border-border text-slate-600 dark:text-slate-300 hover:text-primary transition-all active:scale-95"
+                            title="Làm mới dữ liệu"
+                        >
+                            <RefreshCcw size={16} className={loading ? 'animate-spin text-primary' : ''} />
+                        </button>
                         {tab === 'synthesis' && (
                             <button
                                 onClick={handleExportSynthesis}
-                                className="flex items-center gap-2 bg-primary hover:bg-primary-hover text-white px-5 py-2.5 rounded-xl font-black text-xs shadow-none active:scale-95 transition-all group"
+                                className="flex items-center gap-1.5 px-3.5 py-2 bg-surface/80 hover:bg-primary/10 border border-border rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-primary transition-all"
                             >
-                                <Download size={16} className="group-hover:translate-y-0.5 transition-transform" />
-                                XUẤT EXCEL
+                                <FileSpreadsheet size={15} />
+                                <span>Xuất Excel</span>
                             </button>
                         )}
-                        <div className="flex items-center gap-2.5">
-                            <span className="text-[10px] font-black uppercase text-primary/60">Dòng:</span>
-                            <select value={limit} onChange={e => { setLimit(parseInt(e.target.value)); setPage(1); }} className="bg-transparent border-b border-border px-3 py-1.5 text-xs font-black outline-none text-primary cursor-pointer">
-                                <option value={10}>10</option><option value={30}>30</option><option value={50}>50</option><option value={100}>100</option>
-                            </select>
-                        </div>
+                        <button
+                            onClick={() => setShowClosing(true)}
+                            className="flex items-center gap-1.5 bg-primary hover:bg-primary/90 text-white px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider active:scale-95 transition-all shadow-xs"
+                        >
+                            <Download size={15} />
+                            <span>Xuất báo cáo</span>
+                        </button>
                     </div>
                 </div>
 
-                {tab === 'synthesis' && (
-                    <div className="p-4 bg-primary/5 border-b border-border grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
-                        <div className="flex flex-col gap-1.5">
-                            <span className="text-[10px] font-black uppercase text-[#8b6f47]">Loại giao dịch</span>
-                            <select value={synthesisType} onChange={e => { setSynthesisType(e.target.value); setPage(1); }} className="w-full bg-transparent border border-border rounded-xl px-3 py-2.5 text-xs font-bold outline-none text-primary cursor-pointer focus:border-primary">
-                                <option value="Sale">Hàng Bán</option>
-                                <option value="Purchase">Hàng Nhập</option>
-                            </select>
-                        </div>
+                {/* 2. Unified Time Filter Bar + Quick Presets + Period Stepper */}
+                <div className="pos-card bg-gradient-to-r from-primary/[0.06] via-transparent to-[#d4a574]/[0.08] dark:from-primary/[0.12] dark:via-transparent dark:to-[#d4a574]/[0.08] border border-primary/20 dark:border-primary/25 rounded-2xl px-3.5 py-2.5 shadow-xs flex flex-wrap items-center justify-between gap-2.5 relative z-40">
+                    {/* Left: Mode + Contextual Date Picker + < > Stepper */}
+                    <div className="flex flex-wrap items-center gap-2">
+                        <CustomSelect
+                            value={filterMode}
+                            onChange={(val) => {
+                                setFilterMode(getVal(val));
+                                setPage(1);
+                            }}
+                            options={filterModeOptions}
+                            className="min-w-[140px] text-xs font-extrabold border-primary/25 bg-white/70 dark:bg-slate-900/60"
+                        />
 
-                        <div className="flex flex-col gap-1.5 col-span-1 sm:col-span-2">
-                            <span className="text-[10px] font-black uppercase text-[#8b6f47]">Từ ngày - Đến ngày</span>
-                            <div className="flex items-center gap-2">
-                                <CustomDatePicker
-                                    value={synthesisStartDate}
-                                    onChange={(val) => {
-                                        const d = typeof val === 'object' && val !== null && 'target' in val ? val.target.value : (typeof val === 'object' && val !== null && 'value' in val ? val.value : val);
-                                        setSynthesisStartDate(d || '');
-                                        setPage(1);
-                                    }}
-                                    placeholder="Từ ngày..."
-                                    className="flex-1 min-w-[120px]"
-                                />
-                                <span className="text-muted text-xs font-bold shrink-0">-</span>
-                                <CustomDatePicker
-                                    value={synthesisEndDate}
-                                    onChange={(val) => {
-                                        const d = typeof val === 'object' && val !== null && 'target' in val ? val.target.value : (typeof val === 'object' && val !== null && 'value' in val ? val.value : val);
-                                        setSynthesisEndDate(d || '');
-                                        setPage(1);
-                                    }}
-                                    placeholder="Đến ngày..."
-                                    className="flex-1 min-w-[120px]"
-                                />
-                            </div>
-                        </div>
-
-                        <div className="flex flex-col gap-1.5">
-                            <span className="text-[10px] font-black uppercase text-[#8b6f47]">Đối tác</span>
-                            <SearchableSelect
-                                placeholder="Tất cả đối tác"
-                                options={partnerOptions}
-                                value={synthesisPartnerId}
-                                onChange={(val) => { setSynthesisPartnerId(val); setPage(1); }}
-                                displayValue="name"
-                                valueKey="id"
-                                className="w-full text-xs"
-                            />
-                        </div>
-
-                        <div className="flex flex-col gap-1.5">
-                            <span className="text-[10px] font-black uppercase text-[#8b6f47]">Hàng hóa</span>
-                            <SearchableSelect
-                                placeholder="Tất cả hàng hóa"
-                                options={productOptions}
-                                value={synthesisProductId}
-                                onChange={(val) => { setSynthesisProductId(val); setPage(1); }}
-                                displayValue="name"
-                                valueKey="id"
-                                className="w-full text-xs"
-                            />
-                        </div>
-
-                        <div className="flex flex-col gap-1.5">
-                            <span className="text-[10px] font-black uppercase text-[#8b6f47]">Hãng</span>
-                            <SearchableSelect
-                                placeholder="Tất cả hãng"
-                                options={brands}
-                                value={selectedBrand}
-                                onChange={(val) => { setSelectedBrand(val); setPage(1); }}
-                                displayValue={item => item}
-                                valueKey={null}
-                                className="w-full text-xs"
-                            />
-                        </div>
-
-                        {selectedBrand && (
-                            <div className="flex flex-col gap-1.5 justify-end">
+                        {filterMode !== 'all' && filterMode !== 'range' && (
+                            <div className="flex items-center gap-1 bg-white/75 dark:bg-slate-900/60 border border-primary/20 rounded-xl p-0.5">
                                 <button
-                                    onClick={() => { setGroupByBrand(!groupByBrand); setPage(1); }}
-                                    className={cn(
-                                        "w-full py-2.5 rounded-xl font-black text-xs uppercase tracking-wider transition-all duration-200 active:scale-95 border",
-                                        groupByBrand
-                                            ? "bg-primary text-white border-primary shadow-lg shadow-primary/25"
-                                            : "bg-transparent text-primary border-primary/30 hover:bg-primary/5"
-                                    )}
+                                    type="button"
+                                    onClick={() => stepPeriod(-1)}
+                                    className="p-1.5 rounded-lg text-slate-500 hover:text-primary hover:bg-primary/10 transition-colors"
+                                    title="Kỳ trước"
                                 >
-                                    {groupByBrand ? "✓ Đã gộp hãng" : "Gộp theo hãng"}
+                                    <ChevronLeft size={14} />
+                                </button>
+
+                                {filterMode === 'day' && (
+                                    <CustomDatePicker
+                                        value={exactDate}
+                                        onChange={(val) => {
+                                            setExactDate(getVal(val) || '');
+                                            setPage(1);
+                                        }}
+                                        className="w-[138px]"
+                                        inputClassName="bg-transparent border-none shadow-none text-xs font-bold text-primary dark:text-white px-1.5 py-1"
+                                    />
+                                )}
+
+                                {filterMode === 'month' && (
+                                    <div className="flex items-center gap-1 px-1">
+                                        <CustomSelect
+                                            value={String(month)}
+                                            onChange={(val) => { setMonth(getVal(val)); setPage(1); }}
+                                            options={monthListOptions}
+                                            className="min-w-[100px] border-none bg-transparent text-xs font-bold"
+                                        />
+                                        <span className="text-slate-300 dark:text-slate-600">/</span>
+                                        <CustomSelect
+                                            value={String(year)}
+                                            onChange={(val) => { setYear(parseInt(getVal(val), 10) || nowYear); setPage(1); }}
+                                            options={yearListOptions}
+                                            className="min-w-[92px] border-none bg-transparent text-xs font-bold"
+                                        />
+                                    </div>
+                                )}
+
+                                {filterMode === 'quarter' && (
+                                    <div className="flex items-center gap-1 px-1">
+                                        <CustomSelect
+                                            value={String(quarter || '1')}
+                                            onChange={(val) => { setQuarter(getVal(val)); setPage(1); }}
+                                            options={quarterListOptions}
+                                            className="min-w-[135px] border-none bg-transparent text-xs font-bold"
+                                        />
+                                        <span className="text-slate-300 dark:text-slate-600">/</span>
+                                        <CustomSelect
+                                            value={String(year)}
+                                            onChange={(val) => { setYear(parseInt(getVal(val), 10) || nowYear); setPage(1); }}
+                                            options={yearListOptions}
+                                            className="min-w-[92px] border-none bg-transparent text-xs font-bold"
+                                        />
+                                    </div>
+                                )}
+
+                                {filterMode === 'year' && (
+                                    <CustomSelect
+                                        value={String(year)}
+                                        onChange={(val) => { setYear(parseInt(getVal(val), 10) || nowYear); setPage(1); }}
+                                        options={yearListOptions}
+                                        className="min-w-[100px] border-none bg-transparent text-xs font-bold"
+                                    />
+                                )}
+
+                                <button
+                                    type="button"
+                                    onClick={() => stepPeriod(1)}
+                                    className="p-1.5 rounded-lg text-slate-500 hover:text-primary hover:bg-primary/10 transition-colors"
+                                    title="Kỳ sau"
+                                >
+                                    <ChevronRight size={14} />
                                 </button>
                             </div>
                         )}
-                    </div>
-                )}
 
-                <div className="p-4 overflow-x-auto no-scrollbar min-h-[400px]">
-                    <AnimatePresence mode="wait">
-                        <m.div
-                            key={tab + page}
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -10 }}
-                            transition={{ duration: 0.3 }}
-                        >
-                            <table className="w-full text-left border-collapse">
-                                <thead>
-                                    <tr className="bg-primary/5 border-b border-border text-[10px] font-black tracking-widest text-muted uppercase">
-                                        {tab === 'synthesis' ? (
-                                            <>
-                                                <th onClick={() => handleSort('partner_name')} className="p-4 cursor-pointer hover:text-primary transition-colors group border-b border-border"><div className="flex items-center gap-1">ĐỐI TÁC <SortIcon field="partner_name" /></div></th>
-                                                <th onClick={() => handleSort('product_name')} className="p-4 cursor-pointer hover:text-primary transition-colors group border-b border-border"><div className="flex items-center gap-1">SẢN PHẨM <SortIcon field="product_name" /></div></th>
-                                                <th onClick={() => handleSort('brand')} className="p-4 cursor-pointer hover:text-primary transition-colors group border-b border-border"><div className="flex items-center gap-1">HÃNG <SortIcon field="brand" /></div></th>
-                                                <th className="p-4 text-center border-b border-border"><div className="flex items-center justify-center">ĐVT</div></th>
-                                                <th onClick={() => handleSort('quantity')} className="p-4 text-center cursor-pointer hover:text-primary transition-colors group border-b border-border"><div className="flex items-center justify-center gap-1">SỐ LƯỢNG <SortIcon field="quantity" /></div></th>
-                                                <th onClick={() => handleSort('revenue')} className="p-4 text-right cursor-pointer hover:text-primary transition-colors group border-b border-border"><div className="flex items-center justify-end gap-1">THÀNH TIỀN <SortIcon field="revenue" /></div></th>
-                                            </>
-                                        ) : tab === 'unsold' ? (
-                                            <>
-                                                <th className="p-4 border-b border-border text-left">SẢN PHẨM</th>
-                                                <th className="p-4 text-center border-b border-border">ĐVT</th>
-                                                <th className="p-4 text-center border-b border-border">TỒN KHO</th>
-                                                <th className="p-4 text-right border-b border-border">VỐN TỒN KHO</th>
-                                                <th className="p-4 text-right border-b border-border">LẦN BÁN CUỐI</th>
-                                                <th className="p-4 text-right border-b border-border">SỐ NGÀY Ế</th>
-                                            </>
-                                        ) : (
-                                            <>
-                                                <th onClick={() => handleSort('name')} className="p-4 cursor-pointer hover:text-primary transition-colors group border-b border-border"><div className="flex items-center">TÊN {tab === 'products' ? 'SẢN PHẨM' : 'ĐỐI TÁC'} <SortIcon field="name" /></div></th>
-                                                {tab === 'products' && <th className="p-4 text-center border-b border-border">ĐVT</th>}
-                                                <th onClick={() => handleSort(tab === 'products' ? 'quantity' : 'count')} className="p-4 text-center cursor-pointer hover:text-primary transition-colors group border-b border-border"><div className="flex items-center justify-center">{tab === 'products' ? 'SỐ LƯỢNG' : 'SỐ ĐƠN'} <SortIcon field={tab === 'products' ? 'quantity' : 'count'} /></div></th>
-                                                <th onClick={() => handleSort(tab === 'products' ? 'revenue' : 'total_amount')} className="p-4 text-right cursor-pointer hover:text-primary transition-colors group border-b border-border"><div className="flex items-center justify-end">DOANH THU <SortIcon field={tab === 'products' ? 'revenue' : 'total_amount'} /></div></th>
-                                                {tab !== 'suppliers' && <th onClick={() => handleSort('profit')} className="p-4 text-right cursor-pointer hover:text-primary transition-colors group border-b border-border"><div className="flex items-center justify-end">LỢI NHUẬN <SortIcon field="profit" /></div></th>}
-                                            </>
-                                        )}
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-border">
-                                    {data.length > 0 ? (
-                                        data.map((item, idx) => (
-                                            <tr key={idx} onClick={() => viewItemOrders(item)} className="hover:bg-primary/5 border-b border-border transition-all group cursor-pointer">
+                        {filterMode === 'range' && (
+                            <div className="flex items-center gap-1.5 bg-surface-2/60 border border-border rounded-xl px-2 py-0.5">
+                                <CustomDatePicker
+                                    value={rangeStartDate}
+                                    onChange={(val) => { setRangeStartDate(getVal(val) || ''); setPage(1); }}
+                                    placeholder="Từ ngày"
+                                    className="w-[132px]"
+                                    inputClassName="bg-transparent border-none shadow-none text-xs font-bold text-primary dark:text-white px-1 py-1"
+                                />
+                                <ArrowRight size={13} className="text-slate-400 shrink-0" />
+                                <CustomDatePicker
+                                    value={rangeEndDate}
+                                    onChange={(val) => { setRangeEndDate(getVal(val) || ''); setPage(1); }}
+                                    placeholder="Đến ngày"
+                                    className="w-[132px]"
+                                    inputClassName="bg-transparent border-none shadow-none text-xs font-bold text-primary dark:text-white px-1 py-1"
+                                />
+                            </div>
+                        )}
+
+                        {filterMode === 'all' && (
+                            <span className="px-2.5 py-1 rounded-lg bg-primary/10 text-primary text-xs font-bold">
+                                Toàn bộ lịch sử
+                            </span>
+                        )}
+                    </div>
+
+                    {/* Right: Quick Date Presets */}
+                    <div className="flex flex-wrap items-center gap-1 bg-white/70 dark:bg-slate-900/50 border border-primary/20 rounded-xl p-0.5">
+                        {[
+                            { id: 'today', label: 'Hôm nay', active: filterMode === 'day' && exactDate === todayStr },
+                            { id: 'yesterday', label: 'Hôm qua', active: filterMode === 'day' && exactDate === yesterdayStr },
+                            { id: 'this_month', label: 'Tháng này', active: filterMode === 'month' && Number(month) === nowMonth && Number(year) === nowYear },
+                            { id: 'this_quarter', label: 'Quý này', active: filterMode === 'quarter' && String(quarter) === nowQuarter && Number(year) === nowYear },
+                        ].map((preset) => (
+                            <button
+                                key={preset.id}
+                                type="button"
+                                onClick={() => applyQuickPreset(preset.id)}
+                                className={cn(
+                                    'px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all',
+                                    preset.active
+                                        ? 'bg-primary text-white shadow-xs'
+                                        : 'text-slate-600 dark:text-slate-300 hover:text-primary hover:bg-primary/5'
+                                )}
+                            >
+                                {preset.label}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+
+                {/* 3. Compact Unified KPI Strip (4 columns, themed tints per zone) */}
+                <div className="pos-card bg-transparent border border-primary/20 dark:border-primary/25 rounded-2xl shadow-xs overflow-hidden">
+                    {tab === 'unsold' ? (
+                        <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border/70">
+                            <div className="px-4 py-3 bg-gradient-to-br from-amber-500/[0.09] to-transparent dark:from-amber-500/[0.12] flex items-center justify-between gap-2">
+                                <div>
+                                    <p className="text-[10px] font-extrabold text-amber-700/80 dark:text-amber-400 uppercase tracking-wider">Số mặt hàng tồn lâu</p>
+                                    <p className="text-xl font-black text-amber-700 dark:text-amber-400 tabular-nums mt-0.5">{formatNumber(overallTotals.items_count)} <span className="text-xs font-bold opacity-70">SP</span></p>
+                                    <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">Cần đẩy bán / xả kho</p>
+                                </div>
+                                <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                                    <Timer size={18} />
+                                </div>
+                            </div>
+                            <div className="px-4 py-3 bg-gradient-to-br from-primary/[0.08] to-transparent dark:from-primary/[0.14] flex items-center justify-between gap-2">
+                                <div>
+                                    <p className="text-[10px] font-extrabold text-primary/80 dark:text-emerald-400 uppercase tracking-wider">Tổng số lượng tồn</p>
+                                    <p className="text-xl font-black text-primary dark:text-emerald-400 tabular-nums mt-0.5">{formatNumber(overallTotals.stock)}</p>
+                                    <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">Đơn vị còn trong kho</p>
+                                </div>
+                                <div className="w-9 h-9 rounded-xl bg-primary/15 text-primary dark:text-emerald-400 flex items-center justify-center shrink-0">
+                                    <Package size={18} />
+                                </div>
+                            </div>
+                            <div className="px-4 py-3 bg-gradient-to-br from-rose-500/[0.08] to-transparent dark:from-rose-500/[0.12] flex items-center justify-between gap-2">
+                                <div>
+                                    <p className="text-[10px] font-extrabold text-rose-600/80 dark:text-rose-400 uppercase tracking-wider">Tổng vốn tồn đọng</p>
+                                    <p className="text-xl font-black text-rose-600 dark:text-rose-400 tabular-nums mt-0.5">{formatMoneyRounded(overallTotals.value)}</p>
+                                    <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">Tính theo giá vốn tồn kho</p>
+                                </div>
+                                <div className="w-9 h-9 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                                    <Coins size={18} />
+                                </div>
+                            </div>
+                        </div>
+                    ) : tab === 'synthesis' ? (
+                        <div className="grid grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 xl:divide-x divide-border/70">
+                            <div className="px-4 py-3 bg-gradient-to-br from-primary/[0.09] to-transparent dark:from-primary/[0.16] flex items-center justify-between gap-2">
+                                <div>
+                                    <p className="text-[10px] font-extrabold text-primary/80 dark:text-emerald-400 uppercase tracking-wider">
+                                        {synthesisType === 'Sale' ? 'Tổng tiền hàng bán' : 'Tổng tiền hàng nhập'}
+                                    </p>
+                                    <p className="text-xl font-black text-primary dark:text-emerald-400 tabular-nums mt-0.5">
+                                        {formatMoneyRounded(overallTotals.revenue)}
+                                    </p>
+                                    <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">{periodLabel}</p>
+                                </div>
+                                <div className="w-9 h-9 rounded-xl bg-primary/15 text-primary dark:text-emerald-400 hidden sm:flex items-center justify-center shrink-0">
+                                    <Coins size={18} />
+                                </div>
+                            </div>
+                            <div className="px-4 py-3 bg-gradient-to-br from-[#d4a574]/[0.14] to-transparent dark:from-[#d4a574]/[0.12] flex items-center justify-between gap-2">
+                                <div>
+                                    <p className="text-[10px] font-extrabold text-[#8b6f47] dark:text-[#d4a574] uppercase tracking-wider">Tổng số lượng hàng</p>
+                                    <p className="text-xl font-black text-[#8b6f47] dark:text-[#d4a574] tabular-nums mt-0.5">{formatNumber(overallTotals.count)}</p>
+                                    <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">{overallTotals.items_count} dòng tổng hợp</p>
+                                </div>
+                                <div className="w-9 h-9 rounded-xl bg-[#d4a574]/20 text-[#8b6f47] dark:text-[#d4a574] hidden sm:flex items-center justify-center shrink-0">
+                                    <Package size={18} />
+                                </div>
+                            </div>
+                            <div className="px-4 py-3 bg-gradient-to-br from-teal-500/[0.08] to-transparent dark:from-teal-500/[0.12] flex items-center justify-between gap-2">
+                                <div>
+                                    <p className="text-[10px] font-extrabold text-teal-700/80 dark:text-teal-400 uppercase tracking-wider">Số đối tác</p>
+                                    <p className="text-xl font-black text-teal-700 dark:text-teal-400 tabular-nums mt-0.5">{formatNumber(overallTotals.unique_partners)}</p>
+                                    <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">{synthesisType === 'Sale' ? 'Khách mua trong kỳ' : 'NCC nhập trong kỳ'}</p>
+                                </div>
+                                <div className="w-9 h-9 rounded-xl bg-teal-500/15 text-teal-700 dark:text-teal-400 hidden sm:flex items-center justify-center shrink-0">
+                                    <Users size={18} />
+                                </div>
+                            </div>
+                            <div className="px-4 py-3 bg-gradient-to-br from-amber-500/[0.08] to-transparent dark:from-amber-500/[0.12] flex items-center justify-between gap-2">
+                                <div>
+                                    <p className="text-[10px] font-extrabold text-amber-700/80 dark:text-amber-400 uppercase tracking-wider">Số mặt hàng</p>
+                                    <p className="text-xl font-black text-amber-700 dark:text-amber-400 tabular-nums mt-0.5">{formatNumber(overallTotals.unique_products)}</p>
+                                    <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">{selectedBrand ? `Hãng: ${selectedBrand}` : 'Tất cả nhãn hàng'}</p>
+                                </div>
+                                <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-400 hidden sm:flex items-center justify-center shrink-0">
+                                    <Layers size={18} />
+                                </div>
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 xl:divide-x divide-border/70">
+                            <div className="px-4 py-3 bg-gradient-to-br from-primary/[0.09] to-transparent dark:from-primary/[0.16] flex items-center justify-between gap-2">
+                                <div>
+                                    <p className="text-[10px] font-extrabold text-primary/80 dark:text-emerald-400 uppercase tracking-wider">
+                                        {tab === 'suppliers' ? 'Tổng tiền nhập hàng' : 'Tổng doanh thu'}
+                                    </p>
+                                    <p className="text-xl font-black text-primary dark:text-emerald-400 tabular-nums mt-0.5">
+                                        {formatMoneyRounded(overallTotals.revenue)}
+                                    </p>
+                                    <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">{periodLabel}</p>
+                                </div>
+                                <div className="w-9 h-9 rounded-xl bg-primary/15 text-primary dark:text-emerald-400 hidden sm:flex items-center justify-center shrink-0">
+                                    <Coins size={18} />
+                                </div>
+                            </div>
+                            <div className="px-4 py-3 bg-gradient-to-br from-emerald-500/[0.09] to-transparent dark:from-emerald-500/[0.14] flex items-center justify-between gap-2">
+                                <div>
+                                    <p className="text-[10px] font-extrabold text-emerald-700/85 dark:text-emerald-400 uppercase tracking-wider">
+                                        {tab === 'suppliers' ? 'Bình quân / phiếu' : 'Tổng lợi nhuận'}
+                                    </p>
+                                    <p className={cn(
+                                        'text-xl font-black tabular-nums mt-0.5',
+                                        tab === 'suppliers'
+                                            ? 'text-emerald-700 dark:text-emerald-400'
+                                            : overallTotals.profit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
+                                    )}>
+                                        {tab === 'suppliers'
+                                            ? formatMoneyRounded(overallTotals.count > 0 ? overallTotals.revenue / overallTotals.count : 0)
+                                            : formatMoneyRounded(overallTotals.profit)}
+                                    </p>
+                                    <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded-md bg-emerald-500/12 text-[10px] font-extrabold text-emerald-700 dark:text-emerald-300">
+                                        {tab === 'suppliers' ? 'Trung bình mỗi phiếu nhập' : `Biên lãi: ${profitMargin}%`}
+                                    </span>
+                                </div>
+                                <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hidden sm:flex items-center justify-center shrink-0">
+                                    <TrendingUp size={18} />
+                                </div>
+                            </div>
+                            <div className="px-4 py-3 bg-gradient-to-br from-[#d4a574]/[0.15] to-transparent dark:from-[#d4a574]/[0.12] flex items-center justify-between gap-2">
+                                <div>
+                                    <p className="text-[10px] font-extrabold text-[#8b6f47] dark:text-[#d4a574] uppercase tracking-wider">
+                                        {tab === 'products' ? 'Tổng SL bán ra' : 'Tổng số đơn hàng'}
+                                    </p>
+                                    <p className="text-xl font-black text-[#8b6f47] dark:text-[#d4a574] tabular-nums mt-0.5">
+                                        {formatNumber(overallTotals.count)}
+                                    </p>
+                                    <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                                        {tab === 'products' ? 'Đơn vị sản phẩm đã xuất' : 'Giao dịch hoàn thành'}
+                                    </p>
+                                </div>
+                                <div className="w-9 h-9 rounded-xl bg-[#d4a574]/20 text-[#8b6f47] dark:text-[#d4a574] hidden sm:flex items-center justify-center shrink-0">
+                                    <Package size={18} />
+                                </div>
+                            </div>
+                            <div className="px-4 py-3 bg-gradient-to-br from-teal-500/[0.08] to-transparent dark:from-teal-500/[0.12] flex items-center justify-between gap-2">
+                                <div>
+                                    <p className="text-[10px] font-extrabold text-teal-700/80 dark:text-teal-400 uppercase tracking-wider">
+                                        {tab === 'products' ? 'Mặt hàng phát sinh' : tab === 'customers' ? 'Khách hàng mua' : 'NCC đã nhập'}
+                                    </p>
+                                    <p className="text-xl font-black text-teal-700 dark:text-teal-400 tabular-nums mt-0.5">
+                                        {formatNumber(overallTotals.items_count)}
+                                    </p>
+                                    <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                                        {selectedBrand ? `Đang lọc hãng: ${selectedBrand}` : 'Bấm vào dòng để xem đơn'}
+                                    </p>
+                                </div>
+                                <div className="w-9 h-9 rounded-xl bg-teal-500/15 text-teal-700 dark:text-teal-400 hidden sm:flex items-center justify-center shrink-0">
+                                    <Users size={18} />
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+
+                {/* 4. Main Tabs + Search/Sub-filters + Data Table Card */}
+                <div className="pos-card bg-transparent border border-primary/20 dark:border-primary/25 rounded-2xl overflow-hidden shadow-xs flex flex-col">
+                    {/* Tab Navigation */}
+                    <div className="flex p-1.5 gap-1.5 border-b border-primary/15 bg-primary/[0.05] dark:bg-primary/[0.10] overflow-x-auto no-scrollbar">
+                        {TABS.map((t) => {
+                            const Icon = t.icon;
+                            const isActive = tab === t.id;
+                            return (
+                                <button
+                                    key={t.id}
+                                    onClick={() => setTab(t.id)}
+                                    className={cn(
+                                        'relative z-10 flex-1 min-w-[120px] py-2.5 px-3 font-extrabold uppercase tracking-wider text-xs flex items-center justify-center gap-2 transition-colors rounded-xl whitespace-nowrap',
+                                        isActive ? 'text-white' : 'text-slate-600 dark:text-slate-300 hover:text-primary hover:bg-primary/5'
+                                    )}
+                                >
+                                    <Icon size={15} />
+                                    <span>{t.label}</span>
+                                    {isActive && (
+                                        <m.div
+                                            layoutId="reportsTabIndicator"
+                                            className="absolute inset-0 bg-primary rounded-xl -z-10 shadow-xs"
+                                            transition={{ type: 'spring', bounce: 0.18, duration: 0.35 }}
+                                        />
+                                    )}
+                                </button>
+                            );
+                        })}
+                    </div>
+
+                    {/* Search & Sub-filters Bar */}
+                    <div className="px-4 py-2.5 border-b border-primary/15 bg-[#d4a574]/[0.06] dark:bg-white/[0.02] flex flex-wrap items-center justify-between gap-2.5">
+                        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
+                            <div className="relative flex-1 min-w-[220px] max-w-sm">
+                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={15} />
+                                <input
+                                    type="text"
+                                    placeholder={activeTabMeta.searchPlaceholder}
+                                    className="w-full pl-9 pr-8 py-1.5 bg-surface-2/50 border border-border rounded-xl outline-none focus:border-primary font-semibold text-xs text-foreground transition-all"
+                                    value={searchTerm}
+                                    onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }}
+                                />
+                                {searchTerm && (
+                                    <button
+                                        type="button"
+                                        onClick={() => { setSearchTerm(''); setPage(1); }}
+                                        className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-slate-600"
+                                    >
+                                        <X size={13} />
+                                    </button>
+                                )}
+                            </div>
+
+                            {/* Brand Filter available on Products, Unsold, and Synthesis */}
+                            {(tab === 'products' || tab === 'unsold' || tab === 'synthesis') && brands.length > 0 && (
+                                <div className="min-w-[170px] max-w-[220px]">
+                                    <SearchableSelect
+                                        placeholder="Tất cả nhãn hàng"
+                                        options={brands}
+                                        value={selectedBrand}
+                                        onChange={(val) => { setSelectedBrand(val); setPage(1); }}
+                                        displayValue={(item) => item}
+                                        valueKey={null}
+                                        className="w-full text-xs"
+                                    />
+                                </div>
+                            )}
+
+                            {tab === 'synthesis' && (
+                                <>
+                                    <CustomSelect
+                                        value={synthesisType}
+                                        onChange={(val) => { setSynthesisType(getVal(val)); setPage(1); }}
+                                        options={synthesisTypeOptions}
+                                        className="min-w-[118px] text-xs font-bold"
+                                    />
+                                    <div className="min-w-[170px] max-w-[210px]">
+                                        <SearchableSelect
+                                            placeholder="Tất cả đối tác"
+                                            options={partnerOptions}
+                                            value={synthesisPartnerId}
+                                            onChange={(val) => { setSynthesisPartnerId(val); setPage(1); }}
+                                            displayValue="name"
+                                            valueKey="id"
+                                            className="w-full text-xs"
+                                        />
+                                    </div>
+                                    <div className="min-w-[170px] max-w-[210px]">
+                                        <SearchableSelect
+                                            placeholder="Tất cả hàng hóa"
+                                            options={productOptions}
+                                            value={synthesisProductId}
+                                            onChange={(val) => { setSynthesisProductId(val); setPage(1); }}
+                                            displayValue="name"
+                                            valueKey="id"
+                                            className="w-full text-xs"
+                                        />
+                                    </div>
+                                    {selectedBrand && (
+                                        <button
+                                            type="button"
+                                            onClick={() => { setGroupByBrand(!groupByBrand); setPage(1); }}
+                                            className={cn(
+                                                'px-3 py-1.5 rounded-xl font-bold text-xs transition-all border whitespace-nowrap',
+                                                groupByBrand
+                                                    ? 'bg-primary text-white border-primary'
+                                                    : 'bg-surface-2/60 text-primary border-primary/30 hover:bg-primary/10'
+                                            )}
+                                        >
+                                            {groupByBrand ? '✓ Đã gộp hãng' : 'Gộp theo hãng'}
+                                        </button>
+                                    )}
+                                </>
+                            )}
+
+                            {hasSubFilters && (
+                                <button
+                                    type="button"
+                                    onClick={resetSubFilters}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-rose-600 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500/15 border border-rose-500/20 transition-all"
+                                >
+                                    <RotateCcw size={12} />
+                                    Xóa lọc
+                                </button>
+                            )}
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                            {loading && (
+                                <span className="text-[11px] font-bold text-primary flex items-center gap-1.5">
+                                    <RefreshCcw size={12} className="animate-spin" />
+                                    Đang tải...
+                                </span>
+                            )}
+                            <CustomSelect
+                                value={String(limit)}
+                                onChange={(val) => { setLimit(parseInt(getVal(val), 10) || 30); setPage(1); }}
+                                options={limitOptions}
+                                className="min-w-[96px] text-xs font-bold"
+                            />
+                        </div>
+                    </div>
+
+                    {/* Table */}
+                    <div className={cn('overflow-x-auto transition-opacity duration-150', loading ? 'opacity-60' : 'opacity-100')}>
+                        <table className="w-full text-left border-collapse min-w-[760px]">
+                            <thead>
+                                <tr className="bg-primary/[0.07] dark:bg-primary/[0.14] border-b border-primary/15 text-[10px] font-extrabold tracking-wider text-primary/80 dark:text-emerald-300/90 uppercase">
+                                    <th className="w-12 px-3 py-2.5 text-center">#</th>
+                                    {tab === 'synthesis' ? (
+                                        <>
+                                            <th onClick={() => handleSort('partner_name')} className="px-3 py-2.5 cursor-pointer hover:text-primary group"><div className="flex items-center">Đối tác <SortIcon field="partner_name" /></div></th>
+                                            <th onClick={() => handleSort('product_name')} className="px-3 py-2.5 cursor-pointer hover:text-primary group"><div className="flex items-center">Sản phẩm <SortIcon field="product_name" /></div></th>
+                                            <th onClick={() => handleSort('brand')} className="px-3 py-2.5 cursor-pointer hover:text-primary group"><div className="flex items-center">Hãng <SortIcon field="brand" /></div></th>
+                                            <th className="w-20 px-3 py-2.5 text-center">ĐVT</th>
+                                            <th onClick={() => handleSort('quantity')} className="w-28 px-3 py-2.5 text-center cursor-pointer hover:text-primary group"><div className="flex items-center justify-center">Số lượng <SortIcon field="quantity" /></div></th>
+                                            <th onClick={() => handleSort('revenue')} className="w-36 px-3 py-2.5 text-right cursor-pointer hover:text-primary group"><div className="flex items-center justify-end">Thành tiền <SortIcon field="revenue" /></div></th>
+                                            <th className="w-8 px-2 py-2.5"></th>
+                                        </>
+                                    ) : tab === 'unsold' ? (
+                                        <>
+                                            <th className="px-3 py-2.5">Sản phẩm</th>
+                                            <th className="w-20 px-3 py-2.5 text-center">ĐVT</th>
+                                            <th className="w-28 px-3 py-2.5 text-center">Tồn kho</th>
+                                            <th className="w-36 px-3 py-2.5 text-right">Vốn tồn kho</th>
+                                            <th className="w-32 px-3 py-2.5 text-right">Lần bán cuối</th>
+                                            <th className="w-28 px-3 py-2.5 text-right">Số ngày ế</th>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <th onClick={() => handleSort('name')} className="px-3 py-2.5 cursor-pointer hover:text-primary group"><div className="flex items-center">{tab === 'products' ? 'Tên sản phẩm' : 'Tên đối tác'} <SortIcon field="name" /></div></th>
+                                            {tab === 'products' && <th className="w-20 px-3 py-2.5 text-center">ĐVT</th>}
+                                            <th onClick={() => handleSort(tab === 'products' ? 'quantity' : 'count')} className="w-28 px-3 py-2.5 text-center cursor-pointer hover:text-primary group"><div className="flex items-center justify-center">{tab === 'products' ? 'Số lượng' : 'Số đơn'} <SortIcon field={tab === 'products' ? 'quantity' : 'count'} /></div></th>
+                                            <th onClick={() => handleSort(tab === 'products' ? 'revenue' : 'total_amount')} className="w-44 px-3 py-2.5 text-right cursor-pointer hover:text-primary group"><div className="flex items-center justify-end">{tab === 'suppliers' ? 'Tiền nhập' : 'Doanh thu'} <SortIcon field={tab === 'products' ? 'revenue' : 'total_amount'} /></div></th>
+                                            {tab !== 'suppliers' && <th onClick={() => handleSort('profit')} className="w-36 px-3 py-2.5 text-right cursor-pointer hover:text-primary group"><div className="flex items-center justify-end">Lợi nhuận <SortIcon field="profit" /></div></th>}
+                                            <th className="w-8 px-2 py-2.5"></th>
+                                        </>
+                                    )}
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-border/60">
+                                {data.length > 0 ? (
+                                    data.map((item, idx) => {
+                                        const rank = (page - 1) * limit + idx + 1;
+                                        const rowRev = Number(item.revenue || item.total_amount || item.total || 0);
+                                        const revPct = maxRowRevenue > 0 ? Math.min(100, (rowRev / maxRowRevenue) * 100) : 0;
+                                        const rowProfit = Number(item.profit) || 0;
+                                        const rowMargin = rowRev > 0 ? ((rowProfit / rowRev) * 100).toFixed(1) : '0.0';
+                                        const isClickable = tab !== 'unsold';
+
+                                        return (
+                                            <tr
+                                                key={item.id || `${tab}-${idx}`}
+                                                onClick={() => isClickable && viewItemOrders(item)}
+                                                className={cn(
+                                                    'transition-colors group even:bg-primary/[0.018] dark:even:bg-white/[0.015]',
+                                                    isClickable && 'cursor-pointer hover:bg-primary/[0.06] dark:hover:bg-primary/[0.12]'
+                                                )}
+                                            >
+                                                {/* Rank */}
+                                                <td className="px-3 py-2.5 text-center align-middle">
+                                                    <span className={cn(
+                                                        'inline-flex items-center justify-center w-6 h-6 rounded-lg text-[10px] font-black tabular-nums',
+                                                        rank === 1 ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30' :
+                                                            rank === 2 ? 'bg-slate-400/15 text-slate-600 dark:text-slate-300 border border-slate-400/30' :
+                                                                rank === 3 ? 'bg-orange-500/15 text-orange-700 dark:text-orange-300 border border-orange-500/30' :
+                                                                    'text-slate-400'
+                                                    )}>
+                                                        {rank}
+                                                    </span>
+                                                </td>
+
                                                 {tab === 'synthesis' ? (
                                                     <>
-                                                        <td className="p-4 font-black text-foreground text-xs">{item.partner_name}</td>
-                                                        <td className="p-4 font-bold text-foreground text-xs">{item.product_name}</td>
-                                                        <td className="p-4 font-bold text-muted text-[10px] uppercase">{item.brand}</td>
-                                                        <td className="p-4 text-center font-bold text-muted text-xs">{item.unit}</td>
+                                                        <td className="px-3 py-2.5 font-bold text-foreground text-xs">{item.partner_name}</td>
+                                                        <td className="px-3 py-2.5 font-bold text-foreground text-xs">{item.product_name}</td>
+                                                        <td className="px-3 py-2.5">
+                                                            {item.brand ? (
+                                                                <span className="px-2 py-0.5 rounded-md bg-surface-2 text-[10px] font-bold text-slate-500 uppercase">{item.brand}</span>
+                                                            ) : <span className="text-slate-300 text-xs">—</span>}
+                                                        </td>
+                                                        <td className="px-3 py-2.5 text-center font-semibold text-slate-500 text-xs">{item.unit}</td>
+                                                        <td className="px-3 py-2.5 text-center">
+                                                            <span className="px-2.5 py-0.5 rounded-lg bg-primary/10 font-black text-primary text-xs tabular-nums">
+                                                                {formatNumber(item.quantity)}
+                                                            </span>
+                                                        </td>
+                                                        <td className="px-3 py-2.5 text-right font-black text-slate-900 dark:text-white text-xs tabular-nums">
+                                                            {formatNumber(Math.round(rowRev))} đ
+                                                        </td>
+                                                        <td className="px-2 py-2.5 text-right text-slate-300 group-hover:text-primary transition-colors">
+                                                            <ChevronRight size={14} className="inline" />
+                                                        </td>
                                                     </>
                                                 ) : tab === 'unsold' ? (
-                                                    <td className="p-4">
-                                                        <div className="font-black text-foreground uppercase text-xs tracking-tight">{item.name}</div>
-                                                        <div className="text-[9px] text-muted font-bold uppercase">{item.code}</div>
-                                                    </td>
-                                                ) : (
-                                                    <td className="p-4">
-                                                        <div className="font-black text-foreground uppercase text-xs tracking-tight group-hover:text-primary transition-colors">{item.name}</div>
-                                                        {tab === 'products' && item.brand && <div className="text-[9px] text-muted font-bold uppercase">{item.brand}</div>}
-                                                    </td>
-                                                )}
-                                                {tab === 'products' && tab !== 'synthesis' && <td className="p-4 text-center font-bold text-muted text-xs">{item.unit}</td>}
-                                                {tab === 'unsold' && <td className="p-4 text-center font-bold text-muted text-xs">{item.unit}</td>}
-                                                
-                                                {tab === 'unsold' ? (
                                                     <>
-                                                        <td className="p-4 text-center"><span className="bg-primary/10 px-3 py-1 rounded-lg font-black text-primary text-xs">{formatNumber(item.stock)}</span></td>
-                                                        <td className="p-4 text-right font-black text-primary text-base">{formatCurrency(item.total_value)}</td>
-                                                        <td className="p-4 text-right font-bold text-muted text-xs">{item.last_sold_date ? item.last_sold_date : 'Chưa từng bán'}</td>
-                                                        <td className="p-4 text-right">
-                                                            <span className={cn("px-2 py-1 rounded-lg font-black text-xs", item.days_unsold > 90 ? "bg-rose-100 text-rose-600" : item.days_unsold > 30 ? "bg-amber-100 text-amber-600" : "bg-emerald-100 text-emerald-600")}>
-                                                                {item.days_unsold === 999999 ? '∞' : `${item.days_unsold} ngày`}
+                                                        <td className="px-3 py-2.5">
+                                                            <div className="font-bold text-foreground text-xs">{item.name}</div>
+                                                            <div className="flex items-center gap-2 mt-0.5">
+                                                                {item.code && <span className="text-[10px] text-slate-400 font-mono">{item.code}</span>}
+                                                                {item.brand && <span className="text-[10px] text-primary/70 font-bold uppercase">{item.brand}</span>}
+                                                            </div>
+                                                        </td>
+                                                        <td className="px-3 py-2.5 text-center font-semibold text-slate-500 text-xs">{item.unit}</td>
+                                                        <td className="px-3 py-2.5 text-center">
+                                                            <span className="px-2.5 py-0.5 rounded-lg bg-primary/10 font-black text-primary text-xs tabular-nums">
+                                                                {formatNumber(item.stock)}
+                                                            </span>
+                                                        </td>
+                                                        <td className="px-3 py-2.5 text-right font-black text-slate-900 dark:text-white text-xs tabular-nums">
+                                                            {formatMoneyRounded(item.total_value)}
+                                                        </td>
+                                                        <td className="px-3 py-2.5 text-right font-semibold text-slate-500 text-xs">
+                                                            {item.last_sold_date || 'Chưa từng bán'}
+                                                        </td>
+                                                        <td className="px-3 py-2.5 text-right">
+                                                            <span className={cn(
+                                                                'px-2 py-0.5 rounded-lg font-black text-[11px] tabular-nums',
+                                                                item.days_unsold > 90 ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400' :
+                                                                    item.days_unsold > 30 ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400' :
+                                                                        'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
+                                                            )}>
+                                                                {item.days_unsold === 999999 ? 'Chưa bán' : `${item.days_unsold} ngày`}
                                                             </span>
                                                         </td>
                                                     </>
                                                 ) : (
                                                     <>
-                                                        <td className="p-4 text-center"><span className="bg-primary/10 px-3 py-1 rounded-lg font-black text-primary text-xs">{formatNumber(item.quantity || item.count)}</span></td>
-                                                        {(tab !== 'products' || tab === 'synthesis') && <td className="p-4 text-right font-black text-primary text-base">{formatNumber(item.revenue || item.total_amount || item.total)}</td>}
-                                                        {tab === 'products' && <td className="p-4 text-right font-black text-primary text-base">{formatNumber(item.revenue)}</td>}
-        
-                                                        {tab !== 'suppliers' && tab !== 'synthesis' && (
-                                                            <td className="p-4 text-right">
-                                                                <div className={cn("font-black text-sm", item.profit > 0 ? "text-primary" : "text-rose-600")}>{formatNumber(item.profit)}</div>
-                                                                <div className="text-[9px] text-muted font-black uppercase">{(item.revenue || item.total_amount) > 0 ? ((item.profit / (item.revenue || item.total_amount)) * 100).toFixed(1) : 0}% LÃI</div>
+                                                        <td className="px-3 py-2.5">
+                                                            <div className="font-bold text-slate-800 dark:text-slate-100 text-xs group-hover:text-primary transition-colors">
+                                                                {item.name}
+                                                            </div>
+                                                            {tab === 'products' && item.brand && (
+                                                                <span className="inline-flex items-center gap-1 text-[10px] text-slate-400 font-semibold mt-0.5">
+                                                                    <Tag size={10} /> {item.brand}
+                                                                </span>
+                                                            )}
+                                                        </td>
+                                                        {tab === 'products' && (
+                                                            <td className="px-3 py-2.5 text-center font-semibold text-slate-500 text-xs">{item.unit}</td>
+                                                        )}
+                                                        <td className="px-3 py-2.5 text-center">
+                                                            <span className="px-2.5 py-0.5 rounded-lg bg-primary/10 font-black text-primary text-xs tabular-nums">
+                                                                {formatNumber(item.quantity || item.count)}
+                                                            </span>
+                                                        </td>
+                                                        <td className="px-3 py-2.5 text-right">
+                                                            <div className="font-black text-slate-900 dark:text-white text-xs tabular-nums">
+                                                                {formatNumber(Math.round(rowRev))} đ
+                                                            </div>
+                                                            <div className="w-24 ml-auto h-1 rounded-full bg-slate-200/70 dark:bg-slate-800 mt-1 overflow-hidden">
+                                                                <div
+                                                                    className="h-full rounded-full bg-primary/70"
+                                                                    style={{ width: `${Math.max(revPct, 4)}%` }}
+                                                                />
+                                                            </div>
+                                                        </td>
+                                                        {tab !== 'suppliers' && (
+                                                            <td className="px-3 py-2.5 text-right">
+                                                                <div className={cn('font-black text-xs tabular-nums', rowProfit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400')}>
+                                                                    {formatNumber(Math.round(rowProfit))} đ
+                                                                </div>
+                                                                <div className="text-[10px] text-slate-400 font-semibold">
+                                                                    {rowMargin}% lãi
+                                                                </div>
                                                             </td>
                                                         )}
+                                                        <td className="px-2 py-2.5 text-right text-slate-300 group-hover:text-primary transition-colors">
+                                                            <ChevronRight size={14} className="inline" />
+                                                        </td>
                                                     </>
                                                 )}
                                             </tr>
-                                        ))
-                                    ) : (
-                                        <tr><td colSpan="5" className="p-20 text-center text-primary/30 font-black uppercase tracking-widest text-xs">Không có dữ liệu thu hoạch</td></tr>
-                                    )}
-                                </tbody>
-                            </table>
-                        </m.div>
-                    </AnimatePresence>
-                </div>
- 
-                <div className="px-6 py-4 bg-transparent border-t border-border flex flex-col md:flex-row justify-between items-center gap-4">
-                    <div className="text-[10px] font-black text-muted uppercase tracking-widest">Hiển thị <span className="text-primary">{(page - 1) * limit + 1} - {Math.min(page * limit, totalItems)}</span> trên <span className="text-primary">{totalItems}</span> kết quả</div>
-                    <div className="flex items-center gap-1.5">
-                        <button disabled={page === 1} onClick={() => setPage(p => Math.max(1, p - 1))} className="px-4 py-2 border border-border rounded-xl text-[10px] font-black uppercase tracking-widest disabled:opacity-30 hover:bg-primary/10 transition-all text-primary">Trước</button>
-                        {[...Array(totalPages)].map((_, i) => {
-                            const pNum = i + 1;
-                            if (pNum === 1 || pNum === totalPages || (pNum >= page - 2 && pNum <= page + 2)) {
-                                return <button key={pNum} onClick={() => setPage(pNum)} className={cn("w-9 h-9 rounded-xl text-xs font-black transition-all", page === pNum ? "bg-primary text-white border-0" : "hover:bg-primary/10 text-muted border border-border")}>{pNum}</button>;
-                            }
-                            if (pNum === page - 3 || pNum === page + 3) return <span key={pNum} className="px-1 text-muted">...</span>;
-                            return null;
-                        })}
-                        <button disabled={page === totalPages} onClick={() => setPage(p => Math.min(totalPages, p + 1))} className="px-4 py-2 border border-border rounded-xl text-[10px] font-black uppercase tracking-widest disabled:opacity-30 hover:bg-primary/10 transition-all text-primary">Sau</button>
+                                        );
+                                    })
+                                ) : (
+                                    <tr>
+                                        <td colSpan="8" className="p-14 text-center">
+                                            <FileText size={28} className="mx-auto text-slate-300 dark:text-slate-600 mb-2" />
+                                            <p className="text-sm font-bold text-slate-500 dark:text-slate-400">
+                                                Không có dữ liệu trong khoảng thời gian này
+                                            </p>
+                                            <p className="text-xs text-slate-400 mt-0.5">
+                                                Thử chuyển sang "Tháng này" hoặc xóa bộ lọc để xem thêm
+                                            </p>
+                                        </td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
                     </div>
+
+                    {/* Pagination Footer */}
+                    {totalItems > 0 && (
+                        <div className="px-4 py-3 border-t border-border flex flex-wrap justify-between items-center gap-3">
+                            <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                                Hiển thị <span className="font-black text-foreground">{(page - 1) * limit + 1} – {Math.min(page * limit, totalItems)}</span> / {totalItems} kết quả
+                            </div>
+                            {totalPages > 1 && (
+                                <div className="flex items-center gap-1">
+                                    <button
+                                        disabled={page === 1}
+                                        onClick={() => setPage((p) => Math.max(1, p - 1))}
+                                        className="px-3 py-1.5 border border-border rounded-xl text-xs font-bold disabled:opacity-35 hover:bg-primary/10 hover:text-primary transition-all"
+                                    >
+                                        Trước
+                                    </button>
+                                    {[...Array(totalPages)].map((_, i) => {
+                                        const pNum = i + 1;
+                                        if (pNum === 1 || pNum === totalPages || (pNum >= page - 2 && pNum <= page + 2)) {
+                                            return (
+                                                <button
+                                                    key={pNum}
+                                                    onClick={() => setPage(pNum)}
+                                                    className={cn(
+                                                        'w-8 h-8 rounded-xl text-xs font-black transition-all',
+                                                        page === pNum ? 'bg-primary text-white' : 'hover:bg-primary/10 text-slate-500 border border-border'
+                                                    )}
+                                                >
+                                                    {pNum}
+                                                </button>
+                                            );
+                                        }
+                                        if (pNum === page - 3 || pNum === page + 3) return <span key={pNum} className="px-1 text-slate-400">...</span>;
+                                        return null;
+                                    })}
+                                    <button
+                                        disabled={page === totalPages}
+                                        onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                                        className="px-3 py-1.5 border border-border rounded-xl text-xs font-bold disabled:opacity-35 hover:bg-primary/10 hover:text-primary transition-all"
+                                    >
+                                        Sau
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+                    )}
                 </div>
             </div>
 
+            {/* Closing Summary Export / Print Modal */}
             <Portal>
                 <AnimatePresence>
                     {showClosing && (
-                        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 overflow-y-auto bg-slate-900/20 backdrop-blur-md" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0 }}>
+                        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 overflow-y-auto bg-slate-900/40 backdrop-blur-sm">
+                            <m.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0" onClick={() => setShowClosing(false)} />
                             <m.div
-                                initial={{ opacity: 0 }}
-                                animate={{ opacity: 1 }}
-                                exit={{ opacity: 0 }}
-                                className="fixed inset-0"
-                                onClick={() => setShowClosing(false)}
-                            />
-                            <m.div
-                                initial={{ opacity: 0, scale: 0.9, y: 20 }}
+                                initial={{ opacity: 0, scale: 0.94, y: 12 }}
                                 animate={{ opacity: 1, scale: 1, y: 0 }}
-                                exit={{ opacity: 0, scale: 0.95, y: 10, filter: 'blur(10px)' }}
-                                transition={{ type: "spring", damping: 25, stiffness: 300 }}
-                                className="modal-premium w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden border border-border relative z-10"
+                                exit={{ opacity: 0, scale: 0.95, y: 8 }}
+                                transition={{ duration: 0.18 }}
+                                className="modal-premium w-full max-w-xl rounded-3xl shadow-2xl overflow-hidden border border-border relative z-10"
                             >
                                 <div id="summary-modal-content">
-                                    <div className="p-6 border-b border-border flex justify-between items-center bg-primary/5">
+                                    <div className="p-5 border-b border-border flex justify-between items-center bg-primary/5">
                                         <div>
-                                            <h2 className="text-xl font-black text-primary uppercase tracking-tighter">Báo cáo kết sổ vụ mùa</h2>
-                                            <p className="text-[10px] text-muted font-black uppercase tracking-widest">{day && `Ngày ${day} `}{month && `Tháng ${month} `}{quarter && `Quý ${quarter} `} Năm {year}</p>
+                                            <h2 className="text-lg font-black text-primary uppercase tracking-tight">Báo cáo kết sổ kinh doanh</h2>
+                                            <p className="text-xs text-slate-500 font-bold mt-0.5">{periodLabel} • Tab: {activeTabMeta.label}</p>
                                         </div>
-                                        <button onClick={() => setShowClosing(false)} className="p-2.5 hover:bg-primary/10 rounded-xl transition-all text-primary no-print"><RefreshCcw size={20} /></button>
+                                        <button onClick={() => setShowClosing(false)} className="p-2 hover:bg-primary/10 rounded-xl transition-all text-slate-500 hover:text-primary no-print">
+                                            <X size={18} />
+                                        </button>
                                     </div>
-                                    <div className="p-8 space-y-8">
-                                        <div className="grid grid-cols-2 gap-8">
-                                            <div className="space-y-1">
-                                                <p className="text-[10px] font-black text-muted uppercase tracking-[0.2em]">Doanh thu</p>
-                                                <p className="text-3xl font-black text-primary tracking-tighter">{formatCurrency(overallTotals.revenue)}</p>
+                                    <div className="p-6 space-y-5">
+                                        <div className="grid grid-cols-2 gap-4">
+                                            <div className="p-4 rounded-2xl bg-surface-2/60 border border-border">
+                                                <p className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">Tổng doanh thu</p>
+                                                <p className="text-2xl font-black text-primary tabular-nums mt-1">{formatMoneyRounded(overallTotals.revenue)}</p>
                                             </div>
-                                            <div className="space-y-1">
-                                                <p className="text-[10px] font-black text-muted uppercase tracking-[0.2em]">Lợi nhuận</p>
-                                                <p className="text-3xl font-black text-[#d4a574] tracking-tighter">{formatCurrency(overallTotals.profit)}</p>
+                                            <div className="p-4 rounded-2xl bg-emerald-500/5 border border-emerald-500/20">
+                                                <p className="text-[10px] font-extrabold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">Tổng lợi nhuận</p>
+                                                <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400 tabular-nums mt-1">{formatMoneyRounded(overallTotals.profit)}</p>
                                             </div>
                                         </div>
-                                        <div className="p-6 bg-primary/5 rounded-2xl border border-border">
-                                            <h4 className="text-[10px] font-black text-primary uppercase mb-4 tracking-[0.3em]">Chi tiết vụ mùa</h4>
-                                            <div className="space-y-4">
-                                                <div className="justify-between flex items-center"><span className="text-xs font-bold text-muted uppercase">Đối tượng báo cáo:</span><span className="font-black text-primary text-sm uppercase">{formatNumber(totalItems)} {tab === 'products' ? 'Sản phẩm' : 'Đối tác'}</span></div>
-                                                <div className="justify-between flex items-center"><span className="text-xs font-bold text-muted uppercase">Tỷ suất sinh lời:</span><span className="font-black text-[#d4a574] text-sm uppercase">{overallTotals.revenue > 0 ? ((overallTotals.profit / overallTotals.revenue) * 100).toFixed(1) : 0}% LÃI ròng</span></div>
+                                        <div className="p-4 bg-primary/5 rounded-2xl border border-border space-y-2.5 text-xs">
+                                            <div className="flex justify-between items-center">
+                                                <span className="font-semibold text-slate-500">Số lượng kết quả:</span>
+                                                <span className="font-black text-foreground">{formatNumber(totalItems)} {tab === 'products' ? 'Sản phẩm' : 'Mục'}</span>
+                                            </div>
+                                            <div className="flex justify-between items-center">
+                                                <span className="font-semibold text-slate-500">Tỷ suất lợi nhuận:</span>
+                                                <span className="font-black text-emerald-600 dark:text-emerald-400">{profitMargin}% biên lãi</span>
                                             </div>
                                         </div>
                                     </div>
                                 </div>
-                                <div className="p-8 pt-0 flex gap-4">
-                                    <button onClick={handlePrintSummary} className="flex-1 bg-primary text-white py-3.5 rounded-xl font-black uppercase tracking-widest text-xs hover:bg-primary-hover transition-all active:scale-95 no-print">In báo cáo vụ mùa</button>
-                                    <button onClick={() => setShowClosing(false)} className="flex-1 bg-transparent border border-border text-primary py-3.5 rounded-xl font-black uppercase tracking-widest text-xs hover:bg-primary/10 transition-all active:scale-95 no-print">Đóng lại</button>
+                                <div className="px-6 pb-6 flex gap-3">
+                                    <button onClick={handlePrintSummary} className="flex-1 flex items-center justify-center gap-2 bg-primary text-white py-2.5 rounded-xl font-black uppercase tracking-wider text-xs hover:bg-primary/90 transition-all no-print">
+                                        <Printer size={15} /> In báo cáo
+                                    </button>
+                                    <button onClick={() => setShowClosing(false)} className="px-5 bg-surface-2 border border-border text-slate-600 dark:text-slate-300 py-2.5 rounded-xl font-bold text-xs hover:bg-primary/10 transition-all no-print">
+                                        Đóng
+                                    </button>
                                 </div>
                             </m.div>
                         </div>
@@ -1044,84 +1382,105 @@ export default function Reports() {
                 </AnimatePresence>
             </Portal>
 
+            {/* Item Orders Drill-Down Modal */}
             <Portal>
                 <AnimatePresence>
                     {showItemOrders && (
-                        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-slate-900/20 backdrop-blur-md" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0 }}>
+                        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
                             <m.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0" onClick={() => setShowItemOrders(false)} />
                             <m.div
-                                initial={{ opacity: 0, scale: 0.9, y: 20 }}
+                                initial={{ opacity: 0, scale: 0.94, y: 12 }}
                                 animate={{ opacity: 1, scale: 1, y: 0 }}
-                                exit={{ opacity: 0, scale: 0.95, y: 10, filter: 'blur(10px)' }}
-                                className="modal-premium w-full max-w-4xl rounded-3xl shadow-2xl overflow-hidden border border-border relative z-10 flex flex-col max-h-[90vh]"
+                                exit={{ opacity: 0, scale: 0.95, y: 8 }}
+                                transition={{ duration: 0.18 }}
+                                className="modal-premium w-full max-w-4xl rounded-3xl shadow-2xl overflow-hidden border border-border relative z-10 flex flex-col max-h-[88vh]"
                             >
-                                <div className="p-6 border-b border-border flex justify-between items-center bg-primary/5">
-                                    <div>
-                                        <h2 className="text-xl font-black text-primary uppercase tracking-tighter">Lịch sử giao dịch: {tab === 'synthesis' ? `${selectedItem?.product_name} - ${selectedItem?.partner_name}` : selectedItem?.name}</h2>
-                                        <p className="text-[10px] text-muted font-black uppercase tracking-widest">Hiển thị tối đa 100 đơn hàng gần nhất trong kỳ</p>
+                                <div className="px-5 py-4 border-b border-border flex justify-between items-center bg-primary/5 shrink-0">
+                                    <div className="min-w-0">
+                                        <h2 className="text-base font-black text-primary uppercase tracking-tight truncate">
+                                            Đơn hàng: {tab === 'synthesis' ? `${selectedItem?.product_name} — ${selectedItem?.partner_name}` : selectedItem?.name}
+                                        </h2>
+                                        <p className="text-[11px] text-slate-500 font-semibold mt-0.5">{periodLabel} • Bấm mã đơn để mở sửa nhanh</p>
                                     </div>
-                                    <button onClick={() => setShowItemOrders(false)} className="p-2 hover:bg-primary/10 rounded-xl transition-all text-primary"><X size={22} /></button>
+                                    <button onClick={() => setShowItemOrders(false)} className="p-2 hover:bg-primary/10 rounded-xl transition-all text-slate-500 hover:text-primary shrink-0">
+                                        <X size={18} />
+                                    </button>
                                 </div>
-                                <div className="flex-1 overflow-auto p-6">
-                                    <table className="w-full text-left border-collapse">
-                                        <thead className="sticky top-0 bg-transparent z-10">
-                                            <tr className="border-b border-border">
-                                                <th className="p-3 text-[10px] font-black uppercase text-muted">Mã đơn</th>
-                                                <th className="p-3 text-[10px] font-black uppercase text-muted">Ngày giờ</th>
-                                                {(tab === 'products' || tab === 'synthesis' || tab === 'customers' || tab === 'suppliers') && <th className="p-3 text-[10px] font-black uppercase text-muted text-center">{tab === 'suppliers' ? 'SL Mua' : 'SL Bán'}</th>}
-                                                <th className="p-3 text-[10px] font-black uppercase text-muted text-right">Tổng thanh toán</th>
-                                                <th className="p-3 text-[10px] font-black uppercase text-muted text-center">PTTT</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody className="divide-y divide-border">
-                                            {itemOrders.map(order => {
-                                                const itemDetail = tab === 'products' ? order.details.find(d => d.product_id === selectedItem?.id) : null;
-                                                return (
-                                                    <tr key={order.id} className="hover:bg-primary/5 transition-colors">
-                                                        <td className="p-3">
-                                                            <button
-                                                                onClick={() => setEditingOrder(order)}
-                                                                className="flex items-center gap-1.5 font-black text-xs text-primary hover:text-primary-hover hover:underline"
-                                                            >
-                                                                #{order.display_id || order.id}
-                                                                <ExternalLink size={10} />
-                                                            </button>
-                                                        </td>
-                                                        <td className="p-3 text-xs text-muted font-bold">{new Date(order.date).toLocaleString('vi-VN')}</td>
-                                                        {(tab === 'products' || tab === 'synthesis' || tab === 'customers' || tab === 'suppliers') && (
-                                                            <td className="p-3 text-center text-xs font-black text-primary">
-                                                                {tab === 'products' && itemDetail ? formatNumber(itemDetail.quantity) :
-                                                                    tab === 'synthesis' ? (
-                                                                        order.details.filter(d => d.product_id === selectedItem?.product_id).reduce((sum, d) => sum + d.quantity, 0)
-                                                                    ) :
-                                                                        (tab === 'customers' || tab === 'suppliers') ? (
-                                                                            order.details.reduce((sum, d) => sum + d.quantity, 0)
-                                                                        ) : '-'}
+                                <div className="flex-1 min-h-0 overflow-auto p-4 custom-scrollbar">
+                                    {itemOrdersLoading ? (
+                                        <div className="py-16 text-center text-xs font-bold text-slate-400">Đang tải danh sách đơn hàng...</div>
+                                    ) : (
+                                        <table className="w-full text-left border-collapse">
+                                            <thead className="sticky top-0 bg-surface z-10 border-b border-border text-[10px] font-extrabold uppercase text-slate-500">
+                                                <tr>
+                                                    <th className="p-2.5">Mã đơn</th>
+                                                    <th className="p-2.5">Ngày giờ</th>
+                                                    <th className="p-2.5 text-center">{tab === 'suppliers' ? 'SL Nhập' : 'SL Bán'}</th>
+                                                    <th className="p-2.5 text-right">Tổng tiền</th>
+                                                    <th className="p-2.5 text-center">Thanh toán</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody className="divide-y divide-border/60 text-xs">
+                                                {itemOrders.map((order) => {
+                                                    const itemDetail = tab === 'products' ? order.details?.find((d) => d.product_id === selectedItem?.id) : null;
+                                                    const qtyVal = tab === 'products' && itemDetail
+                                                        ? formatNumber(itemDetail.quantity)
+                                                        : tab === 'synthesis'
+                                                            ? formatNumber((order.details || []).filter((d) => d.product_id === selectedItem?.product_id).reduce((s, d) => s + d.quantity, 0))
+                                                            : formatNumber((order.details || []).reduce((s, d) => s + d.quantity, 0));
+
+                                                    return (
+                                                        <tr key={order.id} className="hover:bg-primary/5 transition-colors">
+                                                            <td className="p-2.5">
+                                                                <button
+                                                                    onClick={() => setEditingOrder(order)}
+                                                                    className="inline-flex items-center gap-1 font-black text-primary hover:underline"
+                                                                >
+                                                                    #{order.display_id || order.id}
+                                                                    <ExternalLink size={11} />
+                                                                </button>
                                                             </td>
-                                                        )}
-                                                        <td className="p-3 text-xs text-right font-black text-primary">{formatNumber(order.total_amount)}</td>
-                                                        <td className="p-3 text-center"><span className={cn("px-2 py-0.5 rounded text-[10px] font-black uppercase", order.payment_method === 'Cash' ? "bg-primary/10 text-primary" : "bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400")}>{order.payment_method === 'Cash' ? 'Tiền mặt' : 'Công nợ'}</span></td>
+                                                            <td className="p-2.5 text-slate-500 font-semibold tabular-nums">
+                                                                {new Date(order.date).toLocaleString('vi-VN')}
+                                                            </td>
+                                                            <td className="p-2.5 text-center font-black text-primary tabular-nums">{qtyVal}</td>
+                                                            <td className="p-2.5 text-right font-black text-foreground tabular-nums">{formatNumber(Math.round(order.total_amount || 0))} đ</td>
+                                                            <td className="p-2.5 text-center">
+                                                                <span className={cn(
+                                                                    'px-2 py-0.5 rounded-md text-[10px] font-bold',
+                                                                    order.payment_method === 'Cash'
+                                                                        ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                                                                        : 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
+                                                                )}>
+                                                                    {order.payment_method === 'Cash' ? 'Tiền mặt' : 'Ghi nợ'}
+                                                                </span>
+                                                            </td>
+                                                        </tr>
+                                                    );
+                                                })}
+                                                {itemOrders.length === 0 && (
+                                                    <tr>
+                                                        <td colSpan="5" className="p-10 text-center text-slate-400 font-bold">Không tìm thấy đơn hàng nào.</td>
                                                     </tr>
-                                                );
-                                            })}
-                                            {itemOrders.length === 0 && <tr><td colSpan={tab === 'products' ? "5" : "4"} className="p-10 text-center text-gray-400 font-bold">Không tìm thấy đơn hàng nào.</td></tr>}
-                                        </tbody>
-                                    </table>
+                                                )}
+                                            </tbody>
+                                        </table>
+                                    )}
                                 </div>
                                 {itemOrdersTotalPages > 1 && (
-                                    <div className="p-4 border-t border-border bg-transparent flex justify-center items-center gap-4">
+                                    <div className="px-5 py-3 border-t border-border flex justify-center items-center gap-3 shrink-0">
                                         <button
                                             disabled={itemOrdersPage === 1}
                                             onClick={() => viewItemOrders(selectedItem, itemOrdersPage - 1)}
-                                            className="px-4 py-1.5 bg-transparent border border-border rounded-xl text-[10px] font-black uppercase text-primary disabled:opacity-30 hover:bg-primary/10 transition-all"
+                                            className="px-3 py-1.5 border border-border rounded-xl text-xs font-bold disabled:opacity-35 hover:bg-primary/10 text-primary"
                                         >
                                             Trang trước
                                         </button>
-                                        <span className="text-[10px] font-black text-muted uppercase">Trang {itemOrdersPage} / {itemOrdersTotalPages}</span>
+                                        <span className="text-xs font-bold text-slate-500">Trang {itemOrdersPage} / {itemOrdersTotalPages}</span>
                                         <button
                                             disabled={itemOrdersPage === itemOrdersTotalPages}
                                             onClick={() => viewItemOrders(selectedItem, itemOrdersPage + 1)}
-                                            className="px-4 py-1.5 bg-transparent border border-border rounded-xl text-[10px] font-black uppercase text-primary disabled:opacity-30 hover:bg-primary/10 transition-all"
+                                            className="px-3 py-1.5 border border-border rounded-xl text-xs font-bold disabled:opacity-35 hover:bg-primary/10 text-primary"
                                         >
                                             Trang sau
                                         </button>
@@ -1139,44 +1498,13 @@ export default function Reports() {
                 partner={(tab === 'customers' || tab === 'suppliers') ? selectedItem : null}
                 onClose={() => setEditingOrder(null)}
                 onSave={() => {
-                    // Update the itemOrders list locally or fetch
                     if (showItemOrders && selectedItem) {
                         viewItemOrders(selectedItem, itemOrdersPage);
                     }
-                    fetchData(); // Update totals
+                    fetchData();
                     setEditingOrder(null);
                 }}
             />
-
-            <Portal>
-                <AnimatePresence>
-                    {loading && (
-                        <m.div
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            className="fixed inset-0 z-[100000] flex items-center justify-center bg-transparent backdrop-blur-sm"
-                            style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0 }}
-                        >
-                            <m.div
-                                initial={{ scale: 0.8, opacity: 0 }}
-                                animate={{ scale: 1, opacity: 1 }}
-                                exit={{ scale: 0.8, opacity: 0 }}
-                                transition={{ type: "spring", stiffness: 200, damping: 20 }}
-                                className="flex flex-col items-center gap-4"
-                            >
-                                <div className="relative">
-                                    <div className="w-16 h-16 border-4 border-emerald-100 dark:border-emerald-900/30 rounded-full"></div>
-                                    <div className="absolute top-0 left-0 w-16 h-16 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
-                                    <Sprout size={24} className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-emerald-600 dark:text-emerald-400" />
-                                </div>
-                                <div className="text-emerald-600 dark:text-emerald-400 font-black uppercase text-xs tracking-[0.3em]">Đang tải dữ liệu...</div>
-                            </m.div>
-                        </m.div>
-                    )}
-                </AnimatePresence>
-            </Portal>
         </div>
-    </div>
     );
 }

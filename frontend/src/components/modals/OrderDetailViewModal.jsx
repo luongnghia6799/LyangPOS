@@ -32,6 +32,7 @@ const ActionTooltip = ({ text, children, position = "top", className = "" }) => 
 const calculateOrderProfit = (order) => {
     if (!order || !order.details || !Array.isArray(order.details) || order.details.length === 0) return 0;
     return order.details.reduce((sum, item) => {
+        if (!item.product_id) return sum; // Sản phẩm thêm ngoài không tính lợi nhuận
         const qty = Number(item.quantity) || 0;
         const sellPrice = item.price !== undefined ? Number(item.price) : (Number(item.unit_price) || 0);
         const costPrice = (item.cost_price !== undefined && item.cost_price !== null && item.cost_price !== '')

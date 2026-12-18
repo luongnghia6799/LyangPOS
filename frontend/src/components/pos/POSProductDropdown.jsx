@@ -1,4 +1,4 @@
-import React, { memo } from 'react';
+import React, { memo, useRef, useCallback } from 'react';
 import { Plus } from 'lucide-react';
 import ResizableDropdownContainer from '@/components/widgets/ResizableDropdownContainer';
 import ProductSearchItem from './ProductSearchItem';
@@ -28,6 +28,16 @@ const POSProductDropdown = memo(function POSProductDropdown({
   onContextMenu,
   onCreateNewProduct
 }) {
+  const cbRef = useRef({ onHover, onSelect, onQuickStock, onContextMenu, activeIndex });
+  cbRef.current = { onHover, onSelect, onQuickStock, onContextMenu, activeIndex };
+
+  const stableHover = useCallback((i) => {
+    if (cbRef.current.activeIndex !== i) cbRef.current.onHover?.(i);
+  }, []);
+  const stableSelect = useCallback((p) => cbRef.current.onSelect?.(p), []);
+  const stableQuickStock = useCallback((p, c) => cbRef.current.onQuickStock?.(p, c), []);
+  const stableContextMenu = useCallback((e, p) => cbRef.current.onContextMenu?.(e, p), []);
+
   if (!searchQuery || !coords || coords.top <= 0) return null;
 
   return (
@@ -55,41 +65,41 @@ const POSProductDropdown = memo(function POSProductDropdown({
             showLastPurchaseBadge={showLastPurchaseBadge}
             lastPurchase={partnerLastPurchases?.[prod.id]}
             accountingEnabled={isAccountingFeatureEnabled}
-            onHover={(i) => {
-              if (activeIndex !== i) onHover?.(i);
-            }}
-            onSelect={(selectedProd) => onSelect?.(selectedProd)}
-            onQuickStock={(p, c) => onQuickStock?.(p, c)}
-            onContextMenu={(e, p) => onContextMenu?.(e, p)}
+            onHover={stableHover}
+            onSelect={stableSelect}
+            onQuickStock={stableQuickStock}
+            onContextMenu={stableContextMenu}
           />
         );
       })}
 
       {searchQuery && (
-        <div
-          className={cn(
-            "dropdown-item flex items-center justify-between gap-3 cursor-pointer group/quick-add transition-all duration-150 select-none",
-            products.length === 0 ? "p-4" : "p-3 border-t border-[#8b6f47]/15 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.02]"
-          )}
-          onClick={() => onCreateNewProduct?.(searchQuery.trim())}
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-primary/10 dark:bg-white/10 text-primary dark:text-[#d4a574] flex items-center justify-center shrink-0 group-hover/quick-add:scale-110 group-hover/quick-add:bg-white/20 group-hover/quick-add:text-white transition-all shadow-xs">
-              <Plus size={18} strokeWidth={2.5} />
-            </div>
-            <div className="flex flex-col min-w-0">
-              {products.length === 0 && (
-                <span className="text-[10px] font-black uppercase tracking-wider text-primary/70 dark:text-[#d4a574]/80 group-hover/quick-add:text-white/80">
-                  Chưa có trong danh mục
-                </span>
-              )}
-              <div className="text-xs font-black uppercase tracking-tight truncate group-hover/quick-add:text-white text-primary dark:text-[#d4a574]">
-                Thêm sản phẩm mới: <span className="underline underline-offset-2">"{searchQuery.trim()}"</span>
+        <div className={cn(products.length > 0 && "mt-1 pt-1 border-t border-primary/10 dark:border-white/10")}>
+          <div
+            className="pos-search-quick-add flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl cursor-pointer group/quick-add select-none border"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              onCreateNewProduct?.(searchQuery.trim());
+            }}
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="pos-quick-add-icon w-8 h-8 rounded-xl bg-primary/10 dark:bg-emerald-500/15 text-primary dark:text-emerald-300 flex items-center justify-center shrink-0">
+                <Plus size={16} strokeWidth={2.8} />
+              </div>
+              <div className="flex flex-col min-w-0">
+                {products.length === 0 && (
+                  <span className="pos-quick-add-sub text-[9.5px] font-black uppercase tracking-wider text-slate-400">
+                    Chưa có trong danh mục
+                  </span>
+                )}
+                <div className="pos-quick-add-title text-xs font-black uppercase tracking-tight truncate text-primary dark:text-emerald-300">
+                  Thêm sản phẩm mới: <span className="underline underline-offset-2">"{searchQuery.trim()}"</span>
+                </div>
               </div>
             </div>
-          </div>
-          <div className="shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider bg-primary/10 dark:bg-white/10 text-primary dark:text-[#d4a574] group-hover/quick-add:bg-white/20 group-hover/quick-add:text-white border border-primary/20 dark:border-white/10 font-mono shadow-2xs">
-            <span>Thêm nhanh</span>
+            <div className="pos-quick-add-badge shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider bg-primary/10 dark:bg-emerald-500/15 text-primary dark:text-emerald-300 border border-primary/20 dark:border-emerald-400/25 font-mono">
+              <span>Thêm nhanh</span>
+            </div>
           </div>
         </div>
       )}

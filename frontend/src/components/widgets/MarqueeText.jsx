@@ -18,73 +18,71 @@ export const MarqueeText = memo(({
 }) => {
   const containerRef = useRef(null);
   const textRef = useRef(null);
+  const measuredForTextRef = useRef(null);
   const isCurrentlyActive = Boolean(isActive || active);
 
-  // Sync is-active class with DOM directly without triggering component re-render
+  const measure = () => {
+    const container = containerRef.current;
+    const textEl = textRef.current;
+    if (!container || !textEl) return;
+    const containerW = container.clientWidth;
+    if (containerW <= 0) return;
+    const textW = textEl.scrollWidth;
+    const isOverflow = textW > containerW + 2;
+
+    if (isOverflow) {
+      const dist = textW - containerW;
+      const duration = Math.max(2.8, Math.min(9, (dist / 30) + 1.8));
+      textEl.style.setProperty('--marquee-scroll', `-${dist + 16}px`);
+      textEl.style.setProperty('--marquee-duration', `${duration}s`);
+      if (!textEl.classList.contains('is-overflowing')) {
+        textEl.classList.add('animate-marquee-on-hover', 'is-overflowing');
+        textEl.classList.remove('truncate', 'max-w-full');
+      }
+    } else {
+      textEl.style.removeProperty('--marquee-scroll');
+      textEl.style.removeProperty('--marquee-duration');
+      if (textEl.classList.contains('is-overflowing')) {
+        textEl.classList.remove('animate-marquee-on-hover', 'is-overflowing');
+        textEl.classList.add('truncate', 'max-w-full');
+      }
+    }
+    measuredForTextRef.current = text;
+  };
+
+  // Reset measurement cache when text changes
+  useEffect(() => {
+    measuredForTextRef.current = null;
+    const textEl = textRef.current;
+    if (textEl && textEl.classList.contains('is-overflowing')) {
+      textEl.classList.remove('animate-marquee-on-hover', 'is-overflowing');
+      textEl.classList.add('truncate', 'max-w-full');
+    }
+  }, [text]);
+
+  // Only measure on-demand when the item actually becomes active (eliminates N forced reflows & ResizeObservers on dropdown open/type)
   useLayoutEffect(() => {
     const el = textRef.current;
     if (!el) return;
     if (isCurrentlyActive) {
       el.classList.add('is-active');
+      if (measuredForTextRef.current !== text) {
+        const rafId = requestAnimationFrame(measure);
+        return () => cancelAnimationFrame(rafId);
+      }
     } else {
       el.classList.remove('is-active');
     }
-  }, [isCurrentlyActive]);
-
-  // Measure overflow and set CSS variables directly on DOM
-  useEffect(() => {
-    const container = containerRef.current;
-    const textEl = textRef.current;
-    if (!container || !textEl) return;
-
-    const measure = () => {
-      if (!container || !textEl) return;
-      const containerW = container.clientWidth;
-      const textW = textEl.scrollWidth;
-      const isOverflow = textW > containerW + 2;
-
-      if (isOverflow) {
-        const dist = textW - containerW;
-        const duration = Math.max(2.8, Math.min(9, (dist / 30) + 1.8));
-        textEl.style.setProperty('--marquee-scroll', `-${dist + 16}px`);
-        textEl.style.setProperty('--marquee-duration', `${duration}s`);
-        if (!textEl.classList.contains('is-overflowing')) {
-          textEl.classList.add('animate-marquee-on-hover', 'is-overflowing');
-          textEl.classList.remove('truncate', 'max-w-full');
-        }
-      } else {
-        textEl.style.removeProperty('--marquee-scroll');
-        textEl.style.removeProperty('--marquee-duration');
-        if (textEl.classList.contains('is-overflowing')) {
-          textEl.classList.remove('animate-marquee-on-hover', 'is-overflowing');
-          textEl.classList.add('truncate', 'max-w-full');
-        }
-      }
-    };
-
-    measure();
-
-    let ro;
-    let rafId = null;
-    if (typeof ResizeObserver !== 'undefined') {
-      ro = new ResizeObserver(() => {
-        if (rafId) cancelAnimationFrame(rafId);
-        rafId = requestAnimationFrame(() => {
-          measure();
-        });
-      });
-      ro.observe(container);
-    }
-
-    return () => {
-      if (rafId) cancelAnimationFrame(rafId);
-      if (ro) ro.disconnect();
-    };
-  }, [text]);
+  }, [isCurrentlyActive, text]);
 
   return (
     <div
       ref={containerRef}
+      onMouseEnter={() => {
+        if (measuredForTextRef.current !== text) {
+          requestAnimationFrame(measure);
+        }
+      }}
       onClick={onClick}
       onDoubleClick={onDoubleClick}
       onContextMenu={onContextMenu}

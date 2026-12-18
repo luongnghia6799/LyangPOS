@@ -256,7 +256,11 @@ const PurchaseProductSearchItem = React.memo(function PurchaseProductSearchItem(
             </div>
         </div>
     );
-});
+}, (prev, next) =>
+    prev.product === next.product &&
+    prev.isActive === next.isActive &&
+    prev.index === next.index
+);
 
 export default function Purchase() {
     const location = useLocation();
@@ -2231,10 +2235,10 @@ export default function Purchase() {
             reducedMotion={gpuDisabled ? "always" : "no-preference"}
             transition={gpuDisabled ? { type: "just" } : undefined}
         >
-            <div id="purchase-root-container" className={cn("flex flex-col h-screen bg-transparent font-sans overflow-hidden transition-colors", gpuDisabled && "gpu-disabled-mode")}>
+            <div id="purchase-root-container" className={cn("flex flex-col h-screen bg-transparent font-sans overflow-hidden transition-colors relative pos-manga-surface", gpuDisabled && "gpu-disabled-mode")}>
                 <div className="flex-1 flex flex-col overflow-hidden no-print">
                     {/* Top Bar: Search & Supplier */}
-                    <div className="p-3.5 px-5 flex gap-5 items-center print:hidden transition-colors relative z-[2500] bg-transparent">
+                    <div className="pos-manga-toolbar p-3.5 px-5 flex gap-5 items-center print:hidden transition-colors relative z-[2500] bg-transparent">
 
                         {/* Background Decoration Layer */}
                         {!gpuDisabled && (
@@ -2417,7 +2421,7 @@ export default function Purchase() {
                                 }}>
                                 <div
                                     className={cn(
-                                        "relative flex items-center rounded-full overflow-hidden w-44 md:w-52 h-9 border transition-all duration-200 ease-out",
+                                        "pos-partner-pop manga-partner-input relative flex items-center rounded-full overflow-hidden w-44 md:w-52 h-9 border transition-all duration-200 ease-out",
                                         (selectedPartner && !isPartnerDropdownOpen)
                                             ? "bg-gradient-to-r from-[#8b6f47] to-[#a08257] dark:from-[#5a4325] dark:to-[#8b6f47] border-[#8b6f47] dark:border-[#d4a574]/50 shadow-md shadow-[#8b6f47]/20 text-white"
                                             : "border-[#8b6f47]/30 dark:border-[#d4a574]/30 bg-[#8b6f47]/[0.05] dark:bg-white/[0.04] shadow-xs focus-within:border-[#8b6f47] dark:focus-within:border-[#d4a574] focus-within:ring-2 focus-within:ring-[#8b6f47]/10"
@@ -2616,7 +2620,7 @@ export default function Purchase() {
                                                     <div
                                                         data-index={0}
                                                         className={cn("dropdown-item flex items-center gap-3.5 px-4 py-3.5 transition-all relative cursor-pointer", activeIndex === 0 && "active")}
-                                                        onMouseMove={() => { if (activeIndex !== 0) setActiveIndex(0); }}
+                                                        onMouseEnter={() => { if (activeIndex !== 0) setActiveIndex(0); }}
                                                         onMouseDown={(e) => {
                                                             e.preventDefault();
                                                             setIsPartnerHovered(false);
@@ -2642,7 +2646,7 @@ export default function Purchase() {
                                                         <div
                                                             key={p.id}
                                                             data-index={targetIndex}
-                                                            onMouseMove={() => { if (activeIndex !== targetIndex) setActiveIndex(targetIndex); }}
+                                                            onMouseEnter={() => { if (activeIndex !== targetIndex) setActiveIndex(targetIndex); }}
                                                             onMouseDown={(e) => {
                                                                 e.preventDefault();
                                                                 setIsPartnerHovered(false);
@@ -3064,7 +3068,7 @@ export default function Purchase() {
                             <div
                                 data-cart-frame="true"
                                 className={cn(
-                                    "flex-1 overflow-hidden relative transition-[background-color,border-color,box-shadow] duration-200",
+                                    "pos-manga-cart-frame flex-1 overflow-hidden relative transition-[background-color,border-color,box-shadow] duration-200",
                                     isGlassTheme ? "rounded-[2rem]" : "rounded-3xl",
                                     cartColorConfig.enableBorder !== false ? "border" : "border-0",
                                     !isGlassTheme && (transparentCartTable && (!cartColorConfig?.overlayColor || cartColorConfig.overlayColor === 'default') ? "bg-card/30 dark:bg-card/25 shadow-[0_0_25px_rgba(139,111,71,0.15),0_8px_32px_rgba(139,111,71,0.1)] dark:shadow-[0_0_30px_rgba(212,165,116,0.18)]" : (!transparentCartTable ? "bg-transparent shadow-[0_0_25px_rgba(139,111,71,0.12),0_4px_20px_rgba(139,111,71,0.06)] dark:shadow-[0_0_28px_rgba(212,165,116,0.15)]" : "shadow-[0_0_25px_rgba(139,111,71,0.15),0_8px_32px_rgba(139,111,71,0.1)] dark:shadow-[0_0_30px_rgba(212,165,116,0.18)]"))
@@ -3103,7 +3107,7 @@ export default function Purchase() {
                                                     <Wheat size={400} />
                                                 </div>
                                             </div>
-                                            <table className="w-full text-left border-collapse table-fixed">
+                                            <table className="w-full text-left border-collapse table-fixed pos-manga-cart-table">
                                                 <colgroup>
                                                     <col style={{ width: "4%" }} />
                                                     <col style={{ width: "42%" }} />
@@ -3299,7 +3303,7 @@ export default function Purchase() {
                                                                 {workingItem.product && (
                                                                     <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1.5 pointer-events-none">
                                                                         <span className={cn(
-                                                                            "px-2.5 py-0.5 rounded-full text-[11px] font-black border transition-all shadow-xs backdrop-blur-md",
+                                                                            "px-2.5 py-0.5 rounded-full text-[11px] font-black border transition-colors shadow-xs",
                                                                             workingItem.product.stock <= 0
                                                                                 ? "bg-gradient-to-r from-rose-500/15 via-red-500/20 to-rose-600/15 dark:from-rose-500/25 dark:to-rose-600/30 text-rose-700 dark:text-rose-300 border-rose-500/35 dark:border-rose-400/45 shadow-rose-500/10"
                                                                                 : workingItem.product.stock < 10
@@ -3379,36 +3383,35 @@ export default function Purchase() {
                                                                                         </div>
                                                                                     )}
                                                                                     {searchTerm && (
-                                                                                        <div
-                                                                                            className={cn(
-                                                                                                "dropdown-item shrink-0 flex items-center justify-between gap-3 cursor-pointer group/quick-add transition-all duration-150 select-none",
-                                                                                                filteredProducts.length === 0 ? "p-4" : "p-3 bg-black/[0.02] dark:bg-white/[0.02]"
-                                                                                            )}
-                                                                                            onMouseDown={(e) => {
-                                                                                                e.preventDefault();
-                                                                                                const cleanName = searchTerm.trim();
-                                                                                                setQuickAddName(cleanName);
-                                                                                                setSearchTerm('');
-                                                                                                setShowQuickAddProduct(true);
-                                                                                            }}
-                                                                                        >
-                                                                                            <div className="flex items-center gap-3 min-w-0">
-                                                                                                <div className="w-8 h-8 rounded-xl bg-primary/10 dark:bg-white/10 text-primary dark:text-[#d4a574] flex items-center justify-center shrink-0 group-hover/quick-add:scale-110 group-hover/quick-add:bg-white/20 group-hover/quick-add:text-white transition-all shadow-xs">
-                                                                                                    <Plus size={18} strokeWidth={2.5} />
-                                                                                                </div>
-                                                                                                <div className="flex flex-col min-w-0">
-                                                                                                    {filteredProducts.length === 0 && (
-                                                                                                        <span className="text-[10px] font-black uppercase tracking-wider text-primary/70 dark:text-[#d4a574]/80 group-hover/quick-add:text-white/80">
-                                                                                                            Chưa có trong danh mục
-                                                                                                        </span>
-                                                                                                    )}
-                                                                                                    <div className="text-xs font-black uppercase tracking-tight truncate group-hover/quick-add:text-white text-primary dark:text-[#d4a574]">
-                                                                                                        Thêm sản phẩm mới: <span className="underline underline-offset-2">"{searchTerm.trim()}"</span>
+                                                                                        <div className={cn("p-1.5", filteredProducts.length > 0 && "border-t border-primary/10 dark:border-white/10")}>
+                                                                                            <div
+                                                                                                className="pos-search-quick-add shrink-0 flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl cursor-pointer group/quick-add select-none border"
+                                                                                                onMouseDown={(e) => {
+                                                                                                    e.preventDefault();
+                                                                                                    const cleanName = searchTerm.trim();
+                                                                                                    setQuickAddName(cleanName);
+                                                                                                    setSearchTerm('');
+                                                                                                    setShowQuickAddProduct(true);
+                                                                                                }}
+                                                                                            >
+                                                                                                <div className="flex items-center gap-2.5 min-w-0">
+                                                                                                    <div className="pos-quick-add-icon w-8 h-8 rounded-xl bg-primary/10 dark:bg-emerald-500/15 text-primary dark:text-emerald-300 flex items-center justify-center shrink-0">
+                                                                                                        <Plus size={16} strokeWidth={2.8} />
+                                                                                                    </div>
+                                                                                                    <div className="flex flex-col min-w-0">
+                                                                                                        {filteredProducts.length === 0 && (
+                                                                                                            <span className="pos-quick-add-sub text-[9.5px] font-black uppercase tracking-wider text-slate-400">
+                                                                                                                Chưa có trong danh mục
+                                                                                                            </span>
+                                                                                                        )}
+                                                                                                        <div className="pos-quick-add-title text-xs font-black uppercase tracking-tight truncate text-primary dark:text-emerald-300">
+                                                                                                            Thêm sản phẩm mới: <span className="underline underline-offset-2">"{searchTerm.trim()}"</span>
+                                                                                                        </div>
                                                                                                     </div>
                                                                                                 </div>
-                                                                                            </div>
-                                                                                            <div className="shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider bg-primary/10 dark:bg-white/10 text-primary dark:text-[#d4a574] group-hover/quick-add:bg-white/20 group-hover/quick-add:text-white border border-primary/20 dark:border-white/10 font-mono shadow-2xs">
-                                                                                                <span>Thêm nhanh</span>
+                                                                                                <div className="pos-quick-add-badge shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider bg-primary/10 dark:bg-emerald-500/15 text-primary dark:text-emerald-300 border border-primary/20 dark:border-emerald-400/25 font-mono">
+                                                                                                    <span>Thêm nhanh</span>
+                                                                                                </div>
                                                                                             </div>
                                                                                         </div>
                                                                                     )}
@@ -4106,36 +4109,35 @@ export default function Purchase() {
                                                                                             />
                                                                                         ))}
                                                                                     </div>
-                                                                                    <div
-                                                                                        className={cn(
-                                                                                            "dropdown-item shrink-0 flex items-center justify-between gap-3 cursor-pointer group/quick-add transition-all duration-150 select-none border-t border-[#8b6f47]/15 dark:border-white/10",
-                                                                                            rowFilteredProducts.length === 0 ? "p-4" : "p-3 bg-black/[0.02] dark:bg-white/[0.02]"
-                                                                                        )}
-                                                                                        onMouseDown={(e) => {
-                                                                                            e.preventDefault();
-                                                                                            const cleanName = (rowSearchTerm || '').trim();
-                                                                                            setQuickAddName(cleanName);
-                                                                                            setRowSearchIdx(null);
-                                                                                            setShowQuickAddProduct(true);
-                                                                                        }}
-                                                                                    >
-                                                                                        <div className="flex items-center gap-3 min-w-0">
-                                                                                            <div className="w-8 h-8 rounded-xl bg-primary/10 dark:bg-white/10 text-primary dark:text-[#d4a574] flex items-center justify-center shrink-0 group-hover/quick-add:scale-110 group-hover/quick-add:bg-white/20 group-hover/quick-add:text-white transition-all shadow-xs">
-                                                                                                <Plus size={18} strokeWidth={2.5} />
-                                                                                            </div>
-                                                                                            <div className="flex flex-col min-w-0">
-                                                                                                {rowFilteredProducts.length === 0 && (
-                                                                                                    <span className="text-[10px] font-black uppercase tracking-wider text-primary/70 dark:text-[#d4a574]/80 group-hover/quick-add:text-white/80">
-                                                                                                        Chưa có trong danh mục
-                                                                                                    </span>
-                                                                                                )}
-                                                                                                <div className="text-xs font-black uppercase tracking-tight truncate group-hover/quick-add:text-white text-primary dark:text-[#d4a574]">
-                                                                                                    Thêm sản phẩm mới: <span className="underline underline-offset-2">"{(rowSearchTerm || '').trim()}"</span>
+                                                                                    <div className={cn("p-1.5", rowFilteredProducts.length > 0 && "border-t border-primary/10 dark:border-white/10")}>
+                                                                                        <div
+                                                                                            className="pos-search-quick-add shrink-0 flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl cursor-pointer group/quick-add select-none border"
+                                                                                            onMouseDown={(e) => {
+                                                                                                e.preventDefault();
+                                                                                                const cleanName = (rowSearchTerm || '').trim();
+                                                                                                setQuickAddName(cleanName);
+                                                                                                setRowSearchIdx(null);
+                                                                                                setShowQuickAddProduct(true);
+                                                                                            }}
+                                                                                        >
+                                                                                            <div className="flex items-center gap-2.5 min-w-0">
+                                                                                                <div className="pos-quick-add-icon w-8 h-8 rounded-xl bg-primary/10 dark:bg-emerald-500/15 text-primary dark:text-emerald-300 flex items-center justify-center shrink-0">
+                                                                                                    <Plus size={16} strokeWidth={2.8} />
+                                                                                                </div>
+                                                                                                <div className="flex flex-col min-w-0">
+                                                                                                    {rowFilteredProducts.length === 0 && (
+                                                                                                        <span className="pos-quick-add-sub text-[9.5px] font-black uppercase tracking-wider text-slate-400">
+                                                                                                            Chưa có trong danh mục
+                                                                                                        </span>
+                                                                                                    )}
+                                                                                                    <div className="pos-quick-add-title text-xs font-black uppercase tracking-tight truncate text-primary dark:text-emerald-300">
+                                                                                                        Thêm sản phẩm mới: <span className="underline underline-offset-2">"{(rowSearchTerm || '').trim()}"</span>
+                                                                                                    </div>
                                                                                                 </div>
                                                                                             </div>
-                                                                                        </div>
-                                                                                        <div className="shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider bg-primary/10 dark:bg-white/10 text-primary dark:text-[#d4a574] group-hover/quick-add:bg-white/20 group-hover/quick-add:text-white border border-primary/20 dark:border-white/10 font-mono shadow-2xs">
-                                                                                            <span>Thêm nhanh</span>
+                                                                                            <div className="pos-quick-add-badge shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider bg-primary/10 dark:bg-emerald-500/15 text-primary dark:text-emerald-300 border border-primary/20 dark:border-emerald-400/25 font-mono">
+                                                                                                <span>Thêm nhanh</span>
+                                                                                            </div>
                                                                                         </div>
                                                                                     </div>
                                                                                 </m.div>
@@ -4945,7 +4947,7 @@ export default function Purchase() {
                         {summaryLayoutMode === 'sidebar' && (
                             <div
                                 className={cn(
-                                    "flex flex-col bg-transparent min-h-0 relative z-[3000] shrink-0",
+                                    "manga-pos-right-rail flex flex-col bg-transparent min-h-0 relative z-[3000] shrink-0",
                                     isSidebarExpanded ? "w-[360px]" : "w-[64px]"
                                 )}
                                 style={{

@@ -359,7 +359,7 @@ export default function PartnerManager() {
             initial="hidden"
             animate="visible"
             variants={containerVariants}
-            className="pt-2 px-4 pb-8 space-y-6 w-full max-w-[1600px] mx-auto h-full flex flex-col gap-6 relative font-sans"
+            className="pt-2 px-4 pb-6 space-y-6 w-full max-w-[1600px] mx-auto h-full overflow-hidden flex flex-col gap-6 relative font-sans"
         >
             <m.div variants={itemVariants} className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 shrink-0 relative z-10 px-4 md:px-0">
                 <div className="flex items-center gap-4">
@@ -477,8 +477,8 @@ export default function PartnerManager() {
             </m.div>
 
             {/* Partners Table Section */}
-            <m.div variants={itemVariants} className="pos-card bg-transparent border border-border rounded-3xl shadow-none overflow-hidden relative z-10 flex-1 flex flex-col min-h-[300px]">
-                <div className="overflow-x-auto flex-1">
+            <m.div variants={itemVariants} className="pos-card bg-transparent border border-border rounded-3xl shadow-none overflow-hidden relative z-10 flex-1 min-h-0 flex flex-col">
+                <div className="overflow-auto flex-1 min-h-0 custom-scrollbar">
                     <table className="w-full text-left border-collapse min-w-[900px]">
                         <thead className="bg-primary/5 border-b border-border text-[10px] font-black tracking-widest text-muted uppercase">
                             <tr>

@@ -243,18 +243,18 @@ function CustomTemplateSelect({ templates, selectedTemplate, onSelect, disabled 
                 onClick={() => !disabled && setIsOpen(!isOpen)}
                 disabled={disabled}
                 className={cn(
-                    "w-full h-8 px-3 bg-transparent border border-[#d4a574]/30 dark:border-white/10 hover:border-[#2d5016] dark:hover:border-[#4ade80] rounded-xl flex items-center justify-between gap-1.5 text-xs font-black text-[#2d5016] dark:text-[#4ade80] transition-all select-none shadow-none cursor-pointer",
-                    isOpen && "ring-2 ring-[#2d5016]/20 border-[#2d5016]",
+                    "w-full h-8 px-3 bg-white/80 dark:bg-slate-900/60 border border-primary/20 dark:border-slate-700 hover:border-primary dark:hover:border-emerald-400 rounded-xl flex items-center justify-between gap-1.5 text-xs font-black text-primary dark:text-emerald-300 transition-all select-none cursor-pointer",
+                    isOpen && "ring-2 ring-primary/15 border-primary",
                     disabled && "opacity-50 cursor-not-allowed"
                 )}
             >
-                <span className="truncate text-left text-[11px] leading-none">
+                <span className="truncate text-left text-xs leading-none">
                     {selectedTitle}
                 </span>
                 <ChevronDown
-                    size={12}
+                    size={13}
                     className={cn(
-                        "shrink-0 text-[#2d5016] dark:text-[#4ade80] transition-transform duration-200",
+                        "shrink-0 text-primary dark:text-emerald-400 transition-transform duration-200",
                         isOpen && "rotate-180"
                     )}
                 />
@@ -315,26 +315,26 @@ function CustomTemplateSelect({ templates, selectedTemplate, onSelect, disabled 
 
 function DesignerSection({ title, icon: Icon, badge, children, subtitle }) {
     return (
-        <div className="rounded-2xl border border-[#d4a574]/30 dark:border-white/10 bg-transparent p-3.5 space-y-3 transition-all duration-200 hover:border-[#4a7c59]/50">
-            <div className="flex items-center justify-between pb-1.5 border-b border-[#d4a574]/20 dark:border-white/10">
-                <div className="flex items-center gap-2">
+        <div className="rounded-2xl border border-primary/12 dark:border-slate-700/60 bg-white/55 dark:bg-slate-900/40 p-3.5 space-y-3 transition-colors duration-200 hover:border-primary/25">
+            <div className="flex items-center justify-between pb-2 border-b border-primary/10 dark:border-slate-700/60">
+                <div className="flex items-center gap-2.5 min-w-0">
                     {Icon ? (
-                        <div className="w-5 h-5 rounded-lg bg-[#2d5016]/10 dark:bg-[#4a7c59]/20 text-[#2d5016] dark:text-[#4ade80] flex items-center justify-center shrink-0">
-                            <Icon size={12} />
+                        <div className="w-6 h-6 rounded-lg bg-primary/10 dark:bg-emerald-500/15 text-primary dark:text-emerald-300 flex items-center justify-center shrink-0">
+                            <Icon size={13} />
                         </div>
                     ) : (
-                        <div className="w-1.5 h-1.5 rounded-full bg-[#4a7c59]" />
+                        <div className="w-1.5 h-1.5 rounded-full bg-primary" />
                     )}
-                    <div>
-                        <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-[#8b6f47] dark:text-[#d4a574] flex items-center gap-1.5">
-                            {title}
+                    <div className="min-w-0">
+                        <h4 className="text-[11px] font-black uppercase tracking-wider text-primary dark:text-emerald-300 flex items-center gap-1.5">
+                            <span className="truncate">{title}</span>
                             {badge && (
-                                <span className="text-[8px] font-black px-1.5 py-0.2 rounded bg-[#d4a574]/20 text-[#8b6f47] dark:text-[#d4a574] tracking-normal">
+                                <span className="text-[9px] font-black px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-800 dark:text-amber-300 tracking-normal shrink-0">
                                     {badge}
                                 </span>
                             )}
                         </h4>
-                        {subtitle && <p className="text-[9px] font-medium text-slate-400 dark:text-slate-500">{subtitle}</p>}
+                        {subtitle && <p className="text-[10px] font-medium text-slate-500 dark:text-slate-400 truncate">{subtitle}</p>}
                     </div>
                 </div>
             </div>
@@ -1094,20 +1094,19 @@ const InvoiceDesigner = () => {
     const query = searchQuery.toLowerCase().trim();
 
     return (
-        <div className="flex min-h-screen font-sans bg-transparent text-slate-900 dark:text-slate-100">
+        <div className="flex h-full min-h-0 p-3 gap-3 font-sans bg-transparent text-slate-900 dark:text-slate-100 overflow-hidden">
             {customFontsStyle}
 
             {/* =========================================================================
-                LEFT SIDEBAR: CONFIGURATION PANEL
+                LEFT SIDEBAR: THEME GLASS CONFIGURATION INSPECTOR
                 ========================================================================= */}
-            <div className="w-[40%] min-w-[420px] max-w-[560px] border-r border-[#d4a574]/30 dark:border-white/10 bg-transparent h-screen sticky top-0 shadow-none z-20 no-print flex flex-col overflow-hidden">
-                
+            <div className="pos-card w-[39%] min-w-[400px] max-w-[540px] rounded-2xl h-full z-20 no-print flex flex-col overflow-hidden shrink-0">
+
                 {/* Fixed Non-Scrolling Header Toolbar & Tabs */}
-                <div className="p-3 border-b border-[#d4a574]/30 dark:border-white/10 bg-transparent backdrop-blur-md shrink-0 space-y-2 z-30">
-                    
+                <div className="p-3 border-b border-primary/10 dark:border-slate-700/60 bg-gradient-to-b from-primary/[0.05] to-transparent dark:from-emerald-500/[0.06] shrink-0 space-y-2.5 z-30">
+
                     {/* Row 1: Template Selector + Action Buttons */}
                     <div className="flex items-center justify-between gap-1.5">
-                        {/* Custom Template Select Dropdown */}
                         <CustomTemplateSelect
                             templates={templates}
                             selectedTemplate={selectedTemplate}
@@ -1115,12 +1114,12 @@ const InvoiceDesigner = () => {
                             disabled={loading}
                         />
 
-                        {/* Template & Global Action Buttons */}
                         <div className="flex items-center gap-1 shrink-0">
                             <button
+                                type="button"
                                 onClick={handleCreateNew}
                                 disabled={loading}
-                                className="w-8 h-8 flex items-center justify-center bg-transparent text-[#2d5016] dark:text-[#4ade80] border border-[#d4a574]/30 dark:border-white/10 rounded-xl hover:bg-[#d4a574]/15 transition-all disabled:opacity-50 shadow-none active:scale-95"
+                                className="w-8 h-8 flex items-center justify-center bg-white/70 dark:bg-slate-800/70 text-primary dark:text-emerald-400 border border-primary/15 dark:border-slate-700 rounded-xl hover:bg-primary/10 transition-all disabled:opacity-50 active:scale-95 cursor-pointer"
                                 title="Thêm mẫu mới"
                             >
                                 <Plus size={14} />
@@ -1129,22 +1128,24 @@ const InvoiceDesigner = () => {
                             {selectedTemplate?.id && (
                                 <>
                                     <button
+                                        type="button"
                                         onClick={handleSetDefault}
                                         disabled={saving || loading || selectedTemplate.is_default}
                                         className={cn(
-                                            "w-8 h-8 flex items-center justify-center border border-[#d4a574]/30 dark:border-white/10 rounded-xl transition-all shadow-none active:scale-95",
+                                            "w-8 h-8 flex items-center justify-center border rounded-xl transition-all active:scale-95 cursor-pointer",
                                             selectedTemplate.is_default
-                                                ? "text-amber-500 border-amber-500/40 bg-amber-500/10"
-                                                : "bg-transparent text-[#8b6f47] dark:text-[#d4a574] hover:bg-[#d4a574]/15"
+                                                ? "text-amber-500 border-amber-500/40 bg-amber-500/12"
+                                                : "bg-white/70 dark:bg-slate-800/70 border-primary/15 dark:border-slate-700 text-slate-500 dark:text-slate-300 hover:bg-amber-500/10 hover:text-amber-600"
                                         )}
                                         title={selectedTemplate.is_default ? 'Mẫu mặc định' : 'Đặt làm mặc định'}
                                     >
                                         <Star size={14} className={selectedTemplate.is_default ? "fill-current" : ""} />
                                     </button>
                                     <button
+                                        type="button"
                                         onClick={handleDelete}
                                         disabled={saving || loading}
-                                        className="w-8 h-8 flex items-center justify-center bg-transparent text-rose-500 border border-[#d4a574]/30 dark:border-white/10 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-all shadow-none active:scale-95"
+                                        className="w-8 h-8 flex items-center justify-center bg-white/70 dark:bg-slate-800/70 text-rose-500 border border-primary/15 dark:border-slate-700 rounded-xl hover:bg-rose-500/10 transition-all active:scale-95 cursor-pointer"
                                         title="Xóa mẫu này"
                                     >
                                         <Trash2 size={14} />
@@ -1153,18 +1154,20 @@ const InvoiceDesigner = () => {
                             )}
 
                             <button
+                                type="button"
                                 onClick={updateAllTemplatesShopInfo}
                                 disabled={saving || loading}
-                                className="w-8 h-8 flex items-center justify-center text-[#8b6f47] dark:text-[#d4a574] hover:bg-[#d4a574]/15 rounded-xl border border-[#d4a574]/30 dark:border-white/10 transition-all shadow-none active:scale-95"
+                                className="w-8 h-8 flex items-center justify-center bg-white/70 dark:bg-slate-800/70 text-primary dark:text-emerald-300 hover:bg-primary/10 rounded-xl border border-primary/15 dark:border-slate-700 transition-all active:scale-95 cursor-pointer"
                                 title="Đồng bộ thông tin shop từ Cài đặt hệ thống"
                             >
                                 <RefreshCw size={14} className={saving ? "animate-spin" : ""} />
                             </button>
 
                             <button
+                                type="button"
                                 onClick={handleSave}
                                 disabled={saving || loading}
-                                className="h-8 px-3 bg-[#2d5016] hover:bg-[#1e3a0f] text-white rounded-xl active:scale-95 transition-all disabled:opacity-50 border border-white/20 shadow-none flex items-center gap-1.5 font-black text-xs uppercase tracking-wider"
+                                className="h-8 px-3 bg-gradient-to-r from-primary via-[#3a681d] to-primary dark:from-emerald-600 dark:to-emerald-500 hover:brightness-110 text-white rounded-xl active:scale-95 transition-all disabled:opacity-50 shadow-sm flex items-center gap-1.5 font-black text-xs uppercase tracking-wider cursor-pointer whitespace-nowrap"
                                 title="Lưu (Ctrl+S)"
                             >
                                 <Save size={13} />
@@ -1173,69 +1176,88 @@ const InvoiceDesigner = () => {
                         </div>
                     </div>
 
-                    {/* Row 2: Module Selection Pills with Lucide Icons */}
-                    <div className="flex bg-[#d4a574]/10 dark:bg-slate-900/60 p-1 rounded-2xl border border-[#d4a574]/25 overflow-hidden gap-1">
-                        {MODULES.map(m => {
-                            const IconComponent = m.icon;
-                            const isSelected = selectedModule === m.id;
+                    {/* Row 2: Module Selection Pills */}
+                    <div className="flex bg-primary/[0.06] dark:bg-slate-900/60 p-1 rounded-xl border border-primary/12 dark:border-slate-700/60 gap-1">
+                        {MODULES.map(mod => {
+                            const IconComponent = mod.icon;
+                            const isSelected = selectedModule === mod.id;
                             return (
                                 <button
-                                    key={m.id}
-                                    onClick={() => setSelectedModule(m.id)}
+                                    type="button"
+                                    key={mod.id}
+                                    onClick={() => setSelectedModule(mod.id)}
                                     className={cn(
-                                        "flex-1 py-1.5 px-1.5 rounded-xl text-[9px] font-black tracking-wider uppercase transition-all duration-200 text-center flex items-center justify-center gap-1 truncate",
+                                        "relative flex-1 py-1.5 px-1.5 rounded-lg text-[10px] font-black tracking-wide uppercase transition-colors duration-200 text-center flex items-center justify-center gap-1 truncate cursor-pointer select-none",
                                         isSelected
-                                            ? "bg-[#2d5016] text-white shadow-none"
-                                            : "text-[#8b6f47] dark:text-[#d4a574] hover:bg-[#d4a574]/15 hover:text-[#2d5016] dark:hover:text-white"
+                                            ? "text-white"
+                                            : "text-slate-600 dark:text-slate-300 hover:text-primary dark:hover:text-emerald-300"
                                     )}
                                 >
-                                    <IconComponent size={12} className={cn("shrink-0", isSelected ? "text-white" : "text-[#8b6f47] dark:text-[#d4a574]")} />
-                                    <span>{m.label}</span>
+                                    {isSelected && (
+                                        <m.div
+                                            layoutId="invoiceModulePill"
+                                            className="absolute inset-0 rounded-lg bg-gradient-to-r from-primary to-[#3a681d] dark:from-emerald-600 dark:to-emerald-500 shadow-xs"
+                                            transition={{ type: "spring", stiffness: 440, damping: 32, mass: 0.7 }}
+                                        />
+                                    )}
+                                    <IconComponent size={12} className="relative z-10 shrink-0" />
+                                    <span className="relative z-10 truncate">{mod.label}</span>
                                 </button>
                             );
                         })}
                     </div>
 
-                    {/* Row 3: Search & 6 Tabs */}
-                    <div className="space-y-1.5">
+                    {/* Row 3: Search & 6 Category Tabs */}
+                    <div className="space-y-2">
                         <div className="relative">
                             <input
                                 type="text"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 placeholder="Tìm kiếm cài đặt (logo, font, lề, nợ, viền...)"
-                                className="w-full bg-transparent border border-[#d4a574]/30 dark:border-white/10 rounded-xl pl-8 pr-7 py-1.5 text-xs font-bold text-[#2d5016] dark:text-emerald-50 placeholder:text-[#8b6f47]/50 dark:placeholder:text-slate-500 outline-none focus:border-[#2d5016] transition-all shadow-none"
+                                className="w-full bg-white/80 dark:bg-slate-900/60 border border-primary/15 dark:border-slate-700 rounded-xl pl-8 pr-7 py-1.5 text-xs font-bold text-slate-800 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all"
                             />
-                            <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#8b6f47] dark:text-slate-400 pointer-events-none" />
+                            <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-primary/60 dark:text-slate-400 pointer-events-none" />
                             {searchQuery && (
                                 <button
+                                    type="button"
                                     onClick={() => setSearchQuery('')}
-                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8b6f47] hover:text-[#2d5016] dark:hover:text-white"
+                                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-primary p-0.5 cursor-pointer"
                                 >
                                     <X size={13} />
                                 </button>
                             )}
                         </div>
 
-                        {/* 6 Tabs Bar */}
                         {!isSearching && (
-                            <div className="grid grid-cols-6 gap-1 bg-[#d4a574]/10 dark:bg-slate-900/60 p-1 rounded-2xl border border-[#d4a574]/25 overflow-hidden">
-                                {CONFIG_TABS.map(tab => (
-                                    <button
-                                        key={tab.id}
-                                        onClick={() => setActiveTab(tab.id)}
-                                        className={cn(
-                                            "py-1.5 px-0.5 rounded-xl text-center transition-all duration-200 flex flex-col items-center gap-1 group",
-                                            activeTab === tab.id
-                                                ? "bg-[#2d5016] text-white shadow-none font-black"
-                                                : "text-[#8b6f47] dark:text-[#d4a574] hover:bg-[#d4a574]/15 hover:text-[#2d5016] dark:hover:text-white font-bold"
-                                        )}
-                                        title={tab.desc}
-                                    >
-                                        <tab.icon size={13} className={cn("transition-transform", activeTab === tab.id ? "scale-105" : "group-hover:scale-105")} />
-                                        <span className="text-[8px] uppercase tracking-wider leading-none">{tab.label}</span>
-                                    </button>
-                                ))}
+                            <div className="grid grid-cols-6 gap-1 bg-primary/[0.06] dark:bg-slate-900/60 p-1 rounded-xl border border-primary/12 dark:border-slate-700/60">
+                                {CONFIG_TABS.map(tab => {
+                                    const isActive = activeTab === tab.id;
+                                    return (
+                                        <button
+                                            type="button"
+                                            key={tab.id}
+                                            onClick={() => setActiveTab(tab.id)}
+                                            className={cn(
+                                                "relative py-1.5 px-0.5 rounded-lg text-center transition-colors duration-200 flex flex-col items-center gap-1 group cursor-pointer select-none",
+                                                isActive
+                                                    ? "text-white font-black"
+                                                    : "text-slate-600 dark:text-slate-300 hover:text-primary dark:hover:text-emerald-300 font-bold"
+                                            )}
+                                            title={tab.desc}
+                                        >
+                                            {isActive && (
+                                                <m.div
+                                                    layoutId="invoiceConfigTab"
+                                                    className="absolute inset-0 rounded-lg bg-gradient-to-r from-primary to-[#3a681d] dark:from-emerald-600 dark:to-emerald-500 shadow-xs"
+                                                    transition={{ type: "spring", stiffness: 440, damping: 32, mass: 0.7 }}
+                                                />
+                                            )}
+                                            <tab.icon size={13} className="relative z-10 shrink-0" />
+                                            <span className="relative z-10 text-[9px] uppercase tracking-tight leading-none truncate max-w-full px-0.5">{tab.label}</span>
+                                        </button>
+                                    );
+                                })}
                             </div>
                         )}
                     </div>
@@ -2613,121 +2635,131 @@ const InvoiceDesigner = () => {
             {/* =========================================================================
                 RIGHT AREA: LIVE PREVIEW & WORKSPACE
                 ========================================================================= */}
-            <div className="flex-1 flex flex-col p-8 md:p-12 overflow-y-auto relative no-print bg-transparent">
-                <div className="absolute inset-0 bg-[radial-gradient(#d4a574_1px,transparent_1px)] dark:bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:40px_40px] opacity-[0.15] pointer-events-none -z-10" />
+            <div className="flex-1 min-w-0 h-full flex flex-col gap-3 relative no-print overflow-hidden">
 
-                <div className="max-w-[1100px] mx-auto w-full flex flex-col items-center">
-                    
-                    {/* Top Preview Controls Bar */}
-                    <div className="w-full flex items-center justify-between mb-8 pb-4 border-b border-[#d4a574]/30 dark:border-white/10">
-                        <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-2xl bg-[#2d5016]/10 dark:bg-[#4ade80]/15 text-[#2d5016] dark:text-[#4ade80] flex items-center justify-center shrink-0 border border-[#2d5016]/20 shadow-sm">
-                                <Sprout size={22} />
-                            </div>
-                            <div>
-                                <div className="flex items-center gap-2 text-[#4a7c59] dark:text-[#4ade80] mb-0.5 font-black uppercase text-[10px] tracking-[0.25em]">
-                                    <Monitor size={12} /> Bản In • Xem Trước Thời Gian Thực
-                                </div>
-                                <h3 className="text-xl font-black text-slate-800 dark:text-emerald-50 uppercase tracking-tight">
-                                    {selectedTemplate?.name ? `Mẫu: ${selectedTemplate.name}` : 'Thiết Kế Bản In'}
-                                </h3>
-                            </div>
+                {/* Top Floating Theme Glass Preview Toolbar */}
+                <div className="pos-card rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0 bg-gradient-to-r from-primary/[0.07] via-transparent to-[#d4a574]/[0.06] dark:from-emerald-500/[0.09]">
+                    <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-9 h-9 rounded-xl bg-primary/10 dark:bg-emerald-500/20 text-primary dark:text-emerald-300 flex items-center justify-center shrink-0 border border-primary/15">
+                            <Sprout size={18} />
                         </div>
-
-                        <div className="flex items-center gap-2.5">
-                            {/* Phôi Mẫu Quick Toggle */}
-                            <div className="flex items-center gap-1.5 bg-[#d4a574]/5 dark:bg-slate-800/20 px-2.5 py-1.5 rounded-xl border border-border shadow-none">
-                                <input
-                                    type="file"
-                                    id="preview-quick-bg-upload-top"
-                                    accept="image/*"
-                                    onChange={handlePreviewBgUpload}
-                                    className="hidden"
-                                />
-                                <label
-                                    htmlFor="preview-quick-bg-upload-top"
-                                    className={cn(
-                                        "flex items-center gap-1.5 text-[9px] font-black uppercase tracking-wider cursor-pointer px-2.5 py-1 rounded-lg transition-all",
-                                        settings.invoice_preview_bg_image && settings.invoice_preview_bg_image !== 'none'
-                                            ? "bg-[#4a7c59] text-white shadow-none"
-                                            : "text-[#8b6f47] dark:text-[#d4a574] hover:bg-[#d4a574]/15"
-                                    )}
-                                    title="Tải ảnh phôi đối chiếu"
-                                >
-                                    <ImageIcon size={13} />
-                                    {settings.invoice_preview_bg_image && settings.invoice_preview_bg_image !== 'none' ? 'Đang bật phôi' : 'Phôi đối chiếu'}
-                                </label>
-                                {settings.invoice_preview_bg_image && settings.invoice_preview_bg_image !== 'none' && (
-                                    <button
-                                        onClick={() => {
-                                            updateSetting('invoice_preview_bg_image', 'none');
-                                            setToast({ message: "Đã tắt ảnh phôi đối chiếu!", type: "info" });
-                                        }}
-                                        className="text-[10px] text-rose-500 hover:text-rose-600 px-1 font-bold"
-                                        title="Tắt phôi đối chiếu"
-                                    >
-                                        ✕
-                                    </button>
-                                )}
+                        <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 text-primary/75 dark:text-emerald-400 font-black uppercase text-[10px] tracking-widest whitespace-nowrap">
+                                <Monitor size={11} className="shrink-0" />
+                                <span>Xem trước thời gian thực</span>
                             </div>
-
-                            {/* Số dòng test */}
-                            <div className="flex items-center gap-2 bg-[#d4a574]/5 dark:bg-slate-800/20 px-3 py-1.5 rounded-xl border border-border shadow-none">
-                                <span className="text-[9px] font-black text-[#8b6f47] dark:text-[#d4a574] uppercase tracking-wider">Hàng test:</span>
-                                <select
-                                    value={previewItemsCount}
-                                    onChange={(e) => setPreviewItemsCount(parseInt(e.target.value))}
-                                    className="text-xs bg-transparent text-[#8b6f47] dark:text-emerald-50 outline-none font-bold cursor-pointer"
-                                >
-                                    <option value={2} className="dark:bg-slate-900">2 dòng</option>
-                                    <option value={3} className="dark:bg-slate-900">3 dòng</option>
-                                    <option value={5} className="dark:bg-slate-900">5 dòng</option>
-                                    <option value={8} className="dark:bg-slate-900">8 dòng</option>
-                                    <option value={12} className="dark:bg-slate-900">12 dòng</option>
-                                    <option value={16} className="dark:bg-slate-900">16 dòng</option>
-                                    <option value={20} className="dark:bg-slate-900">20 dòng</option>
-                                </select>
-                            </div>
-
-                            {/* Zoom & Print */}
-                            <div className="flex bg-[#d4a574]/5 dark:bg-slate-800/20 p-1 rounded-xl border border-border shadow-none items-center">
-                                <button 
-                                    onClick={() => setZoomScale(prev => Math.max(50, prev - 10))} 
-                                    className="px-2.5 py-1 text-xs font-black text-[#8b6f47] dark:text-[#d4a574] hover:bg-[#d4a574]/15 rounded-lg active:scale-95 transition-all outline-none"
-                                    title="Thu nhỏ"
-                                >
-                                    -
-                                </button>
-                                <button 
-                                    onClick={() => setZoomScale(100)} 
-                                    className="px-2 py-1 text-[10px] font-black text-[#8b6f47] dark:text-[#d4a574] uppercase tracking-wider hover:bg-[#d4a574]/15 rounded-lg active:scale-95 transition-all w-14 text-center outline-none"
-                                    title="Đặt lại 100%"
-                                >
-                                    {zoomScale}%
-                                </button>
-                                <button 
-                                    onClick={() => setZoomScale(prev => Math.min(200, prev + 10))} 
-                                    className="px-2.5 py-1 text-xs font-black text-[#8b6f47] dark:text-[#d4a574] hover:bg-[#d4a574]/15 rounded-lg active:scale-95 transition-all outline-none"
-                                    title="Phóng to"
-                                >
-                                    +
-                                </button>
-                                <div className="w-[1px] h-4 bg-border mx-1" />
-                                <button
-                                    onClick={() => window.print()}
-                                    className="flex items-center gap-2 px-3.5 py-1.5 hover:bg-[#d4a574]/10 text-[#8b6f47] dark:text-[#d4a574] rounded-lg text-[10px] font-black uppercase tracking-wider transition-all"
-                                >
-                                    <Printer size={13} /> Máy in thực tế
-                                </button>
-                            </div>
+                            <h3 className="text-sm sm:text-base font-black text-slate-800 dark:text-white uppercase tracking-tight truncate">
+                                {selectedTemplate?.name ? `Mẫu: ${selectedTemplate.name}` : 'Thiết Kế Bản In'}
+                            </h3>
                         </div>
                     </div>
 
-                    {/* Paper Sheet Preview Container */}
-                    <div className="w-full bg-transparent border border-border rounded-3xl p-8 shadow-none overflow-auto custom-scrollbar flex justify-center min-h-[650px]">
+                    <div className="flex items-center flex-wrap gap-2 shrink-0">
+                        {/* Phôi Mẫu Quick Toggle */}
+                        <div className="flex items-center gap-1 bg-white/75 dark:bg-slate-900/60 p-1 rounded-xl border border-primary/15 dark:border-slate-700 shrink-0">
+                            <input
+                                type="file"
+                                id="preview-quick-bg-upload-top"
+                                accept="image/*"
+                                onChange={handlePreviewBgUpload}
+                                className="hidden"
+                            />
+                            <label
+                                htmlFor="preview-quick-bg-upload-top"
+                                className={cn(
+                                    "flex items-center gap-1.5 text-[11px] font-extrabold cursor-pointer px-2.5 py-1 rounded-lg transition-all whitespace-nowrap",
+                                    settings.invoice_preview_bg_image && settings.invoice_preview_bg_image !== 'none'
+                                        ? "bg-primary text-white shadow-xs"
+                                        : "text-slate-600 dark:text-slate-300 hover:bg-primary/10 hover:text-primary"
+                                )}
+                                title="Tải ảnh phôi đối chiếu"
+                            >
+                                <ImageIcon size={13} className="shrink-0" />
+                                <span>{settings.invoice_preview_bg_image && settings.invoice_preview_bg_image !== 'none' ? 'Đang bật phôi' : 'Phôi đối chiếu'}</span>
+                            </label>
+                            {settings.invoice_preview_bg_image && settings.invoice_preview_bg_image !== 'none' && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        updateSetting('invoice_preview_bg_image', 'none');
+                                        setToast({ message: "Đã tắt ảnh phôi đối chiếu!", type: "info" });
+                                    }}
+                                    className="p-1 text-rose-500 hover:bg-rose-500/10 rounded-lg transition-colors cursor-pointer"
+                                    title="Tắt phôi đối chiếu"
+                                >
+                                    <X size={13} />
+                                </button>
+                            )}
+                        </div>
+
+                        {/* Số dòng test */}
+                        <div className="flex items-center gap-1.5 bg-white/75 dark:bg-slate-900/60 px-2.5 py-1.5 rounded-xl border border-primary/15 dark:border-slate-700 shrink-0">
+                            <span className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider whitespace-nowrap">Test:</span>
+                            <select
+                                value={previewItemsCount}
+                                onChange={(e) => setPreviewItemsCount(parseInt(e.target.value))}
+                                className="text-xs bg-transparent text-primary dark:text-emerald-300 outline-none font-black cursor-pointer"
+                            >
+                                <option value={2} className="dark:bg-slate-900">2 dòng</option>
+                                <option value={3} className="dark:bg-slate-900">3 dòng</option>
+                                <option value={5} className="dark:bg-slate-900">5 dòng</option>
+                                <option value={8} className="dark:bg-slate-900">8 dòng</option>
+                                <option value={12} className="dark:bg-slate-900">12 dòng</option>
+                                <option value={16} className="dark:bg-slate-900">16 dòng</option>
+                                <option value={20} className="dark:bg-slate-900">20 dòng</option>
+                            </select>
+                        </div>
+
+                        {/* Zoom Controls */}
+                        <div className="flex items-center bg-white/75 dark:bg-slate-900/60 p-1 rounded-xl border border-primary/15 dark:border-slate-700 shrink-0">
+                            <button
+                                type="button"
+                                onClick={() => setZoomScale(prev => Math.max(50, prev - 10))}
+                                className="w-7 h-7 flex items-center justify-center text-xs font-black text-primary dark:text-emerald-300 hover:bg-primary/10 rounded-lg active:scale-95 transition-all cursor-pointer"
+                                title="Thu nhỏ"
+                            >
+                                −
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setZoomScale(100)}
+                                className="px-2 h-7 text-[11px] font-black text-slate-700 dark:text-slate-200 tabular-nums hover:bg-primary/10 rounded-lg transition-all min-w-[48px] text-center cursor-pointer"
+                                title="Đặt lại 100%"
+                            >
+                                {zoomScale}%
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setZoomScale(prev => Math.min(200, prev + 10))}
+                                className="w-7 h-7 flex items-center justify-center text-xs font-black text-primary dark:text-emerald-300 hover:bg-primary/10 rounded-lg active:scale-95 transition-all cursor-pointer"
+                                title="Phóng to"
+                            >
+                                +
+                            </button>
+                        </div>
+
+                        {/* Print Test Button */}
+                        <button
+                            type="button"
+                            onClick={() => window.print()}
+                            className="flex items-center gap-1.5 px-3.5 py-2 bg-gradient-to-r from-primary to-[#3a681d] dark:from-emerald-600 dark:to-emerald-500 hover:brightness-110 text-white rounded-xl text-xs font-black uppercase tracking-wider shadow-sm active:scale-95 transition-all whitespace-nowrap cursor-pointer shrink-0"
+                            title="In thử trên máy in thực tế"
+                        >
+                            <Printer size={14} className="shrink-0" />
+                            <span>In thử</span>
+                        </button>
+                    </div>
+                </div>
+
+                {/* Paper Sheet Preview Container */}
+                <div className="pos-card flex-1 min-h-0 rounded-2xl relative overflow-hidden flex flex-col">
+                    <div className="absolute inset-0 bg-[radial-gradient(#8b6f47_1px,transparent_1px)] dark:bg-[radial-gradient(#334155_1px,transparent_1px)] [background-size:28px_28px] opacity-[0.14] pointer-events-none" />
+
+                    <div className="flex-1 min-h-0 overflow-auto custom-scrollbar p-6 sm:p-8 flex justify-center items-start relative z-10">
                         <m.div
-                            initial={{ rotateX: 5, y: 30, opacity: 0 }}
-                            animate={{ rotateX: 0, y: 0, opacity: 1 }}
+                            initial={{ y: 14, opacity: 0 }}
+                            animate={{ y: 0, opacity: 1 }}
+                            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
                             className="origin-top"
                         >
                             <div
@@ -2737,7 +2769,7 @@ const InvoiceDesigner = () => {
                                     transition: 'transform 0.15s ease-out'
                                 }}
                             >
-                                <div className="keep-white bg-transparent shadow-none border border-border">
+                                <div className="keep-white bg-white shadow-[0_18px_50px_-15px_rgba(0,0,0,0.22)] border border-slate-200/80 rounded-sm">
                                     <PrintTemplate
                                         data={previewData}
                                         settings={settings}
@@ -2750,13 +2782,12 @@ const InvoiceDesigner = () => {
                         </m.div>
                     </div>
 
-                    {/* Status Footer */}
-                    <div className="mt-12 flex items-center gap-8 text-[#8b6f47]/50 dark:text-[#d4a574]/40 text-[10px] font-black uppercase tracking-widest">
-                        <div className="flex items-center gap-2"><div className="w-2.5 h-2.5 rounded-full bg-[#4a7c59]" /> ĐANG HOẠT ĐỘNG</div>
-                        <div className="flex items-center gap-2"><div className="w-2.5 h-2.5 rounded-full bg-[#d4a574]" /> TỰ ĐỘNG ĐẾM DÒNG</div>
-                        <div className="flex items-center gap-2"><div className="w-2.5 h-2.5 rounded-full bg-[#8b6f47]" /> HỖ TRỢ MỌI KHỔ GIẤY</div>
+                    {/* Compact Status Footer */}
+                    <div className="px-4 py-2 border-t border-primary/10 dark:border-slate-700/60 bg-primary/[0.025] dark:bg-slate-900/30 flex flex-wrap items-center justify-center gap-6 text-slate-500 dark:text-slate-400 text-[10px] font-black uppercase tracking-widest shrink-0 relative z-10">
+                        <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-emerald-500" /> Đang hoạt động</div>
+                        <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-amber-500" /> Tự động đếm dòng</div>
+                        <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-primary" /> Hỗ trợ mọi khổ giấy</div>
                     </div>
-
                 </div>
             </div>
 

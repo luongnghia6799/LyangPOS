@@ -2323,57 +2323,67 @@ html.dark .lyang-hot-toast.lyang-toast-error {
 }
 
 /* ==========================================================================
-   SAKUGA / MANGA ANIME THEME (html.theme-manga)
-   Zero impact when toggled off; supports both Light (Sumi Ink) & Dark (Neo-Manga)
+   STUDIO GHIBLI / WATERCOLOR STORYBOOK THEME (html.theme-manga)
+   Warm Washi paper, delicate Sepia Ink lineart, soft watercolor shadows
    ========================================================================== */
 html.theme-manga {
-  --manga-ink: #111111;
-  --manga-paper: #fcf9ef;
-  --manga-panel: #ffffff;
-  --manga-accent: #facc15;
-  --manga-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px #111111;
-  --manga-shadow-sm: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px #111111;
-  --manga-shadow-lg: calc(var(--manga-shadow-size, 3px) * 1.333) calc(var(--manga-shadow-size, 3px) * 1.333) 0px #111111;
-  --manga-dot: rgba(17, 17, 17, 0.058);
-  --manga-dot-sub: rgba(17, 17, 17, 0.032);
-  --manga-line: rgba(17, 17, 17, 0.05);
-  --manga-row-hover: rgba(250, 204, 21, 0.16);
-  /* Seamless 45-degree Japanese Deleter Screentone — uniform across sidebar & main */
+  --manga-ink: rgba(92, 68, 51, 0.28);
+  --manga-ink-text: #3a2a1e;
+  --manga-shadow-color: rgba(92, 68, 51, 0.13);
+  --manga-border-width: 1.5px;
+  --manga-paper: #f7f2e4;
+  --manga-panel: #fffdf7;
+  --manga-accent: #e9c46a;
+  --manga-shadow: 0 5px 14px -5px rgba(92, 68, 51, 0.16), 2px 2px 0px rgba(92, 68, 51, 0.11);
+  --manga-shadow-sm: 0 3px 8px -3px rgba(92, 68, 51, 0.13), 1.5px 1.5px 0px rgba(92, 68, 51, 0.09);
+  --manga-shadow-lg: 0 10px 26px -8px rgba(92, 68, 51, 0.22), 3px 3px 0px rgba(92, 68, 51, 0.12);
+  --manga-dot: rgba(92, 68, 51, 0.042);
+  --manga-dot-sub: rgba(74, 124, 89, 0.032);
+  --manga-line: rgba(92, 68, 51, 0.07);
+  --manga-row-hover: rgba(233, 196, 106, 0.16);
+  /* Subtle Washi paper grain + gentle Ghibli watercolor corner washes */
   --manga-bg-image:
-    radial-gradient(var(--manga-dot) 1.05px, transparent 1.05px),
-    radial-gradient(var(--manga-dot-sub) 1.05px, transparent 1.05px);
-  --manga-bg-size: 10px 10px, 10px 10px;
-  --manga-bg-pos: 0 0, 5px 5px;
-  --manga-anime-font: 'Bangers', 'Chakra Petch', 'Be Vietnam Pro', sans-serif;
-  --manga-hud-font: 'Chakra Petch', 'Bangers', 'Be Vietnam Pro', sans-serif;
+    radial-gradient(circle at 8% 10%, rgba(116, 165, 127, 0.10) 0%, transparent 42%),
+    radial-gradient(circle at 92% 88%, rgba(233, 196, 106, 0.13) 0%, transparent 45%),
+    radial-gradient(var(--manga-dot) 1px, transparent 1px),
+    radial-gradient(var(--manga-dot-sub) 1px, transparent 1px);
+  --manga-bg-size: 100% 100%, 100% 100%, 11px 11px, 11px 11px;
+  --manga-bg-pos: 0 0, 0 0, 0 0, 5.5px 5.5px;
+  --manga-anime-font: 'Be Vietnam Pro', sans-serif;
+  --manga-hud-font: 'Be Vietnam Pro', sans-serif;
 }
 
-/* Anime Custom Cursor Ring */
+/* Ghibli Custom Cursor Ring */
 html.theme-manga .manga-cursor-ring {
-  border-color: #111111 !important;
+  border-color: rgba(92, 68, 51, 0.55) !important;
 }
 
 html.theme-manga.dark .manga-cursor-ring {
-  border-color: #facc15 !important;
+  border-color: rgba(233, 196, 106, 0.7) !important;
 }
 
 html.theme-manga.dark {
-  --manga-ink: #f8fafc;
-  --manga-paper: #0c0e15;
-  --manga-panel: #161824;
-  --manga-accent: #facc15;
-  --manga-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px #facc15;
-  --manga-shadow-sm: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px #facc15;
-  --manga-shadow-lg: calc(var(--manga-shadow-size, 3px) * 1.333) calc(var(--manga-shadow-size, 3px) * 1.333) 0px #10b981;
-  --manga-dot: rgba(248, 250, 252, 0.048);
-  --manga-dot-sub: rgba(248, 250, 252, 0.025);
-  --manga-line: rgba(248, 250, 252, 0.045);
-  --manga-row-hover: rgba(250, 204, 21, 0.11);
+  --manga-ink: rgba(233, 196, 106, 0.26);
+  --manga-ink-text: #f3ede0;
+  --manga-shadow-color: rgba(0, 0, 0, 0.45);
+  --manga-border-width: 1.5px;
+  --manga-paper: #131917;
+  --manga-panel: #1a221f;
+  --manga-accent: #e9c46a;
+  --manga-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.5), 2px 2px 0px rgba(233, 196, 106, 0.14);
+  --manga-shadow-sm: 0 3px 10px -4px rgba(0, 0, 0, 0.42), 1.5px 1.5px 0px rgba(233, 196, 106, 0.11);
+  --manga-shadow-lg: 0 12px 28px -8px rgba(0, 0, 0, 0.6), 3px 3px 0px rgba(233, 196, 106, 0.18);
+  --manga-dot: rgba(233, 196, 106, 0.04);
+  --manga-dot-sub: rgba(116, 165, 127, 0.03);
+  --manga-line: rgba(233, 196, 106, 0.06);
+  --manga-row-hover: rgba(233, 196, 106, 0.10);
   --manga-bg-image:
-    radial-gradient(var(--manga-dot) 1.05px, transparent 1.05px),
-    radial-gradient(var(--manga-dot-sub) 1.05px, transparent 1.05px);
-  --manga-bg-size: 10px 10px, 10px 10px;
-  --manga-bg-pos: 0 0, 5px 5px;
+    radial-gradient(circle at 10% 10%, rgba(74, 124, 89, 0.12) 0%, transparent 42%),
+    radial-gradient(circle at 90% 90%, rgba(233, 196, 106, 0.08) 0%, transparent 45%),
+    radial-gradient(var(--manga-dot) 1px, transparent 1px),
+    radial-gradient(var(--manga-dot-sub) 1px, transparent 1px);
+  --manga-bg-size: 100% 100%, 100% 100%, 11px 11px, 11px 11px;
+  --manga-bg-pos: 0 0, 0 0, 0 0, 5.5px 5.5px;
 }
 
 /* Manga halftone / pattern paper surface for POS */
@@ -2408,7 +2418,7 @@ html.theme-manga #total-amount-bubble {
   background-color: var(--manga-panel) !important;
   border: var(--manga-border-width, 1.8px) solid var(--manga-ink) !important;
   border-radius: 8px !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px var(--manga-shadow-color) !important;
   backdrop-filter: none !important;
   transition: box-shadow 140ms ease, background-color 140ms ease !important;
 }
@@ -2422,7 +2432,7 @@ html.theme-manga.dark #cash-bubble,
 html.theme-manga.dark #debt-payment-bubble,
 html.theme-manga.dark [data-bubble="payment"],
 html.theme-manga.dark #total-amount-bubble {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 /* Ensure high-contrast readable text on #total-amount-bubble when profit is revealed (dark green bg) */
@@ -2446,8 +2456,8 @@ html.theme-manga #total-amount-bubble {
   background-color: #166534 !important;
   background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1.1px, transparent 1.1px) !important;
   background-size: 7px 7px !important;
-  border: var(--manga-border-width, 2px) solid #111111 !important;
-  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px #111111, inset 4px 0px 0px #facc15 !important;
+  border: var(--manga-border-width, 2px) solid var(--manga-ink) !important;
+  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px var(--manga-shadow-color), inset 4px 0px 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga.dark #total-amount-bubble {
@@ -2455,7 +2465,7 @@ html.theme-manga.dark #total-amount-bubble {
   background-image: radial-gradient(rgba(250, 204, 21, 0.12) 1.1px, transparent 1.1px) !important;
   background-size: 7px 7px !important;
   border: var(--manga-border-width, 2px) solid #f8fafc !important;
-  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px #facc15, inset 4px 0px 0px #facc15 !important;
+  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px rgba(233, 196, 106, 0.22), inset 4px 0px 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga #total-amount-bubble > div:first-of-type span {
@@ -2479,11 +2489,11 @@ html.theme-manga #total-amount-bubble .text-2xl {
   color: #facc15 !important;
   -webkit-text-stroke: 0 !important;
   text-shadow:
-    -1.4px -1.4px 0 #111111,
-    1.4px -1.4px 0 #111111,
-    -1.4px 1.4px 0 #111111,
-    1.4px 1.4px 0 #111111,
-    3px 3px 0 #111111;
+    -1.4px -1.4px 0 var(--manga-shadow-color),
+    1.4px -1.4px 0 var(--manga-shadow-color),
+    -1.4px 1.4px 0 var(--manga-shadow-color),
+    1.4px 1.4px 0 var(--manga-shadow-color),
+    3px 3px 0 var(--manga-shadow-color);
   transform: skewX(-6deg);
   padding-right: 4px;
 }
@@ -2519,7 +2529,7 @@ html.theme-manga #debt-payment-bubble:hover,
 html.theme-manga [data-bubble="payment"]:hover,
 html.theme-manga #total-amount-bubble:hover {
   transform: translate3d(-1px, -1px, 0) !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 1.167) calc(var(--manga-shadow-size, 3px) * 1.167) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 1.167) calc(var(--manga-shadow-size, 3px) * 1.167) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark #partner-card-bubble:hover,
@@ -2529,11 +2539,11 @@ html.theme-manga.dark #ship-bubble:hover,
 html.theme-manga.dark #cash-bubble:hover,
 html.theme-manga.dark #debt-payment-bubble:hover,
 html.theme-manga.dark [data-bubble="payment"]:hover {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 1.167) calc(var(--manga-shadow-size, 3px) * 1.167) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 1.167) calc(var(--manga-shadow-size, 3px) * 1.167) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga.dark #total-amount-bubble:hover {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 1.167) calc(var(--manga-shadow-size, 3px) * 1.167) 0px #10b981, inset 3.5px 0px 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 1.167) calc(var(--manga-shadow-size, 3px) * 1.167) 0px #10b981, inset 3.5px 0px 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga #partner-card-bubble:active,
@@ -2545,7 +2555,7 @@ html.theme-manga #debt-payment-bubble:active,
 html.theme-manga [data-bubble="payment"]:active,
 html.theme-manga #total-amount-bubble:active {
   transform: translate3d(1.5px, 1.5px, 0) scale(1.02, 0.96) !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.333) calc(var(--manga-shadow-size, 3px) * 0.333) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.333) calc(var(--manga-shadow-size, 3px) * 0.333) 0px var(--manga-shadow-color) !important;
 }
 
 /* Manga outer cart table frame */
@@ -2553,13 +2563,13 @@ html.theme-manga .pos-manga-cart-frame {
   background-color: #fffef9 !important;
   border: var(--manga-border-width, 2px) solid var(--manga-ink) !important;
   border-radius: 12px !important;
-  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px var(--manga-ink) !important;
+  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px var(--manga-shadow-color) !important;
   backdrop-filter: none !important;
 }
 
 html.theme-manga.dark .pos-manga-cart-frame {
   background-color: #13151f !important;
-  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px #facc15 !important;
+  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 /* Manga cart table header, sticky working row & rows */
@@ -2666,7 +2676,7 @@ html.theme-manga .pos-manga-cart-table tbody .rounded-xl[class*="border"] {
   border-color: var(--manga-ink) !important;
   border-width: 1.5px !important;
   border-radius: 8px !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.5) calc(var(--manga-shadow-size, 3px) * 0.5) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.5) calc(var(--manga-shadow-size, 3px) * 0.5) 0px var(--manga-shadow-color) !important;
   background-color: var(--manga-panel) !important;
 }
 
@@ -2675,7 +2685,7 @@ html.theme-manga.dark .pos-manga-cart-table tbody input[type="number"],
 html.theme-manga.dark .pos-manga-cart-table tbody input[type="search"],
 html.theme-manga.dark .pos-manga-cart-table tbody .rounded-2xl[class*="border"],
 html.theme-manga.dark .pos-manga-cart-table tbody .rounded-xl[class*="border"] {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.5) calc(var(--manga-shadow-size, 3px) * 0.5) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.5) calc(var(--manga-shadow-size, 3px) * 0.5) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 /* Prevent ugly nested double-box on inputs already inside a bordered wrapper (e.g. 0.017 THG, quick search) */
@@ -2693,7 +2703,7 @@ html.theme-manga .pos-manga-cart-table tbody .rounded-xl input {
 html.theme-manga .pos-manga-cart-table tbody [class*="border"]:focus-within,
 html.theme-manga .pos-manga-cart-table tbody input:focus {
   box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px #10b981 !important;
-  border-color: #111111 !important;
+  border-color: var(--manga-ink) !important;
 }
 
 html.theme-manga.dark .pos-manga-cart-table tbody [class*="border"]:focus-within,
@@ -2715,7 +2725,7 @@ html.theme-manga .pos-manga-cart-table tbody button[class*="rounded-full"],
 html.theme-manga .pos-manga-cart-table tbody div[class*="rounded-full"][class*="border"],
 html.theme-manga .pos-manga-cart-table tbody span[class*="rounded-full"][class*="border"] {
   border: var(--manga-border-width, 1.5px) solid var(--manga-ink) !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.5) calc(var(--manga-shadow-size, 3px) * 0.5) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.5) calc(var(--manga-shadow-size, 3px) * 0.5) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark .pos-manga-cart-table tbody button[class*="border"],
@@ -2724,7 +2734,7 @@ html.theme-manga.dark .pos-manga-cart-table tbody button[class*="rounded-xl"],
 html.theme-manga.dark .pos-manga-cart-table tbody button[class*="rounded-full"],
 html.theme-manga.dark .pos-manga-cart-table tbody div[class*="rounded-full"][class*="border"],
 html.theme-manga.dark .pos-manga-cart-table tbody span[class*="rounded-full"][class*="border"] {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.5) calc(var(--manga-shadow-size, 3px) * 0.5) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.5) calc(var(--manga-shadow-size, 3px) * 0.5) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 /* Manga Toggle Switches (<sakuga-toggle> smear + wall-slam + comic track) */
@@ -2776,7 +2786,7 @@ html.theme-manga .w-10.h-5.rounded-full,
 html.theme-manga .w-10.h-6.rounded-full,
 html.theme-manga .w-11.h-6.rounded-full {
   border: var(--manga-border-width, 2px) solid var(--manga-ink) !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-shadow-color) !important;
   background-color: #fef3c7 !important;
   transition: background-color 140ms ease, box-shadow 140ms ease !important;
 }
@@ -2787,7 +2797,7 @@ html.theme-manga.dark .w-10.h-5.rounded-full,
 html.theme-manga.dark .w-10.h-6.rounded-full,
 html.theme-manga.dark .w-11.h-6.rounded-full {
   background-color: #232638 !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .manga-switch-track.justify-end,
@@ -2819,7 +2829,7 @@ html.theme-manga .w-10.h-5.rounded-full > span,
 html.theme-manga .w-10.h-6.rounded-full > span,
 html.theme-manga .w-11.h-6.rounded-full > span {
   background-color: #ffffff !important;
-  border: var(--manga-border-width, 2px) solid #111111 !important;
+  border: var(--manga-border-width, 2px) solid var(--manga-ink) !important;
   box-shadow: calc(var(--manga-shadow-size, 3px) * 0.333) calc(var(--manga-shadow-size, 3px) * 0.333) 0px rgba(17, 17, 17, 0.35) !important;
 }
 
@@ -2843,25 +2853,25 @@ html.theme-manga .pos-manga-toolbar button[class*="border"],
 html.theme-manga .pos-manga-toolbar button[class*="rounded-"],
 html.theme-manga .pos-manga-cart-table thead button {
   border: var(--manga-border-width, 1.8px) solid var(--manga-ink) !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-shadow-color) !important;
   border-radius: 8px !important;
 }
 
 html.theme-manga.dark .pos-manga-toolbar button[class*="border"],
 html.theme-manga.dark .pos-manga-toolbar button[class*="rounded-"],
 html.theme-manga.dark .pos-manga-cart-table thead button {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .pos-manga-toolbar button:not(:disabled):hover,
 html.theme-manga .pos-manga-cart-table thead button:not(:disabled):hover {
   transform: translate3d(-1px, -1px, 0);
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark .pos-manga-toolbar button:not(:disabled):hover,
 html.theme-manga.dark .pos-manga-cart-table thead button:not(:disabled):hover {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 /* Manga squash-and-stretch buttons inside POS */
@@ -2871,7 +2881,7 @@ html.theme-manga .pos-manga-surface button:not(:disabled) {
 
 html.theme-manga .pos-manga-surface button:not(:disabled):active {
   transform: translate3d(1.5px, 1.5px, 0) scale(1.04, 0.92) !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.333) calc(var(--manga-shadow-size, 3px) * 0.333) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.333) calc(var(--manga-shadow-size, 3px) * 0.333) 0px var(--manga-shadow-color) !important;
 }
 
 /* Manga inputs inside POS */
@@ -2885,8 +2895,8 @@ html.theme-manga .pos-manga-surface input[type="search"] {
 html.theme-manga .manga-toggle-btn {
   background: #facc15 !important;
   color: #111111 !important;
-  border: var(--manga-border-width, 2px) solid #111111 !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px #111111 !important;
+  border: var(--manga-border-width, 2px) solid var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px var(--manga-shadow-color) !important;
   font-weight: 900 !important;
   letter-spacing: 0.04em;
   border-radius: 9999px !important;
@@ -2908,7 +2918,7 @@ html.theme-manga .lyang-hot-toast {
   color: #111111 !important;
   border: var(--manga-border-width, 2px) solid var(--manga-ink) !important;
   border-radius: 10px !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px var(--manga-shadow-color) !important;
   backdrop-filter: none !important;
   font-weight: 800 !important;
 }
@@ -2920,7 +2930,7 @@ html.theme-manga .lyang-hot-toast > div {
 html.theme-manga.dark .pos-manga-toast,
 html.theme-manga.dark .lyang-hot-toast {
   color: #f8fafc !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga.dark .lyang-hot-toast > div {
@@ -2928,25 +2938,25 @@ html.theme-manga.dark .lyang-hot-toast > div {
 }
 
 html.theme-manga .pos-manga-toast[data-toast-type="success"] {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px var(--manga-ink), inset 4px 0px 0px #10b981 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px var(--manga-shadow-color), inset 4px 0px 0px #10b981 !important;
 }
 
 html.theme-manga .pos-manga-toast[data-toast-type="error"] {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px var(--manga-ink), inset 4px 0px 0px #f43f5e !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px var(--manga-shadow-color), inset 4px 0px 0px #f43f5e !important;
 }
 
 html.theme-manga .pos-manga-toast[data-toast-type="warning"] {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px var(--manga-ink), inset 4px 0px 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px var(--manga-shadow-color), inset 4px 0px 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .pos-manga-toast[data-toast-type="info"] {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px var(--manga-ink), inset 4px 0px 0px #38bdf8 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px var(--manga-shadow-color), inset 4px 0px 0px #38bdf8 !important;
 }
 
 html.theme-manga .pos-manga-toast button {
   border: var(--manga-border-width, 1.5px) solid var(--manga-ink) !important;
   border-radius: 7px !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.5) calc(var(--manga-shadow-size, 3px) * 0.5) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.5) calc(var(--manga-shadow-size, 3px) * 0.5) 0px var(--manga-shadow-color) !important;
 }
 
 /* ==========================================================================
@@ -2961,7 +2971,7 @@ html.theme-manga [role="dialog"] {
   background-color: var(--manga-panel) !important;
   border: var(--manga-border-width, 2px) solid var(--manga-ink) !important;
   border-radius: 12px !important;
-  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px var(--manga-ink) !important;
+  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px var(--manga-shadow-color) !important;
   backdrop-filter: none !important;
 }
 
@@ -2971,26 +2981,26 @@ html.theme-manga.dark .fixed.inset-0 > div[class*="rounded-3xl"],
 html.theme-manga.dark .fixed.inset-0 > div[class*="rounded-[2"],
 html.theme-manga.dark .fixed.inset-0 > div[class*="rounded-[3"],
 html.theme-manga.dark [role="dialog"] {
-  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px #facc15 !important;
+  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .botanical-surface button:not(:disabled),
 html.theme-manga .fixed.inset-0 > div[class*="rounded-"] button[class*="rounded-"]:not(:disabled) {
   border: var(--manga-border-width, 1.8px) solid var(--manga-ink) !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.6) calc(var(--manga-shadow-size, 3px) * 0.6) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.6) calc(var(--manga-shadow-size, 3px) * 0.6) 0px var(--manga-shadow-color) !important;
   border-radius: 8px !important;
   transition: transform 140ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 120ms ease !important;
 }
 
 html.theme-manga.dark .botanical-surface button:not(:disabled),
 html.theme-manga.dark .fixed.inset-0 > div[class*="rounded-"] button[class*="rounded-"]:not(:disabled) {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.6) calc(var(--manga-shadow-size, 3px) * 0.6) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.6) calc(var(--manga-shadow-size, 3px) * 0.6) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .botanical-surface button:not(:disabled):active,
 html.theme-manga .fixed.inset-0 > div[class*="rounded-"] button[class*="rounded-"]:not(:disabled):active {
   transform: translate3d(1px, 1px, 0) scale(1.04, 0.92) !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.333) calc(var(--manga-shadow-size, 3px) * 0.333) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.333) calc(var(--manga-shadow-size, 3px) * 0.333) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga .botanical-surface input,
@@ -3002,7 +3012,7 @@ html.theme-manga .fixed.inset-0 > div[class*="rounded-"] input[type="date"],
 html.theme-manga .fixed.inset-0 > div[class*="rounded-"] textarea {
   border: var(--manga-border-width, 1.8px) solid var(--manga-ink) !important;
   border-radius: 8px !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.5) calc(var(--manga-shadow-size, 3px) * 0.5) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.5) calc(var(--manga-shadow-size, 3px) * 0.5) 0px var(--manga-shadow-color) !important;
 }
 
 /* ==========================================================================
@@ -3027,11 +3037,11 @@ html.theme-manga .manga-left-sidebar .sidebar-nav-dock {
 html.theme-manga .manga-left-sidebar img {
   border: var(--manga-border-width, 1.8px) solid var(--manga-ink) !important;
   border-radius: 10px !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark .manga-left-sidebar img {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 /* Anime/Manga Sticker Tiles for Left Sidebar Nav Buttons */
@@ -3040,34 +3050,34 @@ html.theme-manga .manga-left-sidebar .overflow-y-auto button {
   background-color: var(--manga-panel) !important;
   border: var(--manga-border-width, 1.8px) solid var(--manga-ink) !important;
   border-radius: 11px !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-shadow-color) !important;
   transition: transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 140ms ease, box-shadow 140ms ease !important;
 }
 
 html.theme-manga.dark .manga-left-sidebar .overflow-y-auto a,
 html.theme-manga.dark .manga-left-sidebar .overflow-y-auto button {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .manga-left-sidebar .overflow-y-auto a:not([data-nav-active="true"]):hover,
 html.theme-manga .manga-left-sidebar .overflow-y-auto button:not([data-nav-active="true"]):hover {
   transform: translate3d(-1.5px, -1.5px, 0) rotate(-3deg) scale(1.05) !important;
   background-color: #fef08a !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 1.167) calc(var(--manga-shadow-size, 3px) * 1.167) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 1.167) calc(var(--manga-shadow-size, 3px) * 1.167) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark .manga-left-sidebar .overflow-y-auto a:not([data-nav-active="true"]):hover,
 html.theme-manga.dark .manga-left-sidebar .overflow-y-auto button:not([data-nav-active="true"]):hover {
   background-color: #252a3f !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 1.167) calc(var(--manga-shadow-size, 3px) * 1.167) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 1.167) calc(var(--manga-shadow-size, 3px) * 1.167) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 /* Active nav item: Vibrant Manga Comic Gold sticker tile */
 html.theme-manga .manga-left-sidebar [data-nav-active="true"] {
   background: #facc15 !important;
   color: #111111 !important;
-  border: var(--manga-border-width, 2px) solid #111111 !important;
-  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px #111111 !important;
+  border: var(--manga-border-width, 2px) solid var(--manga-ink) !important;
+  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px var(--manga-shadow-color) !important;
   border-radius: 11px !important;
   transform: rotate(-2deg);
 }
@@ -3088,9 +3098,9 @@ html.theme-manga .manga-left-sidebar [data-nav-active="true"] span {
 /* Bottom utility capsule in left sidebar: Manga Sticker Dock */
 html.theme-manga .manga-sidebar-cluster {
   background: #fef9c3 !important;
-  border: var(--manga-border-width, 2px) solid #111111 !important;
+  border: var(--manga-border-width, 2px) solid var(--manga-ink) !important;
   border-radius: 14px !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px #111111 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px var(--manga-shadow-color) !important;
   color: #111111 !important;
   padding: 4px !important;
   backdrop-filter: none !important;
@@ -3100,7 +3110,7 @@ html.theme-manga .manga-sidebar-cluster {
 html.theme-manga.dark .manga-sidebar-cluster {
   background: #161824 !important;
   border: var(--manga-border-width, 2px) solid #f8fafc !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px rgba(233, 196, 106, 0.22) !important;
   color: #f8fafc !important;
 }
 
@@ -3143,20 +3153,20 @@ html.theme-manga.dark .manga-sidebar-cluster button:hover svg [stroke="black"] {
 html.theme-manga .manga-mascot-logo {
   border: var(--manga-border-width, 1.8px) solid var(--manga-ink) !important;
   border-radius: 12px !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark .manga-mascot-logo {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .manga-mascot-logo:hover {
   transform: translate3d(-1px, -1px, 0);
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 1.167) calc(var(--manga-shadow-size, 3px) * 1.167) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 1.167) calc(var(--manga-shadow-size, 3px) * 1.167) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark .manga-mascot-logo:hover {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 1.167) calc(var(--manga-shadow-size, 3px) * 1.167) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 1.167) calc(var(--manga-shadow-size, 3px) * 1.167) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 /* Anime Sticker-Tile Utility Buttons inside Bottom Sidebar Capsule */
@@ -3173,9 +3183,9 @@ html.theme-manga .manga-sidebar-cluster .overflow-hidden {
 html.theme-manga .manga-sidebar-cluster button {
   background-color: #ffffff !important;
   color: #111111 !important;
-  border: var(--manga-border-width, 1.6px) solid #111111 !important;
+  border: var(--manga-border-width, 1.6px) solid var(--manga-ink) !important;
   border-radius: 9px !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.6) calc(var(--manga-shadow-size, 3px) * 0.6) 0px #111111 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.6) calc(var(--manga-shadow-size, 3px) * 0.6) 0px var(--manga-shadow-color) !important;
   transition: transform 140ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 120ms ease, box-shadow 120ms ease !important;
 }
 
@@ -3200,12 +3210,12 @@ html.theme-manga.dark .manga-sidebar-cluster button {
   background-color: #222638 !important;
   color: #f8fafc !important;
   border: var(--manga-border-width, 1.6px) solid #f8fafc !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.6) calc(var(--manga-shadow-size, 3px) * 0.6) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.6) calc(var(--manga-shadow-size, 3px) * 0.6) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 /* Crisp ink border around quick background swatch ring inside white tile */
 html.theme-manga .manga-sidebar-cluster button .border-white {
-  border-color: #111111 !important;
+  border-color: var(--manga-ink) !important;
 }
 
 html.theme-manga.dark .manga-sidebar-cluster button .border-white {
@@ -3216,31 +3226,31 @@ html.theme-manga .manga-sidebar-cluster button:hover {
   transform: translate3d(-1px, -1px, 0) !important;
   background-color: #facc15 !important;
   color: #111111 !important;
-  border-color: #111111 !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px #111111 !important;
+  border-color: var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark .manga-sidebar-cluster button:hover {
   background-color: #facc15 !important;
   color: #111111 !important;
   border-color: #f8fafc !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .manga-sidebar-cluster button:active {
   transform: translate3d(1px, 1px, 0) scale(1.06, 0.90) !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.333) calc(var(--manga-shadow-size, 3px) * 0.333) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.333) calc(var(--manga-shadow-size, 3px) * 0.333) 0px var(--manga-shadow-color) !important;
 }
 
 /* Manga Partner Search Input & Revenue badge in POS toolbar */
 html.theme-manga .manga-partner-input {
   border: var(--manga-border-width, 1.8px) solid var(--manga-ink) !important;
   border-radius: 8px !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark .manga-partner-input {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .manga-partner-input:focus-within {
@@ -3255,14 +3265,14 @@ html.theme-manga .dropdown-frosted-glass {
   background-size: 9px 9px !important;
   border: var(--manga-border-width, 2px) solid var(--manga-ink) !important;
   border-radius: 10px !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px var(--manga-shadow-color) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
 
 html.theme-manga.dark .manga-dropdown,
 html.theme-manga.dark .dropdown-frosted-glass {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .manga-dropdown button:not(:disabled):hover {
@@ -3273,9 +3283,9 @@ html.theme-manga .manga-dropdown button:not(:disabled):hover {
 /* Manga Payment Toggle sliding indicator inside Tiá»n máº·t / Ghi ná»£ */
 html.theme-manga .manga-payment-pill {
   background: #facc15 !important;
-  border: var(--manga-border-width, 1.8px) solid #111111 !important;
+  border: var(--manga-border-width, 1.8px) solid var(--manga-ink) !important;
   border-radius: 7px !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px #111111 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga [data-bubble="payment"] button[data-payment-active="true"] {
@@ -3300,7 +3310,7 @@ html.theme-manga .manga-scroll-down-pill {
   color: #111111 !important;
   border: var(--manga-border-width, 1.8px) solid var(--manga-ink) !important;
   border-radius: 999px !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-shadow-color) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
@@ -3308,20 +3318,20 @@ html.theme-manga .manga-scroll-down-pill {
 html.theme-manga.dark .manga-scroll-down-pill {
   background-color: #1c1f2e !important;
   color: #f8fafc !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .manga-scroll-down-pill:hover {
-  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px var(--manga-ink) !important;
+  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark .manga-scroll-down-pill:hover {
-  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px #facc15 !important;
+  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .manga-scroll-down-pill:active {
   transform: translate3d(1px, 1px, 0) scale(1.04, 0.92) !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.333) calc(var(--manga-shadow-size, 3px) * 0.333) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.333) calc(var(--manga-shadow-size, 3px) * 0.333) 0px var(--manga-shadow-color) !important;
 }
 
 /* Prevent bottom shadow clipping on scrollable filter pill strips inside Modals */
@@ -3345,40 +3355,40 @@ html.theme-manga .manga-pos-right-rail button:is(.w-12, .w-14),
 html.theme-manga .manga-pos-right-rail .partner-popout-trigger {
   border: var(--manga-border-width, 1.8px) solid var(--manga-ink) !important;
   border-radius: 10px !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-shadow-color) !important;
   background-color: var(--manga-panel) !important;
 }
 
 html.theme-manga .manga-pos-right-rail button:is(.w-12, .w-14)[title*="In Ä‘Æ¡n"] {
   background: linear-gradient(135deg, #15803d, #10b981) !important;
   color: #ffffff !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark .manga-pos-right-rail button:is(.w-12, .w-14),
 html.theme-manga.dark .manga-pos-right-rail .partner-popout-trigger {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga.dark .manga-pos-right-rail button:is(.w-12, .w-14)[title*="In Ä‘Æ¡n"] {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .manga-pos-right-rail button:is(.w-12, .w-14):not(:disabled):hover,
 html.theme-manga .manga-pos-right-rail .partner-popout-trigger:hover {
   transform: translate3d(-1px, -1px, 0) !important;
-  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px var(--manga-ink) !important;
+  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark .manga-pos-right-rail button:is(.w-12, .w-14):not(:disabled):hover,
 html.theme-manga.dark .manga-pos-right-rail .partner-popout-trigger:hover {
-  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px #facc15 !important;
+  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .manga-pos-right-rail button:is(.w-12, .w-14):not(:disabled):active,
 html.theme-manga .manga-pos-right-rail .partner-popout-trigger:active {
   transform: translate3d(1.5px, 1.5px, 0) scale(1.04, 0.92) !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.333) calc(var(--manga-shadow-size, 3px) * 0.333) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.333) calc(var(--manga-shadow-size, 3px) * 0.333) 0px var(--manga-shadow-color) !important;
 }
 
 /* Manga AI Consultant Modal (BĂ¡c SÄ© CĂ¢y Trá»“ng LĂ­ An) */
@@ -3389,11 +3399,11 @@ html.theme-manga .manga-ai-modal {
   background-position: var(--manga-bg-pos, 0 0) !important;
   border: var(--manga-border-width, 2px) solid var(--manga-ink) !important;
   border-radius: 14px !important;
-  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px var(--manga-ink) !important;
+  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark .manga-ai-modal {
-  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px #facc15 !important;
+  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .manga-ai-modal button[class*="rounded-2xl"],
@@ -3401,7 +3411,7 @@ html.theme-manga .manga-ai-modal button[class*="rounded-xl"],
 html.theme-manga .manga-ai-modal button[class*="rounded-full"],
 html.theme-manga .manga-ai-modal div[class*="rounded-3xl"][class*="bg-white"] {
   border: var(--manga-border-width, 1.8px) solid var(--manga-ink) !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-shadow-color) !important;
   border-radius: 10px !important;
 }
 
@@ -3409,16 +3419,16 @@ html.theme-manga.dark .manga-ai-modal button[class*="rounded-2xl"],
 html.theme-manga.dark .manga-ai-modal button[class*="rounded-xl"],
 html.theme-manga.dark .manga-ai-modal button[class*="rounded-full"],
 html.theme-manga.dark .manga-ai-modal div[class*="rounded-3xl"][class*="bg-white"] {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .manga-ai-modal button[class*="rounded-"]:not(:disabled):hover {
   transform: translate3d(-1px, -1px, 0);
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark .manga-ai-modal button[class*="rounded-"]:not(:disabled):hover {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 /* Right POS Expanded Summary Panel */
@@ -3429,11 +3439,11 @@ html.theme-manga .manga-pos-expanded-panel {
   background-position: var(--manga-bg-pos, 0 0) !important;
   border: var(--manga-border-width, 2px) solid var(--manga-ink) !important;
   border-radius: 12px !important;
-  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px var(--manga-ink) !important;
+  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark .manga-pos-expanded-panel {
-  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px #facc15 !important;
+  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 /* Inner cards inside expanded right sidebar */
@@ -3443,14 +3453,14 @@ html.theme-manga .manga-pos-expanded-panel [class*="rounded-xl"][class*="border"
 html.theme-manga .manga-pos-expanded-panel textarea[class*="border"] {
   border: var(--manga-border-width, 1.8px) solid var(--manga-ink) !important;
   border-radius: 10px !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark .manga-pos-expanded-panel [class*="rounded-2xl"][class*="border"],
 html.theme-manga.dark .manga-pos-expanded-panel [class*="rounded-3xl"][class*="border"],
 html.theme-manga.dark .manga-pos-expanded-panel [class*="rounded-xl"][class*="border"],
 html.theme-manga.dark .manga-pos-expanded-panel textarea[class*="border"] {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 /* Prevent double-box on nested inputs/textareas inside expanded sidebar cards */
@@ -3463,12 +3473,12 @@ html.theme-manga .manga-pos-expanded-panel [class*="border"] textarea {
 /* Buttons inside expanded right sidebar (Collapse >, Táº M, LÆ¯U, IN) */
 html.theme-manga .manga-pos-expanded-panel button[class*="rounded-"] {
   border: var(--manga-border-width, 1.8px) solid var(--manga-ink) !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-shadow-color) !important;
   border-radius: 8px !important;
 }
 
 html.theme-manga.dark .manga-pos-expanded-panel button[class*="rounded-"] {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 /* Keep payment tab buttons clean inside the segmented control */
@@ -3479,29 +3489,40 @@ html.theme-manga .manga-pos-expanded-panel [class*="border"] button[class*="flex
 
 /* Top-Right Clock Pill (HeavyClock â€” Anime HUD) */
 html.theme-manga .manga-clock-pill {
-  background: #18181b !important;
-  border: var(--manga-border-width, 2px) solid #111111 !important;
-  border-radius: 10px !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px #facc15 !important;
+  background: var(--manga-panel, #fffdf7) !important;
+  color: #2d5016 !important;
+  border: var(--manga-border-width, 1.5px) solid var(--manga-ink) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--manga-shadow-sm) !important;
   backdrop-filter: none !important;
 }
 
+html.theme-manga .manga-clock-pill span,
+html.theme-manga .manga-clock-pill div {
+  color: #2d5016 !important;
+}
+
 html.theme-manga.dark .manga-clock-pill {
-  background: #161824 !important;
-  border-color: #f8fafc !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px #facc15 !important;
+  background: var(--manga-panel, #1a221f) !important;
+  border-color: var(--manga-ink) !important;
+  box-shadow: var(--manga-shadow-sm) !important;
+}
+
+html.theme-manga.dark .manga-clock-pill span,
+html.theme-manga.dark .manga-clock-pill div {
+  color: #f4d88c !important;
 }
 
 html.theme-manga .manga-clock-pill * {
   font-family: var(--manga-hud-font) !important;
-  font-style: italic;
-  letter-spacing: 0.04em;
+  font-style: normal;
+  letter-spacing: 0.02em;
 }
 
 html.theme-manga .manga-clock-pill .tabular-nums {
   font-family: var(--manga-anime-font) !important;
-  letter-spacing: 0.06em !important;
-  text-shadow: calc(var(--manga-shadow-size, 3px) * 0.5) calc(var(--manga-shadow-size, 3px) * 0.5) 0px #09090b;
+  letter-spacing: 0.03em !important;
+  text-shadow: none;
 }
 
 html.theme-manga .manga-clock-pill svg.pointer-events-none {
@@ -3510,11 +3531,11 @@ html.theme-manga .manga-clock-pill svg.pointer-events-none {
 
 html.theme-manga .manga-clock-pill:hover {
   transform: translate3d(-1px, -1px, 0) !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 1.167) calc(var(--manga-shadow-size, 3px) * 1.167) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 1.167) calc(var(--manga-shadow-size, 3px) * 1.167) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga.dark .manga-clock-pill:hover {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 1.167) calc(var(--manga-shadow-size, 3px) * 1.167) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 1.167) calc(var(--manga-shadow-size, 3px) * 1.167) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 /* ==========================================================================
@@ -3526,13 +3547,13 @@ html.theme-manga .manga-drawer {
   background-size: var(--manga-bg-size) !important;
   background-position: var(--manga-bg-pos, 0 0) !important;
   border-left: var(--manga-border-width, 2px) solid var(--manga-ink) !important;
-  box-shadow: -3px 0px 0px var(--manga-ink) !important;
+  box-shadow: -3px 0px 0px var(--manga-shadow-color) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
 
 html.theme-manga.dark .manga-drawer {
-  box-shadow: -3px 0px 0px #facc15 !important;
+  box-shadow: -3px 0px 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .manga-drawer > div:first-child {
@@ -3556,7 +3577,7 @@ html.theme-manga .manga-drawer input[type="search"] {
   background-color: var(--manga-panel) !important;
   border: var(--manga-border-width, 1.8px) solid var(--manga-ink) !important;
   border-radius: 10px !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark .manga-drawer [class*="rounded-2xl"][class*="border"],
@@ -3565,7 +3586,7 @@ html.theme-manga.dark .manga-drawer [class*="rounded-xl"][class*="border"]:not(b
 html.theme-manga.dark .manga-drawer input[type="text"],
 html.theme-manga.dark .manga-drawer input[type="date"],
 html.theme-manga.dark .manga-drawer input[type="search"] {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 /* Prevent double-box on nested inputs inside drawer wrappers */
@@ -3577,7 +3598,7 @@ html.theme-manga .manga-drawer [class*="border"] input {
 
 html.theme-manga .manga-drawer button[class*="rounded-"]:not(:disabled) {
   border: var(--manga-border-width, 1.8px) solid var(--manga-ink) !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-shadow-color) !important;
   border-radius: 8px !important;
   transition: transform 140ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 120ms ease !important;
 }
@@ -3587,12 +3608,12 @@ html.theme-manga .manga-drawer button.rounded-full:not(:disabled) {
 }
 
 html.theme-manga.dark .manga-drawer button[class*="rounded-"]:not(:disabled) {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .manga-drawer button[class*="rounded-"]:not(:disabled):active {
   transform: translate3d(1px, 1px, 0) scale(1.04, 0.92) !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.333) calc(var(--manga-shadow-size, 3px) * 0.333) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.333) calc(var(--manga-shadow-size, 3px) * 0.333) 0px var(--manga-shadow-color) !important;
 }
 
 /* Clean segmented tab buttons inside rounded pill containers in drawers */
@@ -3607,7 +3628,7 @@ html.theme-manga .manga-drawer [class*="rounded-full"] button[class*="flex-1"][c
 html.theme-manga .manga-drawer [class*="rounded-2xl"][class*="border"] button[class*="flex-1"][class*="bg-white"],
 html.theme-manga .manga-drawer [class*="rounded-xl"][class*="border"] button[class*="flex-1"][class*="bg-white"] {
   border: var(--manga-border-width, 1.5px) solid var(--manga-ink) !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.5) calc(var(--manga-shadow-size, 3px) * 0.5) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.5) calc(var(--manga-shadow-size, 3px) * 0.5) 0px var(--manga-shadow-color) !important;
 }
 
 /* ==========================================================================
@@ -3627,7 +3648,7 @@ html.theme-manga .manga-dashboard-surface [class*="rounded-[1"][class*="border"]
 html.theme-manga .manga-dashboard-surface [class*="rounded-[2"][class*="border"] {
   border: var(--manga-border-width, 1.8px) solid var(--manga-ink) !important;
   border-radius: 12px !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px var(--manga-shadow-color) !important;
   backdrop-filter: none !important;
 }
 
@@ -3635,7 +3656,7 @@ html.theme-manga.dark .manga-dashboard-surface [class*="rounded-3xl"][class*="bo
 html.theme-manga.dark .manga-dashboard-surface [class*="rounded-2xl"][class*="border"],
 html.theme-manga.dark .manga-dashboard-surface [class*="rounded-[1"][class*="border"],
 html.theme-manga.dark .manga-dashboard-surface [class*="rounded-[2"][class*="border"] {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 /* Separate merged Dashboard panorama strips into individual crisp Manga cards */
@@ -3668,23 +3689,23 @@ html.theme-manga .manga-dashboard-surface .manga-split-strip > * {
   background-color: var(--manga-panel) !important;
   border: var(--manga-border-width, 1.8px) solid var(--manga-ink) !important;
   border-radius: 14px !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark .manga-dashboard-surface .manga-split-strip > * {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 /* Prevent nested cards/pills inside Dashboard cards from getting overly heavy */
 html.theme-manga .manga-dashboard-surface [class*="rounded-3xl"][class*="border"] [class*="rounded-2xl"][class*="border"],
 html.theme-manga .manga-dashboard-surface [class*="rounded-2xl"][class*="border"] [class*="rounded-xl"][class*="border"] {
   border-width: 1.5px !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.5) calc(var(--manga-shadow-size, 3px) * 0.5) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.5) calc(var(--manga-shadow-size, 3px) * 0.5) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark .manga-dashboard-surface [class*="rounded-3xl"][class*="border"] [class*="rounded-2xl"][class*="border"],
 html.theme-manga.dark .manga-dashboard-surface [class*="rounded-2xl"][class*="border"] [class*="rounded-xl"][class*="border"] {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.5) calc(var(--manga-shadow-size, 3px) * 0.5) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.5) calc(var(--manga-shadow-size, 3px) * 0.5) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 /* Dashboard Buttons */
@@ -3693,7 +3714,7 @@ html.theme-manga .manga-dashboard-surface button[class*="rounded-xl"]:not(:disab
 html.theme-manga .manga-dashboard-surface button[class*="rounded-2xl"]:not(:disabled),
 html.theme-manga .manga-dashboard-surface button[class*="rounded-full"]:not(:disabled) {
   border: var(--manga-border-width, 1.8px) solid var(--manga-ink) !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-shadow-color) !important;
   transition: transform 140ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 120ms ease !important;
 }
 
@@ -3701,12 +3722,12 @@ html.theme-manga.dark .manga-dashboard-surface button[class*="border"]:not(:disa
 html.theme-manga.dark .manga-dashboard-surface button[class*="rounded-xl"]:not(:disabled),
 html.theme-manga.dark .manga-dashboard-surface button[class*="rounded-2xl"]:not(:disabled),
 html.theme-manga.dark .manga-dashboard-surface button[class*="rounded-full"]:not(:disabled) {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .manga-dashboard-surface button:not(:disabled):active {
   transform: translate3d(1px, 1px, 0) scale(1.04, 0.92) !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.333) calc(var(--manga-shadow-size, 3px) * 0.333) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.333) calc(var(--manga-shadow-size, 3px) * 0.333) 0px var(--manga-shadow-color) !important;
 }
 
 /* Dashboard inputs & selects */
@@ -3715,7 +3736,7 @@ html.theme-manga .manga-dashboard-surface input[type="date"],
 html.theme-manga .manga-dashboard-surface select {
   border: var(--manga-border-width, 1.8px) solid var(--manga-ink) !important;
   border-radius: 8px !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.5) calc(var(--manga-shadow-size, 3px) * 0.5) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.5) calc(var(--manga-shadow-size, 3px) * 0.5) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga .manga-dashboard-surface [class*="border"] input {
@@ -3755,13 +3776,13 @@ html.theme-manga .manga-quick-search-modal {
   background-position: var(--manga-bg-pos, 0 0) !important;
   border: var(--manga-border-width, 2px) solid var(--manga-ink) !important;
   border-radius: 14px !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 1.167) calc(var(--manga-shadow-size, 3px) * 1.167) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 1.167) calc(var(--manga-shadow-size, 3px) * 1.167) 0px var(--manga-shadow-color) !important;
   color: #111111 !important;
 }
 
 html.theme-manga.dark .manga-quick-search-modal {
   color: #f8fafc !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 1.167) calc(var(--manga-shadow-size, 3px) * 1.167) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 1.167) calc(var(--manga-shadow-size, 3px) * 1.167) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .manga-quick-search-modal > div:first-child {
@@ -3795,17 +3816,17 @@ html.theme-manga.dark .manga-quick-search-modal > div:first-child input::placeho
 
 html.theme-manga .manga-quick-search-modal > div:first-child > div:last-child {
   background-color: #ffffff !important;
-  border: var(--manga-border-width, 1.5px) solid #111111 !important;
+  border: var(--manga-border-width, 1.5px) solid var(--manga-ink) !important;
   color: #111111 !important;
   border-radius: 8px !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.5) calc(var(--manga-shadow-size, 3px) * 0.5) 0px #111111 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.5) calc(var(--manga-shadow-size, 3px) * 0.5) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark .manga-quick-search-modal > div:first-child > div:last-child {
   background-color: #161824 !important;
   border-color: #facc15 !important;
   color: #facc15 !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.5) calc(var(--manga-shadow-size, 3px) * 0.5) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.5) calc(var(--manga-shadow-size, 3px) * 0.5) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .manga-quick-search-modal h4 {
@@ -3819,9 +3840,9 @@ html.theme-manga.dark .manga-quick-search-modal h4 {
 html.theme-manga .manga-quick-search-modal button {
   background-color: #ffffff !important;
   color: #111111 !important;
-  border: var(--manga-border-width, 1.8px) solid #111111 !important;
+  border: var(--manga-border-width, 1.8px) solid var(--manga-ink) !important;
   border-radius: 10px !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px #111111 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-shadow-color) !important;
   transition: transform 140ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 120ms ease, box-shadow 120ms ease !important;
 }
 
@@ -3829,7 +3850,7 @@ html.theme-manga.dark .manga-quick-search-modal button {
   background-color: #161824 !important;
   color: #f8fafc !important;
   border-color: #f8fafc !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .manga-quick-search-modal button span:first-of-type {
@@ -3851,12 +3872,12 @@ html.theme-manga.dark .manga-quick-search-modal button span:last-of-type {
 html.theme-manga .manga-quick-search-modal button:hover {
   transform: translate3d(-1px, -1px, 0) !important;
   background-color: #fef08a !important;
-  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px #111111 !important;
+  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark .manga-quick-search-modal button:hover {
   background-color: #252a3f !important;
-  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px #facc15 !important;
+  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 /* Fix multi-color Anime/Iconify background watermark icons behind card text (keep them subtle 9% monochrome) */
@@ -3888,7 +3909,7 @@ html.theme-manga input[type="range"]::-webkit-slider-runnable-track {
   height: 10px;
   border-radius: 999px;
   border: var(--manga-border-width, 1.8px) solid var(--manga-ink);
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.5) calc(var(--manga-shadow-size, 3px) * 0.5) 0px var(--manga-ink);
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.5) calc(var(--manga-shadow-size, 3px) * 0.5) 0px var(--manga-shadow-color);
   background: linear-gradient(
     to right,
     #facc15 0%,
@@ -3899,7 +3920,7 @@ html.theme-manga input[type="range"]::-webkit-slider-runnable-track {
 }
 
 html.theme-manga.dark input[type="range"]::-webkit-slider-runnable-track {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.5) calc(var(--manga-shadow-size, 3px) * 0.5) 0px #facc15;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.5) calc(var(--manga-shadow-size, 3px) * 0.5) 0px rgba(233, 196, 106, 0.22);
   background: linear-gradient(
     to right,
     #facc15 0%,
@@ -3916,9 +3937,9 @@ html.theme-manga input[type="range"]::-webkit-slider-thumb {
   height: 20px;
   margin-top: -7px;
   background: #facc15;
-  border: var(--manga-border-width, 2px) solid #111111;
+  border: var(--manga-border-width, 2px) solid var(--manga-ink);
   border-radius: 999px;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px #111111;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-shadow-color);
   cursor: pointer;
   transition: transform 120ms cubic-bezier(0.34, 1.56, 0.64, 1), border-radius 120ms ease;
 }
@@ -3942,13 +3963,13 @@ html.theme-manga .manga-mascot-popover {
   background-position: var(--manga-bg-pos, 0 0) !important;
   border: var(--manga-border-width, 2px) solid var(--manga-ink) !important;
   border-radius: 14px !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 1.167) calc(var(--manga-shadow-size, 3px) * 1.167) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 1.167) calc(var(--manga-shadow-size, 3px) * 1.167) 0px var(--manga-shadow-color) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
 
 html.theme-manga.dark .manga-mascot-popover {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 1.167) calc(var(--manga-shadow-size, 3px) * 1.167) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 1.167) calc(var(--manga-shadow-size, 3px) * 1.167) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .manga-mascot-popover > div:first-child,
@@ -3965,60 +3986,60 @@ html.theme-manga.dark .manga-mascot-popover > div:last-child {
 html.theme-manga .manga-mascot-popover > div:first-child .rounded-2xl {
   background: #facc15 !important;
   color: #111111 !important;
-  border: var(--manga-border-width, 1.8px) solid #111111 !important;
+  border: var(--manga-border-width, 1.8px) solid var(--manga-ink) !important;
   border-radius: 10px !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.5) calc(var(--manga-shadow-size, 3px) * 0.5) 0px #111111 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.5) calc(var(--manga-shadow-size, 3px) * 0.5) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga .manga-mascot-popover input[type="text"] {
   background-color: var(--manga-panel) !important;
   border: var(--manga-border-width, 1.8px) solid var(--manga-ink) !important;
   border-radius: 10px !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark .manga-mascot-popover input[type="text"] {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .manga-mascot-popover .manga-mascot-card {
   background-color: var(--manga-panel) !important;
   border: var(--manga-border-width, 1.8px) solid var(--manga-ink) !important;
   border-radius: 10px !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-shadow-color) !important;
   transition: transform 140ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 120ms ease, box-shadow 120ms ease !important;
 }
 
 html.theme-manga.dark .manga-mascot-popover .manga-mascot-card {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .manga-mascot-popover .manga-mascot-card:hover {
   transform: translate3d(-1px, -1px, 0);
-  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px var(--manga-ink) !important;
+  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga .manga-mascot-popover .manga-mascot-card[data-selected="true"] {
   background-color: #fef08a !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px var(--manga-shadow-color) !important;
   --tw-ring-shadow: 0 0 #0000 !important;
 }
 
 html.theme-manga.dark .manga-mascot-popover .manga-mascot-card[data-selected="true"] {
   background-color: #252a3f !important;
   border-color: #facc15 !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .manga-mascot-popover .manga-slider-box {
   background-color: var(--manga-panel) !important;
   border: var(--manga-border-width, 1.8px) solid var(--manga-ink) !important;
   border-radius: 10px !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark .manga-mascot-popover .manga-slider-box {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .manga-mascot-popover .grid.grid-cols-3 button[data-active="true"] {
@@ -4037,13 +4058,13 @@ html.theme-manga .manga-mascot-popover .manga-mascot-close-btn {
   color: #ffffff !important;
   border: var(--manga-border-width, 1.8px) solid var(--manga-ink) !important;
   border-radius: 9px !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark .manga-mascot-popover .manga-mascot-close-btn {
   background: #10b981 !important;
   color: #09090b !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 /* ==========================================================================
@@ -4056,12 +4077,12 @@ html.theme-manga .manga-audit-popout {
   background-position: var(--manga-bg-pos, 0 0) !important;
   border: var(--manga-border-width, 2px) solid var(--manga-ink) !important;
   border-radius: 14px !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 1.167) calc(var(--manga-shadow-size, 3px) * 1.167) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 1.167) calc(var(--manga-shadow-size, 3px) * 1.167) 0px var(--manga-shadow-color) !important;
   backdrop-filter: none !important;
 }
 
 html.theme-manga.dark .manga-audit-popout {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 1.167) calc(var(--manga-shadow-size, 3px) * 1.167) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 1.167) calc(var(--manga-shadow-size, 3px) * 1.167) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .manga-audit-popout > div:first-child {
@@ -4082,51 +4103,51 @@ html.theme-manga .manga-audit-popout .rounded-2xl {
   background-color: var(--manga-panel) !important;
   border: var(--manga-border-width, 1.8px) solid var(--manga-ink) !important;
   border-radius: 10px !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark .manga-audit-popout .rounded-xl,
 html.theme-manga.dark .manga-audit-popout .rounded-2xl {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .manga-audit-popout input[type="number"] {
   background-color: var(--manga-panel) !important;
   border: var(--manga-border-width, 1.8px) solid var(--manga-ink) !important;
   border-radius: 10px !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark .manga-audit-popout input[type="number"] {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .manga-audit-popout button {
   border: var(--manga-border-width, 1.8px) solid var(--manga-ink) !important;
   border-radius: 9px !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-shadow-color) !important;
   transition: transform 140ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 120ms ease !important;
 }
 
 html.theme-manga.dark .manga-audit-popout button {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .manga-audit-popout button[type="submit"] {
   background: #15803d !important;
   color: #ffffff !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark .manga-audit-popout button[type="submit"] {
   background: #10b981 !important;
   color: #09090b !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .manga-audit-popout button:not(:disabled):active {
   transform: translate3d(1px, 1px, 0) scale(1.04, 0.92) !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.333) calc(var(--manga-shadow-size, 3px) * 0.333) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.333) calc(var(--manga-shadow-size, 3px) * 0.333) 0px var(--manga-shadow-color) !important;
 }
 
 /* ==========================================================================
@@ -4150,6 +4171,7 @@ html.theme-manga .manga-page-brand h1 {
 }
 
 html.theme-manga.dark .manga-page-brand h1 {
+  color: #facc15 !important;
   -webkit-text-stroke: 0 !important;
   text-shadow:
     -1.2px -1.2px 0 #09090b,
@@ -4165,6 +4187,7 @@ html.theme-manga .manga-page-brand span {
   font-family: var(--manga-hud-font) !important;
   background-color: #111111;
   color: #facc15 !important;
+  border: none;
   padding: 1px 6px;
   border-radius: 4px;
   font-weight: 900 !important;
@@ -4178,6 +4201,7 @@ html.theme-manga .manga-page-brand span {
 html.theme-manga.dark .manga-page-brand span {
   background-color: #facc15;
   color: #111111 !important;
+  border: none;
 }
 
 /* Anime Yearly Revenue Hero Badge (DOANH THU NÄ‚M) */
@@ -4185,14 +4209,14 @@ html.theme-manga .manga-partner-input.group\/revenue {
   background-color: #166534 !important;
   background-image: radial-gradient(rgba(255, 255, 255, 0.11) 1px, transparent 1px) !important;
   background-size: 7px 7px !important;
-  border: var(--manga-border-width, 1.8px) solid #111111 !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px #111111 !important;
+  border: var(--manga-border-width, 1.8px) solid var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark .manga-partner-input.group\/revenue {
   background-color: #064e3b !important;
   border: var(--manga-border-width, 1.8px) solid #f8fafc !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .manga-partner-input.group\/revenue p:first-child {
@@ -4217,11 +4241,11 @@ html.theme-manga .manga-partner-input.group\/revenue p:last-child {
   color: #facc15 !important;
   -webkit-text-stroke: 0 !important;
   text-shadow:
-    -1px -1px 0 #111111,
-    1px -1px 0 #111111,
-    -1px 1px 0 #111111,
-    1px 1px 0 #111111,
-    2px 2px 0 #111111;
+    -1px -1px 0 var(--manga-shadow-color),
+    1px -1px 0 var(--manga-shadow-color),
+    -1px 1px 0 var(--manga-shadow-color),
+    1px 1px 0 var(--manga-shadow-color),
+    2px 2px 0 var(--manga-shadow-color);
   transform: skewX(-6deg);
   padding-right: 2px;
 }
@@ -4246,11 +4270,11 @@ html.theme-manga .manga-order-edit-modal {
   background-position: var(--manga-bg-pos, 0 0) !important;
   border: var(--manga-border-width, 2px) solid var(--manga-ink) !important;
   border-radius: 16px !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 1.333) calc(var(--manga-shadow-size, 3px) * 1.333) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 1.333) calc(var(--manga-shadow-size, 3px) * 1.333) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark .manga-order-edit-modal {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 1.333) calc(var(--manga-shadow-size, 3px) * 1.333) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 1.333) calc(var(--manga-shadow-size, 3px) * 1.333) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .manga-order-edit-modal > div:first-child,
@@ -4297,7 +4321,7 @@ html.theme-manga .manga-order-edit-modal [class*="border"][class*="rounded-2xl"]
   background-color: var(--manga-panel) !important;
   border: var(--manga-border-width, 1.8px) solid var(--manga-ink) !important;
   border-radius: 10px !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark .manga-order-edit-modal td > div[class*="rounded-xl"],
@@ -4305,7 +4329,7 @@ html.theme-manga.dark .manga-order-edit-modal textarea,
 html.theme-manga.dark .manga-order-edit-modal [class*="border-2"][class*="rounded-2xl"],
 html.theme-manga.dark .manga-order-edit-modal [class*="border"][class*="rounded-2xl"][class*="bg-white"],
 html.theme-manga.dark .manga-order-edit-modal [class*="border"][class*="rounded-2xl"][class*="bg-slate"] {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .manga-order-edit-modal td > div[class*="rounded-xl"] {
@@ -4325,24 +4349,24 @@ html.theme-manga .fixed.inset-0 > div.manga-order-edit-modal .relative > input[t
   background-color: var(--manga-panel) !important;
   border: var(--manga-border-width, 1.8px) solid var(--manga-ink) !important;
   border-radius: 10px !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-shadow-color) !important;
   padding: 14px 16px !important;
 }
 
 html.theme-manga.dark .fixed.inset-0 > div.manga-order-edit-modal .relative > input[type="number"] {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .fixed.inset-0 > div.manga-order-edit-modal .relative > input[type="text"] {
   background-color: var(--manga-panel) !important;
   border: var(--manga-border-width, 1.8px) solid var(--manga-ink) !important;
   border-radius: 10px !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-shadow-color) !important;
   padding: 12px 16px 12px 44px !important;
 }
 
 html.theme-manga.dark .fixed.inset-0 > div.manga-order-edit-modal .relative > input[type="text"] {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 /* ==========================================================================
@@ -4365,12 +4389,12 @@ html.theme-manga .manga-welcome-surface .manga-welcome-blob {
 html.theme-manga .manga-welcome-surface .manga-header-pill {
   background-color: var(--manga-panel) !important;
   border: max(1.5px, var(--manga-border-width, 1.8px)) solid var(--manga-ink) !important;
-  box-shadow: max(2.5px, var(--manga-shadow-size, 3px)) max(2.5px, var(--manga-shadow-size, 3px)) 0px var(--manga-ink) !important;
+  box-shadow: max(2.5px, var(--manga-shadow-size, 3px)) max(2.5px, var(--manga-shadow-size, 3px)) 0px var(--manga-shadow-color) !important;
   backdrop-filter: none !important;
 }
 
 html.theme-manga.dark .manga-welcome-surface .manga-header-pill {
-  box-shadow: max(2.5px, var(--manga-shadow-size, 3px)) max(2.5px, var(--manga-shadow-size, 3px)) 0px #facc15 !important;
+  box-shadow: max(2.5px, var(--manga-shadow-size, 3px)) max(2.5px, var(--manga-shadow-size, 3px)) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 /* Main Hero & Auth Manga Panels */
@@ -4379,14 +4403,14 @@ html.theme-manga .manga-welcome-surface .manga-auth-card {
   background-color: var(--manga-panel) !important;
   border: max(2px, var(--manga-border-width, 2px)) solid var(--manga-ink) !important;
   border-radius: 20px !important;
-  box-shadow: max(4px, calc(var(--manga-shadow-size, 3px) * 1.4)) max(4px, calc(var(--manga-shadow-size, 3px) * 1.4)) 0px var(--manga-ink) !important;
+  box-shadow: max(4px, calc(var(--manga-shadow-size, 3px) * 1.4)) max(4px, calc(var(--manga-shadow-size, 3px) * 1.4)) 0px var(--manga-shadow-color) !important;
   backdrop-filter: none !important;
 }
 
 html.theme-manga.dark .manga-welcome-surface .manga-hero-card,
 html.theme-manga.dark .manga-welcome-surface .manga-auth-card {
   background-color: #161824 !important;
-  box-shadow: max(4px, calc(var(--manga-shadow-size, 3px) * 1.4)) max(4px, calc(var(--manga-shadow-size, 3px) * 1.4)) 0px #facc15 !important;
+  box-shadow: max(4px, calc(var(--manga-shadow-size, 3px) * 1.4)) max(4px, calc(var(--manga-shadow-size, 3px) * 1.4)) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 /* Remove hazard stripes cleanly — keep crisp Manga panels */
@@ -4399,8 +4423,8 @@ html.theme-manga .manga-welcome-surface .manga-auth-card::before {
 html.theme-manga .manga-welcome-surface .manga-greeting-pill {
   background-color: #111111 !important;
   color: #facc15 !important;
-  border: 1.5px solid #111111 !important;
-  box-shadow: 2px 2px 0px #facc15 !important;
+  border: 1.5px solid var(--manga-ink) !important;
+  box-shadow: 2px 2px 0px rgba(233, 196, 106, 0.22) !important;
   letter-spacing: 0.08em !important;
 }
 
@@ -4415,14 +4439,14 @@ html.theme-manga .manga-welcome-surface .manga-clock-pill {
   background-color: #fef9c3 !important;
   color: #111111 !important;
   border: 1.5px solid var(--manga-ink) !important;
-  box-shadow: 2px 2px 0px var(--manga-ink) !important;
+  box-shadow: 2px 2px 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark .manga-welcome-surface .manga-clock-pill {
   background-color: #1c1f2e !important;
   color: #facc15 !important;
   border-color: #f8fafc !important;
-  box-shadow: 2px 2px 0px #facc15 !important;
+  box-shadow: 2px 2px 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 /* Mascot Portrait Comic Frame */
@@ -4430,13 +4454,13 @@ html.theme-manga .manga-welcome-surface .manga-mascot-frame {
   background-color: #fef9c3 !important;
   border: 2px solid var(--manga-ink) !important;
   border-radius: 16px !important;
-  box-shadow: 3px 3px 0px var(--manga-ink) !important;
+  box-shadow: 3px 3px 0px var(--manga-shadow-color) !important;
   backdrop-filter: none !important;
 }
 
 html.theme-manga.dark .manga-welcome-surface .manga-mascot-frame {
   background-color: #1c1f2e !important;
-  box-shadow: 3px 3px 0px #facc15 !important;
+  box-shadow: 3px 3px 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 /* Crisp Manga Comic Wordmark (fixes text-transparent black-blob bug!) */
@@ -4454,7 +4478,7 @@ html.theme-manga .manga-welcome-surface .manga-brand-wordmark {
   color: #facc15 !important;
   -webkit-text-stroke: 2px #111111;
   paint-order: stroke fill;
-  text-shadow: 3px 3px 0px #111111;
+  text-shadow: 3px 3px 0px var(--manga-shadow-color);
   letter-spacing: -0.02em;
 }
 
@@ -4476,12 +4500,12 @@ html.theme-manga .manga-welcome-surface .manga-feature-chip {
   background-color: #fcf9ef !important;
   border: 1.5px solid var(--manga-ink) !important;
   border-radius: 12px !important;
-  box-shadow: 2px 2px 0px var(--manga-ink) !important;
+  box-shadow: 2px 2px 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark .manga-welcome-surface .manga-feature-chip {
   background-color: #1c1f2e !important;
-  box-shadow: 2px 2px 0px #facc15 !important;
+  box-shadow: 2px 2px 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 /* Segmented Mode Switcher Bar */
@@ -4489,12 +4513,12 @@ html.theme-manga .manga-welcome-surface .manga-mode-bar {
   background-color: var(--manga-panel) !important;
   border: max(1.8px, var(--manga-border-width, 2px)) solid var(--manga-ink) !important;
   border-radius: 14px !important;
-  box-shadow: max(3px, var(--manga-shadow-size, 3px)) max(3px, var(--manga-shadow-size, 3px)) 0px var(--manga-ink) !important;
+  box-shadow: max(3px, var(--manga-shadow-size, 3px)) max(3px, var(--manga-shadow-size, 3px)) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark .manga-welcome-surface .manga-mode-bar {
   background-color: #161824 !important;
-  box-shadow: max(3px, var(--manga-shadow-size, 3px)) max(3px, var(--manga-shadow-size, 3px)) 0px #facc15 !important;
+  box-shadow: max(3px, var(--manga-shadow-size, 3px)) max(3px, var(--manga-shadow-size, 3px)) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .manga-welcome-surface .manga-mode-bar button {
@@ -4506,8 +4530,8 @@ html.theme-manga .manga-welcome-surface .manga-mode-bar button {
 html.theme-manga .manga-welcome-surface .manga-mode-bar button[class*="bg-white"] {
   background-color: #facc15 !important;
   color: #111111 !important;
-  border: 1.5px solid #111111 !important;
-  box-shadow: 2px 2px 0px #111111 !important;
+  border: 1.5px solid var(--manga-ink) !important;
+  box-shadow: 2px 2px 0px var(--manga-shadow-color) !important;
 }
 
 /* Employee Character-Select Manga Cards */
@@ -4515,40 +4539,40 @@ html.theme-manga .manga-welcome-surface .manga-user-card {
   background-color: #fcf9ef !important;
   border: 1.8px solid var(--manga-ink) !important;
   border-radius: 14px !important;
-  box-shadow: 3px 3px 0px var(--manga-ink) !important;
+  box-shadow: 3px 3px 0px var(--manga-shadow-color) !important;
   backdrop-filter: none !important;
   transition: transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 150ms ease, background-color 150ms ease !important;
 }
 
 html.theme-manga .manga-welcome-surface .manga-user-card:hover {
   background-color: #ffffff !important;
-  box-shadow: 4px 4px 0px var(--manga-ink) !important;
+  box-shadow: 4px 4px 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark .manga-welcome-surface .manga-user-card {
   background-color: #1c1f2e !important;
-  box-shadow: 3px 3px 0px #facc15 !important;
+  box-shadow: 3px 3px 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga.dark .manga-welcome-surface .manga-user-card:hover {
   background-color: #23273b !important;
-  box-shadow: 4px 4px 0px #facc15 !important;
+  box-shadow: 4px 4px 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 /* VAO CA > Pill inside employee cards */
 html.theme-manga .manga-welcome-surface .manga-enter-pill {
   background-color: #fef08a !important;
   color: #111111 !important;
-  border: 1.5px solid #111111 !important;
+  border: 1.5px solid var(--manga-ink) !important;
   border-radius: 999px !important;
-  box-shadow: 2px 2px 0px #111111 !important;
+  box-shadow: 2px 2px 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark .manga-welcome-surface .manga-enter-pill {
   background-color: #13151f !important;
   color: #facc15 !important;
   border-color: #f8fafc !important;
-  box-shadow: 2px 2px 0px #facc15 !important;
+  box-shadow: 2px 2px 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .manga-welcome-surface .manga-user-card:hover .manga-enter-pill {
@@ -4559,12 +4583,12 @@ html.theme-manga .manga-welcome-surface .manga-user-card:hover .manga-enter-pill
 /* Auth card buttons (exclude header icons & mode bar tabs) */
 html.theme-manga .manga-welcome-surface .manga-auth-card button[class*="rounded-"]:not(:disabled) {
   border: 1.5px solid var(--manga-ink) !important;
-  box-shadow: 2px 2px 0px var(--manga-ink) !important;
+  box-shadow: 2px 2px 0px var(--manga-shadow-color) !important;
   transition: transform 140ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 120ms ease !important;
 }
 
 html.theme-manga.dark .manga-welcome-surface .manga-auth-card button[class*="rounded-"]:not(:disabled) {
-  box-shadow: 2px 2px 0px #facc15 !important;
+  box-shadow: 2px 2px 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .manga-welcome-surface button:not(:disabled):active {
@@ -4574,14 +4598,14 @@ html.theme-manga .manga-welcome-surface button:not(:disabled):active {
 /* Manga Cart Packed Checkbox */
 html.theme-manga .manga-pack-check[data-packed="true"] {
   background-color: #10b981 !important;
-  border-color: #111111 !important;
+  border-color: var(--manga-ink) !important;
   color: #ffffff !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px #111111 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark .manga-pack-check[data-packed="true"] {
   border-color: #f8fafc !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 /* Manga Screensaver (.manga-screensaver) */
@@ -4599,7 +4623,7 @@ html.theme-manga .manga-screensaver [class*="rounded-3xl"],
 html.theme-manga .manga-screensaver [class*="rounded-2xl"],
 html.theme-manga .manga-screensaver [class*="rounded-full"][class*="border"] {
   border: var(--manga-border-width, 2px) solid var(--manga-ink) !important;
-  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px var(--manga-ink) !important;
+  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px var(--manga-shadow-color) !important;
   backdrop-filter: none !important;
 }
 
@@ -4616,22 +4640,22 @@ html.theme-manga .manga-screensaver.bg-\[\#060b07\] [class*="rounded-full"][clas
   background-color: #161824 !important;
   color: #f8fafc !important;
   border-color: #f8fafc !important;
-  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px #facc15 !important;
+  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .manga-screensaver .tabular-nums {
   font-style: italic !important;
-  text-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px #111111;
+  text-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px var(--manga-shadow-color);
 }
 
 html.theme-manga .manga-screensaver.bg-\[\#060b07\] .tabular-nums {
   color: #f8fafc !important;
   text-shadow:
-    -1.5px -1.5px 0 #111111,
-     1.5px -1.5px 0 #111111,
-    -1.5px  1.5px 0 #111111,
-     1.5px  1.5px 0 #111111,
-     calc(var(--manga-shadow-size, 3px) * 1.333) calc(var(--manga-shadow-size, 3px) * 1.333) 0px #facc15 !important;
+    -1.5px -1.5px 0 var(--manga-shadow-color),
+     1.5px -1.5px 0 var(--manga-shadow-color),
+    -1.5px  1.5px 0 var(--manga-shadow-color),
+     1.5px  1.5px 0 var(--manga-shadow-color),
+     calc(var(--manga-shadow-size, 3px) * 1.333) calc(var(--manga-shadow-size, 3px) * 1.333) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 /* Manga Date Pill in DailyOrderHistoryModal */
@@ -4639,13 +4663,13 @@ html.theme-manga .manga-date-pill {
   background-color: var(--manga-panel) !important;
   border: var(--manga-border-width, 1.8px) solid var(--manga-ink) !important;
   border-radius: 10px !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-shadow-color) !important;
   padding: 2px 10px !important;
   min-width: 175px !important;
 }
 
 html.theme-manga.dark .manga-date-pill {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .manga-date-pill button,
@@ -4665,12 +4689,12 @@ html.theme-manga .manga-dashboard-surface button[title*="XĂ³a"][class*="rounde
 html.theme-manga .manga-modal [class*="rounded-2xl"][class*="border"]:not(button),
 html.theme-manga .manga-modal [class*="rounded-xl"][class*="border"]:not(button):not(.manga-date-pill) {
   border: var(--manga-border-width, 1.8px) solid var(--manga-ink) !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark .manga-modal [class*="rounded-2xl"][class*="border"]:not(button),
 html.theme-manga.dark .manga-modal [class*="rounded-xl"][class*="border"]:not(button):not(.manga-date-pill) {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 /* ============================================================================
@@ -4742,7 +4766,7 @@ html.theme-manga [role="dialog"],
 html.theme-manga .fixed[class*="rounded-"][class*="shadow-2xl"][class*="border"]:not(.manga-screensaver),
 html.theme-manga .fixed.inset-0 > div[class*="rounded-"]:not(.manga-screensaver) {
   border: var(--manga-border-width, 1.8px) solid var(--manga-ink) !important;
-  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px var(--manga-ink) !important;
+  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px var(--manga-shadow-color) !important;
   backdrop-filter: none !important;
 }
 
@@ -4756,26 +4780,26 @@ html.theme-manga.dark main [class*="rounded-2xl"][class*="border"]:not(button):n
 html.theme-manga.dark [role="dialog"],
 html.theme-manga.dark .fixed[class*="rounded-"][class*="shadow-2xl"][class*="border"]:not(.manga-screensaver),
 html.theme-manga.dark .fixed.inset-0 > div[class*="rounded-"]:not(.manga-screensaver) {
-  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px #facc15 !important;
+  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 /* Global Manga Buttons & Sakuga Squash-Stretch across all tabs & modals */
 html.theme-manga main button[class*="rounded-"]:not(:disabled):not([title*="Äáº·t láº¡i"]):not([title*="XĂ³a"]):not(.manga-date-pill button):not([data-bubble] button),
 html.theme-manga [role="dialog"] button[class*="rounded-"]:not(:disabled):not([title*="Äáº·t láº¡i"]):not([title*="XĂ³a"]) {
   border: var(--manga-border-width, 1.8px) solid var(--manga-ink) !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px var(--manga-shadow-color) !important;
   transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 110ms ease !important;
 }
 
 html.theme-manga.dark main button[class*="rounded-"]:not(:disabled):not([title*="Äáº·t láº¡i"]):not([title*="XĂ³a"]):not(.manga-date-pill button):not([data-bubble] button),
 html.theme-manga.dark [role="dialog"] button[class*="rounded-"]:not(:disabled):not([title*="Äáº·t láº¡i"]):not([title*="XĂ³a"]) {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.667) calc(var(--manga-shadow-size, 3px) * 0.667) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga main button:not(:disabled):active,
 html.theme-manga [role="dialog"] button:not(:disabled):active {
   transform: scale(0.95, 1.04) !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0) calc(var(--manga-shadow-size, 3px) * 0) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0) calc(var(--manga-shadow-size, 3px) * 0) 0px var(--manga-shadow-color) !important;
 }
 
 /* Keep icons inside text-white buttons crisp white */
@@ -4797,11 +4821,11 @@ html.theme-manga [role="dialog"] [class*="rounded-"][class*="border"]:has(> butt
 /* Global Manga Switches */
 html.theme-manga [role="switch"] {
   border: var(--manga-border-width, 1.8px) solid var(--manga-ink) !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.6) calc(var(--manga-shadow-size, 3px) * 0.6) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.6) calc(var(--manga-shadow-size, 3px) * 0.6) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark [role="switch"] {
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.6) calc(var(--manga-shadow-size, 3px) * 0.6) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.6) calc(var(--manga-shadow-size, 3px) * 0.6) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 /* Global Manga Toasts */
@@ -4810,7 +4834,7 @@ html.theme-manga .toast {
   background-color: #fdfbf2 !important;
   color: #111111 !important;
   border: var(--manga-border-width, 2px) solid var(--manga-ink) !important;
-  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px var(--manga-ink) !important;
+  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px var(--manga-shadow-color) !important;
   border-radius: 14px !important;
 }
 
@@ -4819,7 +4843,7 @@ html.theme-manga.dark .toast {
   background-color: #161824 !important;
   color: #f8fafc !important;
   border-color: #f8fafc !important;
-  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px #facc15 !important;
+  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 /* Global Manga Page Headers (h1 across all tabs) */
@@ -4828,11 +4852,11 @@ html.theme-manga main h1 {
   color: #facc15 !important;
   -webkit-text-stroke: 0 !important;
   text-shadow:
-    -1.2px -1.2px 0 #111111,
-     1.2px -1.2px 0 #111111,
-    -1.2px  1.2px 0 #111111,
-     1.2px  1.2px 0 #111111,
-     var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px #111111 !important;
+    -1.2px -1.2px 0 var(--manga-shadow-color),
+     1.2px -1.2px 0 var(--manga-shadow-color),
+    -1.2px  1.2px 0 var(--manga-shadow-color),
+     1.2px  1.2px 0 var(--manga-shadow-color),
+     var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px var(--manga-shadow-color) !important;
   letter-spacing: -0.02em !important;
 }
 
@@ -4867,8 +4891,8 @@ html.theme-manga #partner-bubble .group\/fert {
   background: #34d399 !important;
   background-image: none !important;
   color: #111111 !important;
-  border: var(--manga-border-width, 2px) solid #111111 !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px #111111 !important;
+  border: var(--manga-border-width, 2px) solid var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga #partner-bubble .group\/fert span,
@@ -4882,7 +4906,7 @@ html.theme-manga.dark #partner-bubble .group\/fert {
   background-image: none !important;
   color: #ffffff !important;
   border: var(--manga-border-width, 2px) solid #f8fafc !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.833) calc(var(--manga-shadow-size, 3px) * 0.833) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga.dark #partner-bubble .group\/fert span,
@@ -4947,12 +4971,12 @@ html.theme-manga .manga-calendar-drawer {
   background-size: var(--manga-bg-size) !important;
   background-position: var(--manga-bg-pos, 0 0) !important;
   border-left: max(2px, var(--manga-border-width, 2px)) solid var(--manga-ink) !important;
-  box-shadow: -6px 0 0 var(--manga-ink) !important;
+  box-shadow: -6px 0 0 var(--manga-shadow-color) !important;
   color: var(--manga-ink) !important;
 }
 
 html.theme-manga.dark .manga-calendar-drawer {
-  box-shadow: -6px 0 0 #facc15 !important;
+  box-shadow: -6px 0 0 rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .manga-calendar-drawer .manga-cal-clock-pill,
@@ -4962,7 +4986,7 @@ html.theme-manga .manga-calendar-drawer .manga-cal-grid {
   background-color: var(--manga-panel) !important;
   background-image: none !important;
   border: var(--manga-border-width, 1.8px) solid var(--manga-ink) !important;
-  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px var(--manga-ink) !important;
+  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark .manga-calendar-drawer .manga-cal-clock-pill,
@@ -4970,33 +4994,33 @@ html.theme-manga.dark .manga-calendar-drawer .manga-cal-card,
 html.theme-manga.dark .manga-calendar-drawer .manga-cal-nav,
 html.theme-manga.dark .manga-calendar-drawer .manga-cal-grid {
   background-color: #161824 !important;
-  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px #facc15 !important;
+  box-shadow: var(--manga-shadow-size, 3px) var(--manga-shadow-size, 3px) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .manga-calendar-drawer .manga-cal-subbox {
   background-color: #fcf9ef !important;
   border: var(--manga-border-width, 1.5px) solid var(--manga-ink) !important;
   border-radius: 14px !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.5) calc(var(--manga-shadow-size, 3px) * 0.5) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.5) calc(var(--manga-shadow-size, 3px) * 0.5) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark .manga-calendar-drawer .manga-cal-subbox {
   background-color: #1c1f2e !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.5) calc(var(--manga-shadow-size, 3px) * 0.5) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.5) calc(var(--manga-shadow-size, 3px) * 0.5) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .manga-calendar-drawer .manga-cal-solar-badge {
   background: #facc15 !important;
   color: #111111 !important;
-  border: 1.8px solid #111111 !important;
-  box-shadow: 2px 2px 0px #111111 !important;
+  border: 1.8px solid var(--manga-ink) !important;
+  box-shadow: 2px 2px 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga .manga-calendar-drawer .manga-cal-lunar-badge {
   background: #111111 !important;
   color: #facc15 !important;
-  border: 1.8px solid #111111 !important;
-  box-shadow: 2px 2px 0px #facc15 !important;
+  border: 1.8px solid var(--manga-ink) !important;
+  box-shadow: 2px 2px 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga.dark .manga-calendar-drawer .manga-cal-lunar-badge {
@@ -5006,26 +5030,26 @@ html.theme-manga.dark .manga-calendar-drawer .manga-cal-lunar-badge {
 html.theme-manga .manga-calendar-drawer .manga-cal-primary-btn {
   background: #facc15 !important;
   color: #111111 !important;
-  border: var(--manga-border-width, 1.8px) solid #111111 !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.75) calc(var(--manga-shadow-size, 3px) * 0.75) 0px #111111 !important;
+  border: var(--manga-border-width, 1.8px) solid var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.75) calc(var(--manga-shadow-size, 3px) * 0.75) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark .manga-calendar-drawer .manga-cal-primary-btn {
   border-color: #f8fafc !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.75) calc(var(--manga-shadow-size, 3px) * 0.75) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.75) calc(var(--manga-shadow-size, 3px) * 0.75) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .manga-calendar-drawer .manga-cal-nav button:not(.manga-cal-primary-btn) {
   background-color: #fcf9ef !important;
   color: var(--manga-ink) !important;
   border: var(--manga-border-width, 1.5px) solid var(--manga-ink) !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.5) calc(var(--manga-shadow-size, 3px) * 0.5) 0px var(--manga-ink) !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.5) calc(var(--manga-shadow-size, 3px) * 0.5) 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark .manga-calendar-drawer .manga-cal-nav button:not(.manga-cal-primary-btn) {
   background-color: #1c1f2e !important;
   color: #f8fafc !important;
-  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.5) calc(var(--manga-shadow-size, 3px) * 0.5) 0px #facc15 !important;
+  box-shadow: calc(var(--manga-shadow-size, 3px) * 0.5) calc(var(--manga-shadow-size, 3px) * 0.5) 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .manga-calendar-drawer .manga-cal-cell {
@@ -5055,20 +5079,20 @@ html.theme-manga.dark .manga-calendar-drawer .manga-cal-cell:not(.manga-cal-sele
 html.theme-manga .manga-calendar-drawer .manga-cal-today {
   background-color: #fef08a !important;
   border: 1.8px solid var(--manga-ink) !important;
-  box-shadow: 2px 2px 0px var(--manga-ink) !important;
+  box-shadow: 2px 2px 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga.dark .manga-calendar-drawer .manga-cal-today {
   background-color: #292514 !important;
   border: 1.8px solid #facc15 !important;
-  box-shadow: 2px 2px 0px #facc15 !important;
+  box-shadow: 2px 2px 0px rgba(233, 196, 106, 0.22) !important;
 }
 
 html.theme-manga .manga-calendar-drawer .manga-cal-selected {
   background: #facc15 !important;
   color: #111111 !important;
-  border: 2px solid #111111 !important;
-  box-shadow: 3px 3px 0px #111111 !important;
+  border: 2px solid var(--manga-ink) !important;
+  box-shadow: 3px 3px 0px var(--manga-shadow-color) !important;
 }
 
 html.theme-manga .manga-calendar-drawer .manga-cal-selected * {
@@ -5090,6 +5114,7 @@ html.theme-manga.dark .manga-calendar-drawer .manga-cal-selected {
 
 /* 1. App-wide Glass Card Surfaces across all non-POS/non-Dashboard tabs */
 html.theme-glass .main-content-bg :is(
+  .pos-card,
   .bg-card,
   [class*="bg-[var(--card-bg)]"],
   .bg-white.rounded-2xl,
@@ -5109,6 +5134,7 @@ html.theme-glass .main-content-bg :is(
 }
 
 html.theme-glass.has-wallpaper .main-content-bg :is(
+  .pos-card,
   .bg-card,
   [class*="bg-[var(--card-bg)]"],
   .bg-white.rounded-2xl,
@@ -5123,6 +5149,7 @@ html.theme-glass.has-wallpaper .main-content-bg :is(
 }
 
 html.theme-glass.dark .main-content-bg :is(
+  .pos-card,
   .bg-card,
   [class*="bg-[var(--card-bg)]"],
   .dark\:bg-slate-900.rounded-2xl,
@@ -5142,6 +5169,7 @@ html.theme-glass.dark .main-content-bg :is(
 }
 
 html.theme-glass.dark.has-wallpaper .main-content-bg :is(
+  .pos-card,
   .bg-card,
   [class*="bg-[var(--card-bg)]"],
   .dark\:bg-slate-900.rounded-2xl,
@@ -5424,7 +5452,7 @@ html.theme-glass.dark .lyang-hot-toast.lyang-toast-error {
   }
   100% {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: none;
   }
 }
 
@@ -5435,7 +5463,7 @@ html.theme-glass.dark .lyang-hot-toast.lyang-toast-error {
   }
   100% {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: none;
   }
 }
 
@@ -5457,11 +5485,11 @@ html.theme-glass.dark .lyang-hot-toast.lyang-toast-error {
 }
 
 .page-enter-up {
-  animation: page-glide-up 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: page-glide-up 320ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .page-enter-down {
-  animation: page-glide-down 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: page-glide-down 320ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .page-transition-sweep {
@@ -5568,4 +5596,387 @@ html.theme-glass.dark .manga-clock-pill {
 
 html.theme-glass.dark.has-wallpaper .manga-clock-pill {
   background-color: rgba(14, 20, 15, var(--glass-opacity, 0.52)) !important;
+}
+
+
+/* ============================================================================
+   3-THEME PRODUCT & PARTNER SEARCH DROPDOWN (0ms instant active, zero flicker)
+   ============================================================================ */
+
+/* --- 1. THEME GỐC (Classic Botanical Solid Highlight) --- */
+html:not(.theme-glass):not(.theme-manga) .pos-search-row.is-active {
+  background: linear-gradient(135deg, var(--primary-color, #2d5016) 0%, var(--primary-hover, #3d6b1e) 100%);
+  border-color: transparent;
+  box-shadow: 0 4px 12px -4px rgba(var(--primary-rgb, 45, 80, 22), 0.45);
+}
+html:not(.theme-glass):not(.theme-manga) .pos-search-row.is-active .pos-search-accent {
+  background: #d4a574;
+}
+html:not(.theme-glass):not(.theme-manga) .pos-search-row.is-active .pos-search-title,
+html:not(.theme-glass):not(.theme-manga) .pos-search-row.is-active .pos-search-price {
+  color: #ffffff;
+}
+html:not(.theme-glass):not(.theme-manga) .pos-search-row.is-active .pos-search-sub,
+html:not(.theme-glass):not(.theme-manga) .pos-search-row.is-active .pos-search-cost {
+  color: rgba(255, 255, 255, 0.78);
+}
+html:not(.theme-glass):not(.theme-manga) .pos-search-row.is-active .pos-search-code,
+html:not(.theme-glass):not(.theme-manga) .pos-search-row.is-active .pos-search-unit,
+html:not(.theme-glass):not(.theme-manga) .pos-search-row.is-active .pos-search-badge,
+html:not(.theme-glass):not(.theme-manga) .pos-search-row.is-active .pos-search-stock {
+  background: rgba(255, 255, 255, 0.2) !important;
+  border-color: rgba(255, 255, 255, 0.35) !important;
+  color: #ffffff !important;
+}
+html:not(.theme-glass):not(.theme-manga) .pos-search-row.is-active .pos-search-stock svg {
+  color: #ffffff !important;
+}
+html:not(.theme-glass):not(.theme-manga) .pos-search-row.is-active .pos-search-avatar {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: transparent;
+  color: #ffffff;
+}
+html:not(.theme-glass):not(.theme-manga) .pos-search-row.is-active .pos-search-enter {
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--primary-color, #2d5016);
+}
+
+/* --- 2. THEME GLASS (Apple Spotlight / Liquid Glass) --- */
+html.theme-glass .pos-search-row.is-active {
+  background: rgba(var(--primary-rgb, 45, 80, 22), 0.11);
+  border-color: rgba(var(--primary-rgb, 45, 80, 22), 0.26);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 2px 10px -4px rgba(var(--primary-rgb, 45, 80, 22), 0.22);
+}
+html.theme-glass.dark .pos-search-row.is-active {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(52, 211, 153, 0.35);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 2px 12px -4px rgba(0, 0, 0, 0.45);
+}
+html.theme-glass .pos-search-row.is-active .pos-search-accent {
+  background: var(--primary-color, #2d5016);
+}
+html.theme-glass.dark .pos-search-row.is-active .pos-search-accent {
+  background: #34d399;
+}
+html.theme-glass .pos-search-row.is-active .pos-search-title,
+html.theme-glass .pos-search-row.is-active .pos-search-price {
+  color: var(--primary-color, #2d5016);
+}
+html.theme-glass.dark .pos-search-row.is-active .pos-search-title,
+html.theme-glass.dark .pos-search-row.is-active .pos-search-price {
+  color: #6ee7b7;
+}
+html.theme-glass .pos-search-row.is-active .pos-search-code {
+  background: rgba(var(--primary-rgb, 45, 80, 22), 0.1);
+  color: var(--primary-color, #2d5016);
+}
+html.theme-glass .pos-search-row.is-active .pos-search-unit {
+  background: rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(var(--primary-rgb, 45, 80, 22), 0.16);
+  color: var(--primary-color, #2d5016);
+}
+html.theme-glass.dark .pos-search-row.is-active .pos-search-code,
+html.theme-glass.dark .pos-search-row.is-active .pos-search-unit {
+  background: rgba(52, 211, 153, 0.15);
+  color: #a7f3d0;
+}
+html.theme-glass .pos-search-row.is-active .pos-search-avatar,
+html.theme-glass .pos-search-row.is-active .pos-search-enter {
+  background: var(--primary-color, #2d5016);
+  border-color: transparent;
+  color: #ffffff;
+}
+html.theme-glass.dark .pos-search-row.is-active .pos-search-avatar,
+html.theme-glass.dark .pos-search-row.is-active .pos-search-enter {
+  background: #34d399;
+  border-color: transparent;
+  color: #020617;
+}
+
+/* --- 3. THEME GHIBLI (Watercolor Storybook — Warm Sepia Lineart + Washi Paper) --- */
+html.theme-manga .manga-dropdown {
+  background-color: var(--manga-panel, #fffdf7) !important;
+  background-image:
+    radial-gradient(circle at 0% 0%, rgba(116, 165, 127, 0.08) 0%, transparent 45%),
+    radial-gradient(circle at 100% 100%, rgba(233, 196, 106, 0.12) 0%, transparent 48%),
+    radial-gradient(rgba(92, 68, 51, 0.04) 1px, transparent 1px) !important;
+  background-size: 100% 100%, 100% 100%, 9px 9px !important;
+  border: 1.5px solid rgba(92, 68, 51, 0.28) !important;
+  box-shadow: 0 12px 28px -8px rgba(92, 68, 51, 0.22), 2px 3px 0px rgba(92, 68, 51, 0.10) !important;
+  border-radius: 16px !important;
+}
+html.theme-manga.dark .manga-dropdown {
+  background-color: #18201d !important;
+  background-image:
+    radial-gradient(circle at 0% 0%, rgba(74, 124, 89, 0.12) 0%, transparent 45%),
+    radial-gradient(circle at 100% 100%, rgba(233, 196, 106, 0.08) 0%, transparent 48%),
+    radial-gradient(rgba(233, 196, 106, 0.04) 1px, transparent 1px) !important;
+  background-size: 100% 100%, 100% 100%, 9px 9px !important;
+  border: 1.5px solid rgba(233, 196, 106, 0.28) !important;
+  box-shadow: 0 14px 30px -8px rgba(0, 0, 0, 0.6), 2px 3px 0px rgba(233, 196, 106, 0.14) !important;
+}
+html.theme-manga .pos-search-row {
+  border-radius: 12px;
+  border: 1.5px solid transparent;
+  margin-bottom: 2px;
+}
+html.theme-manga .pos-search-row:not(.is-active) {
+  border-bottom: 1px dashed rgba(92, 68, 51, 0.12);
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+html.theme-manga.dark .pos-search-row:not(.is-active) {
+  border-bottom: 1px dashed rgba(233, 196, 106, 0.12);
+}
+html.theme-manga .pos-search-row.is-active {
+  background-color: #f6eed4;
+  background-image:
+    linear-gradient(120deg, rgba(116, 165, 127, 0.13) 0%, rgba(233, 196, 106, 0.22) 100%),
+    radial-gradient(rgba(92, 68, 51, 0.055) 1px, transparent 1px);
+  background-size: 100% 100%, 7px 7px;
+  border: 1.5px solid rgba(92, 68, 51, 0.32);
+  box-shadow: 0 4px 12px -4px rgba(92, 68, 51, 0.18), 2px 2px 0px rgba(92, 68, 51, 0.12);
+}
+html.theme-manga.dark .pos-search-row.is-active {
+  background-color: #212c27;
+  background-image:
+    linear-gradient(120deg, rgba(74, 124, 89, 0.22) 0%, rgba(233, 196, 106, 0.14) 100%),
+    radial-gradient(rgba(233, 196, 106, 0.06) 1px, transparent 1px);
+  background-size: 100% 100%, 7px 7px;
+  border: 1.5px solid rgba(233, 196, 106, 0.36);
+  box-shadow: 0 4px 14px -4px rgba(0, 0, 0, 0.45), 2px 2px 0px rgba(233, 196, 106, 0.16);
+}
+html.theme-manga .pos-search-row.is-active .pos-search-accent {
+  width: 3.5px;
+  background: #4a7c59;
+}
+html.theme-manga.dark .pos-search-row.is-active .pos-search-accent {
+  width: 3.5px;
+  background: #e9c46a;
+}
+html.theme-manga .pos-search-row.is-active .pos-search-title {
+  color: #2c4a1c;
+}
+html.theme-manga.dark .pos-search-row.is-active .pos-search-title {
+  color: #f4d88c;
+}
+html.theme-manga .pos-search-row.is-active .pos-search-price {
+  color: #2c4a1c;
+  background: rgba(255, 253, 247, 0.92);
+  border: 1.25px solid rgba(92, 68, 51, 0.28);
+  box-shadow: 1.5px 1.5px 0px rgba(92, 68, 51, 0.14);
+  border-radius: 8px;
+  padding: 1px 7px;
+}
+html.theme-manga.dark .pos-search-row.is-active .pos-search-price {
+  color: #f4d88c;
+  background: rgba(24, 32, 29, 0.9);
+  border: 1.25px solid rgba(233, 196, 106, 0.35);
+  box-shadow: 1.5px 1.5px 0px rgba(0, 0, 0, 0.4);
+  border-radius: 8px;
+  padding: 1px 7px;
+}
+html.theme-manga .pos-search-row.is-active .pos-search-code,
+html.theme-manga .pos-search-row.is-active .pos-search-unit {
+  background: rgba(255, 253, 247, 0.85);
+  border: 1px solid rgba(92, 68, 51, 0.22);
+  color: #5c4433;
+}
+html.theme-manga.dark .pos-search-row.is-active .pos-search-code,
+html.theme-manga.dark .pos-search-row.is-active .pos-search-unit {
+  background: rgba(24, 32, 29, 0.75);
+  border: 1px solid rgba(233, 196, 106, 0.28);
+  color: #e9c46a;
+}
+html.theme-manga .pos-search-row.is-active .pos-search-sub,
+html.theme-manga .pos-search-row.is-active .pos-search-cost {
+  color: rgba(92, 68, 51, 0.72);
+}
+html.theme-manga.dark .pos-search-row.is-active .pos-search-sub,
+html.theme-manga.dark .pos-search-row.is-active .pos-search-cost {
+  color: rgba(243, 237, 224, 0.68);
+}
+html.theme-manga .pos-search-row.is-active .pos-search-avatar {
+  background: #4a7c59;
+  border: 1px solid rgba(92, 68, 51, 0.25);
+  color: #fffdf7;
+}
+html.theme-manga.dark .pos-search-row.is-active .pos-search-avatar {
+  background: #e9c46a;
+  border-color: transparent;
+  color: #18201d;
+}
+html.theme-manga .pos-search-footer {
+  border-top: 1.5px solid rgba(92, 68, 51, 0.18);
+  background: rgba(247, 242, 228, 0.85);
+}
+html.theme-manga.dark .pos-search-footer {
+  border-top: 1.5px solid rgba(233, 196, 106, 0.22);
+  background: rgba(19, 25, 23, 0.9);
+}
+html.theme-manga .pos-search-kbd {
+  border: 1px solid rgba(92, 68, 51, 0.26);
+  background: #fffdf7;
+  color: #5c4433;
+  box-shadow: 1px 1.5px 0px rgba(92, 68, 51, 0.14);
+}
+html.theme-manga.dark .pos-search-kbd {
+  border: 1px solid rgba(233, 196, 106, 0.32);
+  background: #1f2925;
+  color: #e9c46a;
+  box-shadow: 1px 1.5px 0px rgba(0, 0, 0, 0.45);
+}
+
+
+/* --- QUICK ADD PRODUCT ROW (3-THEME) --- */
+/* 1. Theme Gốc */
+html:not(.theme-glass):not(.theme-manga) .pos-search-quick-add {
+  background: rgba(var(--primary-rgb, 45, 80, 22), 0.04);
+  border-color: rgba(var(--primary-rgb, 45, 80, 22), 0.14);
+}
+html:not(.theme-glass):not(.theme-manga) .pos-search-quick-add:hover {
+  background: linear-gradient(135deg, var(--primary-color, #2d5016) 0%, var(--primary-hover, #3d6b1e) 100%);
+  border-color: transparent;
+}
+html:not(.theme-glass):not(.theme-manga) .pos-search-quick-add:hover .pos-quick-add-title,
+html:not(.theme-glass):not(.theme-manga) .pos-search-quick-add:hover .pos-quick-add-sub {
+  color: #ffffff;
+}
+html:not(.theme-glass):not(.theme-manga) .pos-search-quick-add:hover .pos-quick-add-icon,
+html:not(.theme-glass):not(.theme-manga) .pos-search-quick-add:hover .pos-quick-add-badge {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #ffffff;
+}
+
+/* 2. Theme Glass */
+html.theme-glass .pos-search-quick-add {
+  background: rgba(var(--primary-rgb, 45, 80, 22), 0.05);
+  border-color: rgba(var(--primary-rgb, 45, 80, 22), 0.15);
+}
+html.theme-glass .pos-search-quick-add:hover {
+  background: rgba(var(--primary-rgb, 45, 80, 22), 0.12);
+  border-color: rgba(var(--primary-rgb, 45, 80, 22), 0.3);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+html.theme-glass.dark .pos-search-quick-add {
+  background: rgba(16, 185, 129, 0.08);
+  border-color: rgba(52, 211, 153, 0.2);
+}
+html.theme-glass.dark .pos-search-quick-add:hover {
+  background: rgba(16, 185, 129, 0.18);
+  border-color: rgba(52, 211, 153, 0.4);
+}
+
+/* 3. Theme Ghibli (Quick Add) */
+html.theme-manga .pos-search-quick-add {
+  background: rgba(255, 253, 247, 0.8);
+  border: 1.5px dashed rgba(92, 68, 51, 0.28);
+  border-radius: 12px;
+}
+html.theme-manga .pos-search-quick-add:hover {
+  background-color: #f6eed4;
+  background-image: linear-gradient(120deg, rgba(116, 165, 127, 0.14) 0%, rgba(233, 196, 106, 0.24) 100%);
+  border: 1.5px solid rgba(92, 68, 51, 0.34);
+  box-shadow: 0 4px 12px -4px rgba(92, 68, 51, 0.16), 2px 2px 0px rgba(92, 68, 51, 0.11);
+}
+html.theme-manga .pos-search-quick-add .pos-quick-add-icon,
+html.theme-manga .pos-search-quick-add .pos-quick-add-badge {
+  background: #4a7c59;
+  color: #fffdf7;
+  border: 1px solid rgba(92, 68, 51, 0.22);
+}
+html.theme-manga .pos-search-quick-add .pos-quick-add-title {
+  color: #2c4a1c;
+}
+html.theme-manga.dark .pos-search-quick-add {
+  background: rgba(24, 32, 29, 0.8);
+  border: 1.5px dashed rgba(233, 196, 106, 0.3);
+}
+html.theme-manga.dark .pos-search-quick-add:hover {
+  background-color: #212c27;
+  background-image: linear-gradient(120deg, rgba(74, 124, 89, 0.2) 0%, rgba(233, 196, 106, 0.14) 100%);
+  border: 1.5px solid rgba(233, 196, 106, 0.4);
+  box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.45), 2px 2px 0px rgba(233, 196, 106, 0.15);
+}
+html.theme-manga.dark .pos-search-quick-add .pos-quick-add-icon,
+html.theme-manga.dark .pos-search-quick-add .pos-quick-add-badge {
+  background: #e9c46a;
+  color: #18201d;
+  border-color: transparent;
+}
+html.theme-manga.dark .pos-search-quick-add .pos-quick-add-title {
+  color: #f4d88c;
+}
+
+
+/* --- SIDEBAR FLYOUT (Ghibli Watercolor + All 4 Rounded Corners) --- */
+html.theme-manga [data-flyout="true"] .botanical-surface {
+  border-radius: 16px !important;
+  border: 1.5px solid var(--manga-ink) !important;
+  box-shadow: var(--manga-shadow-lg) !important;
+  background-color: var(--manga-panel) !important;
+  background-image:
+    radial-gradient(circle at 0% 0%, rgba(116, 165, 127, 0.08) 0%, transparent 45%),
+    radial-gradient(circle at 100% 100%, rgba(233, 196, 106, 0.12) 0%, transparent 50%) !important;
+}
+html.theme-manga [data-flyout="true"] a {
+  border-radius: 10px !important;
+  border: 1px solid transparent !important;
+  box-shadow: none !important;
+}
+html.theme-manga [data-flyout="true"] a:hover {
+  background-color: rgba(233, 196, 106, 0.22) !important;
+  border-color: rgba(92, 68, 51, 0.22) !important;
+}
+html.theme-manga.dark [data-flyout="true"] a:hover {
+  background-color: rgba(233, 196, 106, 0.14) !important;
+  border-color: rgba(233, 196, 106, 0.28) !important;
+}
+
+
+/* --- GHIBLI POLISH: MODALS (OrderDetailViewModal etc.) & POS EXPANDED RIGHT SIDEBAR --- */
+html.theme-manga :is([role="dialog"], .fixed.inset-0 > div[class*="rounded-"]) :is(.rounded-3xl, .rounded-2xl, [class*="rounded-[2"]) {
+  border-radius: 10px !important;
+  border-color: var(--manga-ink) !important;
+}
+
+/* POS & Purchase Expanded Right Sidebar Cards, Inputs & Action Buttons */
+html.theme-manga .manga-pos-right-rail [class*="rounded-3xl"],
+html.theme-manga .manga-pos-right-rail [class*="rounded-2xl"],
+html.theme-manga .manga-pos-right-rail [class*="rounded-[1."],
+html.theme-manga .manga-pos-right-rail [class*="rounded-[2"] {
+  border-radius: 10px !important;
+}
+
+html.theme-manga .manga-pos-right-rail > div > div:first-child {
+  border-radius: 12px !important;
+  border: var(--manga-border-width, 1.5px) solid var(--manga-ink) !important;
+  box-shadow: var(--manga-shadow) !important;
+  background-color: var(--manga-paper) !important;
+}
+
+html.theme-manga .manga-pos-right-rail .overflow-y-auto > div[class*="rounded-"],
+html.theme-manga .manga-pos-right-rail .overflow-y-auto > div > div[class*="rounded-"] {
+  border: var(--manga-border-width, 1.5px) solid var(--manga-ink) !important;
+  box-shadow: var(--manga-shadow-sm) !important;
+  border-radius: 10px !important;
+}
+
+html.theme-manga .manga-pos-right-rail input[type="text"],
+html.theme-manga .manga-pos-right-rail input[type="number"] {
+  border-radius: 8px !important;
+  border: 1.5px solid var(--manga-ink) !important;
+  background-color: var(--manga-paper) !important;
+  box-shadow: inset 0 1px 2px rgba(92, 68, 51, 0.08) !important;
+}
+
+html.theme-manga .manga-pos-right-rail button[class*="rounded-"]:not(.w-12):not(.w-14):not([role="switch"]) {
+  border-radius: 10px !important;
+  border: 1.5px solid var(--manga-ink) !important;
+  box-shadow: var(--manga-shadow-sm) !important;
 }

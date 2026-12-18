@@ -193,6 +193,7 @@ export default function PosMirrorModal({ isOpen, onClose }) {
             if (items > 0) activeWithCart += 1;
 
             (t.cart || []).forEach(item => {
+                if (!item.product_id) return;
                 const q = Number(item.quantity) || 1;
                 const sale = Number(item.price || item.sale_price || 0);
                 const cost = Number(item.cost_price || item.capital_price || (sale * 0.75));
@@ -214,7 +215,9 @@ export default function PosMirrorModal({ isOpen, onClose }) {
         activeTerminal.cart.forEach(item => {
             const qty = Number(item.quantity) || 1;
             const sale = Number(item.price || item.sale_price || 0);
-            const cost = Number(item.cost_price || item.capital_price || (sale > 0 ? sale * 0.75 : 0));
+            const cost = !item.product_id
+                ? sale
+                : Number(item.cost_price || item.capital_price || (sale > 0 ? sale * 0.75 : 0));
             totalCost += cost * qty;
             totalSale += sale * qty;
         });
@@ -608,9 +611,12 @@ export default function PosMirrorModal({ isOpen, onClose }) {
                                                     {filteredActiveCart.map((item, idx) => {
                                                         const qty = Number(item.quantity) || 1;
                                                         const salePrice = Number(item.price || item.sale_price || 0);
-                                                        const costPrice = Number(item.cost_price || item.capital_price || (salePrice * 0.75));
+                                                        const isCustomItem = !item.product_id;
+                                                        const costPrice = isCustomItem
+                                                            ? salePrice
+                                                            : Number(item.cost_price || item.capital_price || (salePrice * 0.75));
                                                         const subtotal = salePrice * qty;
-                                                        const itemProfit = (salePrice - costPrice) * qty;
+                                                        const itemProfit = isCustomItem ? 0 : (salePrice - costPrice) * qty;
 
                                                         return (
                                                             <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">

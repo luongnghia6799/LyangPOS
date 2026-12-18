@@ -52,10 +52,7 @@ const PageWrapper = ({ children }) => {
     const enterClass = dirRef.current === 'down' ? 'page-enter-down' : 'page-enter-up';
 
     return (
-        <div
-            className={`${enterClass} w-full h-full flex flex-col relative`}
-            style={{ contain: 'layout style' }}
-        >
+        <div className={`${enterClass} w-full h-full flex flex-col relative`}>
             <div className="page-transition-sweep" aria-hidden="true" />
             <div className="relative z-10 w-full h-full flex-1 flex flex-col min-h-0 pointer-events-auto">
                 {children}

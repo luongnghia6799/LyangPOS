@@ -1,10 +1,10 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import axios from 'axios';
 import CustomSelect from '../../components/forms/CustomSelect';
 import {
     Droplets, Wheat, Coins, Leaf, Sprout, BarChart3, Tag, ShoppingBag,
     Calendar, FileText, Search, RefreshCw, Printer, AlertCircle, Package,
-    ArrowUpRight, ArrowDownRight, Filter, Download, ChevronLeft, ChevronRight,
+    ArrowUpRight, ArrowDownRight, ArrowDownLeft, Filter, Download, ChevronLeft, ChevronRight,
     CreditCard, Users, X, FileSpreadsheet
 } from 'lucide-react';
 import { m, AnimatePresence } from 'framer-motion';
@@ -13,6 +13,9 @@ import OrderEditPopup from '../../components/modals/OrderEditPopup';
 import Toast from '../../components/widgets/Toast';
 import Portal from '../../components/widgets/Portal';
 import CustomDatePicker from '../../components/forms/CustomDatePicker';
+import POSPartnerDropdown from '../../components/pos/POSPartnerDropdown';
+import ProductSearchItem from '../../components/pos/ProductSearchItem';
+import ResizableDropdownContainer from '../../components/widgets/ResizableDropdownContainer';
 
 const getTodayStr = (d = new Date()) => {
     const year = d.getFullYear();
@@ -23,24 +26,28 @@ const getTodayStr = (d = new Date()) => {
 
 const TabButton = ({ active, onClick, icon, label }) => (
     <button
+        type="button"
         onClick={onClick}
         className={cn(
-            "relative px-5 py-2.5 rounded-xl text-sm font-bold transition-all duration-300 flex items-center gap-2 overflow-hidden cursor-pointer",
+            "relative px-4 py-2 rounded-xl text-xs font-extrabold tracking-wide transition-colors duration-200 flex items-center gap-2 cursor-pointer whitespace-nowrap select-none",
             active
-                ? 'text-white shadow-xs'
-                : 'text-[var(--text-muted)] hover:text-primary hover:bg-primary/10'
+                ? 'text-white'
+                : 'text-slate-600 dark:text-slate-300 hover:text-primary dark:hover:text-emerald-300'
         )}
     >
         {active && (
             <m.div
                 layoutId="summaryTabIndicator"
-                className="absolute inset-0 bg-primary"
-                transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
+                className="absolute inset-0 rounded-xl bg-gradient-to-r from-primary via-[#3a681d] to-primary dark:from-emerald-600 dark:via-emerald-500 dark:to-emerald-600 shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_6px_16px_-6px_rgba(45,80,22,0.5)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_6px_16px_-6px_rgba(16,185,129,0.45)] border border-white/15"
+                transition={{ type: "spring", stiffness: 420, damping: 32, mass: 0.7 }}
             />
         )}
-        <span className="relative z-10 flex items-center gap-2">
+        <span className={cn(
+            "relative z-10 flex items-center gap-2 transition-transform duration-200",
+            active ? "scale-[1.01]" : "opacity-85 hover:opacity-100"
+        )}>
             {icon}
-            {label}
+            <span>{label}</span>
         </span>
     </button>
 );
@@ -122,37 +129,37 @@ const Summary = () => {
     };
 
     return (
-        <div className="pt-2 px-4 pb-2 w-full transition-colors h-[calc(100vh-30px)] overflow-hidden flex flex-col font-sans relative">
-            <div className="flex-1 flex flex-col overflow-hidden">
-                <div className="no-print space-y-3">
-                    <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4 relative z-10">
+        <div className="pt-2 px-4 pb-2 w-full transition-colors h-full overflow-hidden flex flex-col font-sans relative">
+            <div className="flex-1 min-h-0 flex flex-col gap-2.5">
+                <div className="no-print shrink-0 pt-0.5">
+                    <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3 relative z-10">
                         <div>
-                            <h1 className="text-3xl md:text-4xl font-black text-primary uppercase tracking-tight flex items-center gap-3 pt-2 pb-0.5 leading-relaxed">
-                                <FileText className="text-primary" size={32} />
-                                SỔ GIAO DỊCH & ĐỐI SOÁT
+                            <h1 className="text-2xl md:text-3xl font-black text-primary uppercase tracking-tight flex items-center gap-2.5 leading-snug pt-0.5">
+                                <FileText className="text-primary shrink-0" size={26} />
+                                Sổ giao dịch & đối soát
                             </h1>
-                            <div className="flex items-center gap-2">
-                                <span className="px-2 py-0.5 bg-primary/10 text-primary text-[10px] font-black uppercase rounded-lg tracking-tighter">LyangPOS by Lyang</span>
-                                <span className="w-1.5 h-1.5 rounded-full bg-primary"></span>
-                                <p className="text-[11px] font-bold text-gray-400 dark:text-gray-500">Theo dõi dòng tiền, công nợ đối tác và nhật ký kho hàng</p>
+                            <div className="flex items-center gap-2 mt-0.5">
+                                <span className="px-1.5 py-0.5 bg-primary/10 text-primary text-[9px] font-black uppercase rounded-md tracking-tighter">LyangPOS</span>
+                                <span className="w-1 h-1 rounded-full bg-primary/60" />
+                                <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Theo dõi dòng tiền, công nợ đối tác và nhật ký biến động kho</p>
                             </div>
                         </div>
-                        <div className="flex p-1.5 bg-transparent border border-border rounded-2xl relative self-stretch xl:self-auto overflow-x-auto no-scrollbar">
-                            <TabButton active={activeTab === 'partner'} onClick={() => setActiveTab('partner')} icon={<Sprout className="w-4 h-4" />} label="SỔ CÔNG NỢ ĐỐI TÁC" />
-                            <TabButton active={activeTab === 'inventory'} onClick={() => setActiveTab('inventory')} icon={<Wheat className="w-4 h-4" />} label="Nhật Ký Kho Hàng" />
-                            <TabButton active={activeTab === 'product_movement'} onClick={() => setActiveTab('product_movement')} icon={<BarChart3 className="w-4 h-4" />} label="Biến Động Hàng Hóa" />
+                        <div className="manga-tabs-strip pos-card flex p-1 bg-primary/[0.06] dark:bg-primary/[0.12] border border-primary/20 dark:border-emerald-400/20 rounded-2xl relative self-stretch lg:self-auto overflow-x-auto no-scrollbar gap-1 backdrop-blur-md">
+                            <TabButton active={activeTab === 'partner'} onClick={() => setActiveTab('partner')} icon={<Users className="w-3.5 h-3.5" />} label="Công Nợ Đối Tác" />
+                            <TabButton active={activeTab === 'inventory'} onClick={() => setActiveTab('inventory')} icon={<Package className="w-3.5 h-3.5" />} label="Nhật Ký Kho Hàng" />
+                            <TabButton active={activeTab === 'product_movement'} onClick={() => setActiveTab('product_movement')} icon={<BarChart3 className="w-3.5 h-3.5" />} label="Biến Động Hàng Hóa" />
                         </div>
                     </div>
                 </div>
 
-                <div className="flex-1 overflow-hidden relative z-20">
+                <div className="flex-1 min-h-0 overflow-hidden relative z-20">
                     <AnimatePresence mode="wait">
                         <m.div
                             key={activeTab}
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            transition={{ duration: 0.2, ease: 'linear' }}
+                            initial={{ opacity: 0, y: 8 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -6 }}
+                            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
                             className="h-full"
                         >
                             {activeTab === 'partner' && <PartnerLedger onEditOrder={handleEditOrder} />}
@@ -430,15 +437,257 @@ const TransactionJournal = ({ onEditOrder }) => {
     );
 };
 
+const normalizeSearchStr = (str) =>
+    (str || '').toString().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd').toLowerCase().trim();
+
+const PartnerLedgerSearchBox = React.memo(({ selectedPartner, onSelectPartner }) => {
+    const [allPartners, setAllPartners] = useState([]);
+    const [loadingList, setLoadingList] = useState(false);
+    const [search, setSearch] = useState('');
+    const [showList, setShowList] = useState(false);
+    const [activeIndex, setActiveIndex] = useState(0);
+    const wrapRef = useRef(null);
+    const scrollRef = useRef(null);
+
+    useEffect(() => {
+        let active = true;
+        setLoadingList(true);
+        axios.get('/api/partners')
+            .then(res => {
+                if (!active) return;
+                const list = Array.isArray(res.data) ? res.data : (res.data?.items || []);
+                setAllPartners(list);
+            })
+            .catch(console.error)
+            .finally(() => { if (active) setLoadingList(false); });
+        return () => { active = false; };
+    }, []);
+
+    useEffect(() => {
+        const handleOutside = (e) => {
+            if (wrapRef.current && !wrapRef.current.contains(e.target)) {
+                setShowList(false);
+            }
+        };
+        document.addEventListener('mousedown', handleOutside);
+        return () => document.removeEventListener('mousedown', handleOutside);
+    }, []);
+
+    const filteredPartners = useMemo(() => {
+        const q = normalizeSearchStr(search);
+        if (!q) return allPartners.slice(0, 30);
+        const tokens = q.split(/\s+/).filter(Boolean);
+        const matched = [];
+        for (let i = 0; i < allPartners.length; i++) {
+            const p = allPartners[i];
+            const hay = normalizeSearchStr(`${p.name || ''} ${p.phone || ''} ${p.address || ''}`);
+            if (tokens.every(t => hay.includes(t))) {
+                matched.push(p);
+                if (matched.length >= 30) break;
+            }
+        }
+        return matched;
+    }, [allPartners, search]);
+
+    const handleSelect = useCallback((p) => {
+        onSelectPartner(p);
+        setSearch('');
+        setShowList(false);
+        setActiveIndex(0);
+    }, [onSelectPartner]);
+
+    return (
+        <div className="relative w-full sm:w-80 lg:w-96 shrink-0" ref={wrapRef}>
+            <div className="flex items-center gap-2 bg-white/80 dark:bg-slate-900/60 px-3 py-2 rounded-xl border border-primary/20 dark:border-slate-700 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/10 transition-all">
+                <Search size={14} className="text-primary/65 dark:text-emerald-400 shrink-0" />
+                <input
+                    type="text"
+                    placeholder={selectedPartner ? `Đổi đối tác (Đang xem: ${selectedPartner.name})...` : (loadingList ? "Đang tải đối tác..." : "Tìm & chọn đối tác (tên, SĐT)...")}
+                    className="bg-transparent font-bold text-xs text-slate-800 dark:text-slate-100 outline-none w-full placeholder:text-slate-400 placeholder:font-semibold"
+                    value={search}
+                    onChange={e => { setSearch(e.target.value); setShowList(true); setActiveIndex(0); }}
+                    onFocus={() => setShowList(true)}
+                    onKeyDown={e => {
+                        if (e.key === 'ArrowDown') {
+                            e.preventDefault();
+                            setShowList(true);
+                            setActiveIndex(prev => Math.min(prev + 1, Math.max(0, filteredPartners.length - 1)));
+                        } else if (e.key === 'ArrowUp') {
+                            e.preventDefault();
+                            setActiveIndex(prev => Math.max(prev - 1, 0));
+                        } else if (e.key === 'Escape') {
+                            setShowList(false);
+                        } else if (e.key === 'Enter' && showList && filteredPartners[activeIndex]) {
+                            e.preventDefault();
+                            handleSelect(filteredPartners[activeIndex]);
+                        }
+                    }}
+                />
+                {search && (
+                    <button
+                        type="button"
+                        onClick={() => { setSearch(''); setActiveIndex(0); }}
+                        className="text-slate-400 hover:text-slate-600 p-0.5 rounded-full cursor-pointer"
+                        title="Xóa tìm kiếm"
+                    >
+                        <X size={13} />
+                    </button>
+                )}
+            </div>
+            <POSPartnerDropdown
+                isOpen={showList}
+                searchQuery={search}
+                filteredPartners={filteredPartners}
+                activeIndex={activeIndex}
+                scrollRef={scrollRef}
+                onHover={setActiveIndex}
+                onSelectPartner={handleSelect}
+                showRetailOption={false}
+                defaultWidth={480}
+            />
+        </div>
+    );
+});
+
+const InventoryProductSearchBox = React.memo(({ selectedProduct, onSelectProduct }) => {
+    const [allProducts, setAllProducts] = useState([]);
+    const [loadingList, setLoadingList] = useState(false);
+    const [search, setSearch] = useState('');
+    const [showList, setShowList] = useState(false);
+    const [activeIndex, setActiveIndex] = useState(0);
+    const wrapRef = useRef(null);
+    const scrollRef = useRef(null);
+
+    useEffect(() => {
+        let active = true;
+        setLoadingList(true);
+        axios.get('/api/products')
+            .then(res => {
+                if (!active) return;
+                const list = Array.isArray(res.data) ? res.data : (res.data?.items || res.data?.products || []);
+                setAllProducts(list);
+            })
+            .catch(console.error)
+            .finally(() => { if (active) setLoadingList(false); });
+        return () => { active = false; };
+    }, []);
+
+    useEffect(() => {
+        const handleOutside = (e) => {
+            if (wrapRef.current && !wrapRef.current.contains(e.target)) {
+                setShowList(false);
+            }
+        };
+        document.addEventListener('mousedown', handleOutside);
+        return () => document.removeEventListener('mousedown', handleOutside);
+    }, []);
+
+    const filteredProducts = useMemo(() => {
+        const q = normalizeSearchStr(search);
+        if (!q) return allProducts.slice(0, 30);
+        const tokens = q.split(/\s+/).filter(Boolean);
+        const matched = [];
+        for (let i = 0; i < allProducts.length; i++) {
+            const p = allProducts[i];
+            const hay = normalizeSearchStr(`${p.name || ''} ${p.barcode || ''} ${p.sku || ''} ${p.brand || ''}`);
+            if (tokens.every(t => hay.includes(t))) {
+                matched.push(p);
+                if (matched.length >= 30) break;
+            }
+        }
+        return matched;
+    }, [allProducts, search]);
+
+    const handleSelect = useCallback((p) => {
+        onSelectProduct(p);
+        setSearch('');
+        setShowList(false);
+        setActiveIndex(0);
+    }, [onSelectProduct]);
+
+    return (
+        <div className="relative w-full sm:w-80 lg:w-[420px] shrink-0" ref={wrapRef}>
+            <div className="flex items-center gap-2 bg-white/80 dark:bg-slate-900/60 px-3 py-2 rounded-xl border border-primary/20 dark:border-slate-700 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/10 transition-all">
+                <Search size={14} className="text-primary/65 dark:text-emerald-400 shrink-0" />
+                <input
+                    type="text"
+                    placeholder={selectedProduct ? `Đổi sản phẩm (Đang xem: ${selectedProduct.name})...` : (loadingList ? "Đang tải sản phẩm..." : "Tìm & chọn sản phẩm (tên, mã)...")}
+                    className="bg-transparent font-bold text-xs text-slate-800 dark:text-slate-100 outline-none w-full placeholder:text-slate-400 placeholder:font-semibold"
+                    value={search}
+                    onChange={e => { setSearch(e.target.value); setShowList(true); setActiveIndex(0); }}
+                    onFocus={() => setShowList(true)}
+                    onKeyDown={e => {
+                        if (e.key === 'ArrowDown') {
+                            e.preventDefault();
+                            setShowList(true);
+                            setActiveIndex(prev => Math.min(prev + 1, Math.max(0, filteredProducts.length - 1)));
+                        } else if (e.key === 'ArrowUp') {
+                            e.preventDefault();
+                            setActiveIndex(prev => Math.max(prev - 1, 0));
+                        } else if (e.key === 'Escape') {
+                            setShowList(false);
+                        } else if (e.key === 'Enter' && showList && filteredProducts[activeIndex]) {
+                            e.preventDefault();
+                            handleSelect(filteredProducts[activeIndex]);
+                        }
+                    }}
+                />
+                {search && (
+                    <button
+                        type="button"
+                        onClick={() => { setSearch(''); setActiveIndex(0); }}
+                        className="text-slate-400 hover:text-slate-600 p-0.5 rounded-full cursor-pointer"
+                        title="Xóa tìm kiếm"
+                    >
+                        <X size={13} />
+                    </button>
+                )}
+            </div>
+            <AnimatePresence>
+                {showList && (
+                    <ResizableDropdownContainer
+                        key="inventory-journal-product-dropdown"
+                        id="inventory-journal-product-dropdown"
+                        dropdownKey="inventory-journal-product-dropdown"
+                        storageKey="pos_product_dropdown_size"
+                        coords={null}
+                        defaultWidth={600}
+                        defaultMaxHeight={420}
+                        className="!z-[3000] frosted-glass dropdown-frosted-glass"
+                        scrollRef={scrollRef}
+                        itemCount={filteredProducts.length}
+                    >
+                        {loadingList && filteredProducts.length === 0 ? (
+                            <div className="p-5 text-center text-xs font-bold text-slate-400">Đang tải danh sách sản phẩm...</div>
+                        ) : filteredProducts.length === 0 ? (
+                            <div className="p-5 text-center text-xs font-bold text-slate-400 italic">Không tìm thấy sản phẩm phù hợp</div>
+                        ) : (
+                            filteredProducts.map((p, idx) => (
+                                <ProductSearchItem
+                                    key={p.id}
+                                    product={p}
+                                    index={idx}
+                                    isActive={activeIndex === idx}
+                                    accountingEnabled={false}
+                                    onHover={setActiveIndex}
+                                    onSelect={handleSelect}
+                                />
+                            ))
+                        )}
+                    </ResizableDropdownContainer>
+                )}
+            </AnimatePresence>
+        </div>
+    );
+});
+
 const PartnerLedger = ({ onEditOrder }) => {
-    const [partners, setPartners] = useState([]);
     const [selectedPartner, setSelectedPartner] = useState(() => {
         const saved = localStorage.getItem('summary_partner_selectedPartner');
         return saved ? JSON.parse(saved) : null;
     });
     const [ledger, setLedger] = useState([]);
     const [loading, setLoading] = useState(false);
-    const [search, setSearch] = useState(() => localStorage.getItem('summary_partner_search') || '');
     const [stats, setStats] = useState({ customerDebt: 0, supplierDebt: 0 });
     const [startDate, setStartDate] = useState('');
     const [endDate, setEndDate] = useState('');
@@ -449,10 +698,6 @@ const PartnerLedger = ({ onEditOrder }) => {
     useEffect(() => {
         setPage(1);
     }, [selectedPartner?.id, startDate, endDate, filterType]);
-
-    useEffect(() => {
-        localStorage.setItem('summary_partner_search', search);
-    }, [search]);
 
     useEffect(() => {
         localStorage.setItem('summary_partner_selectedPartner', JSON.stringify(selectedPartner));
@@ -467,19 +712,7 @@ const PartnerLedger = ({ onEditOrder }) => {
             .catch(console.error);
     }, []);
 
-    useEffect(() => {
-        const timer = setTimeout(() => {
-            axios.get('/api/partners', { params: { search: search.trim(), limit: 100 } })
-                .then(res => {
-                    const list = Array.isArray(res.data) ? res.data : (res.data.items || []);
-                    setPartners(list);
-                })
-                .catch(console.error);
-        }, 250);
-        return () => clearTimeout(timer);
-    }, [search]);
-
-    const selectPartner = async (p, start = startDate, end = endDate, type = filterType) => {
+    const selectPartner = useCallback(async (p, start = startDate, end = endDate, type = filterType) => {
         if (!p) return;
         setSelectedPartner(p);
         setLoading(true);
@@ -499,11 +732,10 @@ const PartnerLedger = ({ onEditOrder }) => {
                     ...(res.data.partner || {}),
                     debt_balance: latestBalance
                 }));
-                setPartners(prev => prev.map(item => item.id === p.id ? { ...item, debt_balance: latestBalance } : item));
             }
         } catch (err) { console.error(err); }
         setLoading(false);
-    };
+    }, [startDate, endDate, filterType]);
 
     const handleExportLedger = async () => {
         if (!selectedPartner) return;
@@ -557,244 +789,250 @@ const PartnerLedger = ({ onEditOrder }) => {
         }
     }, [startDate, endDate, filterType, selectedPartner?.id]);
 
+    const totalPages = Math.ceil(ledger.length / pageSize) || 1;
+    const selectedDebt = Number(selectedPartner?.debt_balance || 0);
+
     return (
-        <div className="h-full flex flex-col gap-3">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-1 px-1">
-                <KPICard title="Tổng Phải Thu" value={stats.customerDebt} icon={<Coins size={16} strokeWidth={3} />} />
-                <KPICard title="Tổng Phải Trả" value={stats.supplierDebt} icon={<CreditCard size={16} strokeWidth={3} />} />
-            </div>
-            <div className="flex-1 flex gap-4 overflow-hidden">
-                <div className="w-80 bg-transparent rounded-2xl border border-border flex flex-col overflow-hidden shadow-none">
-                    <div className="p-3.5 border-b border-border">
-                        <div className="relative">
-                            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-                            <input
-                                type="text"
-                                placeholder="Tìm đối tác theo tên, SĐT..."
-                                className="w-full pl-9 pr-8 py-2 bg-white/40 dark:bg-slate-900/40 border border-border rounded-xl text-xs outline-none text-primary font-bold placeholder:text-gray-400 focus:border-primary transition-all"
-                                value={search}
-                                onChange={e => setSearch(e.target.value)}
-                            />
-                            {search && (
-                                <button
-                                    type="button"
-                                    onClick={() => setSearch('')}
-                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-0.5 rounded-full"
-                                    title="Xóa tìm kiếm"
-                                >
-                                    <X size={13} />
-                                </button>
-                            )}
+        <div className="h-full min-h-0 flex flex-col gap-3">
+            {/* Unified Themed KPI Strip */}
+            <div className="pos-card rounded-2xl overflow-hidden grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-primary/10 dark:divide-slate-700/60 shrink-0">
+                <div className="px-4 py-2.5 flex items-center justify-between gap-3 bg-gradient-to-br from-blue-500/[0.07] via-transparent to-transparent">
+                    <div className="min-w-0">
+                        <div className="text-[10px] font-black uppercase tracking-widest text-blue-700/80 dark:text-blue-400">
+                            Tổng phải thu (Khách nợ)
+                        </div>
+                        <div className="text-lg sm:text-xl font-black tracking-tight tabular-nums text-blue-700 dark:text-blue-400 mt-0.5 truncate">
+                            {Number(stats.customerDebt || 0).toLocaleString()} <span className="text-xs font-bold opacity-75">₫</span>
                         </div>
                     </div>
-                    <div className="flex-1 overflow-y-auto p-2 space-y-1">
-                        {partners.length === 0 ? (
-                            <div className="p-6 text-center text-xs font-bold text-gray-400">
-                                Không tìm thấy đối tác phù hợp
-                            </div>
-                        ) : (
-                            partners.map(p => {
-                                const isSelected = selectedPartner?.id === p.id;
-                                const debt = Number(p.debt_balance || 0);
-                                return (
-                                    <div
-                                        key={p.id}
-                                        onClick={() => selectPartner(p)}
-                                        className={cn(
-                                            "p-3 rounded-xl cursor-pointer transition-all flex flex-col gap-0.5 select-none",
-                                            isSelected
-                                                ? "bg-primary text-white shadow-sm"
-                                                : "hover:bg-primary/10 text-slate-800 dark:text-slate-200 border border-transparent hover:border-primary/20"
-                                        )}
-                                    >
-                                        <div className="font-black text-xs uppercase tracking-tight truncate">{p.name}</div>
-                                        <div className="flex items-center justify-between text-[10px] font-black mt-0.5">
-                                            <span className={cn(
-                                                isSelected
-                                                    ? "text-white/90"
-                                                    : debt > 1000
-                                                        ? "text-blue-600 dark:text-blue-400"
-                                                        : debt < -1000
-                                                            ? "text-rose-600 dark:text-rose-400"
-                                                            : "text-slate-400"
-                                            )}>
-                                                NỢ: {debt.toLocaleString()} ₫
-                                            </span>
-                                            {p.phone && (
-                                                <span className={cn("text-[9px] font-normal", isSelected ? "text-white/70" : "text-gray-400")}>
-                                                    {p.phone}
-                                                </span>
-                                            )}
-                                        </div>
-                                    </div>
-                                );
-                            })
-                        )}
+                    <div className="w-9 h-9 rounded-xl bg-blue-500/12 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                        <Coins size={17} strokeWidth={2.5} />
                     </div>
                 </div>
-                <div className="flex-1 bg-transparent rounded-2xl border border-border overflow-hidden flex flex-col shadow-none">
-                    {selectedPartner ? (
-                        <div className="flex flex-col h-full overflow-hidden">
-                            <div className="p-6 bg-primary text-white">
-                                <h2 className="text-xl font-black uppercase tracking-tight">{selectedPartner.name}</h2>
-                                <p className="text-xs opacity-80 mt-1">DƯ NỢ HIỆN TẠI: {selectedPartner.debt_balance.toLocaleString()} ₫</p>
-                            </div>
-                            <div className="p-4 border-b border-border flex flex-wrap gap-4 items-center bg-transparent">
-                                <div className="flex items-center gap-2">
-                                    <CustomDatePicker max={getTodayStr()} value={startDate} onChange={e => setStartDate(e.target.value)} />
-                                    <span className="text-gray-400 font-bold">→</span>
-                                    <CustomDatePicker max={getTodayStr()} value={endDate} onChange={e => setEndDate(e.target.value)} />
-                                </div>
-                                <CustomSelect
-                                    className="border-0 border-b border-border rounded-none px-0 py-1 min-w-[140px]"
-                                    value={filterType}
-                                    onChange={e => setFilterType(e.target.value)}
-                                    options={[
-                                        { value: "all", label: "Tất cả giao dịch" },
-                                        { value: "debt", label: "Ghi nợ (+)" },
-                                        { value: "cash", label: "Thanh toán (-)" }
-                                    ]}
-                                />
-                                <div className="flex-1" />
-                                <button onClick={handleExportLedger} className="px-3 py-1.5 hover:bg-primary/10 rounded-xl text-primary transition-colors border border-border flex items-center gap-2 text-xs font-bold uppercase tracking-wider">
-                                    <Download size={14} /> Xuất Excel
-                                </button>
-                                <button onClick={() => selectPartner(selectedPartner)} className="p-2 hover:bg-primary/10 rounded-xl text-primary transition-colors border border-border">
-                                    <RefreshCw className="w-4 h-4" />
-                                </button>
-                            </div>
-                            <div className="flex-1 overflow-auto p-4">
-                                <table className="w-full text-sm text-left">
-                                    <thead className="bg-primary/5 border-b border-border text-[10px] font-black tracking-widest text-muted uppercase">
-                                        <tr className="border-none">
-                                            <th className="py-4 px-3 text-center border-r border-border">Ngày</th>
-                                            <th className="py-4 px-3 text-center border-r border-border">Chứng từ</th>
-                                            <th className="py-4 px-3 text-center border-r border-border">Diễn giải</th>
-                                            <th className="py-4 px-3 text-center border-r border-border">Phát sinh</th>
-                                            <th className="py-4 px-3 text-center">Dư nợ</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-border">
-                                        {loading ? (
-                                            <tr><td colSpan="5" className="text-center p-10 font-bold text-gray-400">Đang tải dữ liệu sổ nợ...</td></tr>
-                                        ) : ledger.length === 0 ? (
-                                            <tr><td colSpan="5" className="text-center p-10 font-bold text-gray-400">Không có phát sinh giao dịch trong khoảng thời gian này</td></tr>
-                                        ) : ledger.slice((page - 1) * pageSize, page * pageSize).map((row, i) => {
-                                            const isIncrease = Number(row.increase || 0) > 0;
-                                            const isDecrease = Number(row.decrease || 0) > 0;
-                                            const isOpening = row.type === 'System';
-
-                                            return (
-                                                <tr key={i} className="border-b border-border hover:bg-primary/5 transition-colors">
-                                                    <td className="p-3 text-xs text-center font-medium">
-                                                        {row.date ? new Date(row.date).toLocaleDateString('vi-VN') : '-'}
-                                                    </td>
-                                                    <td
-                                                        className={cn(
-                                                            "p-3 font-bold text-center",
-                                                            row.type === 'Order' ? "text-primary cursor-pointer hover:underline" : "text-muted"
-                                                        )}
-                                                        onClick={() => row.type === 'Order' && row.obj && onEditOrder(row.obj, selectedPartner)}
-                                                    >
-                                                        {row.ref_id}
-                                                    </td>
-                                                    <td className="p-3 text-xs text-center font-medium text-slate-700 dark:text-slate-300">
-                                                        {row.desc}
-                                                    </td>
-                                                    <td className="p-3 text-center font-bold">
-                                                        {isIncrease ? (
-                                                            <span className="text-blue-600 dark:text-blue-400 font-black">
-                                                                +{Math.abs(Number(row.increase)).toLocaleString()} ₫
-                                                            </span>
-                                                        ) : isDecrease ? (
-                                                            <span className="text-emerald-600 dark:text-emerald-400 font-black">
-                                                                -{Math.abs(Number(row.decrease)).toLocaleString()} ₫
-                                                            </span>
-                                                        ) : (
-                                                            <span className="text-gray-400 font-bold text-xs">-</span>
-                                                        )}
-                                                    </td>
-                                                    <td className={cn(
-                                                        "p-3 text-center font-black text-xs",
-                                                        (row.running_balance || 0) > 1000
-                                                            ? "text-blue-600 dark:text-blue-400"
-                                                            : (row.running_balance || 0) < -1000
-                                                                ? "text-rose-600 dark:text-rose-400"
-                                                                : "text-slate-700 dark:text-slate-300"
-                                                    )}>
-                                                        {Number(row.running_balance || 0).toLocaleString()} ₫
-                                                    </td>
-                                                </tr>
-                                            );
-                                        })}
-                                    </tbody>
-                                </table>
-                            </div>
-
-                            {/* Pagination Controls */}
-                            {ledger.length > 0 && (
-                                <div className="px-6 py-3 border-t border-border flex justify-between items-center bg-transparent shrink-0">
-                                    <div className="text-xs font-bold text-muted">
-                                        Hiển thị <span className="text-primary">{(page - 1) * pageSize + 1} - {Math.min(page * pageSize, ledger.length)}</span> trên tổng số <span className="text-primary">{ledger.length}</span> giao dịch
-                                    </div>
-                                    <div className="flex items-center gap-1.5">
-                                        <button
-                                            disabled={page === 1}
-                                            onClick={() => setPage(p => Math.max(1, p - 1))}
-                                            className="px-3 py-1.5 border border-border rounded-xl text-[10px] font-black uppercase tracking-widest disabled:opacity-30 hover:bg-primary/10 transition-all text-primary"
-                                        >
-                                            Trước
-                                        </button>
-                                        {(() => {
-                                            const totalPages = Math.ceil(ledger.length / pageSize) || 1;
-                                            return [...Array(totalPages)].map((_, i) => {
-                                                const pNum = i + 1;
-                                                if (pNum === 1 || pNum === totalPages || (pNum >= page - 2 && pNum <= page + 2)) {
-                                                    return (
-                                                        <button
-                                                            key={pNum}
-                                                            onClick={() => setPage(pNum)}
-                                                            className={cn(
-                                                                "w-8 h-8 rounded-xl text-xs font-black transition-all",
-                                                                page === pNum
-                                                                    ? "bg-primary text-white border-0"
-                                                                    : "border border-border text-primary hover:bg-primary/10"
-                                                            )}
-                                                        >
-                                                            {pNum}
-                                                        </button>
-                                                    );
-                                                }
-                                                if (pNum === page - 3 || pNum === page + 3) return <span key={pNum} className="px-1 text-muted">...</span>;
-                                                return null;
-                                            });
-                                        })()}
-                                        <button
-                                            disabled={page === Math.ceil(ledger.length / pageSize) || ledger.length === 0}
-                                            onClick={() => setPage(p => Math.min(Math.ceil(ledger.length / pageSize), p + 1))}
-                                            className="px-3 py-1.5 border border-border rounded-xl text-[10px] font-black uppercase tracking-widest disabled:opacity-30 hover:bg-primary/10 transition-all text-primary"
-                                        >
-                                            Sau
-                                        </button>
-                                    </div>
-                                </div>
-                            )}
+                <div className="px-4 py-2.5 flex items-center justify-between gap-3 bg-gradient-to-br from-rose-500/[0.07] via-transparent to-transparent">
+                    <div className="min-w-0">
+                        <div className="text-[10px] font-black uppercase tracking-widest text-rose-700/80 dark:text-rose-400">
+                            Tổng phải trả (Nợ NCC)
                         </div>
-                    ) : (
-                        <div className="flex-1 flex flex-col items-center justify-center text-gray-400 gap-4">
-                            <Users size={64} className="opacity-20" />
-                            <p className="font-bold uppercase tracking-widest text-xs">Chọn đối tác để xem sổ phụ</p>
+                        <div className="text-lg sm:text-xl font-black tracking-tight tabular-nums text-rose-700 dark:text-rose-400 mt-0.5 truncate">
+                            {Number(stats.supplierDebt || 0).toLocaleString()} <span className="text-xs font-bold opacity-75">₫</span>
+                        </div>
+                    </div>
+                    <div className="w-9 h-9 rounded-xl bg-rose-500/12 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                        <CreditCard size={17} strokeWidth={2.5} />
+                    </div>
+                </div>
+            </div>
+
+            {/* Full-Width Partner Selector & Header Bar (no overflow-hidden so POS dropdown floats cleanly) */}
+            <div className="pos-card rounded-2xl relative z-30 shrink-0 px-4 py-3 bg-gradient-to-r from-primary/[0.08] via-transparent to-[#d4a574]/[0.07] dark:from-emerald-500/[0.1] dark:via-transparent dark:to-amber-500/[0.06] flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-3 min-w-0 flex-1">
+                    <PartnerLedgerSearchBox selectedPartner={selectedPartner} onSelectPartner={selectPartner} />
+                    {selectedPartner && (
+                        <div className="flex items-center gap-2 flex-wrap min-w-0">
+                            <h2 className="text-sm sm:text-base font-black uppercase tracking-tight text-primary dark:text-emerald-300 truncate max-w-[260px]">
+                                {selectedPartner.name}
+                            </h2>
+                            <span className={cn(
+                                "px-2.5 py-0.5 rounded-full text-[11px] font-black tabular-nums border whitespace-nowrap",
+                                selectedDebt > 1000
+                                    ? "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/20"
+                                    : selectedDebt < -1000
+                                        ? "bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/20"
+                                        : "bg-primary/10 text-primary dark:text-emerald-300 border-primary/20"
+                            )}>
+                                Dư nợ: {selectedDebt.toLocaleString()} ₫
+                            </span>
+                            {selectedPartner.phone && (
+                                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                                    • {selectedPartner.phone}
+                                </span>
+                            )}
                         </div>
                     )}
                 </div>
+                {selectedPartner && (
+                    <div className="flex items-center gap-2 shrink-0">
+                        <button
+                            type="button"
+                            onClick={handleExportLedger}
+                            className="px-3 py-1.5 rounded-xl bg-emerald-600/10 hover:bg-emerald-600 hover:text-white text-emerald-700 dark:text-emerald-300 border border-emerald-600/20 transition-all flex items-center gap-1.5 text-xs font-extrabold cursor-pointer"
+                        >
+                            <FileSpreadsheet size={14} />
+                            <span>Xuất Excel</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => selectPartner(selectedPartner)}
+                            className="p-2 rounded-xl bg-white/60 dark:bg-slate-800/60 hover:bg-primary/10 text-primary dark:text-emerald-300 border border-primary/15 dark:border-slate-700 transition-colors cursor-pointer"
+                            title="Làm mới sổ nợ"
+                        >
+                            <RefreshCw className={cn("w-3.5 h-3.5", loading && "animate-spin")} />
+                        </button>
+                    </div>
+                )}
+            </div>
+
+            {/* Full-Width Ledger Table Card */}
+            <div className="pos-card flex-1 min-h-0 rounded-2xl overflow-hidden flex flex-col">
+                {selectedPartner ? (
+                    <div className="flex flex-col h-full min-h-0 overflow-hidden">
+                        {/* Compact Filter Bar */}
+                        <div className="px-4 py-2.5 border-b border-primary/10 dark:border-slate-700/60 bg-primary/[0.025] dark:bg-slate-900/25 flex flex-wrap gap-2.5 items-center shrink-0">
+                            <div className="flex items-center gap-1.5">
+                                <CustomDatePicker max={getTodayStr()} value={startDate} onChange={e => setStartDate(e.target.value)} />
+                                <span className="text-slate-400 font-bold text-xs">→</span>
+                                <CustomDatePicker max={getTodayStr()} value={endDate} onChange={e => setEndDate(e.target.value)} />
+                            </div>
+                            <CustomSelect
+                                className="rounded-xl px-3 py-1.5 min-w-[165px] text-xs font-bold"
+                                value={filterType}
+                                onChange={e => setFilterType(e.target.value)}
+                                options={[
+                                    { value: "all", label: "Tất cả giao dịch" },
+                                    { value: "debt", label: "Ghi nợ (+)" },
+                                    { value: "cash", label: "Thanh toán (-)" }
+                                ]}
+                            />
+                            <div className="flex-1" />
+                            <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-primary/[0.07] dark:bg-emerald-500/15 text-primary dark:text-emerald-300 tabular-nums">
+                                {ledger.length.toLocaleString()} giao dịch
+                            </span>
+                        </div>
+
+                        {/* Clean Data Table */}
+                        <div className="flex-1 min-h-0 overflow-auto custom-scrollbar">
+                            <table className="w-full text-sm text-left border-collapse">
+                                <thead className="bg-primary/[0.08] dark:bg-slate-800/90 sticky top-0 z-10 border-b border-primary/15 dark:border-slate-700 text-[10px] font-black tracking-wider text-primary/80 dark:text-emerald-300 uppercase backdrop-blur-md">
+                                    <tr>
+                                        <th className="py-2.5 px-4 text-left w-32">Ngày</th>
+                                        <th className="py-2.5 px-4 text-left w-40">Chứng từ</th>
+                                        <th className="py-2.5 px-4 text-left">Diễn giải</th>
+                                        <th className="py-2.5 px-4 text-right w-40">Phát sinh</th>
+                                        <th className="py-2.5 px-4 text-right w-40">Dư nợ</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-primary/[0.07] dark:divide-slate-800">
+                                    {loading ? (
+                                        <tr><td colSpan="5" className="text-center py-12 font-bold text-xs text-slate-400">Đang tải dữ liệu sổ nợ...</td></tr>
+                                    ) : ledger.length === 0 ? (
+                                        <tr><td colSpan="5" className="text-center py-12 font-bold text-xs text-slate-400">Không có phát sinh giao dịch trong khoảng thời gian này</td></tr>
+                                    ) : ledger.slice((page - 1) * pageSize, page * pageSize).map((row, i) => {
+                                        const isIncrease = Number(row.increase || 0) > 0;
+                                        const isDecrease = Number(row.decrease || 0) > 0;
+
+                                        return (
+                                            <tr key={i} className="even:bg-primary/[0.018] dark:even:bg-slate-800/20 hover:bg-primary/[0.06] dark:hover:bg-emerald-500/[0.08] transition-colors">
+                                                <td className="py-2.5 px-4 text-xs font-semibold text-slate-600 dark:text-slate-300 tabular-nums whitespace-nowrap">
+                                                    {row.date ? new Date(row.date).toLocaleDateString('vi-VN') : '-'}
+                                                </td>
+                                                <td
+                                                    className={cn(
+                                                        "py-2.5 px-4 text-xs font-extrabold whitespace-nowrap",
+                                                        row.type === 'Order' ? "text-primary dark:text-emerald-400 cursor-pointer hover:underline" : "text-slate-500 dark:text-slate-400"
+                                                    )}
+                                                    onClick={() => row.type === 'Order' && row.obj && onEditOrder(row.obj, selectedPartner)}
+                                                >
+                                                    {row.ref_id}
+                                                </td>
+                                                <td className="py-2.5 px-4 text-xs font-medium text-slate-700 dark:text-slate-200">
+                                                    {row.desc}
+                                                </td>
+                                                <td className="py-2.5 px-4 text-right font-black text-xs tabular-nums whitespace-nowrap">
+                                                    {isIncrease ? (
+                                                        <span className="text-blue-600 dark:text-blue-400">
+                                                            +{Math.abs(Number(row.increase)).toLocaleString()} ₫
+                                                        </span>
+                                                    ) : isDecrease ? (
+                                                        <span className="text-emerald-600 dark:text-emerald-400">
+                                                            -{Math.abs(Number(row.decrease)).toLocaleString()} ₫
+                                                        </span>
+                                                    ) : (
+                                                        <span className="text-slate-400 font-semibold">-</span>
+                                                    )}
+                                                </td>
+                                                <td className={cn(
+                                                    "py-2.5 px-4 text-right font-black text-xs tabular-nums whitespace-nowrap",
+                                                    (row.running_balance || 0) > 1000
+                                                        ? "text-blue-600 dark:text-blue-400"
+                                                        : (row.running_balance || 0) < -1000
+                                                            ? "text-rose-600 dark:text-rose-400"
+                                                            : "text-slate-700 dark:text-slate-300"
+                                                )}>
+                                                    {Number(row.running_balance || 0).toLocaleString()} ₫
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        {/* Compact Pagination Controls */}
+                        {ledger.length > 0 && (
+                            <div className="px-4 py-2.5 border-t border-primary/10 dark:border-slate-700/60 bg-primary/[0.025] dark:bg-slate-900/30 flex flex-wrap justify-between items-center gap-2 shrink-0">
+                                <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 tabular-nums">
+                                    Hiển thị <span className="text-primary dark:text-emerald-300 font-black">{(page - 1) * pageSize + 1} – {Math.min(page * pageSize, ledger.length)}</span> / <span className="text-primary dark:text-emerald-300 font-black">{ledger.length}</span> giao dịch
+                                </div>
+                                <div className="flex items-center gap-1">
+                                    <button
+                                        type="button"
+                                        disabled={page === 1}
+                                        onClick={() => setPage(p => Math.max(1, p - 1))}
+                                        className="p-1.5 border border-primary/15 dark:border-slate-700 rounded-lg disabled:opacity-30 hover:bg-primary/10 transition-all text-primary dark:text-emerald-300 cursor-pointer disabled:cursor-not-allowed"
+                                        title="Trang trước"
+                                    >
+                                        <ChevronLeft size={14} />
+                                    </button>
+                                    {[...Array(totalPages)].map((_, i) => {
+                                        const pNum = i + 1;
+                                        if (pNum === 1 || pNum === totalPages || (pNum >= page - 2 && pNum <= page + 2)) {
+                                            return (
+                                                <button
+                                                    type="button"
+                                                    key={pNum}
+                                                    onClick={() => setPage(pNum)}
+                                                    className={cn(
+                                                        "min-w-[28px] h-7 px-2 rounded-lg text-[11px] font-black transition-all cursor-pointer tabular-nums",
+                                                        page === pNum
+                                                            ? "bg-gradient-to-r from-primary to-[#3a681d] dark:from-emerald-600 dark:to-emerald-500 text-white shadow-sm"
+                                                            : "border border-primary/15 dark:border-slate-700 text-primary dark:text-emerald-300 hover:bg-primary/10"
+                                                    )}
+                                                >
+                                                    {pNum}
+                                                </button>
+                                            );
+                                        }
+                                        if (pNum === page - 3 || pNum === page + 3) return <span key={pNum} className="px-1 text-slate-400 text-xs">...</span>;
+                                        return null;
+                                    })}
+                                    <button
+                                        type="button"
+                                        disabled={page === totalPages || ledger.length === 0}
+                                        onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                                        className="p-1.5 border border-primary/15 dark:border-slate-700 rounded-lg disabled:opacity-30 hover:bg-primary/10 transition-all text-primary dark:text-emerald-300 cursor-pointer disabled:cursor-not-allowed"
+                                        title="Trang sau"
+                                    >
+                                        <ChevronRight size={14} />
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                ) : (
+                    <div className="flex-1 flex flex-col items-center justify-center text-slate-400 gap-3 p-6">
+                        <div className="w-14 h-14 rounded-2xl bg-primary/[0.07] text-primary/50 flex items-center justify-center">
+                            <Users size={28} />
+                        </div>
+                        <p className="font-bold uppercase tracking-widest text-xs">Chọn đối tác ở ô tìm kiếm phía trên để xem sổ công nợ</p>
+                    </div>
+                )}
             </div>
         </div>
     );
 };
 
 const InventoryJournal = ({ onEditOrder }) => {
-    const [products, setProducts] = useState([]);
-    const [search, setSearch] = useState(() => localStorage.getItem('summary_inventory_search') || '');
     const [selectedProduct, setSelectedProduct] = useState(() => {
         const saved = localStorage.getItem('summary_inventory_selectedProduct');
         return saved ? JSON.parse(saved) : null;
@@ -808,10 +1046,6 @@ const InventoryJournal = ({ onEditOrder }) => {
     const [pageSize, setPageSize] = useState(15);
 
     useEffect(() => {
-        localStorage.setItem('summary_inventory_search', search);
-    }, [search]);
-
-    useEffect(() => {
         localStorage.setItem('summary_inventory_selectedProduct', JSON.stringify(selectedProduct));
     }, [selectedProduct]);
 
@@ -819,25 +1053,22 @@ const InventoryJournal = ({ onEditOrder }) => {
         setPage(1);
     }, [selectedProduct?.id, filterType, startDate, endDate]);
 
-    useEffect(() => {
-        const timer = setTimeout(() => {
-            axios.get('/api/products', { params: { search: search.trim(), limit: 100 } })
-                .then(res => setProducts(Array.isArray(res.data) ? res.data : (res.data.items || [])))
-                .catch(console.error);
-        }, 250);
-        return () => clearTimeout(timer);
-    }, [search]);
-
-    const selectProduct = async (p) => {
+    const selectProduct = useCallback(async (p) => {
         if (!p) return;
         setSelectedProduct(p);
         setLoading(true);
         try {
-            const res = await axios.get(`/api/products/${p.id}/history`);
-            setHistory(Array.isArray(res.data) ? res.data : []);
+            const [histRes, prodRes] = await Promise.all([
+                axios.get(`/api/products/${p.id}/history`),
+                axios.get(`/api/products/${p.id}`).catch(() => null)
+            ]);
+            setHistory(Array.isArray(histRes.data) ? histRes.data : []);
+            if (prodRes?.data && prodRes.data.id) {
+                setSelectedProduct(prev => ({ ...(prev || p), ...prodRes.data }));
+            }
         } catch (err) { console.error(err); }
         setLoading(false);
-    };
+    }, []);
 
     useEffect(() => {
         if (selectedProduct) {
@@ -845,7 +1076,19 @@ const InventoryJournal = ({ onEditOrder }) => {
         }
     }, [selectedProduct?.id]);
 
-    const filteredHistory = history.filter(item => {
+    // Calculate running stock after each movement on full history (DESC order: newest -> oldest)
+    // so date/type filters never distort historical stock levels.
+    const historyWithStock = useMemo(() => {
+        let running = Number(selectedProduct?.stock || 0);
+        return history.map(item => {
+            const change = Number(item.quantity_change || 0);
+            const stockAfter = Math.round((running + Number.EPSILON) * 1000) / 1000;
+            running -= change;
+            return { ...item, stock_after: stockAfter };
+        });
+    }, [history, selectedProduct?.stock]);
+
+    const filteredHistory = useMemo(() => historyWithStock.filter(item => {
         const change = Number(item.quantity_change || 0);
         const isReturn = item.type?.toLowerCase().includes('trả') || (item.type?.toLowerCase().includes('bán') && change > 0) || (item.type?.toLowerCase().includes('nhập') && change < 0);
         const isSale = !isReturn && (item.type?.toLowerCase().includes('bán') || change < 0);
@@ -862,7 +1105,7 @@ const InventoryJournal = ({ onEditOrder }) => {
         }
 
         return true;
-    });
+    }), [historyWithStock, filterType, startDate, endDate]);
 
     const handleExportHistory = async () => {
         if (!selectedProduct || filteredHistory.length === 0) return;
@@ -875,11 +1118,12 @@ const InventoryJournal = ({ onEditOrder }) => {
                 "Phân loại": item.type || '',
                 "Đối tác": item.partner_name || 'Khách lẻ',
                 "Thay đổi": item.quantity_change || 0,
+                "Tồn sau GD": item.stock_after ?? 0,
                 "Đơn giá": item.price || 0,
                 "Thành tiền": (item.price || 0) * Math.abs(item.quantity_change || 0)
             }));
             const ws = XLSX.utils.json_to_sheet(rows);
-            ws['!cols'] = [{ wch: 6 }, { wch: 20 }, { wch: 15 }, { wch: 12 }, { wch: 25 }, { wch: 12 }, { wch: 15 }, { wch: 18 }];
+            ws['!cols'] = [{ wch: 6 }, { wch: 20 }, { wch: 15 }, { wch: 12 }, { wch: 25 }, { wch: 12 }, { wch: 14 }, { wch: 15 }, { wch: 18 }];
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, "NhatKyKho");
             const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'base64' });
@@ -892,116 +1136,73 @@ const InventoryJournal = ({ onEditOrder }) => {
         }
     };
 
+    const totalPages = Math.ceil(filteredHistory.length / pageSize) || 1;
+    const selectedStock = Number(selectedProduct?.stock || 0);
+    const selectedPrice = Number(selectedProduct?.sale_price || selectedProduct?.price || 0);
+
     return (
-        <div className="h-full flex gap-4 overflow-hidden">
-            {/* Left Product List */}
-            <div className="w-80 bg-transparent rounded-2xl border border-border flex flex-col overflow-hidden shadow-none">
-                <div className="p-3.5 border-b border-border">
-                    <div className="relative">
-                        <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-                        <input
-                            type="text"
-                            placeholder="Tìm sản phẩm (tên, mã)..."
-                            className="w-full pl-9 pr-8 py-2 bg-white/40 dark:bg-slate-900/40 border border-border rounded-xl text-xs outline-none text-primary font-bold placeholder:text-gray-400 focus:border-primary transition-all"
-                            value={search}
-                            onChange={e => setSearch(e.target.value)}
-                        />
-                        {search && (
-                            <button
-                                type="button"
-                                onClick={() => setSearch('')}
-                                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-0.5 rounded-full"
-                                title="Xóa tìm kiếm"
-                            >
-                                <X size={13} />
-                            </button>
-                        )}
-                    </div>
-                </div>
-                <div className="flex-1 overflow-y-auto p-2 space-y-1">
-                    {products.length === 0 ? (
-                        <div className="p-6 text-center text-xs font-bold text-gray-400">
-                            Không tìm thấy sản phẩm phù hợp
+        <div className="h-full min-h-0 flex flex-col gap-3">
+            {/* Full-Width Product Selector & Header Bar (no overflow-hidden so POS dropdown floats cleanly) */}
+            <div className="pos-card rounded-2xl relative z-30 shrink-0 px-4 py-3 bg-gradient-to-r from-primary/[0.08] via-transparent to-[#d4a574]/[0.07] dark:from-emerald-500/[0.1] dark:via-transparent dark:to-amber-500/[0.06] flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-3 min-w-0 flex-1">
+                    <InventoryProductSearchBox selectedProduct={selectedProduct} onSelectProduct={selectProduct} />
+                    {selectedProduct && (
+                        <div className="flex items-center gap-2 flex-wrap min-w-0">
+                            <h2 className="text-sm sm:text-base font-black uppercase tracking-tight text-primary dark:text-emerald-300 truncate max-w-[300px]">
+                                {selectedProduct.name}
+                            </h2>
+                            <span className={cn(
+                                "px-2.5 py-0.5 rounded-full text-[11px] font-black tabular-nums border whitespace-nowrap",
+                                selectedStock > 0
+                                    ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20"
+                                    : "bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/20"
+                            )}>
+                                Tồn: {selectedStock.toLocaleString()} {selectedProduct.unit || ''}
+                            </span>
+                            {selectedPrice > 0 && (
+                                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold tabular-nums bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/20 whitespace-nowrap">
+                                    Giá bán: {selectedPrice.toLocaleString()} ₫
+                                </span>
+                            )}
                         </div>
-                    ) : (
-                        products.map(p => {
-                            const isSelected = selectedProduct?.id === p.id;
-                            const stock = Number(p.stock || 0);
-                            return (
-                                <div
-                                    key={p.id}
-                                    onClick={() => selectProduct(p)}
-                                    className={cn(
-                                        "p-3 rounded-xl cursor-pointer transition-all flex flex-col gap-0.5 select-none",
-                                        isSelected
-                                            ? "bg-primary text-white shadow-sm"
-                                            : "hover:bg-primary/10 text-slate-800 dark:text-slate-200 border border-transparent hover:border-primary/20"
-                                    )}
-                                >
-                                    <div className="font-black text-xs uppercase tracking-tight truncate">{p.name}</div>
-                                    <div className="flex items-center justify-between text-[10px] font-black mt-0.5">
-                                        <span className={cn(
-                                            isSelected
-                                                ? "text-white/90"
-                                                : stock > 0
-                                                    ? "text-emerald-600 dark:text-emerald-400"
-                                                    : "text-rose-500 dark:text-rose-400"
-                                        )}>
-                                            TỒN KHO: {stock.toLocaleString()} {p.unit || ''}
-                                        </span>
-                                        {p.price > 0 && (
-                                            <span className={cn("text-[9px] font-normal", isSelected ? "text-white/70" : "text-gray-400")}>
-                                                {Number(p.price).toLocaleString()} ₫
-                                            </span>
-                                        )}
-                                    </div>
-                                </div>
-                            );
-                        })
                     )}
                 </div>
+                {selectedProduct && (
+                    <div className="flex items-center gap-2 shrink-0">
+                        <button
+                            type="button"
+                            onClick={handleExportHistory}
+                            className="px-3 py-1.5 rounded-xl bg-emerald-600/10 hover:bg-emerald-600 hover:text-white text-emerald-700 dark:text-emerald-300 border border-emerald-600/20 transition-all flex items-center gap-1.5 text-xs font-extrabold cursor-pointer"
+                            title="Xuất Excel nhật ký kho"
+                        >
+                            <FileSpreadsheet size={14} />
+                            <span>Xuất Excel</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => selectProduct(selectedProduct)}
+                            className="p-2 rounded-xl bg-white/60 dark:bg-slate-800/60 hover:bg-primary/10 text-primary dark:text-emerald-300 border border-primary/15 dark:border-slate-700 transition-colors cursor-pointer"
+                            title="Tải lại dữ liệu"
+                        >
+                            <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
+                        </button>
+                    </div>
+                )}
             </div>
 
-            {/* Right Product History Table */}
-            <div className="flex-1 bg-transparent rounded-2xl border border-border overflow-hidden flex flex-col shadow-none">
+            {/* Full-Width Product History Table Card */}
+            <div className="pos-card flex-1 min-h-0 rounded-2xl overflow-hidden flex flex-col">
                 {selectedProduct ? (
-                    <div className="flex flex-col h-full overflow-hidden">
-                        <div className="p-5 bg-primary text-white flex justify-between items-center">
-                            <div>
-                                <h2 className="text-lg font-black uppercase tracking-tight">{selectedProduct.name}</h2>
-                                <p className="text-xs opacity-80 mt-0.5">
-                                    TỒN HIỆN TẠI: <span className="font-black">{Number(selectedProduct.stock || 0).toLocaleString()} {selectedProduct.unit || ''}</span>
-                                    {selectedProduct.price > 0 && <span> • GIÁ BÁN: <span className="font-black">{Number(selectedProduct.price).toLocaleString()} ₫</span></span>}
-                                </p>
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <button
-                                    onClick={handleExportHistory}
-                                    className="px-3 py-1.5 bg-white/15 hover:bg-white hover:text-primary rounded-xl text-white transition-all border border-white/20 flex items-center gap-1.5 text-xs font-bold"
-                                    title="Xuất Excel nhật ký kho"
-                                >
-                                    <FileSpreadsheet size={14} />
-                                    <span>Xuất Excel</span>
-                                </button>
-                                <button
-                                    onClick={() => selectProduct(selectedProduct)}
-                                    className="p-2 hover:bg-white/10 rounded-xl text-white transition-colors border border-white/20"
-                                    title="Tải lại dữ liệu"
-                                >
-                                    <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
-                                </button>
-                            </div>
-                        </div>
-
-                        {/* Filter Toolbar */}
-                        <div className="p-3.5 border-b border-border flex flex-wrap gap-4 items-center bg-transparent">
-                            <div className="flex items-center gap-2">
+                    <div className="flex flex-col h-full min-h-0 overflow-hidden">
+                        {/* Compact Filter Toolbar */}
+                        <div className="px-4 py-2.5 border-b border-primary/10 dark:border-slate-700/60 bg-primary/[0.025] dark:bg-slate-900/25 flex flex-wrap gap-2.5 items-center shrink-0">
+                            <div className="flex items-center gap-1.5">
                                 <CustomDatePicker max={getTodayStr()} value={startDate} onChange={e => setStartDate(e.target.value)} />
-                                <span className="text-gray-400 font-bold">→</span>
+                                <span className="text-slate-400 font-bold text-xs">→</span>
                                 <CustomDatePicker max={getTodayStr()} value={endDate} onChange={e => setEndDate(e.target.value)} />
                             </div>
                             <CustomSelect
-                                className="border-0 border-b border-border rounded-none px-0 py-1 min-w-[160px]"
+                                className="rounded-xl px-3 py-1.5 min-w-[185px] text-xs font-bold"
                                 value={filterType}
                                 onChange={e => setFilterType(e.target.value)}
                                 options={[
@@ -1012,27 +1213,29 @@ const InventoryJournal = ({ onEditOrder }) => {
                                 ]}
                             />
                             <div className="flex-1" />
-                            <div className="text-[11px] font-bold text-muted">
-                                Tổng phát sinh: <span className="text-primary font-black">{filteredHistory.length}</span>
-                            </div>
+                            <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-primary/[0.07] dark:bg-emerald-500/15 text-primary dark:text-emerald-300 tabular-nums">
+                                Tổng phát sinh: {filteredHistory.length.toLocaleString()}
+                            </span>
                         </div>
 
-                        <div className="flex-1 overflow-auto p-4">
-                            <table className="w-full text-sm text-left">
-                                <thead className="bg-primary/5 border-b border-border text-[10px] font-black tracking-widest text-muted uppercase">
-                                    <tr className="border-none">
-                                        <th className="py-4 px-3 text-center border-r border-border">Ngày</th>
-                                        <th className="py-4 px-3 text-center border-r border-border">Chứng từ</th>
-                                        <th className="py-4 px-3 text-center border-r border-border">Đối tác</th>
-                                        <th className="py-4 px-3 text-center border-r border-border">Loại</th>
-                                        <th className="py-4 px-3 text-center">Thay đổi</th>
+                        {/* Clean Data Table */}
+                        <div className="flex-1 min-h-0 overflow-auto custom-scrollbar">
+                            <table className="w-full text-sm text-left border-collapse">
+                                <thead className="bg-primary/[0.08] dark:bg-slate-800/90 sticky top-0 z-10 border-b border-primary/15 dark:border-slate-700 text-[10px] font-black tracking-wider text-primary/80 dark:text-emerald-300 uppercase backdrop-blur-md">
+                                    <tr>
+                                        <th className="py-2.5 px-4 text-left w-32">Ngày</th>
+                                        <th className="py-2.5 px-4 text-left w-40">Chứng từ</th>
+                                        <th className="py-2.5 px-4 text-left">Đối tác</th>
+                                        <th className="py-2.5 px-4 text-center w-36">Loại</th>
+                                        <th className="py-2.5 px-4 text-right w-36">Thay đổi</th>
+                                        <th className="py-2.5 px-4 text-right w-36">Tồn sau GD</th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-border">
+                                <tbody className="divide-y divide-primary/[0.07] dark:divide-slate-800">
                                     {loading ? (
-                                        <tr><td colSpan="5" className="text-center p-10 font-bold text-gray-400">Đang tải nhật ký kho...</td></tr>
+                                        <tr><td colSpan="6" className="text-center py-12 font-bold text-xs text-slate-400">Đang tải nhật ký kho...</td></tr>
                                     ) : filteredHistory.length === 0 ? (
-                                        <tr><td colSpan="5" className="text-center p-10 font-bold text-gray-400">Chưa có phát sinh nhập xuất phù hợp</td></tr>
+                                        <tr><td colSpan="6" className="text-center py-12 font-bold text-xs text-slate-400">Chưa có phát sinh nhập xuất phù hợp</td></tr>
                                     ) : filteredHistory.slice((page - 1) * pageSize, page * pageSize).map((item, i) => {
                                         const change = Number(item.quantity_change || 0);
                                         const isReturn = item.type?.toLowerCase().includes('trả') || (item.type?.toLowerCase().includes('bán') && change > 0) || (item.type?.toLowerCase().includes('nhập') && change < 0);
@@ -1043,45 +1246,55 @@ const InventoryJournal = ({ onEditOrder }) => {
                                             : (item.type || 'Giao dịch');
 
                                         return (
-                                            <tr key={i} className="border-b border-border hover:bg-primary/5 transition-colors">
-                                                <td className="p-3 text-xs text-center font-medium">
+                                            <tr key={i} className="even:bg-primary/[0.018] dark:even:bg-slate-800/20 hover:bg-primary/[0.06] dark:hover:bg-emerald-500/[0.08] transition-colors">
+                                                <td className="py-2.5 px-4 text-xs font-semibold text-slate-600 dark:text-slate-300 tabular-nums whitespace-nowrap">
                                                     {item.date ? new Date(item.date).toLocaleDateString('vi-VN') : '-'}
                                                 </td>
                                                 <td
-                                                    className="p-3 font-bold text-primary text-center cursor-pointer hover:underline"
+                                                    className="py-2.5 px-4 text-xs font-extrabold text-primary dark:text-emerald-400 cursor-pointer hover:underline whitespace-nowrap"
                                                     onClick={() => onEditOrder && onEditOrder(item)}
                                                 >
                                                     {item.display_id || item.order_id || '-'}
                                                 </td>
-                                                <td className="p-3 text-xs text-center font-medium text-slate-700 dark:text-slate-300">
-                                                    {item.partner_name || '-'}
+                                                <td className="py-2.5 px-4 text-xs font-medium text-slate-700 dark:text-slate-200">
+                                                    {item.partner_name || 'Khách lẻ'}
                                                 </td>
-                                                <td className="p-3 text-center">
+                                                <td className="py-2.5 px-4 text-center whitespace-nowrap">
                                                     <span className={cn(
-                                                        "px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider",
+                                                        "inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border",
                                                         isReturn
-                                                            ? "bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20"
+                                                            ? "bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20"
                                                             : isSale
-                                                                ? "bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20"
+                                                                ? "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20"
                                                                 : isPurchase
-                                                                    ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20"
-                                                                    : "bg-slate-500/10 text-slate-600 dark:text-slate-400 border border-slate-500/20"
+                                                                    ? "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20"
+                                                                    : "bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/20"
                                                     )}>
                                                         {displayType}
                                                     </span>
                                                 </td>
-                                                <td className="p-3 text-center font-bold">
+                                                <td className="py-2.5 px-4 text-right font-black text-xs tabular-nums whitespace-nowrap">
                                                     {change > 0 ? (
-                                                        <span className="text-emerald-600 dark:text-emerald-400 font-black">
+                                                        <span className="text-emerald-600 dark:text-emerald-400">
                                                             +{Math.abs(change).toLocaleString()} {selectedProduct.unit || ''}
                                                         </span>
                                                     ) : change < 0 ? (
-                                                        <span className="text-rose-600 dark:text-rose-400 font-black">
+                                                        <span className="text-rose-600 dark:text-rose-400">
                                                             -{Math.abs(change).toLocaleString()} {selectedProduct.unit || ''}
                                                         </span>
                                                     ) : (
-                                                        <span className="text-gray-400 font-bold text-xs">-</span>
+                                                        <span className="text-slate-400 font-semibold">-</span>
                                                     )}
+                                                </td>
+                                                <td className={cn(
+                                                    "py-2.5 px-4 text-right font-black text-xs tabular-nums whitespace-nowrap",
+                                                    Number(item.stock_after || 0) > 0
+                                                        ? "text-primary dark:text-emerald-300"
+                                                        : Number(item.stock_after || 0) < 0
+                                                            ? "text-rose-600 dark:text-rose-400"
+                                                            : "text-slate-500 dark:text-slate-400"
+                                                )}>
+                                                    {Number(item.stock_after || 0).toLocaleString()} {selectedProduct.unit || ''}
                                                 </td>
                                             </tr>
                                         );
@@ -1090,59 +1303,63 @@ const InventoryJournal = ({ onEditOrder }) => {
                             </table>
                         </div>
 
-                        {/* Pagination Controls */}
+                        {/* Compact Pagination Controls */}
                         {filteredHistory.length > 0 && (
-                            <div className="px-6 py-3 border-t border-border flex justify-between items-center bg-transparent shrink-0">
-                                <div className="text-xs font-bold text-muted">
-                                    Hiển thị <span className="text-primary">{(page - 1) * pageSize + 1} - {Math.min(page * pageSize, filteredHistory.length)}</span> trên tổng số <span className="text-primary">{filteredHistory.length}</span> biến động
+                            <div className="px-4 py-2.5 border-t border-primary/10 dark:border-slate-700/60 bg-primary/[0.025] dark:bg-slate-900/30 flex flex-wrap justify-between items-center gap-2 shrink-0">
+                                <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 tabular-nums">
+                                    Hiển thị <span className="text-primary dark:text-emerald-300 font-black">{(page - 1) * pageSize + 1} – {Math.min(page * pageSize, filteredHistory.length)}</span> / <span className="text-primary dark:text-emerald-300 font-black">{filteredHistory.length}</span> biến động
                                 </div>
-                                <div className="flex items-center gap-1.5">
+                                <div className="flex items-center gap-1">
                                     <button
+                                        type="button"
                                         disabled={page === 1}
                                         onClick={() => setPage(p => Math.max(1, p - 1))}
-                                        className="px-3 py-1.5 border border-border rounded-xl text-[10px] font-black uppercase tracking-widest disabled:opacity-30 hover:bg-primary/10 transition-all text-primary"
+                                        className="p-1.5 border border-primary/15 dark:border-slate-700 rounded-lg disabled:opacity-30 hover:bg-primary/10 transition-all text-primary dark:text-emerald-300 cursor-pointer disabled:cursor-not-allowed"
+                                        title="Trang trước"
                                     >
-                                        Trước
+                                        <ChevronLeft size={14} />
                                     </button>
-                                    {(() => {
-                                        const totalPages = Math.ceil(filteredHistory.length / pageSize) || 1;
-                                        return [...Array(totalPages)].map((_, i) => {
-                                            const pNum = i + 1;
-                                            if (pNum === 1 || pNum === totalPages || (pNum >= page - 2 && pNum <= page + 2)) {
-                                                return (
-                                                    <button
-                                                        key={pNum}
-                                                        onClick={() => setPage(pNum)}
-                                                        className={cn(
-                                                            "w-8 h-8 rounded-xl text-xs font-black transition-all",
-                                                            page === pNum
-                                                                ? "bg-primary text-white border-0"
-                                                                : "border border-border text-primary hover:bg-primary/10"
-                                                        )}
-                                                    >
-                                                        {pNum}
-                                                    </button>
-                                                );
-                                            }
-                                            if (pNum === page - 3 || pNum === page + 3) return <span key={pNum} className="px-1 text-muted">...</span>;
-                                            return null;
-                                        });
-                                    })()}
+                                    {[...Array(totalPages)].map((_, i) => {
+                                        const pNum = i + 1;
+                                        if (pNum === 1 || pNum === totalPages || (pNum >= page - 2 && pNum <= page + 2)) {
+                                            return (
+                                                <button
+                                                    type="button"
+                                                    key={pNum}
+                                                    onClick={() => setPage(pNum)}
+                                                    className={cn(
+                                                        "min-w-[28px] h-7 px-2 rounded-lg text-[11px] font-black transition-all cursor-pointer tabular-nums",
+                                                        page === pNum
+                                                            ? "bg-gradient-to-r from-primary to-[#3a681d] dark:from-emerald-600 dark:to-emerald-500 text-white shadow-sm"
+                                                            : "border border-primary/15 dark:border-slate-700 text-primary dark:text-emerald-300 hover:bg-primary/10"
+                                                    )}
+                                                >
+                                                    {pNum}
+                                                </button>
+                                            );
+                                        }
+                                        if (pNum === page - 3 || pNum === page + 3) return <span key={pNum} className="px-1 text-slate-400 text-xs">...</span>;
+                                        return null;
+                                    })}
                                     <button
-                                        disabled={page === Math.ceil(filteredHistory.length / pageSize) || filteredHistory.length === 0}
-                                        onClick={() => setPage(p => Math.min(Math.ceil(filteredHistory.length / pageSize), p + 1))}
-                                        className="px-3 py-1.5 border border-border rounded-xl text-[10px] font-black uppercase tracking-widest disabled:opacity-30 hover:bg-primary/10 transition-all text-primary"
+                                        type="button"
+                                        disabled={page === totalPages || filteredHistory.length === 0}
+                                        onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                                        className="p-1.5 border border-primary/15 dark:border-slate-700 rounded-lg disabled:opacity-30 hover:bg-primary/10 transition-all text-primary dark:text-emerald-300 cursor-pointer disabled:cursor-not-allowed"
+                                        title="Trang sau"
                                     >
-                                        Sau
+                                        <ChevronRight size={14} />
                                     </button>
                                 </div>
                             </div>
                         )}
                     </div>
                 ) : (
-                    <div className="flex-1 flex flex-col items-center justify-center text-gray-400 gap-4">
-                        <Package size={64} className="opacity-20" />
-                        <p className="font-bold uppercase tracking-widest text-xs">Chọn sản phẩm để xem nhật ký kho</p>
+                    <div className="flex-1 flex flex-col items-center justify-center text-slate-400 gap-3 p-6">
+                        <div className="w-14 h-14 rounded-2xl bg-primary/[0.07] text-primary/50 flex items-center justify-center">
+                            <Package size={28} />
+                        </div>
+                        <p className="font-bold uppercase tracking-widest text-xs">Chọn sản phẩm ở ô tìm kiếm phía trên để xem nhật ký kho</p>
                     </div>
                 )}
             </div>
@@ -1180,6 +1397,23 @@ const ProductMovementReport = ({ onEditOrder }) => {
     const [showPartnerList, setShowPartnerList] = useState(false);
     const [partnerActiveIndex, setPartnerActiveIndex] = useState(0);
     const [productActiveIndex, setProductActiveIndex] = useState(0);
+    const partnerWrapRef = useRef(null);
+    const prodWrapRef = useRef(null);
+    const partnerScrollRef = useRef(null);
+    const prodScrollRef = useRef(null);
+
+    useEffect(() => {
+        const handleOutside = (e) => {
+            if (partnerWrapRef.current && !partnerWrapRef.current.contains(e.target)) {
+                setShowPartnerList(false);
+            }
+            if (prodWrapRef.current && !prodWrapRef.current.contains(e.target)) {
+                setShowProdList(false);
+            }
+        };
+        document.addEventListener('mousedown', handleOutside);
+        return () => document.removeEventListener('mousedown', handleOutside);
+    }, []);
 
     // Pagination state
     const [currentPage, setCurrentPage] = useState(() => Number(localStorage.getItem('summary_movement_currentPage')) || 1);
@@ -1198,14 +1432,14 @@ const ProductMovementReport = ({ onEditOrder }) => {
 
     useEffect(() => {
         const timer = setTimeout(() => {
-            if (partnerSearch.length > 1) {
-                axios.get('/api/partners', { params: { search: partnerSearch, limit: 10 } })
+            if (partnerSearch.trim().length >= 1) {
+                axios.get('/api/partners', { params: { search: partnerSearch.trim(), limit: 15 } })
                     .then(res => setPartnersList(Array.isArray(res.data) ? res.data : (res.data.items || [])))
                     .catch(console.error);
             } else {
                 setPartnersList([]);
             }
-        }, 300);
+        }, 200);
         return () => clearTimeout(timer);
     }, [partnerSearch]);
 
@@ -1218,16 +1452,23 @@ const ProductMovementReport = ({ onEditOrder }) => {
 
     useEffect(() => {
         const timer = setTimeout(() => {
-            if (searchProd.length > 1) {
-                axios.get('/api/products', { params: { search: searchProd, limit: 10 } })
+            if (searchProd.trim().length >= 1) {
+                axios.get('/api/products', { params: { search: searchProd.trim(), limit: 15 } })
                     .then(res => setProducts(Array.isArray(res.data) ? res.data : (res.data.items || [])))
                     .catch(console.error);
             } else {
                 setProducts([]);
             }
-        }, 300);
+        }, 200);
         return () => clearTimeout(timer);
     }, [searchProd]);
+
+    const handleSelectMovementPartner = useCallback((p) => {
+        setSelectedPartner(p);
+        setShowPartnerList(false);
+        setPartnerSearch('');
+        setPartnerActiveIndex(0);
+    }, []);
 
     const fetchData = async () => {
         setLoading(true);
@@ -1392,76 +1633,116 @@ const ProductMovementReport = ({ onEditOrder }) => {
     }, [paginatedMovement]);
 
     return (
-        <div className="flex flex-col h-full overflow-hidden">
-            {/* Filters Header */}
-            <div className="bg-transparent p-5 rounded-2xl border border-border mb-4 flex flex-col gap-4 relative z-[110] shadow-none">
-                <div className="flex flex-wrap items-center gap-6">
-                    <div className="flex items-center gap-3">
-                        <div className="flex items-center gap-2">
-                            <CustomDatePicker max={getTodayStr()} value={startDate} onChange={e => setStartDate(e.target.value)} />
-                            <span className="text-gray-400 font-bold">→</span>
-                            <CustomDatePicker max={getTodayStr()} value={endDate} onChange={e => setEndDate(e.target.value)} />
+        <div className="flex flex-col h-full min-h-0 overflow-hidden gap-2.5">
+            {/* Compact Themed Filter Bar */}
+            <div className="pos-card bg-gradient-to-r from-primary/[0.06] via-transparent to-[#d4a574]/[0.08] dark:from-primary/[0.12] dark:via-transparent dark:to-[#d4a574]/[0.08] px-3.5 py-2.5 rounded-2xl border border-primary/20 dark:border-primary/25 flex flex-col gap-2 relative z-[110] shrink-0">
+                {/* Row 1: Date Range + Quick Presets + Brand + Type + Actions */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex items-center gap-1.5 bg-white/75 dark:bg-slate-900/60 border border-primary/20 rounded-xl px-2 py-0.5">
+                            <CustomDatePicker
+                                max={getTodayStr()}
+                                value={startDate}
+                                onChange={e => setStartDate(e.target.value)}
+                                className="w-[128px]"
+                                inputClassName="bg-transparent border-none shadow-none text-xs font-bold text-primary dark:text-white px-1 py-1"
+                            />
+                            <span className="text-slate-400 text-xs font-black">→</span>
+                            <CustomDatePicker
+                                max={getTodayStr()}
+                                value={endDate}
+                                onChange={e => setEndDate(e.target.value)}
+                                className="w-[128px]"
+                                inputClassName="bg-transparent border-none shadow-none text-xs font-bold text-primary dark:text-white px-1 py-1"
+                            />
                         </div>
-                        <div className="flex gap-1">
+
+                        <div className="flex items-center gap-0.5 bg-white/70 dark:bg-slate-900/50 border border-primary/20 rounded-xl p-0.5">
                             {[
                                 { label: '7 ngày', value: 7 },
                                 { label: 'Tháng này', value: 'month' },
                                 { label: 'Tất cả', value: 'all' }
                             ].map(q => (
-                                <button key={q.label} onClick={() => setQuickDate(q.value)} className="px-2.5 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-tighter bg-primary/10 text-primary hover:bg-primary hover:text-white transition-all">
+                                <button
+                                    key={q.label}
+                                    onClick={() => setQuickDate(q.value)}
+                                    className="px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:bg-primary hover:text-white transition-all"
+                                >
                                     {q.label}
                                 </button>
                             ))}
                         </div>
+
+                        <CustomSelect
+                            icon={<Tag size={13} />}
+                            className="min-w-[140px] text-xs font-bold bg-white/75 dark:bg-slate-900/60 border-primary/20"
+                            value={selectedBrand}
+                            onChange={e => setSelectedBrand(e.target.value)}
+                            options={[
+                                { value: "", label: "Tất cả hãng" },
+                                ...brands.map(b => ({ value: b, label: b }))
+                            ]}
+                        />
+
+                        <CustomSelect
+                            className="min-w-[160px] text-xs font-bold bg-white/75 dark:bg-slate-900/60 border-primary/20"
+                            value={selectedType}
+                            onChange={e => { setSelectedType(e.target.value); setCurrentPage(1); }}
+                            options={[
+                                { value: "", label: "Tất cả biến động" },
+                                { value: "Sale", label: "Chỉ bán hàng (Xuất)" },
+                                { value: "Purchase", label: "Chỉ nhập hàng (Nhập)" },
+                                { value: "Return", label: "Chỉ trả hàng (Khách / NCC)" }
+                            ]}
+                        />
                     </div>
 
-                    <div className="flex items-center gap-3">
-                        <div className="flex items-center gap-2 bg-transparent px-4 py-1.5 rounded-xl border border-border shadow-none focus-within:border-primary/50 transition-all">
-                            <Tag size={16} className="text-muted shrink-0" />
-                            <CustomSelect
-                                className="border-0 p-0 min-w-[120px]"
-                                value={selectedBrand}
-                                onChange={e => setSelectedBrand(e.target.value)}
-                                options={[
-                                    { value: "", label: "Tất cả hãng" },
-                                    ...brands.map(b => ({ value: b, label: b }))
-                                ]}
-                            />
-                        </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                        <CustomSelect
+                            className="min-w-[92px] text-xs font-bold bg-white/75 dark:bg-slate-900/60 border-primary/20"
+                            value={pageSize}
+                            onChange={e => { setPageSize(Number(e.target.value)); setCurrentPage(1); }}
+                            options={[
+                                { value: 20, label: "20 dòng" },
+                                { value: 50, label: "50 dòng" },
+                                { value: 100, label: "100 dòng" },
+                                { value: 500, label: "500 dòng" }
+                            ]}
+                        />
+                        <button
+                            onClick={fetchData}
+                            className="p-2 bg-white/75 dark:bg-slate-900/60 text-primary hover:bg-primary hover:text-white rounded-xl transition-all border border-primary/20 active:scale-95"
+                            title="Làm mới"
+                        >
+                            <RefreshCw className={cn("w-4 h-4", loading && "animate-spin")} />
+                        </button>
+                        <button
+                            onClick={exportToExcel}
+                            className="flex items-center gap-1.5 px-3 py-2 bg-primary hover:bg-primary/90 text-white rounded-xl transition-all font-bold text-xs shadow-xs active:scale-95"
+                            title="Xuất file Excel"
+                        >
+                            <FileSpreadsheet className="w-3.5 h-3.5" />
+                            <span>Xuất Excel</span>
+                        </button>
                     </div>
+                </div>
 
-                    <div className="flex items-center gap-3">
-                        <div className="flex items-center gap-2 bg-transparent px-4 py-1.5 rounded-xl border border-border shadow-none focus-within:border-primary/50 transition-all">
-                            <span className="text-[10px] font-black text-muted uppercase underline decoration-primary/30 decoration-2 shrink-0">LOẠI</span>
-                            <CustomSelect
-                                className="border-0 p-0 min-w-[150px]"
-                                dropdownClassName="uppercase"
-                                value={selectedType}
-                                onChange={e => { setSelectedType(e.target.value); setCurrentPage(1); }}
-                                options={[
-                                    { value: "", label: "TẤT CẢ BIẾN ĐỘNG" },
-                                    { value: "Sale", label: "CHỈ BÁN HÀNG" },
-                                    { value: "Purchase", label: "CHỈ NHẬP HÀNG" },
-                                    { value: "Return", label: "CHỈ TRẢ HÀNG (KHÁCH TRẢ / TRẢ NCC)" }
-                                ]}
-                            />
-                        </div>
-                    </div>
-
-                    <div className="w-64 relative">
-                        <div className="flex items-center gap-2 bg-transparent px-4 py-2 rounded-xl border border-border shadow-none focus-within:border-primary/50 transition-all">
-                            <Users size={16} className="text-muted" />
+                {/* Row 2: Partner Filter + Multi-Product Search */}
+                <div className="flex flex-wrap items-center gap-2">
+                    <div className="w-full sm:w-64 relative" ref={partnerWrapRef}>
+                        <div className="flex items-center gap-2 bg-white/75 dark:bg-slate-900/60 px-3 py-1.5 rounded-xl border border-primary/20 focus-within:border-primary transition-all">
+                            <Users size={14} className="text-primary/70 shrink-0" />
                             <input
                                 type="text"
                                 placeholder={selectedPartner ? selectedPartner.name : "Lọc theo đối tác..."}
-                                className="bg-transparent font-bold text-sm text-primary outline-none w-full"
+                                className="bg-transparent font-bold text-xs text-foreground outline-none w-full placeholder:text-slate-400 placeholder:font-medium"
                                 value={selectedPartner ? "" : partnerSearch}
                                 onChange={e => { setPartnerSearch(e.target.value); setShowPartnerList(true); setPartnerActiveIndex(0); }}
                                 onFocus={() => setShowPartnerList(true)}
                                 onKeyDown={e => {
                                     if (e.key === 'ArrowDown') {
                                         e.preventDefault();
-                                        setPartnerActiveIndex(prev => Math.min(prev + 1, partnersList.length - 1));
+                                        setPartnerActiveIndex(prev => Math.min(prev + 1, Math.max(0, partnersList.length - 1)));
                                     } else if (e.key === 'ArrowUp') {
                                         e.preventDefault();
                                         setPartnerActiveIndex(prev => Math.max(prev - 1, 0));
@@ -1469,72 +1750,51 @@ const ProductMovementReport = ({ onEditOrder }) => {
                                         setShowPartnerList(false);
                                     } else if (e.key === 'Enter' && partnersList[partnerActiveIndex]) {
                                         e.preventDefault();
-                                        setSelectedPartner(partnersList[partnerActiveIndex]);
-                                        setShowPartnerList(false);
-                                        setPartnerSearch('');
+                                        handleSelectMovementPartner(partnersList[partnerActiveIndex]);
                                     }
                                 }}
                             />
                             {selectedPartner && (
-                                <button onClick={() => setSelectedPartner(null)} className="text-rose-500 font-black text-lg">×</button>
+                                <button onClick={() => setSelectedPartner(null)} className="text-rose-500 hover:text-rose-600 font-black text-sm leading-none">×</button>
                             )}
                         </div>
-                        <AnimatePresence>
-                            {showPartnerList && (partnerSearch.length > 1 || partnersList.length > 0) && (
-                                <m.div
-                                    initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                                    exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                                    transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                                    className="dropdown-premium !z-[200] max-h-72 overflow-auto no-scrollbar bg-transparent border border-border"
-                                >
-                                    {partnersList.length === 0 ? (
-                                        <div className="p-4 text-center text-xs font-bold text-gray-400 italic">Không tìm thấy đối tác</div>
-                                    ) : partnersList.map((p, idx) => (
-                                        <div
-                                            key={p.id}
-                                            onClick={() => { setSelectedPartner(p); setShowPartnerList(false); setPartnerSearch(''); }}
-                                            className={cn("dropdown-item flex flex-col gap-0.5", partnerActiveIndex === idx && "active")}
-                                            onMouseEnter={() => setPartnerActiveIndex(idx)}
-                                        >
-                                            <div className="font-black text-sm">{p.name}</div>
-                                            <div className="text-[10px] opacity-70 font-bold uppercase tracking-wider">
-                                                {p.phone || 'Không có sđt'} • {p.type === 'Customer' ? 'Khách hàng' : 'Nhà cung cấp'}
-                                            </div>
-                                        </div>
-                                    ))}
-                                </m.div>
-                            )}
-                        </AnimatePresence>
+                        <POSPartnerDropdown
+                            isOpen={showPartnerList && Boolean(partnerSearch.trim().length > 0)}
+                            searchQuery={partnerSearch}
+                            filteredPartners={partnersList}
+                            activeIndex={partnerActiveIndex}
+                            scrollRef={partnerScrollRef}
+                            onHover={setPartnerActiveIndex}
+                            onSelectPartner={handleSelectMovementPartner}
+                            showRetailOption={false}
+                            defaultWidth={480}
+                        />
                     </div>
 
-                    <div className="flex-1 min-w-[300px] relative group">
-                        <div className="flex flex-wrap gap-2 p-2.5 bg-transparent border border-border rounded-xl min-h-[46px] group-focus-within:border-primary/50 transition-all shadow-none">
+                    <div className="flex-1 min-w-[260px] relative group" ref={prodWrapRef}>
+                        <div className="flex flex-wrap items-center gap-1.5 px-3 py-1.5 bg-white/75 dark:bg-slate-900/60 border border-primary/20 rounded-xl min-h-[34px] group-focus-within:border-primary transition-all">
                             {selectedProducts.map(p => (
-                                <m.span
-                                    layout
-                                    initial={{ scale: 0.8, opacity: 0 }}
-                                    animate={{ scale: 1, opacity: 1 }}
+                                <span
                                     key={p.id}
-                                    className="bg-primary text-white text-[10px] font-bold px-2.5 py-1 rounded-lg flex items-center gap-2"
+                                    className="bg-primary text-white text-[10px] font-bold px-2 py-0.5 rounded-lg flex items-center gap-1.5"
                                 >
                                     {p.name}
-                                    <button onClick={() => removeProduct(p.id)} className="hover:text-rose-300 transition-colors font-black text-xs">×</button>
-                                </m.span>
+                                    <button onClick={() => removeProduct(p.id)} className="hover:text-rose-200 transition-colors font-black text-xs leading-none">×</button>
+                                </span>
                             ))}
-                            <div className="flex-1 flex items-center relative">
-                                <Search className="w-4 h-4 text-gray-400 absolute left-0" />
+                            <div className="flex-1 flex items-center relative min-w-[160px]">
+                                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-0" />
                                 <input
                                     type="text"
-                                    placeholder={selectedProducts.length === 0 ? "Chọn mặt hàng để theo dõi..." : ""}
-                                    className="w-full bg-transparent pl-6 text-sm outline-none font-medium"
+                                    placeholder={selectedProducts.length === 0 ? "Chọn mặt hàng để theo dõi..." : "Thêm mặt hàng..."}
+                                    className="w-full bg-transparent pl-5 text-xs outline-none font-semibold text-foreground placeholder:text-slate-400 placeholder:font-medium"
                                     value={searchProd}
                                     onChange={e => { setSearchProd(e.target.value); setShowProdList(true); setProductActiveIndex(0); }}
                                     onFocus={() => setShowProdList(true)}
                                     onKeyDown={e => {
                                         if (e.key === 'ArrowDown') {
                                             e.preventDefault();
-                                            setProductActiveIndex(prev => Math.min(prev + 1, products.length - 1));
+                                            setProductActiveIndex(prev => Math.min(prev + 1, Math.max(0, products.length - 1)));
                                         } else if (e.key === 'ArrowUp') {
                                             e.preventDefault();
                                             setProductActiveIndex(prev => Math.max(prev - 1, 0));
@@ -1548,257 +1808,241 @@ const ProductMovementReport = ({ onEditOrder }) => {
                                 />
                             </div>
                             {selectedProducts.length > 0 && (
-                                <button onClick={() => setSelectedProducts([])} className="text-[10px] font-black uppercase text-rose-500 hover:text-rose-700 px-2 border-l border-gray-200">Xóa hết</button>
+                                <button onClick={() => setSelectedProducts([])} className="text-[10px] font-bold text-rose-500 hover:text-rose-600 px-1.5 border-l border-border">Xóa hết</button>
                             )}
                         </div>
 
                         <AnimatePresence>
-                            {showProdList && (searchProd.length > 1 || products.length > 0) && (
-                                <m.div
-                                    initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                                    exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                                    transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                                    className="dropdown-premium !z-[200] max-h-80 overflow-auto no-scrollbar bg-transparent border border-border"
+                            {showProdList && Boolean(searchProd.trim().length > 0) && (
+                                <ResizableDropdownContainer
+                                    key="summary-product-dropdown"
+                                    id="summary-product-dropdown"
+                                    dropdownKey="summary-product-dropdown"
+                                    storageKey="pos_product_dropdown_size"
+                                    coords={null}
+                                    defaultWidth={640}
+                                    defaultMaxHeight={420}
+                                    className="!z-[3000] frosted-glass dropdown-frosted-glass"
+                                    scrollRef={prodScrollRef}
+                                    itemCount={products.length}
                                 >
                                     {products.length === 0 ? (
-                                        <div className="p-6 text-center text-xs font-bold text-gray-400 italic">Không tìm thấy sản phẩm phù hợp</div>
+                                        <div className="p-5 text-center text-xs font-bold text-slate-400 italic">Không tìm thấy sản phẩm phù hợp</div>
                                     ) : (
                                         products.map((p, idx) => (
-                                            <div
+                                            <ProductSearchItem
                                                 key={p.id}
-                                                onClick={() => addProduct(p)}
-                                                className={cn("dropdown-item flex justify-between items-center", productActiveIndex === idx && "active")}
-                                                onMouseEnter={() => setProductActiveIndex(idx)}
-                                            >
-                                                <div className="flex flex-col gap-0.5">
-                                                    <span className="text-sm font-black">{p.name}</span>
-                                                    <span className="text-[10px] opacity-70 font-bold uppercase tracking-widest">{p.brand || 'N/A'} • {p.unit}</span>
-                                                </div>
-                                                <div className={cn("p-2 rounded-lg transition-all scale-75 group-hover:scale-110", productActiveIndex === idx ? "bg-white/20 text-white" : "bg-primary/10 text-primary")}>
-                                                    <RefreshCw size={14} />
-                                                </div>
-                                            </div>
+                                                product={p}
+                                                index={idx}
+                                                isActive={productActiveIndex === idx}
+                                                accountingEnabled={false}
+                                                onHover={setProductActiveIndex}
+                                                onSelect={addProduct}
+                                            />
                                         ))
                                     )}
-                                </m.div>
+                                </ResizableDropdownContainer>
                             )}
                         </AnimatePresence>
                     </div>
+                </div>
+            </div>
 
-                    <div className="flex items-center gap-2">
-                        <div className="flex items-center gap-2 bg-transparent px-3 py-1 rounded-xl border border-border shadow-none transition-all focus-within:border-primary/50">
-                            <span className="text-[10px] font-black text-muted uppercase">HIỆN</span>
-                            <CustomSelect
-                                className="border-0 p-0 min-w-[60px]"
-                                value={pageSize}
-                                onChange={e => { setPageSize(Number(e.target.value)); setCurrentPage(1); }}
-                                options={[
-                                    { value: 20, label: "20" },
-                                    { value: 50, label: "50" },
-                                    { value: 100, label: "100" },
-                                    { value: 500, label: "500" }
-                                ]}
-                            />
+            {/* Compact 4-Column Themed KPI Strip (replaces cramped 2-row sticky tfoot) */}
+            <div className="pos-card bg-transparent border border-primary/20 dark:border-primary/25 rounded-2xl overflow-hidden shrink-0">
+                <div className="grid grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 xl:divide-x divide-border/70">
+                    <div className="px-4 py-2 bg-gradient-to-br from-amber-500/[0.09] to-transparent dark:from-amber-500/[0.12] flex items-center justify-between gap-2">
+                        <div>
+                            <p className="text-[10px] font-extrabold text-amber-700/80 dark:text-amber-400 uppercase tracking-wider">Tổng nhập kho (+)</p>
+                            <p className="text-lg font-black text-amber-700 dark:text-amber-400 tabular-nums leading-snug">
+                                +{totals.qtyIn.toLocaleString()}
+                            </p>
+                            <p className="text-[10px] font-semibold text-slate-400">Trang này: +{pageTotals.qtyIn.toLocaleString()}</p>
                         </div>
+                        <div className="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 hidden sm:flex items-center justify-center shrink-0">
+                            <ArrowDownLeft size={16} />
+                        </div>
+                    </div>
 
-                        <div className="flex items-center gap-1.5 ml-2">
-                            <m.button
-                                whileTap={{ scale: 0.9 }}
-                                onClick={fetchData}
-                                className="p-2.5 bg-primary/10 text-primary hover:bg-primary hover:text-white rounded-xl transition-all border border-border"
-                                title="Làm mới"
-                            >
-                                <RefreshCw className={cn("w-4 h-4", loading && "animate-spin")} />
-                            </m.button>
-                            <m.button
-                                whileTap={{ scale: 0.9 }}
-                                onClick={exportToExcel}
-                                className="flex items-center gap-1.5 px-3 py-2 bg-emerald-600/10 text-emerald-700 hover:bg-emerald-600 hover:text-white rounded-xl transition-all border border-emerald-500/20 font-bold text-xs"
-                                title="Xuất file Excel"
-                            >
-                                <FileSpreadsheet className="w-4 h-4" />
-                                <span>Xuất Excel</span>
-                            </m.button>
+                    <div className="px-4 py-2 bg-gradient-to-br from-emerald-500/[0.09] to-transparent dark:from-emerald-500/[0.12] flex items-center justify-between gap-2">
+                        <div>
+                            <p className="text-[10px] font-extrabold text-emerald-700/80 dark:text-emerald-400 uppercase tracking-wider">Tổng xuất kho (-)</p>
+                            <p className="text-lg font-black text-emerald-600 dark:text-emerald-400 tabular-nums leading-snug">
+                                -{totals.qtyOut.toLocaleString()}
+                            </p>
+                            <p className="text-[10px] font-semibold text-slate-400">Trang này: -{pageTotals.qtyOut.toLocaleString()}</p>
+                        </div>
+                        <div className="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hidden sm:flex items-center justify-center shrink-0">
+                            <ArrowUpRight size={16} />
+                        </div>
+                    </div>
+
+                    <div className="px-4 py-2 bg-gradient-to-br from-purple-500/[0.08] to-transparent dark:from-purple-500/[0.12] flex items-center justify-between gap-2">
+                        <div>
+                            <p className="text-[10px] font-extrabold text-purple-700/80 dark:text-purple-400 uppercase tracking-wider">Khách trả / Bản ghi</p>
+                            <p className="text-lg font-black text-purple-700 dark:text-purple-400 tabular-nums leading-snug">
+                                {totals.qtyCustomerReturn > 0 ? `+${totals.qtyCustomerReturn.toLocaleString()} trả` : `${processedMovement.length.toLocaleString()} dòng`}
+                            </p>
+                            <p className="text-[10px] font-semibold text-slate-400">Tổng {processedMovement.length.toLocaleString()} bản ghi biến động</p>
+                        </div>
+                        <div className="w-8 h-8 rounded-xl bg-purple-500/15 text-purple-600 dark:text-purple-400 hidden sm:flex items-center justify-center shrink-0">
+                            <Package size={16} />
+                        </div>
+                    </div>
+
+                    <div className="px-4 py-2 bg-gradient-to-br from-primary/[0.09] to-transparent dark:from-primary/[0.16] flex items-center justify-between gap-2">
+                        <div>
+                            <p className="text-[10px] font-extrabold text-primary/80 dark:text-emerald-400 uppercase tracking-wider">Tổng giá trị danh sách</p>
+                            <p className="text-lg font-black text-primary dark:text-emerald-400 tabular-nums leading-snug">
+                                {Math.round(totals.totalVal || 0).toLocaleString()} <span className="text-xs font-bold opacity-75">đ</span>
+                            </p>
+                            <p className="text-[10px] font-semibold text-slate-400">Trang này: {Math.round(pageTotals.totalVal || 0).toLocaleString()} đ</p>
+                        </div>
+                        <div className="w-8 h-8 rounded-xl bg-primary/15 text-primary dark:text-emerald-400 hidden sm:flex items-center justify-center shrink-0">
+                            <BarChart3 size={16} />
                         </div>
                     </div>
                 </div>
             </div>
 
             {/* Content Table */}
-            <div className="flex-1 bg-transparent rounded-3xl border border-border overflow-hidden flex flex-col relative transition-all shadow-none">
+            <div className="pos-card flex-1 min-h-0 bg-transparent rounded-2xl border border-primary/20 dark:border-primary/25 overflow-hidden flex flex-col relative transition-all">
                 {error && (
                     <div className="absolute inset-0 z-50 flex items-center justify-center bg-transparent backdrop-blur-sm">
                         <div className="bg-rose-50 text-rose-700 p-6 rounded-2xl shadow border border-rose-200 flex flex-col items-center gap-4">
-                            <AlertCircle size={40} />
-                            <p className="font-black text-center">{error}</p>
-                            <button onClick={fetchData} className="px-6 py-2 bg-rose-600 text-white rounded-xl font-bold">Thử lại</button>
+                            <AlertCircle size={36} />
+                            <p className="font-bold text-sm text-center">{error}</p>
+                            <button onClick={fetchData} className="px-5 py-2 bg-rose-600 text-white rounded-xl text-xs font-bold">Thử lại</button>
                         </div>
                     </div>
                 )}
 
-                <div className="overflow-auto flex-1 custom-scrollbar">
-                    <table className="w-full text-left text-sm border-separate border-spacing-0">
-                        <thead className="bg-primary/5 border-b border-border sticky top-0 z-10 print:hidden text-[10px] font-black tracking-widest text-muted uppercase">
-                            <tr className="border-none">
-                                <th className="py-4 px-6 text-center border-r border-border">Thời gian</th>
-                                <th className="py-4 px-6 text-center border-r border-border">Chứng Tư</th>
-                                <th className="py-4 px-6 text-left border-r border-border">Sản Phẩm</th>
-                                <th className="py-4 px-6 text-center border-r border-border">Phân Loại</th>
-                                <th className="py-4 px-6 text-center border-r border-border">Đối Tác</th>
-                                <th className="py-4 px-6 text-center border-r border-border">SL Đổi</th>
-                                <th className="py-4 px-6 text-center border-r border-border">Đơn Giá</th>
-                                <th className="py-4 px-6 text-center">Thành Tiền</th>
+                <div className="overflow-auto flex-1 min-h-0 custom-scrollbar">
+                    <table className="w-full text-left text-xs border-collapse min-w-[820px]">
+                        <thead className="bg-primary/[0.08] dark:bg-primary/[0.15] border-b border-primary/15 sticky top-0 z-10 print:hidden text-[10px] font-extrabold tracking-wider text-primary/85 dark:text-emerald-300/90 uppercase backdrop-blur-md">
+                            <tr>
+                                <th className="w-28 py-2.5 px-4">Ngày / Giờ</th>
+                                <th className="w-32 py-2.5 px-3">Chứng từ</th>
+                                <th className="py-2.5 px-3">Sản phẩm</th>
+                                <th className="w-28 py-2.5 px-3 text-center">Phân loại</th>
+                                <th className="w-40 py-2.5 px-3">Đối tác</th>
+                                <th className="w-24 py-2.5 px-3 text-right">SL đổi</th>
+                                <th className="w-28 py-2.5 px-3 text-right">Đơn giá</th>
+                                <th className="w-32 py-2.5 px-4 text-right">Thành tiền</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-border">
+                        <tbody className="divide-y divide-border/60">
                             {loading ? (
-                                Array.from({ length: 8 }).map((_, i) => (
-                                    <tr key={i} className="animate-pulse bg-white/30">
+                                Array.from({ length: 10 }).map((_, i) => (
+                                    <tr key={i} className="animate-pulse">
                                         {Array.from({ length: 8 }).map((_, j) => (
-                                            <td key={j} className="px-6 py-6"><div className="h-4 bg-gray-200/50 rounded-lg w-full"></div></td>
+                                            <td key={j} className="px-3.5 py-2.5"><div className="h-3.5 bg-slate-200/60 dark:bg-slate-800/60 rounded w-full" /></td>
                                         ))}
                                     </tr>
                                 ))
                             ) : processedMovement.length === 0 ? (
                                 <tr>
-                                    <td colSpan="8" className="text-center py-24 text-gray-400">
-                                        <div className="flex flex-col items-center gap-4">
-                                            <div className="p-8 bg-primary/10 rounded-full">
-                                                <ShoppingBag size={64} className="opacity-30 text-primary" />
+                                    <td colSpan="8" className="text-center py-16 text-slate-400">
+                                        <div className="flex flex-col items-center gap-2.5">
+                                            <div className="p-4 bg-primary/10 rounded-2xl">
+                                                <ShoppingBag size={32} className="opacity-40 text-primary" />
                                             </div>
-                                            <div className="flex flex-col gap-1">
-                                                <span className="font-black uppercase tracking-widest text-xs text-muted">Chưa có dữ liệu biến động</span>
-                                                <span className="text-[10px] opacity-60">Hãy thay đổi bộ lọc hoặc chọn mặt hàng khác</span>
-                                            </div>
+                                            <span className="font-bold text-sm text-slate-500">Chưa có dữ liệu biến động</span>
+                                            <span className="text-xs text-slate-400">Thử thay đổi khoảng ngày hoặc bộ lọc khác</span>
                                         </div>
                                     </td>
                                 </tr>
                             ) : (
                                 paginatedMovement.map((item, idx) => (
-                                    <tr key={idx} className="hover:bg-primary/5 transition-all group border-b border-border">
-                                        <td className="px-6 py-4 text-xs font-bold text-muted whitespace-nowrap text-center">
-                                            {new Date(item.date).toLocaleDateString('vi-VN')}
-                                            <span className="block opacity-50 text-[10px] font-normal">{new Date(item.date).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}</span>
-                                        </td>
-                                        <td className="px-6 py-4 text-center">
-                                            <button
-                                                onClick={() => onEditOrder({ display_id: item.display_id, id: item.order_id })}
-                                                className="text-primary font-black hover:underline underline-offset-4 decoration-primary/30"
-                                            >
-                                                {item.display_id}
-                                            </button>
-                                        </td>
-                                        <td className="px-6 py-4 text-left">
-                                            <div className="flex flex-col items-start">
-                                                <span className="font-black text-foreground">{item.product_name}</span>
-                                                <span className="text-[10px] font-bold text-muted group-hover:text-primary transition-colors uppercase tracking-tight">{item.brand || 'Không có hãng'}</span>
+                                    <tr key={idx} className="hover:bg-primary/[0.06] dark:hover:bg-primary/[0.12] even:bg-primary/[0.018] dark:even:bg-white/[0.015] transition-colors group">
+                                        <td className="px-4 py-2 whitespace-nowrap">
+                                            <div className="font-extrabold text-slate-800 dark:text-slate-100 tabular-nums leading-tight">
+                                                {new Date(item.date).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })}
+                                            </div>
+                                            <div className="text-[10px] font-semibold text-slate-400 tabular-nums">
+                                                {new Date(item.date).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
                                             </div>
                                         </td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-center">
+                                        <td className="px-3 py-2 whitespace-nowrap">
+                                            <button
+                                                onClick={() => onEditOrder({ display_id: item.display_id, id: item.order_id })}
+                                                className="text-primary dark:text-[#d4a574] font-black hover:underline underline-offset-2"
+                                            >
+                                                #{item.display_id}
+                                            </button>
+                                        </td>
+                                        <td className="px-3 py-2">
+                                            <div className="font-bold text-slate-800 dark:text-slate-100 leading-tight line-clamp-1">{item.product_name}</div>
+                                            {item.brand && (
+                                                <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-tight mt-0.5">{item.brand}</div>
+                                            )}
+                                        </td>
+                                        <td className="px-3 py-2 whitespace-nowrap text-center">
                                             <span className={cn(
-                                                "px-3 py-1 rounded-xl text-[10px] font-black uppercase shadow-sm border",
+                                                "px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold uppercase border inline-block",
                                                 item.isCustomerReturn
-                                                    ? "bg-purple-100 text-purple-700 border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-800"
+                                                    ? "bg-purple-500/12 text-purple-700 border-purple-500/25 dark:text-purple-300"
                                                     : item.isSupplierReturn
-                                                        ? "bg-rose-100 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800"
+                                                        ? "bg-rose-500/12 text-rose-700 border-rose-500/25 dark:text-rose-300"
                                                         : item.type === 'Nhập'
-                                                            ? "bg-amber-100 text-amber-700 border-amber-200"
-                                                            : "bg-emerald-100 text-emerald-700 border-emerald-200"
+                                                            ? "bg-amber-500/12 text-amber-700 border-amber-500/25 dark:text-amber-300"
+                                                            : "bg-emerald-500/12 text-emerald-700 border-emerald-500/25 dark:text-emerald-300"
                                             )}>
                                                 {item.type}
                                             </span>
                                         </td>
-                                        <td className="px-6 py-4 text-center">
-                                            <div className="flex items-center justify-center gap-2">
-                                                <div className={cn(
-                                                    "w-2 h-2 rounded-full",
-                                                    item.isReturn ? "bg-purple-500" : "bg-primary/20"
-                                                )}></div>
-                                                <span className="text-xs font-bold text-gray-600 dark:text-gray-400 truncate max-w-[140px]">
+                                        <td className="px-3 py-2">
+                                            <div className="flex items-center gap-1.5 min-w-0">
+                                                <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", item.isReturn ? "bg-purple-500" : "bg-primary/40")} />
+                                                <span className="font-semibold text-slate-600 dark:text-slate-300 truncate max-w-[150px]" title={item.partner_name || 'Khách lẻ'}>
                                                     {item.partner_name || 'Khách lẻ'}
                                                 </span>
                                             </div>
                                         </td>
                                         <td className={cn(
-                                            "px-6 py-4 text-center font-black text-sm tabular-nums",
+                                            "px-3 py-2 text-right font-black tabular-nums whitespace-nowrap",
                                             item.isCustomerReturn
                                                 ? "text-purple-600 dark:text-purple-400"
                                                 : item.isSupplierReturn
                                                     ? "text-rose-600 dark:text-rose-400"
                                                     : item.type === 'Nhập'
-                                                        ? "text-amber-600"
-                                                        : "text-emerald-600"
+                                                        ? "text-amber-600 dark:text-amber-400"
+                                                        : "text-emerald-600 dark:text-emerald-400"
                                         )}>
                                             {item.changeQty > 0 ? `+${item.absQty.toLocaleString()}` : `-${item.absQty.toLocaleString()}`}
                                         </td>
-                                        <td className="px-6 py-4 text-center font-bold text-gray-500 text-xs tabular-nums">
-                                            {(item.price || 0).toLocaleString()}
+                                        <td className="px-3 py-2 text-right font-semibold text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
+                                            {Math.round(item.price || 0).toLocaleString()}
                                         </td>
-                                        <td className="px-6 py-4 text-center font-black text-foreground tabular-nums">
-                                            {(item.total || 0).toLocaleString()} đ
+                                        <td className="px-4 py-2 text-right font-black text-slate-900 dark:text-white tabular-nums whitespace-nowrap">
+                                            {Math.round(item.total || 0).toLocaleString()} đ
                                         </td>
                                     </tr>
                                 ))
                             )}
                         </tbody>
-
-                        {!loading && processedMovement.length > 0 && (
-                            <tfoot className="sticky bottom-0 bg-card border-t border-border z-20 backdrop-blur-md">
-                                <tr className="bg-transparent">
-                                    <td colSpan="5" className="px-6 py-2 font-black text-[10px] uppercase text-muted text-right">Tổng trang ({paginatedMovement.length} dòng):</td>
-                                    <td className="px-6 py-2 text-right">
-                                        <div className="flex flex-col gap-0.5">
-                                            <div className="text-amber-600 font-black text-[10px]">+{pageTotals.qtyIn.toLocaleString()}</div>
-                                            <div className="text-emerald-600 font-black text-[10px]">-{pageTotals.qtyOut.toLocaleString()}</div>
-                                        </div>
-                                    </td>
-                                    <td></td>
-                                    <td className="px-6 py-2 text-right font-black text-xs text-primary">{pageTotals.totalVal.toLocaleString()} đ</td>
-                                </tr>
-                                <tr className="bg-primary/10">
-                                    <td colSpan="5" className="px-6 py-4 font-black text-xs uppercase text-primary text-right tracking-widest">Toàn bộ danh sách:</td>
-                                    <td className="px-6 py-4 text-right">
-                                        <div className="flex flex-col gap-1">
-                                            <div className="text-amber-700 font-black text-xs">TỔNG NHẬP: +{totals.qtyIn.toLocaleString()}</div>
-                                            <div className="text-emerald-700 font-black text-xs">TỔNG XUẤT: -{totals.qtyOut.toLocaleString()}</div>
-                                            {totals.qtyCustomerReturn > 0 && (
-                                                <div className="text-purple-700 dark:text-purple-400 font-black text-xs">KHÁCH TRẢ: +{totals.qtyCustomerReturn.toLocaleString()}</div>
-                                            )}
-                                        </div>
-                                    </td>
-                                    <td></td>
-                                    <td className="px-6 py-4 text-right font-black text-lg text-primary drop-shadow-none">{totals.totalVal.toLocaleString()} đ</td>
-                                </tr>
-                            </tfoot>
-                        )}
                     </table>
                 </div>
 
-                {/* Pagination Status & Controls */}
+                {/* Compact Pagination Bar */}
                 {!loading && totalPages > 1 && (
-                    <div className="p-4 bg-transparent border-t border-border flex items-center justify-between">
-                        <div className="flex items-center gap-4">
-                            <div className="text-[10px] font-black uppercase text-muted tracking-[0.2em] bg-primary/5 px-3 py-1.5 rounded-lg border border-border">
-                                Trang {currentPage} / {totalPages}
-                            </div>
-                            <div className="text-[10px] font-black uppercase text-primary tracking-widest bg-primary/10 px-3 py-1.5 rounded-lg border border-primary/20">
-                                Tổng {processedMovement.length.toLocaleString()} bản ghi
-                            </div>
+                    <div className="px-4 py-2.5 border-t border-primary/15 bg-primary/[0.03] dark:bg-white/[0.02] flex flex-wrap items-center justify-between gap-2 shrink-0">
+                        <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                            <span>Trang <strong className="text-primary dark:text-[#d4a574]">{currentPage}</strong> / {totalPages}</span>
+                            <span className="opacity-30">•</span>
+                            <span>Tổng <strong className="text-foreground">{processedMovement.length.toLocaleString()}</strong> bản ghi</span>
                         </div>
 
-                        <div className="flex gap-2">
-                            <m.button
-                                whileHover={{ scale: 1.05 }}
-                                whileTap={{ scale: 0.95 }}
+                        <div className="flex items-center gap-1">
+                            <button
                                 onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
                                 disabled={currentPage === 1}
-                                className="w-10 h-10 flex items-center justify-center bg-transparent border border-border rounded-2xl disabled:opacity-30 transition-all hover:bg-primary hover:text-white"
+                                className="w-8 h-8 flex items-center justify-center border border-border rounded-xl disabled:opacity-30 transition-all hover:bg-primary hover:text-white"
                             >
-                                <ChevronLeft size={18} />
-                            </m.button>
+                                <ChevronLeft size={15} />
+                            </button>
 
-                            <div className="flex gap-1.5 px-2">
+                            <div className="flex gap-1 px-1">
                                 {Array.from({ length: Math.min(5, totalPages) }).map((_, i) => {
                                     let pageNum;
                                     if (totalPages <= 5) pageNum = i + 1;
@@ -1807,33 +2051,29 @@ const ProductMovementReport = ({ onEditOrder }) => {
                                     else pageNum = currentPage - 2 + i;
 
                                     return (
-                                        <m.button
+                                        <button
                                             key={pageNum}
-                                            whileHover={{ scale: 1.05 }}
-                                            whileTap={{ scale: 0.95 }}
                                             onClick={() => setCurrentPage(pageNum)}
                                             className={cn(
-                                                "w-10 h-10 rounded-2xl font-black text-xs transition-all border",
+                                                "w-8 h-8 rounded-xl font-black text-xs transition-all border",
                                                 currentPage === pageNum
-                                                    ? "bg-primary text-white border-primary shadow-none scale-110"
-                                                    : "bg-transparent border-border text-muted hover:border-primary"
+                                                    ? "bg-primary text-white border-primary"
+                                                    : "bg-transparent border-border text-slate-500 hover:border-primary hover:text-primary"
                                             )}
                                         >
                                             {pageNum}
-                                        </m.button>
+                                        </button>
                                     );
                                 })}
                             </div>
 
-                            <m.button
-                                whileHover={{ scale: 1.05 }}
-                                whileTap={{ scale: 0.95 }}
+                            <button
                                 onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
                                 disabled={currentPage === totalPages}
-                                className="w-10 h-10 flex items-center justify-center bg-transparent border border-border rounded-2xl disabled:opacity-30 transition-all hover:bg-primary hover:text-white"
+                                className="w-8 h-8 flex items-center justify-center border border-border rounded-xl disabled:opacity-30 transition-all hover:bg-primary hover:text-white"
                             >
-                                <ChevronRight size={18} />
-                            </m.button>
+                                <ChevronRight size={15} />
+                            </button>
                         </div>
                     </div>
                 )}

@@ -1,17 +1,17 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import axios from 'axios';
-import { AnimatePresence, motion as m } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
 import CustomSelect from '../../components/forms/CustomSelect';
-import { 
-    Users, ShieldCheck, UserPlus, Trash2, Key, Save, 
-    X, AlertCircle, CheckCircle2, Shield, UserCircle,
-    Fingerprint, Lock, ShieldAlert, Wheat, Tractor,
-    Camera, Upload, Sparkles, Image as ImageIcon, Check
+import {
+    Users, ShieldCheck, UserPlus, Trash2, Save,
+    X, Shield, Fingerprint, Lock, RefreshCw,
+    Camera, Upload, Sparkles, Check, Search, Pencil
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import Toast from '../../components/widgets/Toast';
 import ConfirmModal from '../../components/modals/ConfirmModal';
+
 export const USER_AVATAR_PRESETS = [
     { id: 'lyang', name: 'Lí An', url: '/mascots/avatar-lyang.webp' },
     { id: 'fox', name: 'Cáo Foxy', url: '/mascots/avatar-fox.webp' },
@@ -26,22 +26,24 @@ export const USER_AVATAR_PRESETS = [
     { id: 'kamran', name: 'Lập Trình', url: '/mascots/avatar-kamran.webp' },
 ];
 
+const DEFAULT_AVATAR_URL = USER_AVATAR_PRESETS[0].url;
+
 const sanitizeAvatarUrl = (url) => {
     if (!url || typeof url !== 'string' || url === 'undefined' || url === 'null') return '';
     const trimmed = url.trim();
     if (
-        trimmed.includes('user_mascot') || 
-        trimmed.includes('farmer_boy') || 
-        trimmed.includes('plant_doctor') || 
+        trimmed.includes('user_mascot') ||
+        trimmed.includes('farmer_boy') ||
+        trimmed.includes('plant_doctor') ||
         trimmed.includes('doraemon')
     ) {
-        return USER_AVATAR_PRESETS[0].url;
+        return DEFAULT_AVATAR_URL;
     }
     return trimmed;
 };
 
 export const getUserAvatar = (user, index = 0) => {
-    if (!user) return USER_AVATAR_PRESETS[0].url;
+    if (!user) return DEFAULT_AVATAR_URL;
     if (user.avatar) {
         const clean = sanitizeAvatarUrl(user.avatar);
         if (clean) return clean;
@@ -51,8 +53,7 @@ export const getUserAvatar = (user, index = 0) => {
         const clean = sanitizeAvatarUrl(custom);
         if (clean) return clean;
     }
-    
-    // Hash username for consistent avatar assignment
+
     const key = user.username || String(user.id || index);
     let hash = 0;
     for (let i = 0; i < key.length; i++) {
@@ -63,8 +64,60 @@ export const getUserAvatar = (user, index = 0) => {
     return USER_AVATAR_PRESETS[idx].url;
 };
 
+const ROLES = [
+    {
+        value: 'admin',
+        shortLabel: 'Admin',
+        label: 'Quản trị viên (Admin)',
+        icon: ShieldCheck,
+        badgeClass: 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/20',
+        tintClass: 'from-rose-500/[0.08] via-transparent to-transparent',
+        iconBoxClass: 'bg-rose-500/12 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400',
+        accentBarClass: 'from-rose-500/80 to-orange-400/70',
+        desc: 'Toàn quyền quản trị, cấu hình, báo cáo và phân quyền hệ thống'
+    },
+    {
+        value: 'accountant',
+        shortLabel: 'Kế toán',
+        label: 'Kế toán (Accountant)',
+        icon: Shield,
+        badgeClass: 'bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-500/20',
+        tintClass: 'from-amber-500/[0.08] via-transparent to-transparent',
+        iconBoxClass: 'bg-amber-500/12 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400',
+        accentBarClass: 'from-amber-500/80 to-yellow-400/70',
+        desc: 'Truy cập POS bán hàng, Nhập hàng và Lịch sử giao dịch'
+    },
+    {
+        value: 'user',
+        shortLabel: 'Nhân viên',
+        label: 'Nhân viên (User)',
+        icon: Fingerprint,
+        badgeClass: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-500/20',
+        tintClass: 'from-indigo-500/[0.08] via-transparent to-transparent',
+        iconBoxClass: 'bg-indigo-500/12 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400',
+        accentBarClass: 'from-indigo-500/80 to-sky-400/70',
+        desc: 'Quyền thao tác bán hàng và nghiệp vụ cơ bản hàng ngày'
+    },
+];
+
+const getRoleMeta = (roleValue) => ROLES.find(r => r.value === roleValue) || ROLES[2];
+
+const MODAL_BACKDROP = {
+    initial: { opacity: 0 },
+    animate: { opacity: 1 },
+    exit: { opacity: 0 },
+    transition: { duration: 0.16, ease: [0.22, 1, 0.36, 1] }
+};
+
+const MODAL_CARD = {
+    initial: { opacity: 0, scale: 0.96, y: 12 },
+    animate: { opacity: 1, scale: 1, y: 0, transition: { duration: 0.2, ease: [0.16, 1, 0.3, 1] } },
+    exit: { opacity: 0, scale: 0.97, y: 8, transition: { duration: 0.13, ease: [0.4, 0, 1, 1] } }
+};
+
 export default function RoleManager() {
     const [users, setUsers] = useState([]);
+    const [originalUsers, setOriginalUsers] = useState({});
     const [loading, setLoading] = useState(true);
     const [savingId, setSavingId] = useState(null);
     const [toast, setToast] = useState(null);
@@ -72,20 +125,17 @@ export default function RoleManager() {
     const [showAddModal, setShowAddModal] = useState(false);
     const [editingAvatarUser, setEditingAvatarUser] = useState(null);
     const [selectedAvatarUrl, setSelectedAvatarUrl] = useState('');
+    const [searchQuery, setSearchQuery] = useState('');
+    const [roleFilter, setRoleFilter] = useState('all');
     const fileInputRef = useRef(null);
+
     const [newUser, setNewUser] = useState({
         username: '',
         password: '',
         display_name: '',
         role: 'user',
-        avatar: USER_AVATAR_PRESETS[0].url
+        avatar: DEFAULT_AVATAR_URL
     });
-
-    const roles = [
-        { value: 'admin', label: 'Quản trị viên (Admin)', icon: ShieldCheck, color: 'text-rose-500', desc: 'Toàn quyền truy cập hệ thống' },
-        { value: 'accountant', label: 'Kế toán (Accountant)', icon: Shield, color: 'text-amber-500', desc: 'Chỉ xem POS, Nhập hàng, Lịch sử' },
-        { value: 'user', label: 'Nhân viên (User)', icon: Fingerprint, color: 'text-indigo-500', desc: 'Quyền hạn cơ bản' },
-    ];
 
     useEffect(() => {
         fetchUsers();
@@ -95,7 +145,13 @@ export default function RoleManager() {
         setLoading(true);
         try {
             const res = await axios.get('/api/users');
-            setUsers(res.data);
+            const list = Array.isArray(res.data) ? res.data : [];
+            setUsers(list);
+            const snap = {};
+            list.forEach(u => {
+                snap[u.id] = { display_name: u.display_name || '', role: u.role || 'user' };
+            });
+            setOriginalUsers(snap);
         } catch (err) {
             setToast({ message: 'Lỗi khi tải danh sách nhân viên', type: 'error' });
         } finally {
@@ -110,7 +166,7 @@ export default function RoleManager() {
                 role: user.role,
                 display_name: user.display_name
             });
-            setToast({ message: `Đã cập nhật quyền cho ${user.username}`, type: 'success' });
+            setToast({ message: `Đã cập nhật quyền cho ${user.display_name || user.username}`, type: 'success' });
             fetchUsers();
         } catch (err) {
             setToast({ message: 'Lỗi khi cập nhật thông tin', type: 'error' });
@@ -121,9 +177,9 @@ export default function RoleManager() {
 
     const handleDeleteUser = (userId, username) => {
         setConfirm({
-            title: "Xóa nhân viên",
+            title: 'Xóa nhân viên',
             message: `Bạn có chắc chắn muốn xóa tài khoản "${username}"? Hành động này không thể hoàn tác.`,
-            type: "danger",
+            type: 'danger',
             onConfirm: async () => {
                 try {
                     await axios.delete(`/api/users/${userId}`);
@@ -144,507 +200,670 @@ export default function RoleManager() {
             await axios.post('/api/register', newUser);
             setToast({ message: 'Thêm nhân viên mới thành công!', type: 'success' });
             setShowAddModal(false);
-            setNewUser({ username: '', password: '', display_name: '', role: 'user' });
+            setNewUser({ username: '', password: '', display_name: '', role: 'user', avatar: DEFAULT_AVATAR_URL });
             fetchUsers();
         } catch (err) {
             setToast({ message: err.response?.data?.error || 'Lỗi khi thêm nhân viên', type: 'error' });
         }
     };
 
+    const roleCounts = useMemo(() => {
+        const counts = { total: users.length, admin: 0, accountant: 0, user: 0 };
+        users.forEach(u => {
+            const r = u.role || 'user';
+            if (counts[r] !== undefined) counts[r] += 1;
+            else counts.user += 1;
+        });
+        return counts;
+    }, [users]);
+
+    const filteredUsers = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase();
+        return users.filter(u => {
+            if (roleFilter !== 'all' && (u.role || 'user') !== roleFilter) return false;
+            if (!q) return true;
+            return (
+                (u.display_name || '').toLowerCase().includes(q) ||
+                (u.username || '').toLowerCase().includes(q) ||
+                String(u.id).includes(q)
+            );
+        });
+    }, [users, searchQuery, roleFilter]);
+
+    const isUserDirty = (u) => {
+        const orig = originalUsers[u.id];
+        if (!orig) return false;
+        return orig.display_name !== (u.display_name || '') || orig.role !== (u.role || 'user');
+    };
+
     return (
-        <div className="p-4 pb-32 w-full transition-colors relative font-sans">
-            <div className="flex-1 flex flex-col">
-            {/* Background Decor */}
-            <div className="absolute top-0 right-0 p-20 opacity-[0.01] dark:opacity-[0.02] pointer-events-none -mr-20 -mt-20">
-                <Shield size={400} className="text-[#4a7c59]" />
-            </div>
-
-            {/* Header Area */}
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-8 relative z-10">
-                <div>
-                    <h1 className="text-3xl md:text-4xl font-black text-[#2d5016] dark:text-[#4a7c59] uppercase tracking-tight flex items-center gap-3 py-1">
-                        <ShieldCheck className="text-[#2d5016] dark:text-[#4a7c59]" size={32} />
-                        PHÂN QUYỀN NHÂN SỰ
-                    </h1>
-                        <div className="flex items-center gap-2">
-                            <span className="px-2 py-0.5 bg-primary/10 text-primary text-[10px] font-black uppercase rounded-lg tracking-tighter">LyangPOS by Lyang</span>
-                            <span className="w-1.5 h-1.5 rounded-full bg-primary"></span>
-                            <p className="text-[11px] font-bold text-gray-400 dark:text-gray-500">Quản lý tài khoản & Quyền truy cập</p>
+        <div className="pt-2 px-4 pb-16 w-full transition-colors relative font-sans">
+            <div className="flex flex-col gap-3.5 max-w-[1440px] mx-auto">
+                {/* Compact Header */}
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pt-0.5">
+                    <div>
+                        <h1 className="text-2xl md:text-3xl font-black text-primary dark:text-emerald-400 uppercase tracking-tight flex items-center gap-2.5 leading-snug pt-0.5">
+                            <ShieldCheck className="text-primary dark:text-emerald-400 shrink-0" size={28} />
+                            Phân quyền nhân sự
+                        </h1>
+                        <div className="flex items-center gap-2 mt-0.5">
+                            <span className="px-1.5 py-0.5 bg-primary/10 text-primary dark:text-emerald-300 text-[9px] font-black uppercase rounded-md tracking-tighter">
+                                LyangPOS
+                            </span>
+                            <span className="w-1 h-1 rounded-full bg-primary/60" />
+                            <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                                Quản lý tài khoản, ảnh đại diện & quyền truy cập hệ thống
+                            </p>
                         </div>
-                </div>
-                <button
-                    onClick={() => setShowAddModal(true)}
-                    className="flex items-center gap-2 bg-gradient-to-r from-[#2d5016] to-[#4a7c59] text-white px-5 py-2.5 rounded-xl font-black shadow-none active:scale-95 transition-all uppercase text-xs tracking-wider"
-                >
-                    <UserPlus size={16} />
-                    THÊM NHÂN VIÊN
-                </button>
-            </div>
+                    </div>
 
-            {/* Content Area */}
-            {loading ? (
-                <div className="flex flex-col items-center justify-center py-40 gap-6 opacity-40">
-                    <Tractor size={80} className="animate-bounce text-[#4a7c59]" />
-                    <p className="font-black text-[#2d5016] uppercase tracking-[0.5em] text-xs">Đang nạp dữ liệu nhân sự...</p>
-                </div>
-            ) : (
-                <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 relative z-10">
-                    {users.map((user) => (
-                        <m.div
-                            key={user.id}
-                            initial={{ opacity: 0, y: 20 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            className="bg-transparent border border-border p-5 rounded-2xl relative group hover:border-[#4a7c59]/40 transition-all shadow-none z-10 hover:z-20"
+                    <div className="flex items-center gap-2 shrink-0">
+                        <button
+                            type="button"
+                            onClick={fetchUsers}
+                            className="p-2.5 rounded-xl pos-card hover:bg-primary/10 text-primary dark:text-emerald-300 transition-colors cursor-pointer"
+                            title="Làm mới danh sách"
                         >
-                            <div className="flex items-start justify-between gap-6 mb-6 relative z-10">
-                                <div className="flex items-center gap-4">
-                                    {/* User Avatar with Edit Overlay */}
-                                    <div 
-                                        onClick={() => {
-                                            setEditingAvatarUser(user);
-                                            setSelectedAvatarUrl(getUserAvatar(user));
-                                        }}
-                                        className="relative group/avatar cursor-pointer shrink-0"
-                                        title="Bấm để đổi Avatar cho nhân viên này"
-                                    >
-                                        <div className="w-14 h-14 rounded-2xl p-0.5 bg-gradient-to-tr from-emerald-500 via-teal-400 to-[#d4a574] shadow-md group-hover/avatar:scale-105 transition-all duration-300">
-                                            <div className="w-full h-full rounded-[14px] bg-slate-900/10 dark:bg-slate-900 overflow-hidden flex items-center justify-center relative shadow-inner">
-                                                <img 
-                                                    src={getUserAvatar(user)} 
-                                                    alt={user.display_name || user.username}
-                                                    className="w-full h-full object-cover select-none filter drop-shadow-xs"
-                                                    onError={(e) => { e.currentTarget.src = logo; }}
-                                                />
-                                                {/* Hover Camera Icon */}
-                                                <div className="absolute inset-0 bg-black/60 opacity-0 group-hover/avatar:opacity-100 transition-opacity flex flex-col items-center justify-center text-white text-[8px] font-black gap-0.5">
-                                                    <Camera size={15} />
-                                                    <span>Đổi</span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div>
-                                        <div className="text-[10px] font-black text-[#8b6f47] uppercase tracking-[0.3em] mb-0.5">ID: #{user.id}</div>
-                                        <input
-                                            type="text"
-                                            value={user.display_name || ''}
-                                            onChange={(e) => {
-                                                const newUsers = users.map(u => u.id === user.id ? { ...u, display_name: e.target.value } : u);
-                                                setUsers(newUsers);
-                                            }}
-                                            className="text-lg font-black text-gray-800 dark:text-emerald-50 bg-transparent border-b border-transparent focus:border-[#4a7c59] outline-none transition-all px-1 max-w-[200px]"
-                                            placeholder="Tên nhân viên..."
-                                        />
-                                        <p className="text-xs font-bold text-gray-400 lowercase mt-0.5 italic flex items-center gap-2">
-                                            @{user.username}
-                                        </p>
-                                    </div>
-                                </div>
-                                <button
-                                    onClick={() => handleDeleteUser(user.id, user.username)}
-                                    className="p-2 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/10 rounded-xl transition-all active:scale-95"
-                                    title="Xóa tài khoản"
-                                >
-                                    <Trash2 size={18} />
-                                </button>
-                            </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 relative z-10">
-                                <div className="space-y-2">
-                                    <label className="text-[10px] font-black text-[#8b6f47] dark:text-[#d4a574]/60 uppercase tracking-[0.3em] ml-2">Cấp bậc (Role)</label>
-                                    <div className="relative group/select">
-                                        <CustomSelect
-                                            className="w-full border border-border rounded-xl"
-                                            value={user.role || 'user'}
-                                            onChange={(e) => {
-                                                const newUsers = users.map(u => u.id === user.id ? { ...u, role: e.target.value } : u);
-                                                setUsers(newUsers);
-                                            }}
-                                            options={roles.map(r => ({ value: r.value, label: r.label }))}
-                                        />
-                                    </div>
-                                </div>
-
-                                <div className="flex flex-col justify-end">
-                                    <button
-                                        onClick={() => handleUpdateUser(user)}
-                                        disabled={savingId === user.id}
-                                        className="flex items-center justify-center gap-2 w-full p-3.5 bg-gradient-to-r from-[#2d5016] to-[#4a7c59] text-white rounded-xl font-black text-xs uppercase tracking-wider shadow-none active:scale-95 transition-all duration-300 disabled:opacity-50 hover:scale-[1.02] hover:brightness-110"
-                                    >
-                                        {savingId === user.id ? <RefreshCcw size={14} className="animate-spin" /> : <Save size={14} />}
-                                        LƯU CẤU HÌNH
-                                    </button>
-                                </div>
-                            </div>
-                            
-                            {/* Role Badge Background */}
-                            <div className="absolute inset-0 overflow-hidden rounded-2xl pointer-events-none z-0">
-                                <div className="absolute -bottom-6 -right-6 opacity-[0.01] dark:opacity-[0.02] group-hover:opacity-[0.04] transition-opacity transform rotate-12">
-                                    <Shield size={180} />
-                                </div>
-                            </div>
-                        </m.div>
-                    ))}
+                            <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setShowAddModal(true)}
+                            className="flex items-center gap-2 bg-gradient-to-r from-primary via-[#3a681d] to-primary dark:from-emerald-600 dark:to-emerald-500 text-white px-4 py-2.5 rounded-xl font-black shadow-sm hover:brightness-110 active:scale-[0.98] transition-all uppercase text-xs tracking-wider cursor-pointer"
+                        >
+                            <UserPlus size={15} />
+                            <span>Thêm nhân viên</span>
+                        </button>
+                    </div>
                 </div>
-            )}
 
-            {/* Add User Modal */}
-            {createPortal(
-                <AnimatePresence>
-                    {showAddModal && (
-                        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-6 sm:p-10">
-                            <m.div
-                                initial={{ opacity: 0 }}
-                                animate={{ opacity: 1 }}
-                                exit={{ opacity: 0 }}
-                                onClick={() => setShowAddModal(false)}
-                                className="absolute inset-0 bg-slate-950/80 backdrop-blur-md"
-                            />
-                            <m.div
-                                initial={{ opacity: 0, scale: 0.9, y: 40 }}
-                                animate={{ opacity: 1, scale: 1, y: 0 }}
-                                exit={{ opacity: 0, scale: 0.9, y: 40 }}
-                                className="w-full max-w-md bg-white dark:bg-slate-900 rounded-[2rem] p-6 shadow-2xl border border-border relative z-10 overflow-hidden"
+                {/* Unified 4-Column Role KPI Strip */}
+                <div className="pos-card rounded-2xl overflow-hidden grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x divide-primary/10 dark:divide-slate-700/60">
+                    <div className="px-4 py-3 flex items-center justify-between gap-3 bg-gradient-to-br from-primary/[0.07] via-transparent to-transparent">
+                        <div className="min-w-0">
+                            <div className="text-[10px] font-black uppercase tracking-widest text-primary/80 dark:text-emerald-400">
+                                Tổng nhân sự
+                            </div>
+                            <div className="text-xl font-black tracking-tight tabular-nums text-primary dark:text-emerald-300 mt-0.5">
+                                {roleCounts.total}
+                            </div>
+                            <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 truncate">
+                                Tài khoản đang hoạt động
+                            </div>
+                        </div>
+                        <div className="w-9 h-9 rounded-xl bg-primary/10 dark:bg-emerald-500/20 text-primary dark:text-emerald-300 flex items-center justify-center shrink-0">
+                            <Users size={17} strokeWidth={2.4} />
+                        </div>
+                    </div>
+
+                    {ROLES.map((r) => {
+                        const Icon = r.icon;
+                        return (
+                            <div
+                                key={r.value}
+                                onClick={() => setRoleFilter(prev => prev === r.value ? 'all' : r.value)}
+                                className={cn(
+                                    'px-4 py-3 flex items-center justify-between gap-3 bg-gradient-to-br cursor-pointer transition-colors hover:bg-primary/[0.04]',
+                                    r.tintClass,
+                                    roleFilter === r.value && 'ring-1 ring-inset ring-primary/30 bg-primary/[0.05]'
+                                )}
+                                title={`Bấm để lọc nhóm ${r.shortLabel}`}
                             >
-                                <div className="flex items-start justify-between mb-8">
-                                    <div>
-                                        <h2 className="text-2xl font-black text-[#2d5016] dark:text-[#4a7c59] uppercase tracking-tight">Cấp tài khoản mới</h2>
-                                        <p className="text-[10px] font-black text-[#8b6f47] uppercase tracking-[0.3em] mt-1">Bắt đầu đồng bộ hóa nhân sự</p>
+                                <div className="min-w-0">
+                                    <div className="text-[10px] font-black uppercase tracking-widest text-slate-600 dark:text-slate-300">
+                                        {r.shortLabel}
                                     </div>
-                                    <button onClick={() => setShowAddModal(false)} className="p-2 hover:bg-transparent dark:hover:bg-slate-800 rounded-xl transition-all">
-                                        <X size={20} className="text-gray-400" />
-                                    </button>
+                                    <div className="text-xl font-black tracking-tight tabular-nums text-slate-800 dark:text-white mt-0.5">
+                                        {roleCounts[r.value]}
+                                    </div>
+                                    <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 truncate">
+                                        {r.desc}
+                                    </div>
                                 </div>
+                                <div className={cn('w-9 h-9 rounded-xl flex items-center justify-center shrink-0', r.iconBoxClass)}>
+                                    <Icon size={17} strokeWidth={2.4} />
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
 
-                                <form onSubmit={handleAddUser} className="space-y-5">
-                                    {/* Avatar Selection in Add Modal */}
-                                    <div className="flex items-center gap-4 p-3 bg-black/5 dark:bg-white/5 rounded-2xl border border-border">
-                                        <div 
-                                            onClick={() => {
-                                                setEditingAvatarUser(newUser);
-                                                setSelectedAvatarUrl(newUser.avatar || USER_AVATAR_PRESETS[0].url);
-                                            }}
-                                            className="w-14 h-14 rounded-2xl p-0.5 bg-gradient-to-tr from-emerald-500 via-teal-400 to-[#d4a574] shadow-md cursor-pointer group/add-avatar shrink-0 relative"
-                                            title="Bấm chọn Avatar"
-                                        >
-                                            <div className="w-full h-full rounded-[14px] bg-slate-900/10 dark:bg-slate-900 overflow-hidden flex items-center justify-center relative">
-                                                <img 
-                                                    src={newUser.avatar || USER_AVATAR_PRESETS[0].url} 
-                                                    alt="New User Avatar"
-                                                    className="w-full h-full object-cover select-none"
-                                                    onError={(e) => { e.currentTarget.src = logo; }}
-                                                />
-                                                <div className="absolute inset-0 bg-black/60 opacity-0 group-hover/add-avatar:opacity-100 transition-opacity flex flex-col items-center justify-center text-white text-[8px] font-black gap-0.5">
-                                                    <Camera size={14} />
-                                                    <span>Đổi</span>
+                {/* Compact Search & Filter Bar */}
+                <div className="pos-card rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+                    <div className="relative w-full sm:w-72">
+                        <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-primary/60 dark:text-slate-400" />
+                        <input
+                            type="text"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            placeholder="Tìm nhân viên theo tên, @username..."
+                            className="w-full pl-8 pr-7 py-1.5 bg-white/75 dark:bg-slate-900/50 border border-primary/15 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all"
+                        />
+                        {searchQuery && (
+                            <button
+                                type="button"
+                                onClick={() => setSearchQuery('')}
+                                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer"
+                            >
+                                <X size={13} />
+                            </button>
+                        )}
+                    </div>
+
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                        {[
+                            { value: 'all', label: `Tất cả (${roleCounts.total})` },
+                            { value: 'admin', label: `Admin (${roleCounts.admin})` },
+                            { value: 'accountant', label: `Kế toán (${roleCounts.accountant})` },
+                            { value: 'user', label: `Nhân viên (${roleCounts.user})` },
+                        ].map(pill => (
+                            <button
+                                key={pill.value}
+                                type="button"
+                                onClick={() => setRoleFilter(pill.value)}
+                                className={cn(
+                                    'px-3 py-1.5 rounded-xl text-[11px] font-extrabold transition-all cursor-pointer',
+                                    roleFilter === pill.value
+                                        ? 'bg-gradient-to-r from-primary to-[#3a681d] dark:from-emerald-600 dark:to-emerald-500 text-white shadow-xs'
+                                        : 'bg-primary/[0.05] dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 hover:bg-primary/10 hover:text-primary'
+                                )}
+                            >
+                                {pill.label}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+
+                {/* Staff Cards Grid */}
+                {loading ? (
+                    <div className="pos-card rounded-2xl py-24 flex flex-col items-center justify-center gap-3 text-slate-400">
+                        <RefreshCw size={28} className="animate-spin text-primary/60" />
+                        <p className="font-bold text-xs uppercase tracking-widest">Đang tải danh sách nhân sự...</p>
+                    </div>
+                ) : filteredUsers.length === 0 ? (
+                    <div className="pos-card rounded-2xl py-20 flex flex-col items-center justify-center gap-3 text-slate-400">
+                        <div className="w-12 h-12 rounded-2xl bg-primary/[0.07] text-primary/50 flex items-center justify-center">
+                            <Users size={24} />
+                        </div>
+                        <p className="font-bold text-xs uppercase tracking-widest">Không tìm thấy nhân viên phù hợp</p>
+                    </div>
+                ) : (
+                    <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-4">
+                        {filteredUsers.map((user) => {
+                            const roleMeta = getRoleMeta(user.role);
+                            const RoleIcon = roleMeta.icon;
+                            const dirty = isUserDirty(user);
+
+                            return (
+                                <div
+                                    key={user.id}
+                                    className="pos-card rounded-2xl overflow-visible relative flex flex-col transition-all hover:border-primary/30"
+                                >
+                                    {/* Subtle Role Accent Top Bar (clipped cleanly to card radius while keeping card overflow-visible for dropdown) */}
+                                    <div className="absolute inset-0 rounded-2xl overflow-hidden pointer-events-none">
+                                        <div className={cn('h-1 w-full bg-gradient-to-r', roleMeta.accentBarClass)} />
+                                    </div>
+
+                                    <div className="p-4 pt-5 flex flex-col gap-3.5 relative z-10">
+                                        {/* Top Row: Avatar + Identity + Delete */}
+                                        <div className="flex items-start justify-between gap-3">
+                                            <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                                                {/* Avatar */}
+                                                <div
+                                                    onClick={() => {
+                                                        setEditingAvatarUser(user);
+                                                        setSelectedAvatarUrl(getUserAvatar(user));
+                                                    }}
+                                                    className="relative group/avatar cursor-pointer shrink-0"
+                                                    title="Bấm để đổi Avatar"
+                                                >
+                                                    <div className="w-14 h-14 rounded-2xl p-0.5 bg-gradient-to-tr from-primary via-emerald-400 to-[#d4a574] shadow-sm group-hover/avatar:scale-105 transition-transform">
+                                                        <div className="w-full h-full rounded-[14px] bg-white/80 dark:bg-slate-900 overflow-hidden flex items-center justify-center relative">
+                                                            <img
+                                                                src={getUserAvatar(user)}
+                                                                alt={user.display_name || user.username}
+                                                                className="w-full h-full object-cover select-none"
+                                                                onError={(e) => { e.currentTarget.src = DEFAULT_AVATAR_URL; }}
+                                                            />
+                                                            <div className="absolute inset-0 bg-black/55 opacity-0 group-hover/avatar:opacity-100 transition-opacity flex flex-col items-center justify-center text-white text-[9px] font-black gap-0.5">
+                                                                <Camera size={14} />
+                                                                <span>Đổi</span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                {/* Name + Meta */}
+                                                <div className="min-w-0 flex-1">
+                                                    <div className="flex items-center gap-1.5 flex-wrap mb-1">
+                                                        <span className="px-1.5 py-0.5 rounded-md bg-primary/[0.07] dark:bg-slate-800 text-[10px] font-black text-slate-500 dark:text-slate-400 tabular-nums">
+                                                            #{user.id}
+                                                        </span>
+                                                        <span className={cn(
+                                                            'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border',
+                                                            roleMeta.badgeClass
+                                                        )}>
+                                                            <RoleIcon size={10} />
+                                                            {roleMeta.shortLabel}
+                                                        </span>
+                                                        {dirty && (
+                                                            <span className="px-1.5 py-0.5 rounded-full text-[9px] font-black bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/25">
+                                                                Chưa lưu
+                                                            </span>
+                                                        )}
+                                                    </div>
+
+                                                    <div className="relative flex items-center group/name">
+                                                        <input
+                                                            type="text"
+                                                            value={user.display_name || ''}
+                                                            onChange={(e) => {
+                                                                const val = e.target.value;
+                                                                setUsers(prev => prev.map(u => u.id === user.id ? { ...u, display_name: val } : u));
+                                                            }}
+                                                            className="w-full text-base font-black text-slate-800 dark:text-white bg-transparent border-b border-transparent hover:border-primary/25 focus:border-primary outline-none transition-colors pr-5 truncate"
+                                                            placeholder="Nhập tên hiển thị..."
+                                                        />
+                                                        <Pencil size={11} className="text-slate-400 opacity-0 group-hover/name:opacity-70 absolute right-0.5 pointer-events-none transition-opacity" />
+                                                    </div>
+
+                                                    <div className="text-[11px] font-bold text-slate-400 lowercase mt-0.5 truncate">
+                                                        @{user.username}
+                                                    </div>
                                                 </div>
                                             </div>
-                                        </div>
-                                        <div className="flex-1 min-w-0">
-                                            <span className="text-xs font-black text-slate-800 dark:text-slate-200 block">Avatar nhân viên</span>
-                                            <span className="text-[10px] text-slate-400 block">Bấm vào ảnh để chọn nhân vật 3D hoặc tải ảnh riêng</span>
-                                        </div>
-                                    </div>
 
-                                    <div className="space-y-4">
-                                        <div className="space-y-2">
-                                            <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-2">ID Đăng nhập (Username)</label>
-                                            <div className="relative">
-                                                <input
-                                                    required
-                                                    type="text"
-                                                    value={newUser.username}
-                                                    onChange={(e) => setNewUser({...newUser, username: e.target.value})}
-                                                    className="w-full p-3 bg-transparent border border-border rounded-xl font-black text-xs text-gray-800 dark:text-emerald-50 focus:border-[#4a7c59] outline-none transition-all pl-10"
-                                                    placeholder="VD: nv_ketoan01"
-                                                />
-                                                <UserPlus size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
-                                            </div>
-                                        </div>
-
-                                        <div className="space-y-2">
-                                            <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-2">Mật khẩu khởi tạo</label>
-                                            <div className="relative">
-                                                <input
-                                                    required
-                                                    type="password"
-                                                    value={newUser.password}
-                                                    onChange={(e) => setNewUser({...newUser, password: e.target.value})}
-                                                    className="w-full p-3 bg-transparent border border-border rounded-xl font-black text-xs text-gray-800 dark:text-emerald-50 focus:border-[#4a7c59] outline-none transition-all pl-10"
-                                                    placeholder="••••••••"
-                                                />
-                                                <Lock size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
-                                            </div>
-                                        </div>
-
-                                        <div className="space-y-2">
-                                            <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-2">Tên hiển thị</label>
-                                            <input
-                                                type="text"
-                                                value={newUser.display_name}
-                                                onChange={(e) => setNewUser({...newUser, display_name: e.target.value})}
-                                                className="w-full p-3 bg-transparent border border-border rounded-xl font-black text-xs text-gray-800 dark:text-emerald-50 focus:border-[#4a7c59] outline-none transition-all"
-                                                placeholder="VD: Nguyễn Văn A"
-                                            />
-                                        </div>
-
-                                        <div className="space-y-2">
-                                            <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-2">Chọn Quyền hạn</label>
-                                            <div className="grid grid-cols-3 gap-3">
-                                                {roles.map(r => (
-                                                    <button
-                                                        key={r.value}
-                                                        type="button"
-                                                        onClick={() => setNewUser({...newUser, role: r.value})}
-                                                        className={cn(
-                                                            "p-3 rounded-xl border flex flex-col items-center gap-1.5 transition-all group",
-                                                            newUser.role === r.value 
-                                                                ? "bg-emerald-500/10 border-emerald-500 text-emerald-600" 
-                                                                : "bg-transparent border-border text-slate-400 hover:border-slate-300"
-                                                        )}
-                                                    >
-                                                        <r.icon size={16} />
-                                                        <span className="text-[9px] font-black uppercase text-center leading-tight">{r.value}</span>
-                                                    </button>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <button
-                                        type="submit"
-                                        className="w-full p-3.5 bg-gradient-to-r from-[#2d5016] to-[#4a7c59] text-white rounded-xl font-black uppercase tracking-wider text-xs shadow-none active:scale-95 transition-all mt-4"
-                                    >
-                                        XÁC NHẬN CẤP TÀI KHOẢN
-                                    </button>
-                                </form>
-                            </m.div>
-                        </div>
-                    )}
-                </AnimatePresence>,
-                document.body
-            )}
-
-            {/* Avatar Customization Modal */}
-            {editingAvatarUser && createPortal(
-                <AnimatePresence>
-                    <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 sm:p-6 font-sans">
-                        <m.div
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            onClick={() => setEditingAvatarUser(null)}
-                            className="absolute inset-0 bg-slate-950/80 backdrop-blur-md"
-                        />
-                        <m.div
-                            initial={{ opacity: 0, scale: 0.92, y: 25 }}
-                            animate={{ opacity: 1, scale: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.92, y: 25 }}
-                            className="w-full max-w-lg bg-white dark:bg-slate-900 rounded-[2.5rem] p-6 sm:p-8 shadow-2xl border border-border relative z-10 overflow-hidden space-y-6"
-                        >
-                            {/* Header */}
-                            <div className="flex items-start justify-between">
-                                <div className="flex items-center gap-3">
-                                    <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center text-white shadow-md">
-                                        <Sparkles size={20} />
-                                    </div>
-                                    <div>
-                                        <h3 className="text-lg sm:text-xl font-black text-[#2d5016] dark:text-emerald-400 uppercase tracking-tight">
-                                            Tùy Chỉnh Avatar Nhân Viên
-                                        </h3>
-                                        <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                                            Tài khoản: @{editingAvatarUser.username || 'nhân_viên_mới'}
-                                        </p>
-                                    </div>
-                                </div>
-                                <button 
-                                    onClick={() => setEditingAvatarUser(null)} 
-                                    className="p-2 hover:bg-black/5 dark:hover:bg-slate-800 rounded-xl transition-all text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-                                >
-                                    <X size={20} />
-                                </button>
-                            </div>
-
-                            {/* Live Preview of Selected Avatar */}
-                            <div className="flex flex-col items-center justify-center py-2">
-                                <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full p-1.5 bg-gradient-to-tr from-emerald-500 via-teal-400 to-[#d4a574] shadow-xl relative group">
-                                    <div className="w-full h-full rounded-full bg-slate-900/10 dark:bg-slate-900 overflow-hidden flex items-center justify-center shadow-inner">
-                                        <img 
-                                            src={selectedAvatarUrl || getUserAvatar(editingAvatarUser)} 
-                                            alt="Selected Avatar"
-                                            className="w-full h-full object-cover select-none"
-                                            onError={(e) => { e.currentTarget.src = logo; }}
-                                        />
-                                    </div>
-                                </div>
-                                <span className="text-[11px] font-black text-slate-500 dark:text-slate-400 mt-2 uppercase tracking-wider">
-                                    Xem trước hiển thị
-                                </span>
-                            </div>
-
-                            {/* Preset Avatars Grid */}
-                            <div className="space-y-3">
-                                <div className="flex items-center justify-between text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                                    <span>Nhân vật 3D / Linh vật có sẵn</span>
-                                    <span className="text-[10px] text-emerald-600 dark:text-emerald-400 lowercase font-medium">bấm để chọn</span>
-                                </div>
-
-                                <div className="grid grid-cols-4 sm:grid-cols-6 gap-2.5 max-h-56 overflow-y-auto p-2.5 custom-scrollbar">
-                                    {USER_AVATAR_PRESETS.map((preset) => {
-                                        const isChosen = Boolean(
-                                            selectedAvatarUrl && (
-                                                selectedAvatarUrl === preset.url ||
-                                                selectedAvatarUrl.endsWith(preset.url) ||
-                                                (preset.id && selectedAvatarUrl.includes(`avatar-${preset.id}.webp`))
-                                            )
-                                        );
-                                        return (
                                             <button
-                                                key={preset.id}
                                                 type="button"
-                                                onClick={() => setSelectedAvatarUrl(preset.url)}
+                                                onClick={() => handleDeleteUser(user.id, user.username)}
+                                                className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-500/10 rounded-xl transition-colors cursor-pointer shrink-0"
+                                                title="Xóa tài khoản"
+                                            >
+                                                <Trash2 size={16} />
+                                            </button>
+                                        </div>
+
+                                        {/* Role Permission Hint */}
+                                        <div className="px-3 py-2 rounded-xl bg-primary/[0.035] dark:bg-slate-900/40 border border-primary/10 dark:border-slate-700/50 text-[11px] font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-2">
+                                            <RoleIcon size={13} className="text-primary/75 dark:text-emerald-400 shrink-0" />
+                                            <span className="truncate">{roleMeta.desc}</span>
+                                        </div>
+
+                                        {/* Controls Row: Role Select + Save */}
+                                        <div className="flex items-end gap-2.5 pt-0.5">
+                                            <div className="flex-1 min-w-0 space-y-1">
+                                                <label className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider block ml-1">
+                                                    Cấp bậc (Role)
+                                                </label>
+                                                <CustomSelect
+                                                    className="w-full rounded-xl text-xs font-bold"
+                                                    value={user.role || 'user'}
+                                                    onChange={(e) => {
+                                                        const val = e.target.value;
+                                                        setUsers(prev => prev.map(u => u.id === user.id ? { ...u, role: val } : u));
+                                                    }}
+                                                    options={ROLES.map(r => ({ value: r.value, label: r.label }))}
+                                                />
+                                            </div>
+
+                                            <button
+                                                type="button"
+                                                onClick={() => handleUpdateUser(user)}
+                                                disabled={savingId === user.id}
                                                 className={cn(
-                                                    "p-2 rounded-2xl border transition-all flex flex-col items-center gap-1.5 group cursor-pointer relative",
-                                                    isChosen 
-                                                        ? "bg-emerald-500/15 border-emerald-500 ring-2 ring-emerald-500/50 shadow-md shadow-emerald-500/20" 
-                                                        : "bg-black/5 dark:bg-white/5 border-border hover:border-emerald-500/50 hover:bg-black/10 dark:hover:bg-white/10"
+                                                    'px-4 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer shrink-0 disabled:opacity-50',
+                                                    dirty
+                                                        ? 'bg-gradient-to-r from-primary via-[#3a681d] to-primary dark:from-emerald-600 dark:to-emerald-500 text-white shadow-sm hover:brightness-110 active:scale-95'
+                                                        : 'bg-primary/10 dark:bg-emerald-500/15 text-primary dark:text-emerald-300 border border-primary/20 hover:bg-primary hover:text-white active:scale-95'
                                                 )}
                                             >
-                                                <div className={cn(
-                                                    "w-12 h-12 rounded-xl overflow-hidden flex items-center justify-center p-1 shadow-xs transition-transform",
-                                                    isChosen ? "bg-white dark:bg-slate-800 scale-105" : "bg-white dark:bg-slate-800 group-hover:scale-105"
-                                                )}>
-                                                    <img src={preset.url} alt={preset.name} className="w-full h-full object-contain select-none" />
-                                                </div>
-                                                <span className={cn(
-                                                    "text-[9px] font-black w-full text-center truncate transition-colors",
-                                                    isChosen ? "text-emerald-700 dark:text-emerald-400" : "text-slate-700 dark:text-slate-300"
-                                                )}>
-                                                    {preset.name}
-                                                </span>
-                                                {isChosen && (
-                                                    <div className="absolute top-1 right-1 w-4.5 h-4.5 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow-xs ring-2 ring-white dark:ring-slate-900 z-10 pointer-events-none">
-                                                        <Check size={10} strokeWidth={3.5} />
-                                                    </div>
-                                                )}
+                                                {savingId === user.id ? <RefreshCw size={13} className="animate-spin" /> : <Save size={13} />}
+                                                <span>Lưu</span>
                                             </button>
-                                        );
-                                    })}
+                                        </div>
+                                    </div>
                                 </div>
-                            </div>
-
-                            {/* Upload Custom Avatar Button */}
-                            <div className="pt-2 border-t border-border">
-                                <input 
-                                    type="file" 
-                                    ref={fileInputRef} 
-                                    accept="image/*" 
-                                    className="hidden" 
-                                    onChange={(e) => {
-                                        const file = e.target.files?.[0];
-                                        if (!file) return;
-                                        if (file.size > 3 * 1024 * 1024) {
-                                            setToast({ message: 'Ảnh vượt quá 3MB, vui lòng chọn ảnh nhỏ hơn!', type: 'error' });
-                                            return;
-                                        }
-                                        const reader = new FileReader();
-                                        reader.onloadend = () => {
-                                            setSelectedAvatarUrl(reader.result);
-                                        };
-                                        reader.readAsDataURL(file);
-                                    }}
-                                />
-                                <button
-                                    type="button"
-                                    onClick={() => fileInputRef.current?.click()}
-                                    className="w-full py-3 px-4 rounded-2xl border border-dashed border-emerald-600/40 hover:border-emerald-600 bg-emerald-50/50 dark:bg-emerald-950/20 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all cursor-pointer"
-                                >
-                                    <Upload size={16} />
-                                    <span>Tải lên ảnh từ máy tính (JPG, PNG, WebP)</span>
-                                </button>
-                            </div>
-
-                            {/* Action Buttons */}
-                            <div className="flex items-center gap-3 pt-2">
-                                <button
-                                    type="button"
-                                    onClick={() => setEditingAvatarUser(null)}
-                                    className="flex-1 py-3.5 rounded-2xl border border-border text-slate-600 dark:text-slate-300 font-black text-xs uppercase tracking-wider hover:bg-black/5 dark:hover:bg-white/5 transition-all cursor-pointer"
-                                >
-                                    Hủy
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        if (!selectedAvatarUrl) return;
-                                        if (editingAvatarUser.id) {
-                                            localStorage.setItem(`user_avatar_${editingAvatarUser.username}`, selectedAvatarUrl);
-                                            localStorage.setItem(`user_avatar_${editingAvatarUser.id}`, selectedAvatarUrl);
-                                            let curUser = {};
-                                            try {
-                                                curUser = JSON.parse(sessionStorage.getItem('user') || localStorage.getItem('user') || '{}');
-                                            } catch (e) {}
-                                            if (curUser.id === editingAvatarUser.id || curUser.username === editingAvatarUser.username) {
-                                                localStorage.setItem('user_avatar', selectedAvatarUrl);
-                                            }
-                                            setToast({ message: `Đã lưu avatar cho ${editingAvatarUser.display_name || editingAvatarUser.username}`, type: 'success' });
-                                            setUsers(prev => [...prev]);
-                                        } else {
-                                            setNewUser(prev => ({ ...prev, avatar: selectedAvatarUrl }));
-                                            setToast({ message: 'Đã chọn avatar cho nhân viên mới', type: 'success' });
-                                        }
-                                        window.dispatchEvent(new Event('user_avatar_updated'));
-                                        window.dispatchEvent(new Event('storage'));
-                                        setEditingAvatarUser(null);
-                                    }}
-                                    className="flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-[#2d5016] to-[#4a7c59] text-white font-black text-xs uppercase tracking-wider shadow-lg shadow-[#2d5016]/20 hover:scale-[1.02] active:scale-98 transition-all cursor-pointer"
-                                >
-                                    Áp Dụng Avatar
-                                </button>
-                            </div>
-                        </m.div>
+                            );
+                        })}
                     </div>
-                </AnimatePresence>,
-                document.body
-            )}
+                )}
 
-            {/* Modals & Toasts */}
-            <AnimatePresence>
-                {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
-            </AnimatePresence>
-            {confirm && (
-                <ConfirmModal
-                    isOpen={!!confirm}
-                    title={confirm.title}
-                    message={confirm.message}
-                    onConfirm={confirm.onConfirm}
-                    onCancel={() => setConfirm(null)}
-                    type={confirm.type}
-                />
-            )}
+                {/* Add User Modal */}
+                {createPortal(
+                    <AnimatePresence>
+                        {showAddModal && (
+                            <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6 font-sans">
+                                <m.div
+                                    {...MODAL_BACKDROP}
+                                    onClick={() => setShowAddModal(false)}
+                                    className="fixed inset-0 bg-slate-950/50 transform-gpu"
+                                />
+                                <m.div
+                                    {...MODAL_CARD}
+                                    className="pos-card w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-2xl border border-primary/15 dark:border-slate-700 relative z-10 overflow-hidden transform-gpu"
+                                >
+                                    <div className="flex items-start justify-between mb-5">
+                                        <div>
+                                            <h2 className="text-xl font-black text-primary dark:text-emerald-400 uppercase tracking-tight">
+                                                Cấp tài khoản mới
+                                            </h2>
+                                            <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5">
+                                                Tạo tài khoản đăng nhập và phân quyền cho nhân viên
+                                            </p>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowAddModal(false)}
+                                            className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
+                                        >
+                                            <X size={18} className="text-slate-400" />
+                                        </button>
+                                    </div>
+
+                                    <form onSubmit={handleAddUser} className="space-y-4">
+                                        {/* Avatar Selection */}
+                                        <div className="flex items-center gap-3.5 p-3 bg-primary/[0.04] dark:bg-white/5 rounded-2xl border border-primary/10 dark:border-slate-700">
+                                            <div
+                                                onClick={() => {
+                                                    setEditingAvatarUser(newUser);
+                                                    setSelectedAvatarUrl(newUser.avatar || DEFAULT_AVATAR_URL);
+                                                }}
+                                                className="w-13 h-13 rounded-2xl p-0.5 bg-gradient-to-tr from-primary via-emerald-400 to-[#d4a574] shadow-sm cursor-pointer group/add-avatar shrink-0 relative"
+                                                title="Bấm chọn Avatar"
+                                            >
+                                                <div className="w-full h-full rounded-[14px] bg-white dark:bg-slate-900 overflow-hidden flex items-center justify-center relative">
+                                                    <img
+                                                        src={newUser.avatar || DEFAULT_AVATAR_URL}
+                                                        alt="New User Avatar"
+                                                        className="w-full h-full object-cover select-none"
+                                                        onError={(e) => { e.currentTarget.src = DEFAULT_AVATAR_URL; }}
+                                                    />
+                                                    <div className="absolute inset-0 bg-black/55 opacity-0 group-hover/add-avatar:opacity-100 transition-opacity flex flex-col items-center justify-center text-white text-[8px] font-black gap-0.5">
+                                                        <Camera size={13} />
+                                                        <span>Đổi</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div className="flex-1 min-w-0">
+                                                <span className="text-xs font-black text-slate-800 dark:text-slate-200 block">Avatar nhân viên</span>
+                                                <span className="text-[11px] text-slate-500 dark:text-slate-400 block">Bấm vào ảnh để chọn linh vật hoặc tải ảnh riêng</span>
+                                            </div>
+                                        </div>
+
+                                        <div className="space-y-3">
+                                            <div className="space-y-1">
+                                                <label className="text-[10px] font-black text-slate-500 uppercase tracking-wider ml-1">ID Đăng nhập (Username)</label>
+                                                <div className="relative">
+                                                    <input
+                                                        required
+                                                        type="text"
+                                                        value={newUser.username}
+                                                        onChange={(e) => setNewUser({ ...newUser, username: e.target.value })}
+                                                        className="w-full py-2.5 pr-3 pl-9 bg-white/80 dark:bg-slate-950/60 border border-primary/15 dark:border-slate-700 rounded-xl font-bold text-xs text-slate-800 dark:text-slate-100 focus:border-primary outline-none transition-colors"
+                                                        placeholder="VD: nv_ketoan01"
+                                                    />
+                                                    <UserPlus size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                                                </div>
+                                            </div>
+
+                                            <div className="space-y-1">
+                                                <label className="text-[10px] font-black text-slate-500 uppercase tracking-wider ml-1">Mật khẩu khởi tạo</label>
+                                                <div className="relative">
+                                                    <input
+                                                        required
+                                                        type="password"
+                                                        value={newUser.password}
+                                                        onChange={(e) => setNewUser({ ...newUser, password: e.target.value })}
+                                                        className="w-full py-2.5 pr-3 pl-9 bg-white/80 dark:bg-slate-950/60 border border-primary/15 dark:border-slate-700 rounded-xl font-bold text-xs text-slate-800 dark:text-slate-100 focus:border-primary outline-none transition-colors"
+                                                        placeholder="••••••••"
+                                                    />
+                                                    <Lock size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                                                </div>
+                                            </div>
+
+                                            <div className="space-y-1">
+                                                <label className="text-[10px] font-black text-slate-500 uppercase tracking-wider ml-1">Tên hiển thị</label>
+                                                <input
+                                                    type="text"
+                                                    value={newUser.display_name}
+                                                    onChange={(e) => setNewUser({ ...newUser, display_name: e.target.value })}
+                                                    className="w-full py-2.5 px-3 bg-white/80 dark:bg-slate-950/60 border border-primary/15 dark:border-slate-700 rounded-xl font-bold text-xs text-slate-800 dark:text-slate-100 focus:border-primary outline-none transition-colors"
+                                                    placeholder="VD: Nguyễn Văn A"
+                                                />
+                                            </div>
+
+                                            <div className="space-y-1.5">
+                                                <label className="text-[10px] font-black text-slate-500 uppercase tracking-wider ml-1">Chọn Quyền hạn</label>
+                                                <div className="grid grid-cols-3 gap-2">
+                                                    {ROLES.map(r => {
+                                                        const Icon = r.icon;
+                                                        const active = newUser.role === r.value;
+                                                        return (
+                                                            <button
+                                                                key={r.value}
+                                                                type="button"
+                                                                onClick={() => setNewUser({ ...newUser, role: r.value })}
+                                                                className={cn(
+                                                                    'p-2.5 rounded-xl border flex flex-col items-center gap-1 transition-all cursor-pointer',
+                                                                    active
+                                                                        ? 'bg-primary/10 dark:bg-emerald-500/15 border-primary text-primary dark:text-emerald-300 shadow-xs'
+                                                                        : 'bg-transparent border-primary/15 dark:border-slate-700 text-slate-500 hover:border-primary/40'
+                                                                )}
+                                                            >
+                                                                <Icon size={16} />
+                                                                <span className="text-[10px] font-black uppercase text-center leading-tight">{r.shortLabel}</span>
+                                                            </button>
+                                                        );
+                                                    })}
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <button
+                                            type="submit"
+                                            className="w-full py-3 bg-gradient-to-r from-primary via-[#3a681d] to-primary dark:from-emerald-600 dark:to-emerald-500 text-white rounded-xl font-black uppercase tracking-wider text-xs shadow-sm hover:brightness-110 active:scale-[0.98] transition-all cursor-pointer"
+                                        >
+                                            Xác nhận cấp tài khoản
+                                        </button>
+                                    </form>
+                                </m.div>
+                            </div>
+                        )}
+                    </AnimatePresence>,
+                    document.body
+                )}
+
+                {/* Avatar Customization Modal */}
+                {createPortal(
+                    <AnimatePresence>
+                        {editingAvatarUser && (
+                            <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 sm:p-6 font-sans">
+                                <m.div
+                                    {...MODAL_BACKDROP}
+                                    onClick={() => setEditingAvatarUser(null)}
+                                    className="fixed inset-0 bg-slate-950/50 transform-gpu"
+                                />
+                                <m.div
+                                    {...MODAL_CARD}
+                                    className="pos-card w-full max-w-lg bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-2xl border border-primary/15 dark:border-slate-700 relative z-10 overflow-hidden space-y-5 transform-gpu"
+                                >
+                                    <div className="flex items-start justify-between">
+                                        <div className="flex items-center gap-3">
+                                            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-primary to-emerald-500 flex items-center justify-center text-white shadow-sm">
+                                                <Sparkles size={18} />
+                                            </div>
+                                            <div>
+                                                <h3 className="text-lg font-black text-primary dark:text-emerald-400 uppercase tracking-tight">
+                                                    Tùy chỉnh Avatar
+                                                </h3>
+                                                <p className="text-[11px] font-bold text-slate-400">
+                                                    Tài khoản: @{editingAvatarUser.username || 'nhân_viên_mới'}
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => setEditingAvatarUser(null)}
+                                            className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors text-slate-400 cursor-pointer"
+                                        >
+                                            <X size={18} />
+                                        </button>
+                                    </div>
+
+                                    {/* Live Preview */}
+                                    <div className="flex flex-col items-center justify-center py-1">
+                                        <div className="w-24 h-24 rounded-full p-1 bg-gradient-to-tr from-primary via-emerald-400 to-[#d4a574] shadow-lg">
+                                            <div className="w-full h-full rounded-full bg-white dark:bg-slate-900 overflow-hidden flex items-center justify-center">
+                                                <img
+                                                    src={selectedAvatarUrl || getUserAvatar(editingAvatarUser)}
+                                                    alt="Selected Avatar"
+                                                    className="w-full h-full object-cover select-none"
+                                                    onError={(e) => { e.currentTarget.src = DEFAULT_AVATAR_URL; }}
+                                                />
+                                            </div>
+                                        </div>
+                                        <span className="text-[10px] font-black text-slate-400 mt-2 uppercase tracking-wider">
+                                            Xem trước hiển thị
+                                        </span>
+                                    </div>
+
+                                    {/* Preset Avatars Grid */}
+                                    <div className="space-y-2.5">
+                                        <div className="flex items-center justify-between text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                                            <span>Linh vật có sẵn</span>
+                                            <span className="text-[10px] text-primary dark:text-emerald-400 lowercase font-semibold">bấm để chọn</span>
+                                        </div>
+
+                                        <div className="grid grid-cols-4 sm:grid-cols-6 gap-2 max-h-52 overflow-y-auto p-1 custom-scrollbar">
+                                            {USER_AVATAR_PRESETS.map((preset) => {
+                                                const isChosen = Boolean(
+                                                    selectedAvatarUrl && (
+                                                        selectedAvatarUrl === preset.url ||
+                                                        selectedAvatarUrl.endsWith(preset.url) ||
+                                                        (preset.id && selectedAvatarUrl.includes(`avatar-${preset.id}.webp`))
+                                                    )
+                                                );
+                                                return (
+                                                    <button
+                                                        key={preset.id}
+                                                        type="button"
+                                                        onClick={() => setSelectedAvatarUrl(preset.url)}
+                                                        className={cn(
+                                                            'p-1.5 rounded-2xl border transition-all flex flex-col items-center gap-1 group cursor-pointer relative',
+                                                            isChosen
+                                                                ? 'bg-primary/10 border-primary ring-2 ring-primary/30'
+                                                                : 'bg-primary/[0.03] dark:bg-white/5 border-primary/10 dark:border-slate-700 hover:border-primary/40'
+                                                        )}
+                                                    >
+                                                        <div className="w-11 h-11 rounded-xl overflow-hidden flex items-center justify-center p-0.5 bg-white dark:bg-slate-800">
+                                                            <img src={preset.url} alt={preset.name} className="w-full h-full object-contain select-none" />
+                                                        </div>
+                                                        <span className={cn(
+                                                            'text-[9px] font-black w-full text-center truncate',
+                                                            isChosen ? 'text-primary dark:text-emerald-400' : 'text-slate-600 dark:text-slate-300'
+                                                        )}>
+                                                            {preset.name}
+                                                        </span>
+                                                        {isChosen && (
+                                                            <div className="absolute top-1 right-1 w-4 h-4 rounded-full bg-primary text-white flex items-center justify-center ring-2 ring-white dark:ring-slate-900 pointer-events-none">
+                                                                <Check size={9} strokeWidth={3.5} />
+                                                            </div>
+                                                        )}
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+
+                                    {/* Upload Custom Avatar */}
+                                    <div className="pt-2 border-t border-primary/10 dark:border-slate-700">
+                                        <input
+                                            type="file"
+                                            ref={fileInputRef}
+                                            accept="image/*"
+                                            className="hidden"
+                                            onChange={(e) => {
+                                                const file = e.target.files?.[0];
+                                                if (!file) return;
+                                                if (file.size > 3 * 1024 * 1024) {
+                                                    setToast({ message: 'Ảnh vượt quá 3MB, vui lòng chọn ảnh nhỏ hơn!', type: 'error' });
+                                                    return;
+                                                }
+                                                const reader = new FileReader();
+                                                reader.onloadend = () => setSelectedAvatarUrl(reader.result);
+                                                reader.readAsDataURL(file);
+                                            }}
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() => fileInputRef.current?.click()}
+                                            className="w-full py-2.5 px-4 rounded-xl border border-dashed border-primary/35 hover:border-primary bg-primary/[0.04] hover:bg-primary/[0.08] text-primary dark:text-emerald-300 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                                        >
+                                            <Upload size={15} />
+                                            <span>Tải ảnh từ máy tính (JPG, PNG, WebP)</span>
+                                        </button>
+                                    </div>
+
+                                    {/* Action Buttons */}
+                                    <div className="flex items-center gap-2.5 pt-1">
+                                        <button
+                                            type="button"
+                                            onClick={() => setEditingAvatarUser(null)}
+                                            className="flex-1 py-2.5 rounded-xl border border-primary/15 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-black text-xs uppercase tracking-wider hover:bg-primary/5 transition-colors cursor-pointer"
+                                        >
+                                            Hủy
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                if (!selectedAvatarUrl) return;
+                                                if (editingAvatarUser.id) {
+                                                    localStorage.setItem(`user_avatar_${editingAvatarUser.username}`, selectedAvatarUrl);
+                                                    localStorage.setItem(`user_avatar_${editingAvatarUser.id}`, selectedAvatarUrl);
+                                                    let curUser = {};
+                                                    try {
+                                                        curUser = JSON.parse(sessionStorage.getItem('user') || localStorage.getItem('user') || '{}');
+                                                    } catch (e) {}
+                                                    if (curUser.id === editingAvatarUser.id || curUser.username === editingAvatarUser.username) {
+                                                        localStorage.setItem('user_avatar', selectedAvatarUrl);
+                                                    }
+                                                    setToast({ message: `Đã lưu avatar cho ${editingAvatarUser.display_name || editingAvatarUser.username}`, type: 'success' });
+                                                    setUsers(prev => [...prev]);
+                                                } else {
+                                                    setNewUser(prev => ({ ...prev, avatar: selectedAvatarUrl }));
+                                                    setToast({ message: 'Đã chọn avatar cho nhân viên mới', type: 'success' });
+                                                }
+                                                window.dispatchEvent(new Event('user_avatar_updated'));
+                                                window.dispatchEvent(new Event('storage'));
+                                                setEditingAvatarUser(null);
+                                            }}
+                                            className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-primary via-[#3a681d] to-primary dark:from-emerald-600 dark:to-emerald-500 text-white font-black text-xs uppercase tracking-wider shadow-sm hover:brightness-110 active:scale-[0.98] transition-all cursor-pointer"
+                                        >
+                                            Áp dụng Avatar
+                                        </button>
+                                    </div>
+                                </m.div>
+                            </div>
+                        )}
+                    </AnimatePresence>,
+                    document.body
+                )}
+
+                {/* Modals & Toasts */}
+                <AnimatePresence>
+                    {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
+                </AnimatePresence>
+                {confirm && (
+                    <ConfirmModal
+                        isOpen={!!confirm}
+                        title={confirm.title}
+                        message={confirm.message}
+                        onConfirm={confirm.onConfirm}
+                        onCancel={() => setConfirm(null)}
+                        type={confirm.type}
+                    />
+                )}
             </div>
         </div>
-    );
-}
-
-function ShieldLock({ size, className }) {
-    return (
-        <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
-            <rect width="10" height="6" x="7" y="11" rx="2" />
-            <path d="M10 11v-2a2 2 0 1 1 4 0v2" />
-        </svg>
-    );
-}
-
-function RefreshCcw({ size, className }) {
-    return (
-        <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-            <path d="M3 3v5h5" />
-            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
-            <path d="M16 16h5v5" />
-        </svg>
     );
 }

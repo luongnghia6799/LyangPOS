@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
 import { m, AnimatePresence } from 'framer-motion';
 import {
-    BarChart3, Calendar, Filter, Download, ChevronDown,
+    BarChart3, Calendar, Filter, Download, FileSpreadsheet, ChevronDown,
     TrendingUp, TrendingDown, DollarSign, Package, Users,
     CreditCard, ArrowRight, ArrowLeft, Search, RefreshCw, RefreshCcw,
     Layers, PieChart, Activity, Truck, Coins, Leaf, SprayCan,
@@ -50,6 +50,9 @@ const getAppFontFamily = () => {
 };
 
 ChartJS.defaults.font.family = getAppFontFamily();
+if (ChartJS.defaults.animation && typeof ChartJS.defaults.animation === 'object') {
+    ChartJS.defaults.animation.duration = 220;
+}
 
 // Helper to format YYYY-MM-DD in local time
 const formatLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -144,6 +147,40 @@ export default function ReportsBoard() {
         sessionStorage.setItem('reports_board_state', JSON.stringify({ filterMode: cleanFilter, customRange, activeTab }));
     }, [filterMode, customRange, activeTab]);
     const [loading, setLoading] = useState(false);
+    const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
+    const [tabDir, setTabDir] = useState(1);
+
+    const TAB_ORDER = ['sales', 'customers', 'inventory', 'purchases', 'brands'];
+    const getDefaultSortForTab = (tab) => {
+        if (tab === 'customers') return { key: 'totalRevenue', order: 'desc' };
+        if (tab === 'inventory') return { key: 'exportQty', order: 'desc' };
+        if (tab === 'purchases') return { key: 'totalImport', order: 'desc' };
+        return { key: 'revenue', order: 'desc' };
+    };
+
+    const handleTabChange = (nextTab) => {
+        if (nextTab === activeTab) return;
+        const prevIdx = TAB_ORDER.indexOf(activeTab);
+        const nextIdx = TAB_ORDER.indexOf(nextTab);
+        setTabDir(nextIdx >= prevIdx ? 1 : -1);
+        setActiveTab(nextTab);
+        setSortConfig(getDefaultSortForTab(nextTab));
+        setPage(1);
+    };
+
+    const tabSlideVariants = {
+        enter: { opacity: 0, y: 8 },
+        center: {
+            opacity: 1,
+            y: 0,
+            transition: { duration: 0.16, ease: [0.22, 1, 0.36, 1] }
+        },
+        exit: {
+            opacity: 0,
+            y: -4,
+            transition: { duration: 0.09, ease: [0.4, 0, 1, 1] }
+        },
+    };
 
     // Data States
     const [products, setProducts] = useState([]);
@@ -186,7 +223,7 @@ export default function ReportsBoard() {
     const [viewingOrder, setViewingOrder] = useState(null);
 
     // Sorting State
-    const [sortConfig, setSortConfig] = useState({ key: '', order: 'desc' });
+    const [sortConfig, setSortConfig] = useState(() => getDefaultSortForTab(savedState.activeTab || 'sales'));
     const [detailSearch, setDetailSearch] = useState('');
     const [debouncedDetailSearch, setDebouncedDetailSearch] = useState('');
 
@@ -203,20 +240,11 @@ export default function ReportsBoard() {
         return () => clearTimeout(timer);
     }, [searchTerm]);
 
-    // 3. Fetch Report Data when filters/sort changes
+    // 3. Fetch Report Data ONLY when date/search/brand filters change (tab switch & sorting are instant client-side!)
     useEffect(() => {
         fetchReportData();
         setPage(1);
-    }, [dateRange, activeTab, debouncedSearchTerm, selectedBrand, sortConfig]);
-
-    // 4. Default Sort when Tab changes
-    useEffect(() => {
-        if (activeTab === 'sales') setSortConfig({ key: 'revenue', order: 'desc' });
-        else if (activeTab === 'customers') setSortConfig({ key: 'totalRevenue', order: 'desc' });
-        else if (activeTab === 'inventory') setSortConfig({ key: 'exportQty', order: 'desc' });
-        else if (activeTab === 'purchases') setSortConfig({ key: 'totalImport', order: 'desc' });
-        else if (activeTab === 'brands') setSortConfig({ key: 'revenue', order: 'desc' });
-    }, [activeTab]);
+    }, [dateRange, debouncedSearchTerm, selectedBrand]);
 
     // 5. Debounce Detail Search
     useEffect(() => {
@@ -330,6 +358,7 @@ export default function ReportsBoard() {
             console.error("Error fetching optimized reports", err);
         } finally {
             setLoading(false);
+            setHasLoadedOnce(true);
         }
     };
 
@@ -364,20 +393,40 @@ export default function ReportsBoard() {
         }
     };
 
-    // Derived reports
-    const salesReport = productReport;
-    const partnerReport = partnerReportData;
-    const purchaseReport = purchaseReportData;
-    const inventoryReport = inventoryReportData;
+    // Derived reports (instant client-side sorting — zero redundant refetch / double-reload on tab switch or column sort)
+    const sortRows = (rows, cfg) => {
+        if (!Array.isArray(rows) || !cfg?.key) return rows || [];
+        const { key, order } = cfg;
+        const dir = order === 'asc' ? 1 : -1;
+        return [...rows].sort((a, b) => {
+            if (key === 'name') {
+                return String(a.name || '').localeCompare(String(b.name || ''), 'vi') * dir;
+            }
+            const getVal = (row) => {
+                if (key === 'profitMargin') {
+                    return row.profitMargin !== undefined
+                        ? Number(row.profitMargin)
+                        : (row.totalRevenue > 0 ? ((row.totalProfit || 0) / row.totalRevenue) * 100 : 0);
+                }
+                return Number(row[key] ?? 0);
+            };
+            return (getVal(a) - getVal(b)) * dir;
+        });
+    };
+
+    const salesReport = useMemo(() => sortRows(productReport, activeTab === 'sales' ? sortConfig : { key: 'revenue', order: 'desc' }), [productReport, activeTab, sortConfig]);
+    const partnerReport = useMemo(() => sortRows(partnerReportData, activeTab === 'customers' ? sortConfig : { key: 'totalRevenue', order: 'desc' }), [partnerReportData, activeTab, sortConfig]);
+    const purchaseReport = useMemo(() => sortRows(purchaseReportData, activeTab === 'purchases' ? sortConfig : { key: 'totalImport', order: 'desc' }), [purchaseReportData, activeTab, sortConfig]);
+    const inventoryReport = useMemo(() => sortRows(inventoryReportData, activeTab === 'inventory' ? sortConfig : { key: 'exportQty', order: 'desc' }), [inventoryReportData, activeTab, sortConfig]);
     const brandReport = useMemo(() => {
-        if (!searchTerm) return brandReportData;
-        const term = searchTerm.toLowerCase();
-        const termNorm = removeAccents(term);
-        return brandReportData.filter(b => {
+        const filtered = !searchTerm ? brandReportData : brandReportData.filter(b => {
+            const term = searchTerm.toLowerCase();
+            const termNorm = removeAccents(term);
             const name = (b.name || '').toLowerCase();
             return name.includes(term) || removeAccents(name).includes(termNorm);
         });
-    }, [brandReportData, searchTerm]);
+        return sortRows(filtered, activeTab === 'brands' ? sortConfig : { key: 'revenue', order: 'desc' });
+    }, [brandReportData, searchTerm, activeTab, sortConfig]);
 
     const slowMovingReport = useMemo(() => {
         if (activeTab !== 'inventory') return [];
@@ -458,203 +507,342 @@ export default function ReportsBoard() {
         }
     };
 
-    return (
-        <div className="pt-2 px-4 pb-2 w-full h-full flex flex-col overflow-hidden transition-colors duration-300 relative">
-            <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+    const REPORT_TABS = [
+        { id: 'sales', label: 'Bán Hàng', desc: 'Doanh thu & Lợi nhuận', icon: TrendingUp },
+        { id: 'customers', label: 'Khách Hàng', desc: 'Top mua & Công nợ', icon: Users },
+        { id: 'inventory', label: 'Kho Hàng', desc: 'Xuất - Nhập - Tồn', icon: Package },
+        { id: 'purchases', label: 'Nhập Hàng', desc: 'Chi tiêu & NCC', icon: Truck },
+        { id: 'brands', label: 'Nhãn Hàng', desc: 'Thị phần hãng', icon: PieChart },
+    ];
 
-            {/* Header & Filters */}
-            <div className="bg-transparent flex flex-col gap-2 z-30 shrink-0 backdrop-blur-md pb-2">
-                <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 mb-1.5 px-0">
+    const salesMarginPct = (reportKpis?.total_revenue || 0) > 0
+        ? (((reportKpis?.total_profit || 0) / reportKpis.total_revenue) * 100).toFixed(1)
+        : '0.0';
+
+    return (
+        <div className="pt-2 px-4 pb-2 w-full h-full min-h-0 flex flex-col overflow-hidden transition-colors duration-300 relative font-sans">
+            <style>{`
+                @keyframes rbWaterfallIn {
+                    0% { opacity: 0; transform: translate3d(0, 7px, 0); }
+                    100% { opacity: 1; transform: translate3d(0, 0, 0); }
+                }
+                @keyframes rbRowCascade {
+                    0% { opacity: 0; transform: translate3d(0, 6px, 0); }
+                    100% { opacity: 1; transform: translate3d(0, 0, 0); }
+                }
+                .rb-waterfall {
+                    animation: rbWaterfallIn 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
+                }
+                .rb-row-cascade {
+                    animation: rbRowCascade 150ms cubic-bezier(0.22, 1, 0.36, 1) both;
+                }
+            `}</style>
+            <div className="flex-1 min-h-0 flex flex-col gap-3">
+
+                {/* Top Header Row: Title + Theme Glass Tab Switcher + Glass Action Pill */}
+                <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-3 shrink-0 relative z-40 pt-0.5">
                     <div>
-                        <h1 className="text-3xl md:text-4xl font-black text-primary uppercase flex items-center gap-3 pt-2 pb-0.5 leading-relaxed tracking-tight">
-                            <BarChart3 className="text-primary" size={32} />
-                            TRUNG TÂM BÁO CÁO
+                        <h1 className="text-2xl md:text-3xl font-black text-primary dark:text-emerald-400 uppercase flex items-center gap-2.5 leading-snug pt-0.5 tracking-tight">
+                            <BarChart3 className="text-primary dark:text-emerald-400 shrink-0" size={26} />
+                            Trung tâm báo cáo
                         </h1>
-                        <div className="flex items-center gap-2">
-                            <span className="px-2 py-0.5 bg-primary/10 text-primary text-[10px] font-black uppercase rounded-lg tracking-tighter">LyangPOS by Lyang</span>
-                            <span className="w-1.5 h-1.5 rounded-full bg-primary"></span>
-                            <p className="text-[11px] font-bold text-gray-400 dark:text-gray-500">Phân tích doanh thu, lợi nhuận, dư nợ đối tác và hiệu suất nhãn hàng</p>
+                        <div className="flex items-center gap-2 mt-0.5">
+                            <span className="px-1.5 py-0.5 bg-primary/10 text-primary dark:text-emerald-300 text-[9px] font-black uppercase rounded-md tracking-tighter">
+                                LyangPOS
+                            </span>
+                            <span className="w-1 h-1 rounded-full bg-primary/60" />
+                            <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                                Phân tích doanh thu, lợi nhuận, dư nợ đối tác và hiệu suất nhãn hàng
+                            </p>
                         </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-3 relative z-50">
-                        {/* Mode-based Filter Bar */}
-                        <div className="flex flex-wrap items-center gap-2 p-1 rounded-2xl bg-transparent border border-border shadow-none">
-                            {/* Mode selector */}
-                            <div className="flex items-center gap-1.5 pl-2 pr-1">
-                                <Calendar size={18} className="text-primary shrink-0" />
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        {/* Theme Glass Segmented Tab Bar */}
+                        <div className="pos-card flex items-center p-1 rounded-2xl gap-0.5 overflow-x-auto no-scrollbar">
+                            {REPORT_TABS.map(tab => {
+                                const TabIcon = tab.icon;
+                                const isActive = activeTab === tab.id;
+                                return (
+                                    <button
+                                        type="button"
+                                        key={tab.id}
+                                        onClick={() => handleTabChange(tab.id)}
+                                        className={cn(
+                                            "relative px-3.5 py-2 rounded-xl text-xs font-extrabold tracking-wide transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap select-none",
+                                            isActive
+                                                ? "text-primary dark:text-emerald-300"
+                                                : "text-slate-600/85 dark:text-slate-300/80 hover:text-primary dark:hover:text-emerald-300"
+                                        )}
+                                        title={tab.desc}
+                                    >
+                                        {isActive && (
+                                            <m.div
+                                                layoutId="reportsBoardTabIndicator"
+                                                className="absolute inset-0 rounded-xl bg-white/85 dark:bg-white/12 border border-primary/20 dark:border-emerald-400/30 shadow-[0_2px_10px_-2px_rgba(45,80,22,0.16),inset_0_1px_0_rgba(255,255,255,0.9)] dark:shadow-[0_2px_10px_-2px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.14)]"
+                                                transition={{ type: "spring", stiffness: 460, damping: 34, mass: 0.7 }}
+                                            />
+                                        )}
+                                        <TabIcon
+                                            size={14}
+                                            className={cn(
+                                                "relative z-10 shrink-0 transition-opacity",
+                                                isActive ? "opacity-100" : "opacity-70"
+                                            )}
+                                        />
+                                        <span className="relative z-10">{tab.label}</span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+
+                        {/* Theme Glass Action Cluster (Refresh + Export Excel) */}
+                        <div className="pos-card flex items-center p-1 rounded-2xl gap-0.5 shrink-0">
+                            <button
+                                type="button"
+                                onClick={fetchReportData}
+                                disabled={loading}
+                                title="Làm mới dữ liệu báo cáo"
+                                className="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:text-primary dark:hover:text-emerald-300 hover:bg-primary/[0.08] dark:hover:bg-white/10 active:scale-95 transition-all cursor-pointer disabled:opacity-50"
+                            >
+                                <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+                            </button>
+                            <div className="w-px h-4 bg-primary/15 dark:bg-white/15 mx-0.5" />
+                            <button
+                                type="button"
+                                onClick={handleExport}
+                                className="px-3 py-2 rounded-xl bg-primary/[0.09] hover:bg-primary/15 dark:bg-emerald-400/15 dark:hover:bg-emerald-400/25 text-primary dark:text-emerald-300 font-extrabold flex items-center gap-1.5 text-xs tracking-wide active:scale-95 transition-all whitespace-nowrap cursor-pointer"
+                            >
+                                <FileSpreadsheet size={14} />
+                                <span>Xuất Excel</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Unified Filter & Search Bar (no overflow-hidden so dropdowns float cleanly) */}
+                <div className="pos-card rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 shrink-0 relative z-30">
+                    {/* Time Mode Filter */}
+                    <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex items-center gap-1.5 bg-white/75 dark:bg-slate-900/55 px-2.5 py-1 rounded-xl border border-primary/15 dark:border-slate-700">
+                            <Calendar size={14} className="text-primary dark:text-emerald-400 shrink-0" />
+                            <CustomSelect
+                                value={filterMode}
+                                onChange={(val) => {
+                                    const mode = typeof val === 'object' && val !== null && 'target' in val ? val.target.value : (typeof val === 'object' && val !== null && 'value' in val ? val.value : val);
+                                    setFilterMode(mode);
+                                }}
+                                options={filterModeOptions}
+                                className="min-w-[125px] bg-transparent border-none text-xs font-black text-primary dark:text-emerald-300"
+                            />
+                        </div>
+
+                        {filterMode === 'day' && (
+                            <CustomDatePicker
+                                value={exactDate}
+                                onChange={(val) => {
+                                    const d = typeof val === 'object' && val?.target ? val.target.value : val;
+                                    setExactDate(d || '');
+                                }}
+                                className="w-[140px]"
+                                inputClassName="bg-white/75 dark:bg-slate-900/55 border border-primary/15 dark:border-slate-700 rounded-xl text-xs font-bold text-primary dark:text-white px-2.5 py-1.5"
+                            />
+                        )}
+
+                        {filterMode === 'month' && (
+                            <div className="flex items-center gap-1.5">
                                 <CustomSelect
-                                    value={filterMode}
+                                    value={String(selectedMonth)}
                                     onChange={(val) => {
-                                        const mode = typeof val === 'object' && val !== null && 'target' in val ? val.target.value : (typeof val === 'object' && val !== null && 'value' in val ? val.value : val);
-                                        setFilterMode(mode);
+                                        const m = typeof val === 'object' && val !== null && 'target' in val ? val.target.value : (typeof val === 'object' && val !== null && 'value' in val ? val.value : val);
+                                        setSelectedMonth(String(m));
                                     }}
-                                    options={filterModeOptions}
-                                    className="min-w-[135px] bg-transparent border-none text-xs font-black text-primary"
+                                    options={monthListOptions}
+                                    placeholder="Chọn tháng..."
+                                    className="min-w-[108px] bg-white/75 dark:bg-slate-900/55 border border-primary/15 dark:border-slate-700 rounded-xl text-xs font-bold"
+                                />
+                                <CustomSelect
+                                    value={String(selectedYear)}
+                                    onChange={(val) => {
+                                        const y = typeof val === 'object' && val !== null && 'target' in val ? val.target.value : (typeof val === 'object' && val !== null && 'value' in val ? val.value : val);
+                                        setSelectedYear(parseInt(y) || new Date().getFullYear());
+                                    }}
+                                    options={yearListOptions}
+                                    placeholder="Năm..."
+                                    className="min-w-[92px] bg-white/75 dark:bg-slate-900/55 border border-primary/15 dark:border-slate-700 rounded-xl text-xs font-bold"
                                 />
                             </div>
+                        )}
 
-                            <div className="w-px h-5 bg-border/60"></div>
+                        {filterMode === 'quarter' && (
+                            <div className="flex items-center gap-1.5">
+                                <CustomSelect
+                                    value={String(selectedQuarter)}
+                                    onChange={(val) => {
+                                        const q = typeof val === 'object' && val !== null && 'target' in val ? val.target.value : (typeof val === 'object' && val !== null && 'value' in val ? val.value : val);
+                                        setSelectedQuarter(String(q));
+                                    }}
+                                    options={quarterListOptions}
+                                    placeholder="Chọn quý..."
+                                    className="min-w-[140px] bg-white/75 dark:bg-slate-900/55 border border-primary/15 dark:border-slate-700 rounded-xl text-xs font-bold"
+                                />
+                                <CustomSelect
+                                    value={String(selectedYear)}
+                                    onChange={(val) => {
+                                        const y = typeof val === 'object' && val !== null && 'target' in val ? val.target.value : (typeof val === 'object' && val !== null && 'value' in val ? val.value : val);
+                                        setSelectedYear(parseInt(y) || new Date().getFullYear());
+                                    }}
+                                    options={yearListOptions}
+                                    placeholder="Năm..."
+                                    className="min-w-[92px] bg-white/75 dark:bg-slate-900/55 border border-primary/15 dark:border-slate-700 rounded-xl text-xs font-bold"
+                                />
+                            </div>
+                        )}
 
-                            {/* Contextual control */}
-                            {filterMode === 'day' && (
-                                <div className="flex items-center gap-2">
-                                    <CustomDatePicker
-                                        value={exactDate}
-                                        onChange={(val) => {
-                                            const d = typeof val === 'object' && val?.target ? val.target.value : val;
-                                            setExactDate(d || '');
-                                        }}
-                                        className="w-[145px]"
-                                        inputClassName="bg-transparent border-none shadow-none text-xs font-bold text-primary dark:text-white px-2 py-1.5"
-                                    />
-                                </div>
-                            )}
+                        {filterMode === 'year' && (
+                            <CustomSelect
+                                value={String(selectedYear)}
+                                onChange={(val) => {
+                                    const y = typeof val === 'object' && val !== null && 'target' in val ? val.target.value : (typeof val === 'object' && val !== null && 'value' in val ? val.value : val);
+                                    setSelectedYear(parseInt(y) || new Date().getFullYear());
+                                }}
+                                options={yearListOptions}
+                                placeholder="Năm..."
+                                className="min-w-[100px] bg-white/75 dark:bg-slate-900/55 border border-primary/15 dark:border-slate-700 rounded-xl text-xs font-bold"
+                            />
+                        )}
 
-                            {filterMode === 'month' && (
-                                <div className="flex items-center gap-1">
-                                    <CustomSelect
-                                        value={String(selectedMonth)}
-                                        onChange={(val) => {
-                                            const m = typeof val === 'object' && val !== null && 'target' in val ? val.target.value : (typeof val === 'object' && val !== null && 'value' in val ? val.value : val);
-                                            setSelectedMonth(String(m));
-                                        }}
-                                        options={monthListOptions}
-                                        placeholder="Chọn tháng..."
-                                        className="min-w-[110px] bg-transparent border-none text-xs font-bold"
-                                    />
-                                    <div className="w-px h-4 bg-border/40"></div>
-                                    <CustomSelect
-                                        value={String(selectedYear)}
-                                        onChange={(val) => {
-                                            const y = typeof val === 'object' && val !== null && 'target' in val ? val.target.value : (typeof val === 'object' && val !== null && 'value' in val ? val.value : val);
-                                            setSelectedYear(parseInt(y) || new Date().getFullYear());
-                                        }}
-                                        options={yearListOptions}
-                                        placeholder="Năm..."
-                                        className="min-w-[95px] bg-transparent border-none text-xs font-bold"
-                                    />
-                                </div>
-                            )}
+                        {filterMode === 'range' && (
+                            <div className="flex items-center gap-1.5">
+                                <CustomDatePicker
+                                    value={customRange.startDate}
+                                    onChange={(val) => {
+                                        const d = typeof val === 'object' && val?.target ? val.target.value : val;
+                                        setCustomRange(prev => ({ ...prev, startDate: d || '' }));
+                                    }}
+                                    className="w-[140px]"
+                                    inputClassName="bg-white/75 dark:bg-slate-900/55 border border-primary/15 dark:border-slate-700 rounded-xl text-xs font-bold text-primary dark:text-white px-2.5 py-1.5"
+                                />
+                                <span className="text-slate-400 font-bold text-xs">→</span>
+                                <CustomDatePicker
+                                    value={customRange.endDate}
+                                    onChange={(val) => {
+                                        const d = typeof val === 'object' && val?.target ? val.target.value : val;
+                                        setCustomRange(prev => ({ ...prev, endDate: d || '' }));
+                                    }}
+                                    className="w-[140px]"
+                                    inputClassName="bg-white/75 dark:bg-slate-900/55 border border-primary/15 dark:border-slate-700 rounded-xl text-xs font-bold text-primary dark:text-white px-2.5 py-1.5"
+                                />
+                            </div>
+                        )}
 
-                            {filterMode === 'quarter' && (
-                                <div className="flex items-center gap-1">
-                                    <CustomSelect
-                                        value={String(selectedQuarter)}
-                                        onChange={(val) => {
-                                            const q = typeof val === 'object' && val !== null && 'target' in val ? val.target.value : (typeof val === 'object' && val !== null && 'value' in val ? val.value : val);
-                                            setSelectedQuarter(String(q));
-                                        }}
-                                        options={quarterListOptions}
-                                        placeholder="Chọn quý..."
-                                        className="min-w-[150px] bg-transparent border-none text-xs font-bold"
-                                    />
-                                    <div className="w-px h-4 bg-border/40"></div>
-                                    <CustomSelect
-                                        value={String(selectedYear)}
-                                        onChange={(val) => {
-                                            const y = typeof val === 'object' && val !== null && 'target' in val ? val.target.value : (typeof val === 'object' && val !== null && 'value' in val ? val.value : val);
-                                            setSelectedYear(parseInt(y) || new Date().getFullYear());
-                                        }}
-                                        options={yearListOptions}
-                                        placeholder="Năm..."
-                                        className="min-w-[95px] bg-transparent border-none text-xs font-bold"
-                                    />
-                                </div>
-                            )}
+                        {filterMode === 'all' && (
+                            <span className="px-3 py-1.5 rounded-xl bg-primary/[0.07] text-xs font-black text-primary dark:text-emerald-300">
+                                Toàn bộ lịch sử
+                            </span>
+                        )}
+                    </div>
 
-                            {filterMode === 'year' && (
-                                <div className="flex items-center gap-2">
-                                    <CustomSelect
-                                        value={String(selectedYear)}
-                                        onChange={(val) => {
-                                            const y = typeof val === 'object' && val !== null && 'target' in val ? val.target.value : (typeof val === 'object' && val !== null && 'value' in val ? val.value : val);
-                                            setSelectedYear(parseInt(y) || new Date().getFullYear());
-                                        }}
-                                        options={yearListOptions}
-                                        placeholder="Năm..."
-                                        className="min-w-[105px] bg-transparent border-none text-xs font-bold"
-                                    />
-                                </div>
-                            )}
-
-                            {filterMode === 'range' && (
-                                <div className="flex items-center gap-2">
-                                    <CustomDatePicker
-                                        value={customRange.startDate}
-                                        onChange={(val) => {
-                                            const d = typeof val === 'object' && val?.target ? val.target.value : val;
-                                            setCustomRange(prev => ({ ...prev, startDate: d || '' }));
-                                        }}
-                                        className="w-[145px]"
-                                        inputClassName="bg-transparent border-none shadow-none text-xs font-bold text-primary dark:text-white px-2 py-1.5"
-                                    />
-                                    <span className="text-primary/50 font-bold">→</span>
-                                    <CustomDatePicker
-                                        value={customRange.endDate}
-                                        onChange={(val) => {
-                                            const d = typeof val === 'object' && val?.target ? val.target.value : val;
-                                            setCustomRange(prev => ({ ...prev, endDate: d || '' }));
-                                        }}
-                                        className="w-[145px]"
-                                        inputClassName="bg-transparent border-none shadow-none text-xs font-bold text-primary dark:text-white px-2 py-1.5"
-                                    />
-                                </div>
-                            )}
-
-                            {filterMode === 'all' && (
-                                <div className="px-3 py-1.5 text-xs font-black text-primary/80">
-                                    Toàn bộ lịch sử
-                                </div>
-                            )}
-                        </div>
-
-                        <div className="relative">
-                            {searchTerm !== debouncedSearchTerm ? (
-                                <RefreshCw className="absolute left-3.5 top-1/2 -translate-y-1/2 text-primary animate-spin" size={16} />
-                            ) : (
-                                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" size={16} />
-                            )}
-                            <input type="text" placeholder="Tìm kiếm..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10 pr-4 py-2 bg-transparent border border-border rounded-2xl text-sm font-bold w-52 xl:w-60 outline-none focus:border-primary transition-colors shadow-none" />
-                        </div>
-
-                        <button onClick={handleExport} className="pos-card bg-transparent border border-border px-5 py-2.5 rounded-2xl font-bold flex items-center gap-2 text-sm hover:bg-primary/10 transition-all text-primary active:scale-[0.98] shadow-none whitespace-nowrap">
-                            <Download size={18} /> Xuất Excel
-                        </button>
+                    {/* Search Input */}
+                    <div className="relative w-full sm:w-64">
+                        {searchTerm !== debouncedSearchTerm ? (
+                            <RefreshCw className="absolute left-3 top-1/2 -translate-y-1/2 text-primary animate-spin" size={14} />
+                        ) : (
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-primary/55 dark:text-slate-400" size={14} />
+                        )}
+                        <input
+                            type="text"
+                            placeholder="Tìm kiếm trong báo cáo..."
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            className="w-full pl-8 pr-7 py-1.5 bg-white/80 dark:bg-slate-900/55 border border-primary/15 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all"
+                        />
+                        {searchTerm && (
+                            <button
+                                type="button"
+                                onClick={() => setSearchTerm('')}
+                                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer"
+                            >
+                                <X size={13} />
+                            </button>
+                        )}
                     </div>
                 </div>
-            </div>
 
-            {/* Main Content */}
-            <div className="flex flex-1 min-h-0 overflow-hidden z-20 relative">
-                <div className="w-64 shrink-0 bg-transparent border-r border-slate-200/10 dark:border-white/5 flex flex-col p-4 space-y-1 overflow-y-auto custom-scrollbar">
-                    <NavButton active={activeTab === 'sales'} onClick={() => setActiveTab('sales')} icon={<TrendingUp size={18} />} label="Bán Hàng" desc="Doanh thu & Lợi nhuận" />
-                    <NavButton active={activeTab === 'customers'} onClick={() => setActiveTab('customers')} icon={<Users size={18} />} label="Khách Hàng" desc="Top mua & Công nợ" />
-                    <NavButton active={activeTab === 'inventory'} onClick={() => setActiveTab('inventory')} icon={<Package size={18} />} label="Kho Hàng" desc="Xuất - Nhập - Tồn" />
-                    <NavButton active={activeTab === 'purchases'} onClick={() => setActiveTab('purchases')} icon={<Truck size={18} />} label="Nhập Hàng" desc="Chi tiêu & NCC" />
-                    <NavButton active={activeTab === 'brands'} onClick={() => setActiveTab('brands')} icon={<PieChart size={18} />} label="Nhãn Hàng" desc="Thị phần hãng" />
-                </div>
-
-                <div className="flex-1 min-h-0 overflow-auto bg-transparent px-4 py-4 pb-20 custom-scrollbar">
-                    {loading ? (
-                        <div className="flex items-center justify-center h-full">
-                            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600"></div>
+                {/* Full-Width Scrollable Main Content */}
+                <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pb-16 custom-scrollbar relative z-20">
+                    {loading && !hasLoadedOnce ? (
+                        <div className="pos-card rounded-2xl flex flex-col items-center justify-center py-28 gap-3">
+                            <RefreshCw className="animate-spin text-primary" size={28} />
+                            <p className="text-xs font-bold uppercase tracking-widest text-slate-400">Đang tổng hợp dữ liệu báo cáo...</p>
                         </div>
                     ) : (
-                        <div className="w-full space-y-6">
+                        <div key={activeTab} className="w-full space-y-4">
 
-                            {/* Sales KPIs & Chart */}
+                            {/* Sales Unified KPI Strip & Chart */}
                             {activeTab === 'sales' && (
                                 <>
-                                    <div className="grid grid-cols-4 gap-4">
-                                        <KPICard title="Doanh Thu" color="emerald" value={reportKpis?.total_revenue || 0} icon={<Coins />} />
-                                        <KPICard title="Lợi Nhuận" color="blue" value={reportKpis?.total_profit || 0} icon={<TrendingUp />} />
-                                        <KPICard title="SL Bán" color="purple" value={reportKpis?.total_qty || 0} isNumber icon={<Wheat />} />
-                                        <KPICard title="Số Mặt Hàng" color="orange" value={reportKpis?.product_count || 0} isNumber icon={<Leaf />} />
+                                    <div className="pos-card rounded-2xl overflow-hidden grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x divide-primary/10 dark:divide-slate-700/60">
+                                        <div className="rb-waterfall px-4 py-3 flex items-center justify-between gap-3 bg-gradient-to-br from-primary/[0.08] via-transparent to-transparent" style={{ animationDelay: '0ms' }}>
+                                            <div className="min-w-0">
+                                                <div className="text-[10px] font-black uppercase tracking-widest text-primary/80 dark:text-emerald-400">Doanh thu</div>
+                                                <div className="text-lg sm:text-xl font-black text-primary dark:text-emerald-300 tabular-nums mt-0.5 truncate">
+                                                    {formatCurrency(reportKpis?.total_revenue || 0)}
+                                                </div>
+                                                <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">Tổng giá trị bán ra</div>
+                                            </div>
+                                            <div className="w-9 h-9 rounded-xl bg-primary/10 dark:bg-emerald-500/20 text-primary dark:text-emerald-300 flex items-center justify-center shrink-0">
+                                                <Coins size={17} strokeWidth={2.4} />
+                                            </div>
+                                        </div>
+
+                                        <div className="rb-waterfall px-4 py-3 flex items-center justify-between gap-3 bg-gradient-to-br from-emerald-500/[0.08] via-transparent to-transparent" style={{ animationDelay: '28ms' }}>
+                                            <div className="min-w-0">
+                                                <div className="text-[10px] font-black uppercase tracking-widest text-emerald-700/80 dark:text-emerald-400">Lợi nhuận</div>
+                                                <div className="text-lg sm:text-xl font-black text-emerald-700 dark:text-emerald-300 tabular-nums mt-0.5 truncate">
+                                                    {formatCurrency(reportKpis?.total_profit || 0)}
+                                                </div>
+                                                <div className="text-[10px] font-bold text-emerald-600/80 dark:text-emerald-400/80">Biên lãi: {salesMarginPct}%</div>
+                                            </div>
+                                            <div className="w-9 h-9 rounded-xl bg-emerald-500/12 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                                                <TrendingUp size={17} strokeWidth={2.4} />
+                                            </div>
+                                        </div>
+
+                                        <div className="rb-waterfall px-4 py-3 flex items-center justify-between gap-3 bg-gradient-to-br from-blue-500/[0.07] via-transparent to-transparent" style={{ animationDelay: '56ms' }}>
+                                            <div className="min-w-0">
+                                                <div className="text-[10px] font-black uppercase tracking-widest text-blue-700/80 dark:text-blue-400">SL Bán ra</div>
+                                                <div className="text-lg sm:text-xl font-black text-blue-700 dark:text-blue-300 tabular-nums mt-0.5 truncate">
+                                                    {formatNumber(reportKpis?.total_qty || 0)}
+                                                </div>
+                                                <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">Đơn vị sản phẩm</div>
+                                            </div>
+                                            <div className="w-9 h-9 rounded-xl bg-blue-500/12 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                                                <Wheat size={17} strokeWidth={2.4} />
+                                            </div>
+                                        </div>
+
+                                        <div className="rb-waterfall px-4 py-3 flex items-center justify-between gap-3 bg-gradient-to-br from-amber-500/[0.08] via-transparent to-transparent" style={{ animationDelay: '84ms' }}>
+                                            <div className="min-w-0">
+                                                <div className="text-[10px] font-black uppercase tracking-widest text-amber-800/80 dark:text-amber-400">Số mặt hàng</div>
+                                                <div className="text-lg sm:text-xl font-black text-amber-700 dark:text-amber-300 tabular-nums mt-0.5 truncate">
+                                                    {formatNumber(reportKpis?.product_count || 0)}
+                                                </div>
+                                                <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">Phát sinh trong kỳ</div>
+                                            </div>
+                                            <div className="w-9 h-9 rounded-xl bg-amber-500/12 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400 flex items-center justify-center shrink-0">
+                                                <Leaf size={17} strokeWidth={2.4} />
+                                            </div>
+                                        </div>
                                     </div>
-                                    <div className="pos-card bg-transparent p-6 rounded-2xl border border-border shadow-none">
-                                        <h3 className="font-black text-sm text-primary mb-4 flex items-center gap-2 uppercase tracking-wider"><BarChart3 size={20} /> Biểu đồ Doanh Thu & Lợi Nhuận</h3>
-                                        <div className="h-80 w-full">
+
+                                    <div className="pos-card p-5 rounded-2xl">
+                                        <div className="flex items-center justify-between mb-3">
+                                            <h3 className="font-black text-xs text-primary dark:text-emerald-300 flex items-center gap-2 uppercase tracking-wider">
+                                                <BarChart3 size={16} /> Biểu đồ Doanh Thu & Lợi Nhuận
+                                            </h3>
+                                        </div>
+                                        <div className="h-72 w-full">
                                             {salesChart && <Line data={salesChart} options={{
                                                 responsive: true,
                                                 maintainAspectRatio: false,
@@ -1270,83 +1458,86 @@ export default function ReportsBoard() {
                             })()}
 
                                 {/* Generic Data Table */}
-                                <div className="pos-card bg-transparent rounded-2xl border border-border overflow-hidden flex flex-col shadow-none">
-                                    <div className="p-4 px-6 border-b border-border bg-primary/5 flex flex-wrap items-center justify-between gap-3">
-                                        <span className="text-primary font-black uppercase tracking-widest text-xs">
+                                <div className="pos-card rounded-2xl overflow-hidden flex flex-col">
+                                    <div className="px-4 py-3 border-b border-primary/10 dark:border-slate-700/60 bg-gradient-to-r from-primary/[0.07] via-transparent to-[#d4a574]/[0.06] flex flex-wrap items-center justify-between gap-3">
+                                        <span className="text-primary dark:text-emerald-300 font-black uppercase tracking-wider text-xs">
                                             Chi tiết báo cáo
                                         </span>
                                         {activeTab === 'inventory' && (
                                             <button
                                                 type="button"
                                                 onClick={() => setShowInventoryChart(true)}
-                                                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all active:scale-[0.98] bg-primary/10 text-primary border border-primary/20 hover:bg-primary hover:text-white"
+                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all active:scale-95 bg-primary/10 text-primary dark:text-emerald-300 border border-primary/20 hover:bg-primary hover:text-white cursor-pointer"
                                             >
-                                                <Activity size={15} />
+                                                <Activity size={14} />
                                                 Biểu đồ Nhập / Xuất
                                             </button>
                                         )}
                                     </div>
                                     <div className="overflow-x-auto">
-                                        <table className="w-full text-left text-sm">
-                                            <thead className="bg-primary/5 dark:bg-slate-900/40 border-b border-border sticky top-0 z-10 text-[10px] font-black tracking-widest text-slate-400 dark:text-slate-500 uppercase">
+                                        <table className="w-full text-left text-sm border-collapse">
+                                            <thead className="bg-primary/[0.08] dark:bg-slate-800/90 border-b border-primary/15 dark:border-slate-700 sticky top-0 z-10 text-[10px] font-black tracking-wider text-primary/80 dark:text-emerald-300 uppercase">
                                                 <tr className="border-none">
                                                     {activeTab === 'sales' && (
                                                         <>
-                                                            <ThSort label="Sản Phẩm" sortKey="name" current={sortConfig} onSort={setSortConfig} className="py-4" />
-                                                            <th className="py-4 px-4 text-center border-r border-[#d4a574]/15 last:border-r-0 whitespace-nowrap text-slate-400 dark:text-slate-500 font-black">ĐVT</th>
-                                                            <ThSort label="Số Lượng" sortKey="qty" current={sortConfig} onSort={setSortConfig} className="py-4 text-right" />
-                                                            <ThSort label="Doanh Thu" sortKey="revenue" current={sortConfig} onSort={setSortConfig} className="py-4 text-right" />
-                                                            <ThSort label="Lợi Nhuận" sortKey="profit" current={sortConfig} onSort={setSortConfig} className="py-4 text-right" />
+                                                            <ThSort label="Sản Phẩm" sortKey="name" current={sortConfig} onSort={setSortConfig} className="text-left" />
+                                                            <th className="py-2.5 px-4 text-center whitespace-nowrap font-black">ĐVT</th>
+                                                            <ThSort label="Số Lượng" sortKey="qty" current={sortConfig} onSort={setSortConfig} className="text-right" />
+                                                            <ThSort label="Doanh Thu" sortKey="revenue" current={sortConfig} onSort={setSortConfig} className="text-right" />
+                                                            <ThSort label="Lợi Nhuận" sortKey="profit" current={sortConfig} onSort={setSortConfig} className="text-right" />
                                                         </>
                                                     )}
                                                     {activeTab === 'customers' && (
                                                         <>
-                                                            <ThSort label="Khách Hàng" sortKey="name" current={sortConfig} onSort={setSortConfig} className="py-4" />
-                                                            <ThSort label="Số Đơn" sortKey="orderCount" current={sortConfig} onSort={setSortConfig} className="py-4 text-right" />
-                                                            <ThSort label="Doanh Số" sortKey="totalRevenue" current={sortConfig} onSort={setSortConfig} className="py-4 text-right" />
-                                                            <ThSort label="Lợi Nhuận" sortKey="totalProfit" current={sortConfig} onSort={setSortConfig} className="py-4 text-right" />
-                                                            <ThSort label="% LN" sortKey="profitMargin" current={sortConfig} onSort={setSortConfig} className="py-4 text-center" />
-                                                            <ThSort label="Nợ Tăng" sortKey="debtIncrease" current={sortConfig} onSort={setSortConfig} className="py-4 text-right" />
-                                                            <ThSort label="Tổng Nợ" sortKey="totalDebt" current={sortConfig} onSort={setSortConfig} className="py-4 text-right text-red-600" />
+                                                            <ThSort label="Khách Hàng" sortKey="name" current={sortConfig} onSort={setSortConfig} className="text-left" />
+                                                            <ThSort label="Số Đơn" sortKey="orderCount" current={sortConfig} onSort={setSortConfig} className="text-right" />
+                                                            <ThSort label="Doanh Số" sortKey="totalRevenue" current={sortConfig} onSort={setSortConfig} className="text-right" />
+                                                            <ThSort label="Lợi Nhuận" sortKey="totalProfit" current={sortConfig} onSort={setSortConfig} className="text-right" />
+                                                            <ThSort label="% LN" sortKey="profitMargin" current={sortConfig} onSort={setSortConfig} className="text-center" />
+                                                            <ThSort label="Nợ Tăng" sortKey="debtIncrease" current={sortConfig} onSort={setSortConfig} className="text-right" />
+                                                            <ThSort label="Tổng Nợ" sortKey="totalDebt" current={sortConfig} onSort={setSortConfig} className="text-right text-rose-600 dark:text-rose-400" />
                                                         </>
                                                     )}
                                                     {activeTab === 'inventory' && (
                                                         <>
-                                                            <ThSort label="Sản Phẩm" sortKey="name" current={sortConfig} onSort={setSortConfig} className="py-4" />
-                                                            <ThSort label="Tồn Đầu" sortKey="openingStock" current={sortConfig} onSort={setSortConfig} className="py-4 text-center" />
-                                                            <ThSort label="+ Nhập" sortKey="importQty" current={sortConfig} onSort={setSortConfig} className="py-4 text-center" />
-                                                            <ThSort label="- Xuất" sortKey="exportQty" current={sortConfig} onSort={setSortConfig} className="py-4 text-center" />
-                                                            <ThSort label="Tồn Cuối" sortKey="currentStock" current={sortConfig} onSort={setSortConfig} className="py-4 text-center" />
+                                                            <ThSort label="Sản Phẩm" sortKey="name" current={sortConfig} onSort={setSortConfig} className="text-left" />
+                                                            <ThSort label="Tồn Đầu" sortKey="openingStock" current={sortConfig} onSort={setSortConfig} className="text-right" />
+                                                            <ThSort label="+ Nhập" sortKey="importQty" current={sortConfig} onSort={setSortConfig} className="text-right" />
+                                                            <ThSort label="- Xuất" sortKey="exportQty" current={sortConfig} onSort={setSortConfig} className="text-right" />
+                                                            <ThSort label="Tồn Cuối" sortKey="currentStock" current={sortConfig} onSort={setSortConfig} className="text-right" />
                                                         </>
                                                     )}
                                                     {activeTab === 'purchases' && (
                                                         <>
-                                                            <ThSort label="Nhà Cung Cấp" sortKey="name" current={sortConfig} onSort={setSortConfig} className="py-4" />
-                                                            <ThSort label="Số Phiếu" sortKey="importCount" current={sortConfig} onSort={setSortConfig} className="py-4 text-right" />
-                                                            <ThSort label="Tổng Tiền" sortKey="totalImport" current={sortConfig} onSort={setSortConfig} className="py-4 text-right" />
+                                                            <ThSort label="Nhà Cung Cấp" sortKey="name" current={sortConfig} onSort={setSortConfig} className="text-left" />
+                                                            <ThSort label="Số Phiếu" sortKey="importCount" current={sortConfig} onSort={setSortConfig} className="text-right" />
+                                                            <ThSort label="Tổng Tiền" sortKey="totalImport" current={sortConfig} onSort={setSortConfig} className="text-right" />
                                                         </>
                                                     )}
                                                     {activeTab === 'brands' && (
                                                         <>
-                                                            <ThSort label="Nhãn Hàng" sortKey="name" current={sortConfig} onSort={setSortConfig} className="py-4" />
-                                                            <ThSort label="Số Lượng" sortKey="qty" current={sortConfig} onSort={setSortConfig} className="py-4 text-right" />
-                                                            <ThSort label="Doanh Số" sortKey="revenue" current={sortConfig} onSort={setSortConfig} className="py-4 text-right" />
-                                                            <ThSort label="Lợi Nhuận" sortKey="profit" current={sortConfig} onSort={setSortConfig} className="py-4 text-right" />
+                                                            <ThSort label="Nhãn Hàng" sortKey="name" current={sortConfig} onSort={setSortConfig} className="text-left" />
+                                                            <ThSort label="Số Lượng" sortKey="qty" current={sortConfig} onSort={setSortConfig} className="text-right" />
+                                                            <ThSort label="Doanh Số" sortKey="revenue" current={sortConfig} onSort={setSortConfig} className="text-right" />
+                                                            <ThSort label="Lợi Nhuận" sortKey="profit" current={sortConfig} onSort={setSortConfig} className="text-right" />
                                                         </>
                                                     )}
                                                 </tr>
                                             </thead>
-                                            <tbody className="divide-y divide-border">
-                                                {activeTab === 'sales' && salesReport.slice((page - 1) * itemsPerPage, page * itemsPerPage).map(row => (
-                                                    <tr key={row.id} onClick={() => fetchDetailOrders('product', row.id, row.name)} className="hover:bg-primary/5 transition-colors border-b border-border cursor-pointer group">
-                                                        <td className="px-6 py-3.5"><div className="flex justify-between items-center"><div><div className="font-bold text-slate-800 dark:text-white group-hover:text-primary transition-colors">{row.name}</div><div className="text-xs text-slate-400 font-bold">{row.code}</div></div><button type="button" onClick={(e) => { e.stopPropagation(); fetchDetailOrders('product', row.id, row.name); }} className="p-1.5 opacity-0 group-hover:opacity-100 bg-primary/10 text-primary rounded-xl hover:bg-primary/20 transition-all"><Search size={14} /></button></div></td>
-                                                        <td className="px-6 py-3.5 text-center font-bold text-slate-600 dark:text-slate-400">{row.unit}</td>
-                                                        <td className="px-6 py-3.5 text-right font-black text-slate-700 dark:text-slate-300">{formatNumber(row.qty)}</td>
-                                                        <td className="px-6 py-3.5 text-right font-black text-slate-800 dark:text-slate-200">{formatNumber(Math.round(row.revenue))} ₫</td>
-                                                        <td className="px-6 py-3.5 text-right font-black text-emerald-600">{formatNumber(Math.round(row.profit))} ₫</td>
+                                            <tbody
+                                                key={`${activeTab}-${page}-${sortConfig.key}-${sortConfig.order}-${debouncedSearchTerm}`}
+                                                className="divide-y divide-primary/[0.07] dark:divide-slate-800"
+                                            >
+                                                {activeTab === 'sales' && salesReport.slice((page - 1) * itemsPerPage, page * itemsPerPage).map((row, idx) => (
+                                                    <tr key={row.id} style={{ animationDelay: `${Math.min(idx, 10) * 12}ms` }} onClick={() => fetchDetailOrders('product', row.id, row.name)} className="rb-row-cascade even:bg-primary/[0.018] dark:even:bg-slate-800/20 hover:bg-primary/[0.06] dark:hover:bg-emerald-500/[0.08] transition-colors cursor-pointer group">
+                                                        <td className="px-4 py-2.5"><div className="flex justify-between items-center"><div><div className="font-bold text-xs sm:text-sm text-slate-800 dark:text-white group-hover:text-primary dark:group-hover:text-emerald-300 transition-colors">{row.name}</div><div className="text-[11px] text-slate-400 font-semibold">{row.code}</div></div><button type="button" onClick={(e) => { e.stopPropagation(); fetchDetailOrders('product', row.id, row.name); }} className="p-1.5 opacity-0 group-hover:opacity-100 bg-primary/10 text-primary rounded-lg hover:bg-primary/20 transition-all"><Search size={13} /></button></div></td>
+                                                        <td className="px-4 py-2.5 text-center text-xs font-bold text-slate-500 dark:text-slate-400">{row.unit}</td>
+                                                        <td className="px-4 py-2.5 text-right text-xs font-black text-slate-700 dark:text-slate-200 tabular-nums">{formatNumber(row.qty)}</td>
+                                                        <td className="px-4 py-2.5 text-right text-xs font-black text-slate-800 dark:text-white tabular-nums">{formatNumber(Math.round(row.revenue))} ₫</td>
+                                                        <td className="px-4 py-2.5 text-right text-xs font-black text-emerald-600 dark:text-emerald-400 tabular-nums">{formatNumber(Math.round(row.profit))} ₫</td>
                                                     </tr>
                                                 ))}
-                                                {activeTab === 'customers' && partnerReport.slice((page - 1) * itemsPerPage, page * itemsPerPage).map(row => {
+                                                {activeTab === 'customers' && partnerReport.slice((page - 1) * itemsPerPage, page * itemsPerPage).map((row, idx) => {
                                                     const margin = row.profitMargin !== undefined
                                                         ? Number(row.profitMargin)
                                                         : (row.totalRevenue > 0 ? ((row.totalProfit || 0) / row.totalRevenue) * 100 : 0);
@@ -1356,121 +1547,126 @@ export default function ReportsBoard() {
                                                             ? "bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/25"
                                                             : "bg-rose-500/12 text-rose-700 dark:text-rose-300 border-rose-500/25";
                                                     return (
-                                                        <tr key={row.id} onClick={() => fetchDetailOrders('partner', row.id, row.name)} className="hover:bg-primary/5 transition-colors border-b border-border cursor-pointer group">
-                                                            <td className="px-6 py-3.5"><div className="flex justify-between items-center"><button type="button" onClick={(e) => { e.stopPropagation(); fetchDetailOrders('partner', row.id, row.name); }} className="font-black hover:underline text-primary text-left">{row.name}</button><button type="button" onClick={(e) => { e.stopPropagation(); fetchDetailOrders('partner', row.id, row.name); }} className="p-1.5 opacity-0 group-hover:opacity-100 bg-primary/10 text-primary rounded-xl hover:bg-primary/20 transition-all"><Search size={14} /></button></div></td>
-                                                            <td className="px-6 py-3.5 text-right font-bold text-slate-600 dark:text-slate-400">{row.orderCount}</td>
-                                                            <td className="px-6 py-3.5 text-right font-black text-slate-800 dark:text-white">{formatNumber(Math.round(row.totalRevenue))} ₫</td>
-                                                            <td className="px-6 py-3.5 text-right font-black text-emerald-600 dark:text-emerald-400 tabular-nums">{formatNumber(Math.round(row.totalProfit || 0))} ₫</td>
-                                                            <td className="px-6 py-3.5 text-center">
-                                                                <span className={cn("inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-black tabular-nums border", marginCls)}>
+                                                        <tr key={row.id} style={{ animationDelay: `${Math.min(idx, 10) * 12}ms` }} onClick={() => fetchDetailOrders('partner', row.id, row.name)} className="rb-row-cascade even:bg-primary/[0.018] dark:even:bg-slate-800/20 hover:bg-primary/[0.06] dark:hover:bg-emerald-500/[0.08] transition-colors cursor-pointer group">
+                                                            <td className="px-4 py-2.5"><div className="flex justify-between items-center"><button type="button" onClick={(e) => { e.stopPropagation(); fetchDetailOrders('partner', row.id, row.name); }} className="font-extrabold text-xs sm:text-sm hover:underline text-primary dark:text-emerald-300 text-left">{row.name}</button><button type="button" onClick={(e) => { e.stopPropagation(); fetchDetailOrders('partner', row.id, row.name); }} className="p-1.5 opacity-0 group-hover:opacity-100 bg-primary/10 text-primary rounded-lg hover:bg-primary/20 transition-all"><Search size={13} /></button></div></td>
+                                                            <td className="px-4 py-2.5 text-right text-xs font-bold text-slate-600 dark:text-slate-400 tabular-nums">{row.orderCount}</td>
+                                                            <td className="px-4 py-2.5 text-right text-xs font-black text-slate-800 dark:text-white tabular-nums">{formatNumber(Math.round(row.totalRevenue))} ₫</td>
+                                                            <td className="px-4 py-2.5 text-right text-xs font-black text-emerald-600 dark:text-emerald-400 tabular-nums">{formatNumber(Math.round(row.totalProfit || 0))} ₫</td>
+                                                            <td className="px-4 py-2.5 text-center">
+                                                                <span className={cn("inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-black tabular-nums border", marginCls)}>
                                                                     {margin.toFixed(1)}%
                                                                 </span>
                                                             </td>
-                                                            <td className="px-6 py-3.5 text-right font-black text-orange-500">{formatNumber(Math.round(row.debtIncrease))} ₫</td>
-                                                            <td className="px-6 py-3.5 text-right font-black text-red-600">{formatNumber(Math.round(row.totalDebt))} ₫</td>
+                                                            <td className="px-4 py-2.5 text-right text-xs font-black text-amber-600 dark:text-amber-400 tabular-nums">{formatNumber(Math.round(row.debtIncrease))} ₫</td>
+                                                            <td className="px-4 py-2.5 text-right text-xs font-black text-rose-600 dark:text-rose-400 tabular-nums">{formatNumber(Math.round(row.totalDebt))} ₫</td>
                                                         </tr>
                                                     );
                                                 })}
-                                                {activeTab === 'inventory' && inventoryReport.slice((page - 1) * itemsPerPage, page * itemsPerPage).map(row => (
-                                                    <tr key={row.id} onClick={() => fetchDetailOrders('product', row.id, row.name)} className={cn("hover:bg-primary/5 transition-colors border-b border-border cursor-pointer group", showInventoryChart && selectedInvProducts.some(p => p.id === row.id) && "bg-primary/5")}>
-                                                        <td className="px-6 py-3.5">
+                                                {activeTab === 'inventory' && inventoryReport.slice((page - 1) * itemsPerPage, page * itemsPerPage).map((row, idx) => (
+                                                    <tr key={row.id} style={{ animationDelay: `${Math.min(idx, 10) * 12}ms` }} onClick={() => fetchDetailOrders('product', row.id, row.name)} className={cn("rb-row-cascade even:bg-primary/[0.018] dark:even:bg-slate-800/20 hover:bg-primary/[0.06] dark:hover:bg-emerald-500/[0.08] transition-colors cursor-pointer group", showInventoryChart && selectedInvProducts.some(p => p.id === row.id) && "bg-primary/10")}>
+                                                        <td className="px-4 py-2.5">
                                                             <div className="flex justify-between items-center gap-2">
                                                                 <div>
-                                                                    <div className="font-bold text-slate-800 dark:text-white group-hover:text-primary transition-colors">{row.name}</div>
-                                                                    {row.code && <div className="text-[11px] text-slate-400 font-bold">{row.code}{row.unit ? ` • ${row.unit}` : ''}</div>}
+                                                                    <div className="font-bold text-xs sm:text-sm text-slate-800 dark:text-white group-hover:text-primary dark:group-hover:text-emerald-300 transition-colors">{row.name}</div>
+                                                                    {row.code && <div className="text-[11px] text-slate-400 font-semibold">{row.code}{row.unit ? ` • ${row.unit}` : ''}</div>}
                                                                 </div>
                                                                 <div className="flex items-center gap-1.5 shrink-0">
                                                                     <button
                                                                         type="button"
                                                                         onClick={(e) => { e.stopPropagation(); handleOpenProductTrend(row); }}
                                                                         className={cn(
-                                                                            "px-2.5 py-1.5 rounded-xl transition-all flex items-center gap-1 text-[11px] font-black",
+                                                                            "px-2.5 py-1 rounded-lg transition-all flex items-center gap-1 text-[11px] font-black cursor-pointer",
                                                                             showInventoryChart && selectedInvProducts.some(p => p.id === row.id)
                                                                                 ? "bg-primary text-white opacity-100"
                                                                                 : "bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-600 hover:text-white opacity-80 group-hover:opacity-100"
                                                                         )}
                                                                         title="Xem biểu đồ xu hướng Nhập / Xuất của sản phẩm này"
                                                                     >
-                                                                        <TrendingUp size={13} />
+                                                                        <TrendingUp size={12} />
                                                                         <span className="hidden sm:inline">Biểu đồ</span>
                                                                     </button>
                                                                     <button
                                                                         type="button"
                                                                         onClick={(e) => { e.stopPropagation(); fetchDetailOrders('product', row.id, row.name); }}
-                                                                        className="p-1.5 opacity-0 group-hover:opacity-100 bg-primary/10 text-primary rounded-xl hover:bg-primary/20 transition-all"
+                                                                        className="p-1.5 opacity-0 group-hover:opacity-100 bg-primary/10 text-primary rounded-lg hover:bg-primary/20 transition-all cursor-pointer"
                                                                         title="Xem các giao dịch của sản phẩm này"
                                                                     >
-                                                                        <Search size={14} />
+                                                                        <Search size={13} />
                                                                     </button>
                                                                 </div>
                                                             </div>
                                                         </td>
-                                                        <td className="px-6 py-3.5 text-center font-bold text-slate-600 dark:text-slate-400">{formatNumber(row.openingStock)}</td>
-                                                        <td className="px-6 py-3.5 text-center font-bold text-blue-600">+{row.importQty}</td>
-                                                        <td className="px-6 py-3.5 text-center font-bold text-orange-600">-{row.exportQty}</td>
-                                                        <td className="px-6 py-3.5 text-center font-black text-primary">{formatNumber(row.currentStock)}</td>
+                                                        <td className="px-4 py-2.5 text-right text-xs font-bold text-slate-600 dark:text-slate-400 tabular-nums">{formatNumber(row.openingStock)}</td>
+                                                        <td className="px-4 py-2.5 text-right text-xs font-black text-blue-600 dark:text-blue-400 tabular-nums">+{formatNumber(row.importQty)}</td>
+                                                        <td className="px-4 py-2.5 text-right text-xs font-black text-amber-600 dark:text-amber-400 tabular-nums">-{formatNumber(row.exportQty)}</td>
+                                                        <td className="px-4 py-2.5 text-right text-xs font-black text-primary dark:text-emerald-300 tabular-nums">{formatNumber(row.currentStock)}</td>
                                                     </tr>
                                                 ))}
-                                                {activeTab === 'purchases' && purchaseReport.slice((page - 1) * itemsPerPage, page * itemsPerPage).map(row => (
-                                                    <tr key={row.id} onClick={() => fetchDetailOrders('partner', row.id, row.name)} className="hover:bg-primary/5 transition-colors border-b border-border cursor-pointer group">
-                                                        <td className="px-6 py-3.5"><div className="flex justify-between items-center"><span className="font-bold text-slate-800 dark:text-white group-hover:text-primary transition-colors">{row.name}</span><button type="button" onClick={(e) => { e.stopPropagation(); fetchDetailOrders('partner', row.id, row.name); }} className="p-1.5 opacity-0 group-hover:opacity-100 bg-primary/10 text-primary rounded-xl hover:bg-primary/20 transition-all"><Search size={14} /></button></div></td>
-                                                        <td className="px-6 py-3.5 text-right font-bold text-slate-600 dark:text-slate-400">{row.importCount}</td>
-                                                        <td className="px-6 py-3.5 text-right font-black text-orange-600">{formatNumber(Math.round(row.totalImport))} ₫</td>
+                                                {activeTab === 'purchases' && purchaseReport.slice((page - 1) * itemsPerPage, page * itemsPerPage).map((row, idx) => (
+                                                    <tr key={row.id} style={{ animationDelay: `${Math.min(idx, 10) * 12}ms` }} onClick={() => fetchDetailOrders('partner', row.id, row.name)} className="rb-row-cascade even:bg-primary/[0.018] dark:even:bg-slate-800/20 hover:bg-primary/[0.06] dark:hover:bg-emerald-500/[0.08] transition-colors cursor-pointer group">
+                                                        <td className="px-4 py-2.5"><div className="flex justify-between items-center"><span className="font-bold text-xs sm:text-sm text-slate-800 dark:text-white group-hover:text-primary dark:group-hover:text-emerald-300 transition-colors">{row.name}</span><button type="button" onClick={(e) => { e.stopPropagation(); fetchDetailOrders('partner', row.id, row.name); }} className="p-1.5 opacity-0 group-hover:opacity-100 bg-primary/10 text-primary rounded-lg hover:bg-primary/20 transition-all"><Search size={13} /></button></div></td>
+                                                        <td className="px-4 py-2.5 text-right text-xs font-bold text-slate-600 dark:text-slate-400 tabular-nums">{row.importCount}</td>
+                                                        <td className="px-4 py-2.5 text-right text-xs font-black text-amber-700 dark:text-amber-400 tabular-nums">{formatNumber(Math.round(row.totalImport))} ₫</td>
                                                     </tr>
                                                 ))}
-                                                {activeTab === 'brands' && brandReport.slice((page - 1) * itemsPerPage, page * itemsPerPage).map(row => (
-                                                    <tr key={row.name} onClick={() => fetchDetailOrders('brand', row.name, row.name)} className="hover:bg-primary/5 transition-colors border-b border-border cursor-pointer group">
-                                                        <td className="px-6 py-3.5"><div className="flex justify-between items-center"><span className="font-bold text-slate-800 dark:text-white group-hover:text-primary transition-colors">{row.name}</span><button type="button" onClick={(e) => { e.stopPropagation(); fetchDetailOrders('brand', row.name, row.name); }} className="p-1.5 opacity-0 group-hover:opacity-100 bg-primary/10 text-primary rounded-xl hover:bg-primary/20 transition-all" title="Xem đơn hàng của nhãn hàng này"><Search size={14} /></button></div></td>
-                                                        <td className="px-6 py-3.5 text-right font-bold text-slate-600 dark:text-slate-400">{formatNumber(row.qty)}</td>
-                                                        <td className="px-6 py-3.5 text-right font-black text-slate-850 dark:text-slate-200">{formatNumber(Math.round(row.revenue))} ₫</td>
-                                                        <td className="px-6 py-3.5 text-right font-black text-emerald-600">{formatNumber(Math.round(row.profit))} ₫</td>
+                                                {activeTab === 'brands' && brandReport.slice((page - 1) * itemsPerPage, page * itemsPerPage).map((row, idx) => (
+                                                    <tr key={row.name} style={{ animationDelay: `${Math.min(idx, 10) * 12}ms` }} onClick={() => fetchDetailOrders('brand', row.name, row.name)} className="rb-row-cascade even:bg-primary/[0.018] dark:even:bg-slate-800/20 hover:bg-primary/[0.06] dark:hover:bg-emerald-500/[0.08] transition-colors cursor-pointer group">
+                                                        <td className="px-4 py-2.5"><div className="flex justify-between items-center"><span className="font-bold text-xs sm:text-sm text-slate-800 dark:text-white group-hover:text-primary dark:group-hover:text-emerald-300 transition-colors">{row.name}</span><button type="button" onClick={(e) => { e.stopPropagation(); fetchDetailOrders('brand', row.name, row.name); }} className="p-1.5 opacity-0 group-hover:opacity-100 bg-primary/10 text-primary rounded-lg hover:bg-primary/20 transition-all" title="Xem đơn hàng của nhãn hàng này"><Search size={13} /></button></div></td>
+                                                        <td className="px-4 py-2.5 text-right text-xs font-bold text-slate-600 dark:text-slate-400 tabular-nums">{formatNumber(row.qty)}</td>
+                                                        <td className="px-4 py-2.5 text-right text-xs font-black text-slate-800 dark:text-white tabular-nums">{formatNumber(Math.round(row.revenue))} ₫</td>
+                                                        <td className="px-4 py-2.5 text-right text-xs font-black text-emerald-600 dark:text-emerald-400 tabular-nums">{formatNumber(Math.round(row.profit))} ₫</td>
                                                     </tr>
                                                 ))}
                                             </tbody>
                                         </table>
                                     </div>
 
-                                    {/* Pagination Controls */}
+                                    {/* Compact Pagination Controls */}
                                     {(() => {
                                         const currentData = activeTab === 'sales' ? salesReport : activeTab === 'customers' ? partnerReport : activeTab === 'inventory' ? inventoryReport : activeTab === 'purchases' ? purchaseReport : brandReport;
                                         const totalPages = Math.ceil(currentData.length / itemsPerPage);
                                         if (totalPages <= 1) return null;
                                         return (
-                                            <div className="p-4 flex justify-between items-center border-t border-border bg-primary/5">
-                                                <div className="text-xs font-black text-slate-400 uppercase">Hiển thị {currentData.length} kết quả</div>
-                                                <div className="flex gap-1.5">
+                                            <div className="px-4 py-2.5 flex flex-wrap justify-between items-center gap-2 border-t border-primary/10 dark:border-slate-700/60 bg-primary/[0.025] dark:bg-slate-900/30">
+                                                <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 tabular-nums">
+                                                    Hiển thị <span className="text-primary dark:text-emerald-300 font-black">{(page - 1) * itemsPerPage + 1} – {Math.min(page * itemsPerPage, currentData.length)}</span> / <span className="text-primary dark:text-emerald-300 font-black">{currentData.length}</span> kết quả
+                                                </div>
+                                                <div className="flex items-center gap-1.5">
                                                     <button
+                                                        type="button"
                                                         disabled={page === 1}
                                                         onClick={() => setPage(page - 1)}
-                                                        className="px-4 py-2 border border-border rounded-xl text-[10px] font-black uppercase tracking-widest disabled:opacity-30 hover:bg-primary/10 transition-all text-primary"
+                                                        className="px-3 py-1.5 border border-primary/15 dark:border-slate-700 rounded-xl text-[10px] font-black uppercase tracking-wider disabled:opacity-30 hover:bg-primary/10 transition-all text-primary dark:text-emerald-300 cursor-pointer disabled:cursor-not-allowed"
                                                     >
-                                                        <ArrowLeft size={14} className="inline mr-1" /> Trước
+                                                        <ArrowLeft size={12} className="inline mr-1" /> Trước
                                                     </button>
-                                                    <div className="flex items-center text-xs font-black text-slate-400 px-4">Trang {page} / {totalPages}</div>
+                                                    <span className="text-[11px] font-black text-slate-600 dark:text-slate-300 px-2 tabular-nums">
+                                                        Trang {page} / {totalPages}
+                                                    </span>
                                                     <button
+                                                        type="button"
                                                         disabled={page === totalPages}
                                                         onClick={() => setPage(page + 1)}
-                                                        className="px-4 py-2 border border-border rounded-xl text-[10px] font-black uppercase tracking-widest disabled:opacity-30 hover:bg-primary/10 transition-all text-primary"
+                                                        className="px-3 py-1.5 border border-primary/15 dark:border-slate-700 rounded-xl text-[10px] font-black uppercase tracking-wider disabled:opacity-30 hover:bg-primary/10 transition-all text-primary dark:text-emerald-300 cursor-pointer disabled:cursor-not-allowed"
                                                     >
-                                                        Sau <ArrowRight size={14} className="inline ml-1" />
+                                                        Sau <ArrowRight size={12} className="inline ml-1" />
                                                     </button>
                                                 </div>
                                             </div>
                                         );
                                     })()}
                                 </div>
-                            </div>
-                        )}
+                        </div>
+                    )}
                 </div>
-            </div>
 
             {/* Optimized Details Modal */}
             <Portal>
                 <AnimatePresence>
                     {detailConfig && (
-                        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-md">
-                            <m.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0" onClick={() => setDetailConfig(null)} />
-                            <m.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white w-full max-w-5xl h-[90vh] rounded-[2rem] shadow-2xl flex flex-col relative z-20 border border-slate-200 dark:border-slate-800 overflow-hidden">
+                        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/50">
+                            <m.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }} className="absolute inset-0" onClick={() => setDetailConfig(null)} />
+                            <m.div initial={{ opacity: 0, scale: 0.96, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97, y: 8 }} transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white w-full max-w-5xl h-[90vh] rounded-3xl shadow-2xl flex flex-col relative z-20 border border-primary/15 dark:border-slate-800 overflow-hidden transform-gpu">
                                 <div className="p-5 px-6 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-slate-50 dark:bg-slate-800/80 shrink-0">
                                     <div className="flex-1">
                                         <h2 className="text-lg font-extrabold text-slate-900 dark:text-slate-100 uppercase tracking-tight">{detailConfig.type === 'partner' ? 'Lịch sử khách hàng' : detailConfig.type === 'brand' ? 'Đơn hàng theo nhãn hàng' : 'Các giao dịch SP'}: {detailConfig.name}</h2>
@@ -1638,12 +1834,12 @@ const ThSort = ({ label, sortKey, current, onSort, className }) => {
     };
 
     return (
-        <th className={cn("cursor-pointer select-none hover:bg-white/5 dark:hover:bg-slate-800/10 transition-colors group py-4 px-4 border-r border-[#d4a574]/15 last:border-r-0 whitespace-nowrap text-center text-slate-400 dark:text-slate-500 font-black", className)} onClick={handleSort}>
-            <div className={cn("flex items-center gap-1.5", className?.includes('text-right') ? 'justify-end' : className?.includes('text-center') ? 'justify-center' : 'justify-center')}>
+        <th className={cn("cursor-pointer select-none hover:bg-primary/10 transition-colors group py-2.5 px-4 whitespace-nowrap font-black", className)} onClick={handleSort}>
+            <div className={cn("flex items-center gap-1.5", className?.includes('text-right') ? 'justify-end' : className?.includes('text-center') ? 'justify-center' : 'justify-start')}>
                 {label}
                 <div className={cn("flex flex-col -space-y-1 opacity-0 group-hover:opacity-100 transition-opacity", active ? "opacity-100" : "")}>
-                    <ArrowUp size={10} className={cn(active && isAsc ? "text-[#2d5016] dark:text-[#d4a574]" : "text-slate-300/40")} />
-                    <ArrowDown size={10} className={cn(active && !isAsc ? "text-[#2d5016] dark:text-[#d4a574]" : "text-slate-300/40")} />
+                    <ArrowUp size={10} className={cn(active && isAsc ? "text-primary dark:text-emerald-300" : "text-slate-400/40")} />
+                    <ArrowDown size={10} className={cn(active && !isAsc ? "text-primary dark:text-emerald-300" : "text-slate-400/40")} />
                 </div>
             </div>
         </th>

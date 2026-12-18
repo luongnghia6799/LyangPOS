@@ -318,6 +318,11 @@ async fn populate_order_details_response(
         // Custom / Deleted product
         let qty = d.quantity;
         let price = d.price;
+        let resolved_cost = if d.product_id.is_none() {
+            price
+        } else {
+            d.cost_price.unwrap_or(price)
+        };
         details_resp.push(OrderDetailResponse {
             id: d.id,
             product_id: None,
@@ -332,7 +337,7 @@ async fn populate_order_details_response(
             price,
             unit_price: price,
             total_price: qty * price,
-            cost_price: d.cost_price.unwrap_or(0.0),
+            cost_price: resolved_cost,
             latest_cost_price: 0.0,
             stock: 0.0,
             active_ingredient: String::new(),

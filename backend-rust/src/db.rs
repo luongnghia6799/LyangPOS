@@ -482,6 +482,13 @@ pub async fn ensure_schema(pool: &SqlitePool) -> anyhow::Result<()> {
         let _ = sqlx::query(sql).execute(pool).await;
     }
 
+    // 4.6 Ensure all custom order items (product_id IS NULL) have cost_price = price so profit = 0
+    let _ = sqlx::query(
+        "UPDATE order_detail SET cost_price = price WHERE product_id IS NULL AND (cost_price IS NULL OR cost_price != price)"
+    )
+    .execute(pool)
+    .await;
+
     // 5. Inventory Audit tables
     sqlx::query(
         "CREATE TABLE IF NOT EXISTS inventory_audit (

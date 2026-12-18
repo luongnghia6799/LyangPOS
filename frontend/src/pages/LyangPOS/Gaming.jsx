@@ -1,14 +1,17 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Gamepad2, Timer, RefreshCw, AlertTriangle, ArrowLeft, Lightbulb, Trash2, CheckCircle2, Play, Undo, Pause, Trophy, Volume2, VolumeX, RotateCw, Keyboard } from 'lucide-react';
+import { Gamepad2, Timer, RefreshCw, AlertTriangle, ArrowLeft, Lightbulb, Trash2, CheckCircle2, Play, Undo, Pause, Trophy, Volume2, VolumeX, RotateCw, Keyboard, Grid2x2, Sparkles, Layers, Target } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { motion as m, AnimatePresence } from 'framer-motion';
+import Game2048 from '../../components/games/Game2048';
+import ConfirmModal from '../../components/modals/ConfirmModal';
+import { getSharedAudioContext } from '../../lib/gameAudio';
+import { findSmartSudokuHint } from '../../lib/sudokuCoach';
 
-// Web Audio API Synthesizer for premium retro feel
+// Web Audio API Synthesizer for premium retro feel (reuses single shared AudioContext)
 const playSound = (type) => {
   try {
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContext) return;
-    const ctx = new AudioContext();
+    const ctx = getSharedAudioContext();
+    if (!ctx) return;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     
@@ -152,10 +155,9 @@ const createPuzzle = (solution, difficulty) => {
     notes: []
   })));
 
-  // Hard: ~30 hints left (51 cleared)
-  // Very Hard: ~23 hints left (58 cleared)
-  // Master: ~17 hints left (64 cleared)
-  const cellsToClear = difficulty === 'master' ? 64 : (difficulty === 'very-hard' ? 58 : 51);
+  // Easy: 36 cleared, Medium: 44 cleared, Hard: 51 cleared, Very Hard: 58 cleared, Master: 64 cleared
+  const diffMap = { easy: 36, medium: 44, hard: 51, 'very-hard': 58, master: 64 };
+  const cellsToClear = diffMap[difficulty] ?? 51;
   const positions = [];
   for (let r = 0; r < 9; r++) {
     for (let c = 0; c < 9; c++) {
@@ -182,9 +184,8 @@ const createPuzzle = (solution, difficulty) => {
 const playTetrisSound = (type, enabled) => {
   if (!enabled) return;
   try {
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContext) return;
-    const ctx = new AudioContext();
+    const ctx = getSharedAudioContext();
+    if (!ctx) return;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     
@@ -289,26 +290,63 @@ const TETRIS_SHAPES = {
   }
 };
 
+const TETRIS_SAVE_KEY = 'pos_tetris_save_state';
+
+const loadSavedTetris = () => {
+  try {
+    const raw = localStorage.getItem(TETRIS_SAVE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && Array.isArray(parsed.grid) && parsed.grid.length === 20 && parsed.currentPiece) {
+      return parsed;
+    }
+  } catch {}
+  return null;
+};
+
 function TetrisInfinite({ soundEnabled }) {
-  const [grid, setGrid] = useState(() => Array(20).fill(null).map(() => Array(12).fill('')));
-  const [score, setScore] = useState(0);
-  const [lines, setLines] = useState(0);
-  const [level, setLevel] = useState(1);
+  const savedTetrisRef = useRef(loadSavedTetris());
+  const [grid, setGrid] = useState(() => savedTetrisRef.current?.grid || Array(20).fill(null).map(() => Array(12).fill('')));
+  const [score, setScore] = useState(() => Number(savedTetrisRef.current?.score || 0));
+  const [lines, setLines] = useState(() => Number(savedTetrisRef.current?.lines || 0));
+  const [level, setLevel] = useState(() => Number(savedTetrisRef.current?.level || 1));
   const [highScore, setHighScore] = useState(() => parseInt(localStorage.getItem('pos_tetris_highscore') || '0'));
-  const [status, setStatus] = useState('idle'); // idle, playing, paused, gameover
+  const [status, setStatus] = useState(() => (savedTetrisRef.current ? 'paused' : 'idle')); // idle, playing, paused, gameover
   const [isSoftDropping, setIsSoftDropping] = useState(false);
 
-  const [currentPiece, setCurrentPiece] = useState(null);
-  const [nextPieceType, setNextPieceType] = useState('');
-  const [holdPieceType, setHoldPieceType] = useState('');
-  const [hasHeld, setHasHeld] = useState(false);
+  const [currentPiece, setCurrentPiece] = useState(() => savedTetrisRef.current?.currentPiece || null);
+  const [nextPieceType, setNextPieceType] = useState(() => savedTetrisRef.current?.nextPieceType || '');
+  const [holdPieceType, setHoldPieceType] = useState(() => savedTetrisRef.current?.holdPieceType || '');
+  const [hasHeld, setHasHeld] = useState(() => Boolean(savedTetrisRef.current?.hasHeld));
   const [clearingRows, setClearingRows] = useState([]);
 
-  const nextPieceTypeRef = useRef('');
+  const nextPieceTypeRef = useRef(savedTetrisRef.current?.nextPieceType || '');
   const setNextPieceTypeSync = useCallback((type) => {
     nextPieceTypeRef.current = type;
     setNextPieceType(type);
   }, []);
+
+  // Auto-save Tetris progress while playing or paused; clear on gameover
+  useEffect(() => {
+    if (status === 'gameover') {
+      localStorage.removeItem(TETRIS_SAVE_KEY);
+      return;
+    }
+    if ((status === 'playing' || status === 'paused') && currentPiece) {
+      try {
+        localStorage.setItem(TETRIS_SAVE_KEY, JSON.stringify({
+          grid,
+          score,
+          lines,
+          level,
+          currentPiece,
+          nextPieceType: nextPieceTypeRef.current || nextPieceType,
+          holdPieceType,
+          hasHeld
+        }));
+      } catch {}
+    }
+  }, [grid, score, lines, level, currentPiece, nextPieceType, holdPieceType, hasHeld, status]);
 
   const getNewPiece = useCallback((type) => {
     const types = ['I', 'O', 'T', 'S', 'Z', 'J', 'L'];
@@ -788,16 +826,75 @@ function TetrisInfinite({ soundEnabled }) {
   };
 
   return (
-    <div className="w-full max-w-5xl mx-auto flex flex-col md:flex-row items-stretch justify-center gap-8 p-2 md:p-6 h-full overflow-hidden select-none">
-      
-      {/* Game Board Container (Left Column) */}
-      <div className="flex-1 flex justify-center md:justify-end">
-        <div className="relative aspect-[12/20] h-full max-h-[85vh] bg-transparent border-4 border-slate-700/80 dark:border-slate-800 rounded-[24px] overflow-hidden flex ring-1 ring-white/10">
-          <div className="absolute inset-0 grid grid-cols-12 grid-rows-20 pointer-events-none">
-            {Array(240).fill(null).map((_, i) => (
-              <div key={i} className="border-[0.5px] border-slate-700/30 dark:border-slate-800/50" />
-            ))}
+    <div className="w-full max-w-6xl mx-auto flex flex-col lg:flex-row items-center lg:items-stretch justify-center gap-4 p-1 sm:p-2 h-full min-h-0 overflow-hidden select-none">
+
+      {/* Left Column (PC): Hold Piece + Keyboard Guide + Quick Controls */}
+      <div className="w-full lg:w-64 shrink-0 flex flex-col gap-3 justify-between h-full min-h-0">
+        {/* Hold Piece Card */}
+        <div className="pos-card rounded-2xl p-4 flex flex-col items-center">
+          <div className="w-full flex items-center justify-between mb-3">
+            <span className="text-[10px] font-black uppercase tracking-widest text-primary/80 dark:text-emerald-400">
+              Giữ gạch (Hold)
+            </span>
+            <kbd className="px-1.5 py-0.5 rounded-md bg-primary/10 text-primary dark:text-emerald-300 font-mono text-[10px] font-black">Shift</kbd>
           </div>
+          <div className="w-full h-20 rounded-xl bg-primary/[0.04] dark:bg-slate-900/50 border border-primary/10 dark:border-slate-700/60 flex items-center justify-center">
+            {holdPieceType ? renderPreview(holdPieceType) : <span className="text-[11px] font-bold text-slate-400">Trống</span>}
+          </div>
+        </div>
+
+        {/* PC Keyboard Controls Legend */}
+        <div className="pos-card rounded-2xl p-4 space-y-2.5 flex-1 flex flex-col justify-center">
+          <div className="text-[10px] font-black uppercase tracking-widest text-primary/80 dark:text-emerald-400 mb-1">
+            Phím điều khiển PC
+          </div>
+          {[
+            { key: '← / →', label: 'Di chuyển trái / phải' },
+            { key: '↑', label: 'Xoay khối gạch' },
+            { key: '↓', label: 'Rơi nhanh hơn' },
+            { key: 'Space', label: 'Thả rơi lập tức' },
+            { key: 'Shift', label: 'Giữ / đổi khối gạch' },
+            { key: 'P', label: 'Tạm dừng / tiếp tục' },
+          ].map(item => (
+            <div key={item.key} className="flex items-center justify-between gap-2 text-[11px]">
+              <span className="font-semibold text-slate-600 dark:text-slate-300">{item.label}</span>
+              <kbd className="px-2 py-0.5 rounded-lg bg-primary/[0.08] dark:bg-slate-800 border border-primary/15 dark:border-slate-700 text-primary dark:text-emerald-300 font-mono text-[10px] font-black shrink-0">
+                {item.key}
+              </kbd>
+            </div>
+          ))}
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex flex-col gap-2 shrink-0">
+          {status === 'playing' && (
+            <button
+              type="button"
+              onClick={() => setStatus('paused')}
+              className="w-full py-2.5 rounded-xl bg-amber-500/12 hover:bg-amber-500 hover:text-white border border-amber-500/25 text-amber-700 dark:text-amber-300 font-black text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+            >
+              <Pause size={14} /> Tạm dừng (P)
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={initGame}
+            className="w-full py-2.5 rounded-xl pos-card hover:bg-primary hover:text-white text-primary dark:text-emerald-300 font-black text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+          >
+            <RefreshCw size={14} /> Bắt đầu lại
+          </button>
+        </div>
+      </div>
+
+      {/* Center Stage: Framed Theme Glass Tetris Board */}
+      <div className="flex-1 flex items-center justify-center h-full min-h-0">
+        <div className="pos-card rounded-3xl p-2.5 h-full max-h-[82vh] flex items-center justify-center">
+          <div className="relative aspect-[12/20] h-full bg-slate-950/90 dark:bg-slate-950/95 border-2 border-primary/35 dark:border-emerald-500/30 rounded-2xl overflow-hidden flex shadow-inner">
+            <div className="absolute inset-0 grid grid-cols-12 grid-rows-20 pointer-events-none">
+              {Array(240).fill(null).map((_, i) => (
+                <div key={i} className="border-[0.5px] border-white/[0.045]" />
+              ))}
+            </div>
           <style>{`
             .tetris-wood-block {
               position: relative;
@@ -896,128 +993,119 @@ function TetrisInfinite({ soundEnabled }) {
             )}
           </div>
 
-          {/* Overlay screens */}
-          {status === 'idle' && (
-            <div className="absolute inset-0 bg-[#0a0f1d]/85 backdrop-blur-sm flex flex-col items-center justify-center text-center p-4">
-              <Gamepad2 className="text-primary animate-pulse mb-3" size={56} />
-              <h3 className="text-2xl font-black uppercase text-primary tracking-widest drop-shadow-[0_0_15px_var(--color-primary)]">TETRIS INFINITE</h3>
-              <p className="text-sm text-slate-300 max-w-[220px] mt-2 mb-6 font-bold">Thách thức không giới hạn, xếp gạch cổ điển.</p>
-              <button
-                onClick={initGame}
-                className="px-8 py-3.5 bg-gradient-to-r from-primary to-[#4a7c59] text-white font-black uppercase tracking-widest text-sm rounded-2xl shadow-[0_0_20px_rgba(45,80,22,0.4)] hover:scale-105 active:scale-95 transition-all border border-white/20"
-              >
-                BẮT ĐẦU CHƠI
-              </button>
-            </div>
-          )}
-
-          {status === 'paused' && (
-            <div className="absolute inset-0 bg-[#0a0f1d]/85 backdrop-blur-sm flex flex-col items-center justify-center text-center p-4">
-              <Pause className="text-amber-500 animate-bounce mb-3" size={56} />
-              <h3 className="text-2xl font-black uppercase text-amber-500 tracking-widest drop-shadow-[0_0_15px_rgba(245,158,11,0.5)]">ĐANG TẠM DỪNG</h3>
-              <button
-                onClick={() => setStatus('playing')}
-                className="px-8 py-3.5 bg-amber-500 text-white font-black uppercase tracking-widest text-sm rounded-2xl shadow-[0_0_20px_rgba(245,158,11,0.4)] hover:scale-105 active:scale-95 transition-all mt-6"
-              >
-                TIẾP TỤC
-              </button>
-            </div>
-          )}
-
-          {status === 'gameover' && (
-            <div className="absolute inset-0 bg-red-950/90 backdrop-blur-md flex flex-col items-center justify-center text-center p-4">
-              <AlertTriangle className="text-red-500 animate-pulse mb-3" size={56} />
-              <h3 className="text-3xl font-black uppercase text-red-500 tracking-widest drop-shadow-[0_0_15px_rgba(239,68,68,0.5)] mb-2">THUA CUỘC</h3>
-              <div className="bg-black/40 rounded-2xl px-6 py-4 mb-6 border border-white/10">
-                <p className="text-sm text-slate-300 font-bold uppercase tracking-wider mb-1">Điểm của bạn</p>
-                <div className="text-4xl font-black text-white">{score}</div>
+            {/* Overlay screens */}
+            {status === 'idle' && (
+              <div className="absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center text-center p-6">
+                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary to-emerald-500 text-white flex items-center justify-center shadow-lg mb-3">
+                  <Layers size={28} />
+                </div>
+                <h3 className="text-2xl font-black uppercase text-emerald-400 tracking-wider">TETRIS INFINITE</h3>
+                <p className="text-xs text-slate-300 max-w-[220px] mt-1.5 mb-6 font-semibold">
+                  Xếp gạch cổ điển không giới hạn tốc độ & cấp độ.
+                </p>
+                <button
+                  type="button"
+                  onClick={initGame}
+                  className="px-7 py-3 bg-gradient-to-r from-primary via-[#3a681d] to-emerald-600 text-white font-black uppercase tracking-widest text-xs rounded-xl shadow-lg hover:brightness-110 active:scale-95 transition-all cursor-pointer"
+                >
+                  Bắt đầu chơi
+                </button>
               </div>
-              <button
-                onClick={initGame}
-                className="px-8 py-3.5 bg-gradient-to-r from-red-600 to-red-500 text-white font-black uppercase tracking-widest text-sm rounded-2xl shadow-[0_0_20px_rgba(239,68,68,0.4)] hover:scale-105 active:scale-95 transition-all border border-white/20"
-              >
-                CHƠI LẠI NGAY
-              </button>
-            </div>
-          )}
+            )}
+
+            {status === 'paused' && (
+              <div className="absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center text-center p-6">
+                <Pause className="text-amber-400 mb-3" size={44} />
+                <h3 className="text-xl font-black uppercase text-amber-400 tracking-wider">ĐANG TẠM DỪNG</h3>
+                <button
+                  type="button"
+                  onClick={() => setStatus('playing')}
+                  className="px-7 py-3 bg-amber-500 hover:bg-amber-400 text-white font-black uppercase tracking-widest text-xs rounded-xl shadow-lg active:scale-95 transition-all mt-5 cursor-pointer"
+                >
+                  Tiếp tục chơi
+                </button>
+              </div>
+            )}
+
+            {status === 'gameover' && (
+              <div className="absolute inset-0 bg-slate-950/90 backdrop-blur-sm flex flex-col items-center justify-center text-center p-6">
+                <AlertTriangle className="text-rose-500 mb-2" size={44} />
+                <h3 className="text-2xl font-black uppercase text-rose-400 tracking-wider mb-3">KẾT THÚC</h3>
+                <div className="bg-white/5 rounded-2xl px-6 py-3.5 mb-5 border border-white/10 w-full max-w-[200px]">
+                  <p className="text-[10px] text-slate-400 font-black uppercase tracking-widest">Điểm đạt được</p>
+                  <div className="text-3xl font-black text-white tabular-nums mt-0.5">{score.toLocaleString()}</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={initGame}
+                  className="px-7 py-3 bg-gradient-to-r from-rose-600 to-rose-500 text-white font-black uppercase tracking-widest text-xs rounded-xl shadow-lg hover:brightness-110 active:scale-95 transition-all cursor-pointer"
+                >
+                  Chơi lại ngay
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Right Column: Stats & Controls */}
-      <div className="w-full md:w-72 shrink-0 flex flex-col gap-4 self-stretch justify-start h-full max-h-[750px]">
-        
-        {/* Next & Hold Pieces */}
-        <div className="grid grid-cols-2 gap-3">
-          <div className="bg-transparent border border-border p-4 rounded-[20px] flex flex-col items-center shadow-sm backdrop-blur-md">
-            <div className="text-[10px] text-slate-500 dark:text-slate-400 font-black uppercase tracking-widest mb-3">Tiếp theo</div>
-            <div className="h-16 flex items-center justify-center">
-              {nextPieceType ? renderPreview(nextPieceType) : <div className="text-xs text-slate-500 font-bold">Đang tải</div>}
-            </div>
+      {/* Right Column (PC): Next Piece + Live Scoreboard + Compact Controls */}
+      <div className="w-full lg:w-64 shrink-0 flex flex-col gap-3 justify-between h-full min-h-0">
+        {/* Next Piece Card */}
+        <div className="pos-card rounded-2xl p-4 flex flex-col items-center">
+          <div className="w-full flex items-center justify-between mb-3">
+            <span className="text-[10px] font-black uppercase tracking-widest text-primary/80 dark:text-emerald-400">
+              Khối tiếp theo
+            </span>
+            <span className="text-[10px] font-bold text-slate-400">NEXT</span>
           </div>
-          <div className="bg-transparent border border-border p-4 rounded-[20px] flex flex-col items-center shadow-sm backdrop-blur-md">
-            <div className="text-[10px] text-slate-500 dark:text-slate-400 font-black uppercase tracking-widest mb-3">Giữ (Shift)</div>
-            <div className="h-16 flex items-center justify-center">
-              {holdPieceType ? renderPreview(holdPieceType) : <div className="text-xs text-slate-500 font-bold">Trống</div>}
+          <div className="w-full h-20 rounded-xl bg-primary/[0.04] dark:bg-slate-900/50 border border-primary/10 dark:border-slate-700/60 flex items-center justify-center">
+            {nextPieceType ? renderPreview(nextPieceType) : <span className="text-[11px] font-bold text-slate-400">Đang tải</span>}
+          </div>
+        </div>
+
+        {/* Live Scoreboard */}
+        <div className="pos-card rounded-2xl p-4 flex flex-col gap-2.5">
+          <div className="p-3 rounded-xl bg-amber-500/[0.08] border border-amber-500/20 flex items-center justify-between">
+            <span className="text-[10px] font-black uppercase tracking-widest text-amber-800/80 dark:text-amber-400 flex items-center gap-1.5">
+              <Trophy size={13} /> Kỷ lục
+            </span>
+            <span className="text-lg font-black text-amber-700 dark:text-amber-300 tabular-nums">{highScore.toLocaleString()}</span>
+          </div>
+
+          <div className="p-3 rounded-xl bg-primary/[0.06] border border-primary/15 flex items-center justify-between">
+            <span className="text-[10px] font-black uppercase tracking-widest text-primary/80 dark:text-emerald-400">
+              Điểm số
+            </span>
+            <span className="text-2xl font-black text-primary dark:text-emerald-300 tabular-nums">{score.toLocaleString()}</span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5">
+            <div className="p-3 rounded-xl bg-emerald-500/[0.07] border border-emerald-500/15 text-center">
+              <div className="text-[10px] font-black uppercase tracking-widest text-emerald-700 dark:text-emerald-400">Cấp độ</div>
+              <div className="text-xl font-black text-emerald-700 dark:text-emerald-300 tabular-nums mt-0.5">{level}</div>
+            </div>
+            <div className="p-3 rounded-xl bg-blue-500/[0.07] border border-blue-500/15 text-center">
+              <div className="text-[10px] font-black uppercase tracking-widest text-blue-700 dark:text-blue-400">Đã xóa</div>
+              <div className="text-xl font-black text-blue-700 dark:text-blue-300 tabular-nums mt-0.5">{lines}</div>
             </div>
           </div>
         </div>
 
-        {/* Stats Section */}
-        <div className="bg-transparent border border-border p-5 rounded-[20px] flex flex-col gap-3 shadow-sm backdrop-blur-md">
-          <div className="w-full flex justify-between items-center bg-transparent rounded-2xl p-3.5 border border-border">
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 font-black uppercase tracking-widest flex items-center gap-1.5">
-              <Trophy size={14} className="text-amber-500" /> Kỷ lục
-            </div>
-            <div className="text-xl font-black text-amber-600 dark:text-amber-500">{highScore}</div>
-          </div>
-          <div className="w-full flex justify-between items-center bg-transparent rounded-2xl p-3.5 border border-border">
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 font-black uppercase tracking-widest">Điểm số</div>
-            <div className="text-3xl font-black text-slate-800 dark:text-white drop-shadow-sm">{score}</div>
-          </div>
-          <div className="w-full grid grid-cols-2 gap-3 mt-1">
-             <div className="bg-transparent rounded-2xl p-3 flex flex-col items-center border border-border">
-               <div className="text-[10px] text-slate-500 dark:text-slate-400 font-black uppercase tracking-widest mb-1">Cấp độ</div>
-               <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{level}</div>
-             </div>
-             <div className="bg-transparent rounded-2xl p-3 flex flex-col items-center border border-border">
-               <div className="text-[10px] text-slate-500 dark:text-slate-400 font-black uppercase tracking-widest mb-1">Đã xóa</div>
-               <div className="text-2xl font-black text-blue-600 dark:text-blue-400">{lines}</div>
-             </div>
-          </div>
-        </div>
-
-        {/* Action Controls */}
-        <div className="flex flex-col gap-3 mt-auto">
-          {status === 'playing' && (
-            <button
-              onClick={() => setStatus('paused')}
-              className="w-full py-3.5 bg-transparent border border-amber-500/20 text-amber-500 hover:bg-amber-500/10 hover:border-amber-500/50 hover:shadow-[0_0_10px_rgba(245,158,11,0.15)] active:scale-95 font-bold text-xs uppercase tracking-widest rounded-xl transition-all flex items-center justify-center gap-2"
-            >
-              <Pause size={16} /> Tạm dừng (P)
-            </button>
-          )}
-          
-          <button
-            onClick={initGame}
-            className="w-full py-3.5 bg-transparent border border-border text-slate-300 hover:text-white hover:bg-white/5 hover:border-white/30 hover:shadow-[0_0_10px_rgba(255,255,255,0.05)] active:scale-95 font-bold text-xs uppercase tracking-widest rounded-xl transition-all flex items-center justify-center gap-2"
-          >
-            <RefreshCw size={16} /> Bắt đầu lại
+        {/* Compact Quick Buttons */}
+        <div className="pos-card rounded-2xl p-3 grid grid-cols-3 gap-1.5 shrink-0">
+          <button type="button" onClick={moveLeft} className="h-10 rounded-xl bg-primary/[0.07] hover:bg-primary hover:text-white text-primary dark:text-emerald-300 flex items-center justify-center transition-colors cursor-pointer active:scale-95" title="Sang trái">
+            <ArrowLeft size={16} />
+          </button>
+          <button type="button" onClick={rotate} className="h-10 rounded-xl bg-gradient-to-r from-primary to-[#3a681d] text-white font-black text-[10px] uppercase tracking-wider flex items-center justify-center gap-1 transition-all cursor-pointer active:scale-95" title="Xoay">
+            <RotateCw size={13} /> Xoay
+          </button>
+          <button type="button" onClick={moveRight} className="h-10 rounded-xl bg-primary/[0.07] hover:bg-primary hover:text-white text-primary dark:text-emerald-300 flex items-center justify-center transition-colors cursor-pointer active:scale-95" title="Sang phải">
+            <ArrowLeft size={16} className="rotate-180" />
+          </button>
+          <button type="button" onClick={drop} className="col-span-3 h-9 rounded-xl bg-primary/10 hover:bg-primary hover:text-white text-primary dark:text-emerald-300 font-black text-[10px] uppercase tracking-widest flex items-center justify-center gap-1.5 transition-colors cursor-pointer active:scale-95">
+            Rơi nhanh (↓)
           </button>
         </div>
-
-        {/* Virtual Controller */}
-        <div className="grid grid-cols-3 gap-2 bg-transparent border border-border rounded-2xl p-4 backdrop-blur-md">
-          <div />
-          <div />
-          <div />
-          <button onClick={moveLeft} className="p-4 bg-transparent hover:bg-black/5 dark:hover:bg-white/5 border border-border text-slate-700 dark:text-white rounded-xl flex items-center justify-center transition-all active:scale-95"><ArrowLeft size={20} /></button>
-          <button onClick={rotate} className="p-4 bg-primary text-white shadow-[0_0_15px_rgba(var(--color-primary-rgb),0.4)] hover:bg-primary/90 rounded-xl flex items-center justify-center transition-all active:scale-95 font-bold text-xs tracking-wider">ROTATE</button>
-          <button onClick={moveRight} className="p-4 bg-transparent hover:bg-black/5 dark:hover:bg-white/5 border border-border text-slate-700 dark:text-white rounded-xl flex items-center justify-center transition-all active:scale-95"><ArrowLeft size={20} className="rotate-180" /></button>
-          <div />
-          <button onClick={drop} className="p-4 bg-transparent hover:bg-black/5 dark:hover:bg-white/5 border border-border text-slate-700 dark:text-white rounded-xl flex items-center justify-center transition-all active:scale-95"><ArrowLeft size={20} className="-rotate-90" /></button>
-          <div />
-        </div>
-
       </div>
     </div>
   );
@@ -2620,246 +2708,289 @@ const getAudioCtx = () => {
   };
 
   return (
-    <div className="w-full h-full max-h-full max-w-5xl mx-auto flex flex-col md:flex-row items-stretch justify-center gap-6 px-2 py-1 md:px-6 md:py-2 select-none overflow-hidden">
-      
-      {/* Game board wrapper with glowing premium glassmorphism */}
-      <div 
-        className={`relative rounded-none overflow-hidden bg-gradient-to-b from-white/[0.03] to-white/[0.01] border-2 border-yellow-500/25 dark:border-yellow-500/15 shadow-[0_0_40px_rgba(234,179,8,0.18)] ring-1 ring-white/10 backdrop-blur-md mx-auto h-full min-w-0 min-h-0 shrink`}
-        style={{ aspectRatio: '460/765' }}
-      >
-        <canvas
-          ref={canvasRef}
-          width={1840}
-          height={3060}
-          className="bg-transparent block cursor-crosshair absolute inset-0 w-full h-full object-fill"
-          onMouseDown={handleMouseDown}
-          onMouseMove={handleMouseMove}
-          onMouseUp={handleMouseUp}
-          onTouchStart={handleMouseDown}
-          onTouchMove={handleMouseMove}
-          onTouchEnd={handleMouseUp}
-        />
+    <div className="w-full h-full min-h-0 max-w-6xl mx-auto flex flex-col lg:flex-row items-center lg:items-stretch justify-center gap-4 p-1 sm:p-2 select-none overflow-hidden">
 
-        {/* Overlay screens */}
-        {status === 'idle' && (
-          <div className="absolute inset-0 bg-transparent flex flex-col items-center justify-center text-center p-4 z-50">
-            <Gamepad2 className="text-primary mb-3" size={56} />
-            <h3 className="text-2xl font-black uppercase text-primary tracking-widest drop-shadow-[0_0_15px_var(--color-primary)]">BBTAN PREMIUM</h3>
-            <p className="text-sm text-slate-300 max-w-[240px] mt-2 mb-6 font-bold">Kéo để ngắm, thả ra để bắn bóng phá gạch gỗ cổ điển.</p>
-            <div className="flex flex-col gap-4 w-full max-w-[240px]">
-              {hasSavedGame && (
-                <button
-                  onClick={() => initGame(true)}
-                  className="w-full px-6 py-4 bg-blue-500 text-white font-black uppercase tracking-widest text-sm rounded-none border-2 border-blue-800 border-b-[6px] active:border-b-2 active:translate-y-[4px] hover:bg-blue-400 transition-all"
-                >
-                  TIẾP TỤC CHƠI
-                </button>
-              )}
-              <button
-                onClick={() => initGame(false)}
-                className="w-full px-6 py-4 bg-[#8b5a2b] text-white font-black uppercase tracking-widest text-sm rounded-none border-2 border-[#5c3a18] border-b-[6px] active:border-b-2 active:translate-y-[4px] hover:bg-[#a06d38] transition-all"
-              >
-                {hasSavedGame ? "CHƠI LẠI TỪ ĐẦU" : "BẮT ĐẦU CHƠI"}
-              </button>
-            </div>
+      {/* Left Column (PC): Live Stats + Mode Switcher + Restart */}
+      <div className="w-full lg:w-64 xl:w-72 shrink-0 flex flex-col gap-3 justify-between h-full min-h-0">
+        {/* Mode Selector */}
+        <div className="pos-card rounded-2xl p-4 space-y-2.5">
+          <div className="text-[10px] font-black uppercase tracking-widest text-primary/80 dark:text-emerald-400 flex items-center gap-1.5">
+            <Target size={13} /> Chế độ chơi
           </div>
-        )}
-
-        {status === 'gameover' && (
-          <div className="absolute inset-0 bg-transparent flex flex-col items-center justify-center text-center p-4 z-50">
-            <AlertTriangle className="text-red-500 mb-3 animate-pulse" size={56} />
-            <h3 className="text-3xl font-black uppercase text-red-500 tracking-widest drop-shadow-[0_0_15px_rgba(239,68,68,0.5)]">THUA CUỘC</h3>
-            <p className="text-sm text-slate-300 font-bold uppercase tracking-wider mt-2 mb-6">Cấp độ tối đa đạt được: <span className="text-yellow-500 text-2xl font-black ml-1">{score}</span></p>
-            <div className="flex flex-col gap-4 w-full max-w-[240px]">
-              <button
-                onClick={() => initGame(false)}
-                className="w-full px-6 py-4 bg-[#8b5a2b] text-white font-black uppercase tracking-widest text-sm rounded-none border-2 border-[#5c3a18] border-b-[6px] active:border-b-2 active:translate-y-[4px] hover:bg-[#a06d38] transition-all"
-              >
-                CHƠI LẠI NGAY
-              </button>
-            </div>
+          <div className="grid grid-cols-2 gap-1.5 bg-primary/[0.06] dark:bg-slate-900/60 p-1 rounded-xl border border-primary/12 dark:border-slate-700">
+            <button
+              type="button"
+              onClick={() => setGameMode('classic')}
+              className={`py-2 text-[11px] font-black uppercase tracking-wider rounded-lg transition-all cursor-pointer ${
+                gameMode === 'classic'
+                  ? 'bg-gradient-to-r from-primary to-[#3a681d] dark:from-emerald-600 dark:to-emerald-500 text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-primary'
+              }`}
+            >
+              Cổ điển
+            </button>
+            <button
+              type="button"
+              onClick={() => setGameMode('advanced')}
+              className={`py-2 text-[11px] font-black uppercase tracking-wider rounded-lg transition-all cursor-pointer ${
+                gameMode === 'advanced'
+                  ? 'bg-gradient-to-r from-amber-600 to-amber-500 text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-amber-600'
+              }`}
+            >
+              Nâng cao
+            </button>
           </div>
-        )}
+        </div>
 
-        {status === 'revive_prompt' && (
-          <div className="absolute inset-0 bg-transparent flex flex-col items-center justify-center text-center p-4 z-50">
-            <AlertTriangle className="text-yellow-500 mb-3 animate-pulse" size={56} />
-            <h3 className="text-2xl font-black uppercase text-yellow-500 tracking-widest drop-shadow-[0_0_15px_rgba(234,179,8,0.5)]">HỒI SINH?</h3>
-            <p className="text-sm text-slate-300 font-bold uppercase tracking-wider mt-2 mb-6 max-w-[240px] leading-relaxed">Bạn có muốn dùng quyền hồi sinh duy nhất?</p>
-            <div className="flex flex-col gap-4 w-full max-w-[240px]">
-              <button
-                onClick={() => handleRevive(true)}
-                className="w-full px-6 py-4 bg-blue-500 text-white font-black uppercase tracking-widest text-sm rounded-none border-2 border-blue-800 border-b-[6px] active:border-b-2 active:translate-y-[4px] hover:bg-blue-400 transition-all"
-              >
-                ĐỒNG Ý (CÓ)
-              </button>
-              <button
-                onClick={() => handleRevive(false)}
-                className="w-full px-6 py-4 bg-transparent border-2 border-slate-500 text-slate-300 hover:text-white font-black uppercase tracking-widest text-sm rounded-none hover:scale-105 active:scale-95 transition-all"
-              >
-                BỎ QUA (KHÔNG)
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Info panels side section - Premium UI Controls */}
-      <div className="w-full md:w-64 flex flex-col gap-3 self-stretch justify-start h-full max-h-full overflow-hidden">
-        <div className="relative overflow-y-auto bg-transparent border border-white/15 dark:border-white/5 p-4 rounded-none flex flex-col gap-3 shadow-none ring-1 ring-white/10 flex-1 min-h-0">
-          
-          {/* Game Mode Selector */}
-          <div className="group w-full flex flex-col bg-transparent rounded-none p-3 border border-yellow-500/25 hover:border-yellow-400/50 transition-all duration-300 cursor-default">
-            <div className="text-[11px] text-yellow-500 font-black uppercase tracking-widest mb-2 flex items-center gap-2">
-              <Gamepad2 size={16} /> Chế độ chơi
-            </div>
-            <div className="flex gap-2">
-              <button
-                onClick={() => setGameMode('classic')}
-                className={`flex-1 py-1.5 text-xs font-black uppercase tracking-wider rounded-none border transition-all ${
-                  gameMode === 'classic'
-                    ? 'bg-yellow-500 text-black border-yellow-500'
-                    : 'bg-transparent text-slate-400 border-white/20 hover:text-white hover:border-white/40'
-                }`}
-              >
-                Cổ điển
-              </button>
-              <button
-                onClick={() => setGameMode('advanced')}
-                className={`flex-1 py-1.5 text-xs font-black uppercase tracking-wider rounded-none border transition-all ${
-                  gameMode === 'advanced'
-                    ? 'bg-yellow-500 text-black border-yellow-500'
-                    : 'bg-transparent text-slate-400 border-white/20 hover:text-white hover:border-white/40'
-                }`}
-              >
-                Nâng cao
-              </button>
-            </div>
+        {/* Live Stats */}
+        <div className="pos-card rounded-2xl p-4 space-y-2.5 flex-1 flex flex-col justify-center">
+          <div className="p-3 rounded-xl bg-amber-500/[0.08] border border-amber-500/20 flex items-center justify-between">
+            <span className="text-[10px] font-black uppercase tracking-widest text-amber-800/80 dark:text-amber-400 flex items-center gap-1.5">
+              <Trophy size={13} /> Kỷ lục
+            </span>
+            <span className="text-2xl font-black text-amber-700 dark:text-amber-300 tabular-nums">{highScore}</span>
           </div>
 
-          <div className="group w-full flex justify-between items-center bg-transparent rounded-none p-3 border border-yellow-500/25 hover:border-yellow-400/50 hover:scale-[1.03] active:scale-[0.98] transition-all duration-300 cursor-default">
-            <div className="text-[11px] text-yellow-500 font-black uppercase tracking-widest flex items-center gap-2">
-              <Trophy size={16} className="text-yellow-500 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-12" /> Kỷ lục
-            </div>
-            <div className="text-3xl font-black text-yellow-500 drop-shadow-[0_0_12px_rgba(234,179,8,0.45)]">{highScore}</div>
-          </div>
-          
-          <div className="group w-full flex justify-between items-center bg-transparent rounded-none p-3 border border-white/20 hover:border-white/40 hover:scale-[1.03] active:scale-[0.98] transition-all duration-300 cursor-default">
-            <div className="text-[11px] text-slate-300 font-black uppercase tracking-widest flex items-center gap-2">
-              <Gamepad2 size={16} className="text-white transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-12" /> Cấp độ
-            </div>
-            <div className="text-3xl font-black text-white drop-shadow-[0_0_12px_rgba(255,255,255,0.35)]">{score}</div>
+          <div className="p-3 rounded-xl bg-primary/[0.06] border border-primary/15 flex items-center justify-between">
+            <span className="text-[10px] font-black uppercase tracking-widest text-primary/80 dark:text-emerald-400 flex items-center gap-1.5">
+              <Gamepad2 size={13} /> Cấp độ
+            </span>
+            <span className="text-2xl font-black text-primary dark:text-emerald-300 tabular-nums">{score}</span>
           </div>
 
-          <div className="group w-full flex justify-between items-center bg-transparent rounded-none p-3 border border-yellow-500/25 hover:border-yellow-400/50 hover:scale-[1.03] active:scale-[0.98] transition-all duration-300 cursor-default">
-            <div className="text-[11px] text-yellow-400 font-black uppercase tracking-widest flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-yellow-400 inline-block transition-transform duration-300 group-hover:scale-125" /> Số bóng
-            </div>
-            <div className="text-3xl font-black text-yellow-400 drop-shadow-[0_0_12px_rgba(234,179,8,0.45)]">{ballCount}</div>
+          <div className="p-3 rounded-xl bg-emerald-500/[0.07] border border-emerald-500/15 flex items-center justify-between">
+            <span className="text-[10px] font-black uppercase tracking-widest text-emerald-800/80 dark:text-emerald-400 flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" /> Số bóng
+            </span>
+            <span className="text-2xl font-black text-emerald-700 dark:text-emerald-300 tabular-nums">{ballCount}</span>
           </div>
 
-          <div className="group w-full flex flex-col bg-transparent rounded-none p-3 border border-white/20 hover:border-white/40 transition-all duration-300 cursor-default">
-            <div className="flex justify-between items-center mb-1">
-               <div className="text-[11px] text-slate-300 font-black uppercase tracking-widest">Tốc độ x{gameSpeed}</div>
-            </div>
-            <input 
-              type="range" 
-              min="1" 
-              max="5" 
-              step="0.5" 
-              value={gameSpeed} 
-              onChange={(e) => setGameSpeed(parseFloat(e.target.value))} 
-              className="w-full h-1.5 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-yellow-500" 
-            />
+          <div className="pt-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400 leading-relaxed">
+            Giữ chuột trái & kéo trên sân để ngắm đường đạn, thả chuột để bắn phá toàn bộ gạch.
           </div>
-
-          <div className="group w-full flex flex-col bg-transparent rounded-none p-3 border border-white/20 hover:border-white/40 transition-all duration-300 cursor-default">
-            <div className="flex justify-between items-center mb-1">
-               <div className="text-[11px] text-slate-300 font-black uppercase tracking-widest">Cỡ bóng {ballSize}px</div>
-               <input 
-                 type="color" 
-                 value={ballColor} 
-                 onChange={(e) => setBallColor(e.target.value)} 
-                 className="w-6 h-6 p-0 border-0 rounded cursor-pointer bg-transparent"
-                 title="Chọn màu bóng"
-               />
-            </div>
-            <input 
-              type="range" 
-              min="2" 
-              max="12" 
-              step="1" 
-              value={ballSize} 
-              onChange={(e) => setBallSize(parseInt(e.target.value))} 
-              className="w-full h-1.5 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-cyan-500" 
-            />
-          </div>
-
-          <div className="group w-full flex flex-col bg-transparent rounded-none p-3 border border-white/20 hover:border-white/40 transition-all duration-300 cursor-default">
-             <div className="text-[11px] text-slate-300 font-black uppercase tracking-widest mb-1.5">Hiệu ứng bi</div>
-             <select
-               value={ballType}
-               onChange={(e) => setBallType(e.target.value)}
-               className="w-full bg-slate-900 border border-white/20 p-2 text-xs font-black uppercase tracking-widest text-slate-350 outline-none focus:border-cyan-500 rounded-none cursor-pointer mb-2"
-             >
-               <option value="solid">Neon Basic (Đơn Sắc)</option>
-               <option value="star">Gold Star (Ngôi Sao)</option>
-               <option value="aura">Fire Aura (Lửa Neon)</option>
-               <option value="rainbow">Rainbow (Cầu Vồng)</option>
-               <option value="ghost">Ghost Trail (Phân Thân)</option>
-               <option value="soccer">Soccer (Bóng Đá)</option>
-             </select>
-             
-             {/* Skill Description */}
-             <div className="text-[10px] leading-relaxed font-bold uppercase tracking-wider text-cyan-400 bg-cyan-950/30 border border-cyan-800/30 p-2 rounded-none">
-               {ballType === 'star' && '⭐ Chí Mạng: 25% cơ hội gây 2 HP sát thương.'}
-               {ballType === 'aura' && '🔥 Nổ Lan: 15% cơ hội gây 1 HP sát thương các gạch lân cận.'}
-               {ballType === 'rainbow' && '🌈 Xuyên Thấu: 20% cơ hội xuyên qua gạch không bị nẩy lại.'}
-               {ballType === 'ghost' && '👻 Bóng Ma: 15% cơ hội phân thân gây thêm 1 HP sát thương.'}
-               {ballType === 'soccer' && '⚽ Sút Mạnh: 30% cơ hội gây 2 HP & rung màn hình.'}
-               {ballType === 'solid' && '✨ Neon Đơn Sắc: Bi cơ bản không có kĩ năng đặc biệt.'}
-             </div>
-          </div>
-
-          <div className="group w-full flex justify-between items-center bg-transparent rounded-none p-3 border border-white/20 hover:border-white/40 transition-all duration-300 cursor-default">
-             <div className="text-[11px] text-slate-300 font-black uppercase tracking-widest">Màu gạch</div>
-             <input 
-               type="color" 
-               value={brickColor} 
-               onChange={(e) => setBrickColor(e.target.value)} 
-               className="w-6 h-6 p-0 border-0 rounded cursor-pointer bg-transparent"
-               title="Chọn màu gạch"
-             />
-          </div>
-
-          <div className="group w-full flex justify-between items-center bg-transparent rounded-none p-3 border border-white/20 hover:border-white/40 transition-all duration-300 cursor-default mt-1">
-             <div className="text-[11px] text-slate-300 font-black uppercase tracking-widest">Đường ngắm</div>
-             <input 
-               type="color" 
-               value={aimColor} 
-               onChange={(e) => setAimColor(e.target.value)} 
-               className="w-6 h-6 p-0 border-0 rounded cursor-pointer bg-transparent"
-               title="Chọn màu đường ngắm"
-             />
-          </div>
-
         </div>
 
         <button
+          type="button"
           onClick={() => initGame(false)}
-          className="group w-full py-3 bg-transparent text-yellow-500 hover:bg-yellow-500 hover:text-black font-black uppercase tracking-widest text-xs rounded-none transition-all duration-300 flex items-center justify-center gap-2 mt-auto border border-yellow-500"
+          className="w-full py-3 rounded-xl bg-gradient-to-r from-primary to-[#3a681d] dark:from-emerald-600 dark:to-emerald-500 hover:brightness-110 text-white font-black uppercase tracking-widest text-xs transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer active:scale-95 shrink-0"
         >
-          <RefreshCw size={16} className="transition-transform duration-700 group-hover:rotate-180" /> Bắt đầu lại
+          <RefreshCw size={14} /> Bắt đầu lại
         </button>
       </div>
 
+      {/* Center Stage: Framed BBTAN Canvas */}
+      <div className="flex-1 flex items-center justify-center h-full min-h-0">
+        <div className="pos-card rounded-3xl p-2.5 h-full max-h-[82vh] flex items-center justify-center">
+          <div
+            className="relative rounded-2xl overflow-hidden bg-slate-950/95 border-2 border-primary/35 dark:border-emerald-500/30 shadow-inner h-full min-w-0 min-h-0 shrink"
+            style={{ aspectRatio: '460/765' }}
+          >
+            <canvas
+              ref={canvasRef}
+              width={1840}
+              height={3060}
+              className="bg-transparent block cursor-crosshair absolute inset-0 w-full h-full object-fill"
+              onMouseDown={handleMouseDown}
+              onMouseMove={handleMouseMove}
+              onMouseUp={handleMouseUp}
+              onTouchStart={handleMouseDown}
+              onTouchMove={handleMouseMove}
+              onTouchEnd={handleMouseUp}
+            />
+
+            {/* Overlay screens */}
+            {status === 'idle' && (
+              <div className="absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center text-center p-6 z-50">
+                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary to-amber-500 text-white flex items-center justify-center shadow-lg mb-3">
+                  <Target size={28} />
+                </div>
+                <h3 className="text-2xl font-black uppercase text-emerald-400 tracking-wider">BBTAN PREMIUM</h3>
+                <p className="text-xs text-slate-300 max-w-[230px] mt-1.5 mb-6 font-semibold">
+                  Kéo chuột để ngắm, thả ra để bắn chuỗi bóng phá gạch gỗ cổ điển.
+                </p>
+                <div className="flex flex-col gap-2.5 w-full max-w-[220px]">
+                  {hasSavedGame && (
+                    <button
+                      type="button"
+                      onClick={() => initGame(true)}
+                      className="w-full py-3 bg-gradient-to-r from-blue-600 to-sky-500 hover:brightness-110 text-white font-black uppercase tracking-widest text-xs rounded-xl shadow-md active:scale-95 transition-all cursor-pointer"
+                    >
+                      Tiếp tục chơi
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => initGame(false)}
+                    className="w-full py-3 bg-gradient-to-r from-primary via-[#3a681d] to-emerald-600 hover:brightness-110 text-white font-black uppercase tracking-widest text-xs rounded-xl shadow-md active:scale-95 transition-all cursor-pointer"
+                  >
+                    {hasSavedGame ? 'Chơi lại từ đầu' : 'Bắt đầu chơi'}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {status === 'gameover' && (
+              <div className="absolute inset-0 bg-slate-950/90 backdrop-blur-sm flex flex-col items-center justify-center text-center p-6 z-50">
+                <AlertTriangle className="text-rose-500 mb-2" size={44} />
+                <h3 className="text-2xl font-black uppercase text-rose-400 tracking-wider">KẾT THÚC</h3>
+                <p className="text-xs text-slate-300 font-bold uppercase tracking-wider mt-2 mb-5">
+                  Cấp độ đạt được: <span className="text-amber-400 text-2xl font-black ml-1 tabular-nums">{score}</span>
+                </p>
+                <button
+                  type="button"
+                  onClick={() => initGame(false)}
+                  className="px-7 py-3 bg-gradient-to-r from-primary to-emerald-600 hover:brightness-110 text-white font-black uppercase tracking-widest text-xs rounded-xl shadow-md active:scale-95 transition-all cursor-pointer"
+                >
+                  Chơi lại ngay
+                </button>
+              </div>
+            )}
+
+            {status === 'revive_prompt' && (
+              <div className="absolute inset-0 bg-slate-950/90 backdrop-blur-sm flex flex-col items-center justify-center text-center p-6 z-50">
+                <AlertTriangle className="text-amber-400 mb-2" size={44} />
+                <h3 className="text-xl font-black uppercase text-amber-400 tracking-wider">HỒI SINH?</h3>
+                <p className="text-xs text-slate-300 font-semibold mt-1.5 mb-5 max-w-[220px] leading-relaxed">
+                  Bạn có muốn dùng quyền hồi sinh duy nhất để tiếp tục màn này?
+                </p>
+                <div className="flex flex-col gap-2.5 w-full max-w-[220px]">
+                  <button
+                    type="button"
+                    onClick={() => handleRevive(true)}
+                    className="w-full py-3 bg-gradient-to-r from-blue-600 to-sky-500 hover:brightness-110 text-white font-black uppercase tracking-widest text-xs rounded-xl shadow-md active:scale-95 transition-all cursor-pointer"
+                  >
+                    Đồng ý hồi sinh
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleRevive(false)}
+                    className="w-full py-2.5 bg-white/10 hover:bg-white/15 border border-white/15 text-slate-200 font-black uppercase tracking-widest text-xs rounded-xl transition-all cursor-pointer"
+                  >
+                    Bỏ qua
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Right Column (PC): Ball Skills & Appearance Customization */}
+      <div className="w-full lg:w-64 xl:w-72 shrink-0 flex flex-col gap-3 h-full min-h-0 overflow-y-auto custom-scrollbar">
+        <div className="pos-card rounded-2xl p-4 space-y-3.5">
+          <div className="text-[10px] font-black uppercase tracking-widest text-primary/80 dark:text-emerald-400 flex items-center gap-1.5">
+            <Sparkles size={13} /> Tùy chỉnh Bi & Kỹ năng
+          </div>
+
+          {/* Speed Slider */}
+          <div className="space-y-1.5">
+            <div className="flex justify-between items-center text-[11px] font-bold text-slate-700 dark:text-slate-200">
+              <span>Tốc độ bắn</span>
+              <span className="px-2 py-0.5 rounded-md bg-primary/10 text-primary dark:text-emerald-300 font-black tabular-nums">x{gameSpeed}</span>
+            </div>
+            <input
+              type="range"
+              min="1"
+              max="5"
+              step="0.5"
+              value={gameSpeed}
+              onChange={(e) => setGameSpeed(parseFloat(e.target.value))}
+              className="w-full h-1.5 bg-primary/15 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-primary"
+            />
+          </div>
+
+          {/* Ball Size + Ball Color */}
+          <div className="space-y-1.5">
+            <div className="flex justify-between items-center text-[11px] font-bold text-slate-700 dark:text-slate-200">
+              <span>Cỡ bóng ({ballSize}px)</span>
+              <label className="flex items-center gap-1.5 cursor-pointer text-[10px] font-bold text-slate-500">
+                <span>Màu bi</span>
+                <input
+                  type="color"
+                  value={ballColor}
+                  onChange={(e) => setBallColor(e.target.value)}
+                  className="w-5 h-5 p-0 border-0 rounded-md cursor-pointer bg-transparent"
+                  title="Chọn màu bóng"
+                />
+              </label>
+            </div>
+            <input
+              type="range"
+              min="2"
+              max="12"
+              step="1"
+              value={ballSize}
+              onChange={(e) => setBallSize(parseInt(e.target.value))}
+              className="w-full h-1.5 bg-primary/15 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-primary"
+            />
+          </div>
+
+          {/* Ball Skill Type */}
+          <div className="space-y-2 pt-1 border-t border-primary/10 dark:border-slate-700/60">
+            <label className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
+              Hiệu ứng & Kỹ năng bi
+            </label>
+            <select
+              value={ballType}
+              onChange={(e) => setBallType(e.target.value)}
+              className="w-full bg-white/80 dark:bg-slate-900/70 border border-primary/20 dark:border-slate-700 px-3 py-2 text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:border-primary rounded-xl cursor-pointer"
+            >
+              <option value="solid">Neon Basic (Đơn Sắc)</option>
+              <option value="star">Gold Star (Chí Mạng)</option>
+              <option value="aura">Fire Aura (Nổ Lan)</option>
+              <option value="rainbow">Rainbow (Xuyên Thấu)</option>
+              <option value="ghost">Ghost Trail (Phân Thân)</option>
+              <option value="soccer">Soccer (Sút Mạnh)</option>
+            </select>
+
+            <div className="text-[11px] leading-relaxed font-semibold text-primary dark:text-emerald-300 bg-primary/[0.06] dark:bg-emerald-500/10 border border-primary/15 p-2.5 rounded-xl">
+              {ballType === 'star' && 'Chí Mạng: 25% cơ hội gây 2 HP sát thương.'}
+              {ballType === 'aura' && 'Nổ Lan: 15% cơ hội gây 1 HP sát thương gạch lân cận.'}
+              {ballType === 'rainbow' && 'Xuyên Thấu: 20% cơ hội xuyên qua gạch không nẩy lại.'}
+              {ballType === 'ghost' && 'Bóng Ma: 15% cơ hội phân thân gây thêm 1 HP.'}
+              {ballType === 'soccer' && 'Sút Mạnh: 30% cơ hội gây 2 HP & rung màn hình.'}
+              {ballType === 'solid' && 'Bi cơ bản ổn định, không có kỹ năng đặc biệt.'}
+            </div>
+          </div>
+
+          {/* Brick & Aim Colors */}
+          <div className="grid grid-cols-2 gap-2 pt-1 border-t border-primary/10 dark:border-slate-700/60">
+            <label className="flex items-center justify-between p-2.5 rounded-xl bg-white/60 dark:bg-slate-900/50 border border-primary/12 dark:border-slate-700 cursor-pointer">
+              <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200">Màu gạch</span>
+              <input
+                type="color"
+                value={brickColor}
+                onChange={(e) => setBrickColor(e.target.value)}
+                className="w-5 h-5 p-0 border-0 rounded cursor-pointer bg-transparent"
+                title="Chọn màu gạch"
+              />
+            </label>
+            <label className="flex items-center justify-between p-2.5 rounded-xl bg-white/60 dark:bg-slate-900/50 border border-primary/12 dark:border-slate-700 cursor-pointer">
+              <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200">Đường ngắm</span>
+              <input
+                type="color"
+                value={aimColor}
+                onChange={(e) => setAimColor(e.target.value)}
+                className="w-5 h-5 p-0 border-0 rounded cursor-pointer bg-transparent"
+                title="Chọn màu đường ngắm"
+              />
+            </label>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
 
 export default function Gaming() {
   const navigate = useNavigate();
-  const [currentGame, setCurrentGame] = useState('sudoku'); // sudoku, tetris, bbtan
+  const [currentGame, setCurrentGame] = useState(() => localStorage.getItem('pos_gaming_last_tab') || 'sudoku'); // sudoku, tetris, bbtan, 2048
+
+  useEffect(() => {
+    localStorage.setItem('pos_gaming_last_tab', currentGame);
+  }, [currentGame]);
   const [gameState, setGameState] = useState('menu'); // menu, playing, won, lost
   const [difficulty, setDifficulty] = useState('hard'); // hard, very-hard
   const [board, setBoard] = useState([]);
@@ -2876,9 +3007,32 @@ export default function Gaming() {
   // History stack for Undo
   const [history, setHistory] = useState([]);
   const [showNewGameModal, setShowNewGameModal] = useState(false);
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const [activeHint, setActiveHint] = useState(null);
   
   const timerRef = useRef(null);
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [sudokuStats, setSudokuStats] = useState(() => {
+    try {
+      const saved = localStorage.getItem('pos_sudoku_stats');
+      return saved ? JSON.parse(saved) : { wins: 0, bestTime: null };
+    } catch {
+      return { wins: 0, bestTime: null };
+    }
+  });
+
+  useEffect(() => {
+    if (gameState === 'won') {
+      setSudokuStats(prev => {
+        const next = {
+          wins: (prev.wins || 0) + 1,
+          bestTime: prev.bestTime === null ? timer : Math.min(prev.bestTime, timer)
+        };
+        localStorage.setItem('pos_sudoku_stats', JSON.stringify(next));
+        return next;
+      });
+    }
+  }, [gameState]);
 
   const triggerSound = (type) => {
     if (soundEnabled) playSound(type);
@@ -2898,6 +3052,7 @@ export default function Gaming() {
     setSelectedNumber(null);
     setNotesMode(false);
     setHistory([]);
+    setActiveHint(null);
     setGameState('playing');
     setShowNewGameModal(false);
 
@@ -3107,27 +3262,34 @@ export default function Gaming() {
     setHistory(prev => prev.slice(0, -1));
   };
 
-  // Hint feature
+  // Smart Logical Hint Coach — explains WHY a cell must be a specific number
   const handleHint = () => {
-    if (gameState !== 'playing' || !selectedCell) return;
-    const { row, col } = selectedCell;
-    const cell = board[row][col];
-    if (cell.isOriginal || cell.isHint || cell.value === solution[row][col]) return;
-
-    pushToHistory(board);
+    if (gameState !== 'playing') return;
+    const hint = findSmartSudokuHint(board, solution, selectedCell);
+    if (!hint) return;
     triggerSound('hint');
+    setSelectedCell({ row: hint.row, col: hint.col });
+    setSelectedNumber(hint.value);
+    setActiveHint(hint);
+  };
 
-    const correctVal = solution[row][col];
+  const applyActiveHint = () => {
+    if (!activeHint || gameState !== 'playing') return;
+    const { row, col, value } = activeHint;
+    pushToHistory(board);
+    triggerSound('success');
+
     const newBoard = board.map((r, ri) => r.map((c, ci) => {
       if (ri === row && ci === col) {
-        return { ...c, value: correctVal, isHint: true, notes: [] };
+        return { ...c, value, isHint: true, notes: [] };
       }
       return c;
     }));
 
-    autoCleanNotes(newBoard, row, col, correctVal);
+    autoCleanNotes(newBoard, row, col, value);
     setBoard(newBoard);
-    setSelectedNumber(correctVal);
+    setSelectedNumber(value);
+    setActiveHint(null);
 
     if (checkVictory(newBoard)) {
       triggerSound('success');
@@ -3218,17 +3380,18 @@ export default function Gaming() {
     const corners = getCornerRadiusClass(r, c);
 
     if (selectedCell && selectedCell.row === r && selectedCell.col === c) {
-      return `text-emerald-700 dark:text-emerald-250 font-black z-10 ${corners}`;
+      return `text-primary dark:text-emerald-200 font-black z-10 ${corners}`;
     }
 
     if (isSameValue) {
       // Highlight matching numbers across the board
-      return `bg-emerald-500/25 dark:bg-emerald-500/35 text-emerald-600 dark:text-emerald-300 font-black ring-1 ring-emerald-500/30 ${corners}`;
+      return `bg-primary/25 dark:bg-emerald-500/35 text-primary dark:text-emerald-200 font-black ring-1 ring-inset ring-primary/35 ${corners}`;
     }
 
-    let isUnderCrosshair = false;
+    let isDirectCrosshair = false;
+    let isScanCrosshair = false;
 
-    // 1. Crosshair from selectedCell
+    // 1. Direct crosshair from selectedCell (row, col, 3x3 box)
     if (selectedCell) {
       const sameRow = selectedCell.row === r;
       const sameCol = selectedCell.col === c;
@@ -3236,12 +3399,12 @@ export default function Gaming() {
                       Math.floor(selectedCell.col / 3) === Math.floor(c / 3);
 
       if (sameRow || sameCol || sameBox) {
-        isUnderCrosshair = true;
+        isDirectCrosshair = true;
       }
     }
 
-    // 2. Crosshair from any identical selected numbers (Scanning crosshairs)
-    if (!isUnderCrosshair && selectedNumber) {
+    // 2. Scanning crosshair from any identical selected numbers
+    if (!isDirectCrosshair && selectedNumber) {
       for (let tr = 0; tr < 9; tr++) {
         for (let tc = 0; tc < 9; tc++) {
           if (board[tr][tc].value === selectedNumber) {
@@ -3250,20 +3413,24 @@ export default function Gaming() {
             const sameBox = Math.floor(tr / 3) === Math.floor(r / 3) &&
                             Math.floor(tc / 3) === Math.floor(c / 3);
             if (sameRow || sameCol || sameBox) {
-              isUnderCrosshair = true;
+              isScanCrosshair = true;
               break;
             }
           }
         }
-        if (isUnderCrosshair) break;
+        if (isScanCrosshair) break;
       }
     }
 
-    if (isUnderCrosshair) {
-      return `bg-transparent-panel0/10 dark:bg-transparent-panel0/15 text-slate-800 dark:text-slate-200 ${corners}`;
+    if (isDirectCrosshair) {
+      return `bg-primary/[0.12] dark:bg-emerald-500/[0.16] text-slate-900 dark:text-slate-100 ${corners}`;
     }
 
-    return `bg-transparent text-slate-800 dark:text-slate-200 hover:bg-transparent-panel0/10 ${corners}`;
+    if (isScanCrosshair) {
+      return `bg-primary/[0.065] dark:bg-emerald-500/[0.09] text-slate-800 dark:text-slate-200 ${corners}`;
+    }
+
+    return `bg-transparent text-slate-800 dark:text-slate-200 hover:bg-primary/[0.05] dark:hover:bg-emerald-500/[0.07] ${corners}`;
   };
 
   // Compute remaining count for numbers 1 to 9
@@ -3291,171 +3458,248 @@ export default function Gaming() {
     }
   };
 
+  const SUDOKU_DIFF_LABELS = {
+    easy: 'Dễ',
+    medium: 'Trung bình',
+    hard: 'Khó',
+    'very-hard': 'Rất khó',
+    master: 'Bậc thầy'
+  };
+
+  const formatBestTime = (secs) => {
+    if (secs === null || secs === undefined) return '--:--';
+    const mins = Math.floor(secs / 60);
+    const rem = secs % 60;
+    return `${String(mins).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+  };
+
+  const hasSavedSudoku = board.length === 9 && gameState === 'menu';
+
+  const GAME_TABS = [
+    { id: 'sudoku', label: 'Sudoku', icon: Sparkles },
+    { id: 'tetris', label: 'Tetris', icon: Layers },
+    { id: 'bbtan', label: 'BBTAN', icon: Target },
+    { id: '2048', label: '2048', icon: Grid2x2 },
+  ];
+
   return (
-    <div className="pt-2 px-4 pb-4 w-full transition-colors duration-300 h-[calc(100vh-20px)] overflow-hidden flex flex-col font-sans relative select-none">
-      <div className="flex-1 flex flex-col overflow-hidden">
-        {/* Title / Header Menu */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-2 relative z-10">
-        <div>
-          <h1 className="text-3xl md:text-4xl font-black text-primary uppercase tracking-tight flex items-center gap-3 pt-2 pb-0.5 leading-relaxed">
-            <Gamepad2 className="text-primary shrink-0" size={32} />
-            KHU GIẢI TRÍ
-          </h1>
-          <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 bg-primary/10 text-primary text-[10px] font-black uppercase rounded-lg tracking-tighter">LyangPOS by Lyang</span>
-              <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
-              <p className="text-[11px] font-bold text-gray-400 dark:text-gray-500">
+    <div className="pt-2 px-4 pb-3 w-full transition-colors duration-300 h-full min-h-0 overflow-hidden flex flex-col font-sans relative select-none">
+      <div className="flex-1 min-h-0 flex flex-col overflow-hidden gap-3">
+        {/* Compact Header + Smooth Spring Game Switcher */}
+        <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-3 relative z-10 shrink-0 pt-0.5">
+          <div>
+            <h1 className="text-2xl md:text-3xl font-black text-primary dark:text-emerald-400 uppercase tracking-tight flex items-center gap-2.5 leading-snug pt-0.5">
+              <Gamepad2 className="text-primary dark:text-emerald-400 shrink-0" size={26} />
+              Khu giải trí
+            </h1>
+            <div className="flex items-center gap-2 mt-0.5">
+              <span className="px-1.5 py-0.5 bg-primary/10 text-primary dark:text-emerald-300 text-[9px] font-black uppercase rounded-md tracking-tighter">LyangPOS</span>
+              <span className="w-1 h-1 rounded-full bg-primary/60" />
+              <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                 {currentGame === 'tetris'
-                  ? "Xếp gạch không giới hạn với Tetris Infinite cổ điển"
+                  ? 'Xếp gạch không giới hạn với Tetris Infinite cổ điển'
                   : currentGame === 'bbtan'
-                    ? "Bắn bóng phá gạch gỗ cổ điển BBTAN Premium"
-                    : gameState === 'menu' 
-                      ? "Thử thách trí tuệ với các câu đố Sudoku đỉnh cao" 
-                      : `Đang giải câu đố Sudoku chế độ ${difficulty === 'master' ? 'Bậc thầy' : difficulty === 'very-hard' ? 'Rất khó' : 'Khó'}`}
+                    ? 'Bắn bóng phá gạch gỗ cổ điển BBTAN Premium'
+                    : currentGame === '2048'
+                      ? 'Ghép số tư duy 2048 Botanical (hỗ trợ hoàn tác & phím mũi tên)'
+                      : gameState === 'menu'
+                        ? 'Thử thách trí tuệ với 5 cấp độ Sudoku chuẩn quốc tế'
+                        : `Đang giải Sudoku chế độ ${SUDOKU_DIFF_LABELS[difficulty] || 'Khó'}`}
               </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            {/* Unified Game Switcher + Quick Tools Strip */}
+            <div className="pos-card flex items-center rounded-2xl p-1 gap-0.5 shrink-0">
+              {GAME_TABS.map(tab => {
+                const TabIcon = tab.icon;
+                const isActive = currentGame === tab.id;
+                return (
+                  <button
+                    type="button"
+                    key={tab.id}
+                    onClick={() => {
+                      triggerSound('click');
+                      setCurrentGame(tab.id);
+                    }}
+                    className={`relative px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-wide rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                      isActive
+                        ? 'text-white'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-primary dark:hover:text-emerald-300'
+                    }`}
+                  >
+                    {isActive && (
+                      <m.div
+                        layoutId="gamingTabIndicator"
+                        className="absolute inset-0 rounded-xl bg-gradient-to-r from-primary via-[#3a681d] to-primary dark:from-emerald-600 dark:to-emerald-500 shadow-xs"
+                        transition={{ type: 'spring', stiffness: 440, damping: 32, mass: 0.7 }}
+                      />
+                    )}
+                    <TabIcon size={13} className="relative z-10 shrink-0" />
+                    <span className="relative z-10">{tab.label}</span>
+                  </button>
+                );
+              })}
+
+              <div className="w-px h-4 bg-primary/15 dark:bg-slate-700 mx-1" />
+
+              <button
+                type="button"
+                onClick={() => {
+                  triggerSound('click');
+                  navigate('/typing');
+                }}
+                className="flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-extrabold uppercase tracking-wide rounded-xl transition-colors text-primary dark:text-emerald-400 hover:bg-primary/10 cursor-pointer whitespace-nowrap"
+                title="Chuyển sang trang Luyện gõ phím"
+              >
+                <Keyboard size={13} />
+                <span>Luyện gõ</span>
+              </button>
+            </div>
+
+            {/* Compact Icon-Only Sound Toggle */}
+            <button
+              type="button"
+              onClick={() => setSoundEnabled(prev => !prev)}
+              className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all cursor-pointer shrink-0 ${
+                soundEnabled
+                  ? 'pos-card text-primary dark:text-emerald-300 hover:bg-primary/10'
+                  : 'pos-card text-rose-500/80 hover:bg-rose-500/10'
+              }`}
+              title={soundEnabled ? 'Âm thanh đang bật — bấm để tắt' : 'Âm thanh đang tắt — bấm để bật'}
+            >
+              {soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
+            </button>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
-          {/* Game Switcher Tabs */}
-          <div className="flex items-center border border-border rounded-2xl p-1 bg-transparent shrink-0">
-            <button
-              onClick={() => {
-                triggerSound('click');
-                setCurrentGame('sudoku');
-              }}
-              className={`px-3 py-1.5 text-[10px] font-black uppercase rounded-xl transition-all ${
-                currentGame === 'sudoku'
-                  ? 'bg-primary text-white'
-                  : 'text-slate-600 dark:text-slate-400 hover:bg-transparent-panel0/10'
-              }`}
-            >
-              Sudoku
-            </button>
-            <button
-              onClick={() => {
-                triggerSound('click');
-                setCurrentGame('tetris');
-              }}
-              className={`px-3 py-1.5 text-[10px] font-black uppercase rounded-xl transition-all ${
-                currentGame === 'tetris'
-                  ? 'bg-primary text-white'
-                  : 'text-slate-600 dark:text-slate-400 hover:bg-transparent-panel0/10'
-              }`}
-            >
-              Tetris Infinite
-            </button>
-            <button
-              onClick={() => {
-                triggerSound('click');
-                setCurrentGame('bbtan');
-              }}
-              className={`px-3 py-1.5 text-[10px] font-black uppercase rounded-xl transition-all ${
-                currentGame === 'bbtan'
-                  ? 'bg-primary text-white'
-                  : 'text-slate-600 dark:text-slate-400 hover:bg-transparent-panel0/10'
-              }`}
-            >
-              BBTAN
-            </button>
-            <button
-              onClick={() => {
-                triggerSound('click');
-                navigate('/typing');
-              }}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-black uppercase rounded-xl transition-all text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 border border-emerald-500/30"
-              title="Chuyển sang trang Luyện gõ phím"
-            >
-              <Keyboard size={12} />
-              Luyện Gõ Phím
-            </button>
-          </div>
+        <div className="flex-1 min-h-0 flex items-center justify-center w-full overflow-y-auto custom-scrollbar">
+          {currentGame === 'tetris' ? (
+            <TetrisInfinite soundEnabled={soundEnabled} />
+          ) : currentGame === 'bbtan' ? (
+            <BBTanGame soundEnabled={soundEnabled} />
+          ) : currentGame === '2048' ? (
+            <Game2048 soundEnabled={soundEnabled} />
+          ) : (
+            <AnimatePresence mode="wait">
 
-          {currentGame === 'sudoku' && gameState !== 'menu' && (
-            <m.button
-              whileTap={{ scale: 0.9 }}
-              onClick={() => {
-                triggerSound('erase');
-                setGameState('menu');
-                if (timerRef.current) clearInterval(timerRef.current);
-              }}
-              className="px-4 py-2 bg-transparent border-2 border-[#2d5016]/20 dark:border-[#4a7c59]/20 text-[#2d5016] dark:text-[#4a7c59] text-[10px] font-black uppercase rounded-2xl hover:bg-[#2d5016]/5 dark:hover:bg-[#4a7c59]/5 transition-all tracking-widest flex items-center gap-2"
-            >
-              <ArrowLeft size={14} /> Quay lại
-            </m.button>
-          )}
-          <button
-            onClick={() => setSoundEnabled(prev => !prev)}
-            className="px-4 py-2 bg-[#2d5016] text-white dark:bg-emerald-600 text-[10px] font-black uppercase rounded-2xl hover:bg-[#4a7c59] dark:hover:bg-emerald-500 transition-all shadow-lg shadow-[#2d5016]/20 dark:shadow-emerald-500/20 tracking-widest"
-          >
-            Âm thanh: {soundEnabled ? 'Bật' : 'Tắt'}
-          </button>
-        </div>
-      </div>
+              {/* REDESIGNED THEME GLASS SUDOKU LOBBY */}
+              {gameState === 'menu' && (
+                <m.div
+                  key="menu"
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                  className="pos-card w-full max-w-2xl rounded-3xl p-6 sm:p-7 flex flex-col gap-5 relative overflow-hidden"
+                >
+                  {/* Top Lobby Banner */}
+                  <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-primary/10 dark:border-slate-700/60">
+                    <div className="flex items-center gap-3.5">
+                      <div className="w-13 h-13 rounded-2xl bg-gradient-to-br from-primary via-[#3a681d] to-emerald-600 text-white flex items-center justify-center shadow-md shrink-0">
+                        <Gamepad2 size={28} />
+                      </div>
+                      <div>
+                        <h2 className="text-2xl font-black uppercase tracking-tight text-primary dark:text-emerald-300">
+                          Sudoku Trí Tuệ
+                        </h2>
+                        <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-0.5">
+                          Rèn luyện tư duy logic chuẩn Sudoku.com • Hỗ trợ ghi chú & gợi ý
+                        </p>
+                      </div>
+                    </div>
 
-      <div className="flex-1 flex items-center justify-center w-full">
-        {currentGame === 'tetris' ? (
-          <TetrisInfinite soundEnabled={soundEnabled} />
-        ) : currentGame === 'bbtan' ? (
-          <BBTanGame soundEnabled={soundEnabled} />
-        ) : (
-          <AnimatePresence mode="wait">
-          
-          {/* MENU STATE */}
-          {gameState === 'menu' && (
-            <m.div
-              key="menu"
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -15 }}
-              className="w-full max-w-xl bg-transparent border border-border rounded-[2rem] p-8 md:p-10 shadow-none text-center flex flex-col items-center gap-6 relative overflow-hidden mt-4"
-            >
-            <div className="absolute inset-0 bg-gradient-to-tr from-emerald-500/10 via-transparent to-transparent pointer-events-none" />
+                    {/* Personal Sudoku Stats */}
+                    <div className="flex items-center gap-2">
+                      <div className="px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-center">
+                        <div className="text-[9px] font-black uppercase tracking-wider text-amber-800/80 dark:text-amber-400">Đã thắng</div>
+                        <div className="text-base font-black text-amber-700 dark:text-amber-300 tabular-nums">{sudokuStats.wins || 0}</div>
+                      </div>
+                      <div className="px-3 py-1.5 rounded-xl bg-primary/10 border border-primary/15 text-center">
+                        <div className="text-[9px] font-black uppercase tracking-wider text-primary/80 dark:text-emerald-400">Nhanh nhất</div>
+                        <div className="text-base font-black text-primary dark:text-emerald-300 tabular-nums">{formatBestTime(sudokuStats.bestTime)}</div>
+                      </div>
+                    </div>
+                  </div>
 
-            <div className="p-5 rounded-3xl bg-gradient-to-br from-[#2d5016] to-[#4a7c59] text-white shadow-xl shadow-[#2d5016]/10 animate-pulse">
-              <Gamepad2 size={48} />
-            </div>
+                  {/* Resume Saved Game Banner */}
+                  {hasSavedSudoku && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        triggerSound('click');
+                        setGameState('playing');
+                        if (timerRef.current) clearInterval(timerRef.current);
+                        timerRef.current = setInterval(() => setTimer(prev => prev + 1), 1000);
+                      }}
+                      className="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-primary via-[#3a681d] to-primary text-white font-black text-xs uppercase tracking-wider flex items-center justify-between shadow-sm hover:brightness-110 active:scale-[0.99] transition-all cursor-pointer"
+                    >
+                      <span className="flex items-center gap-2">
+                        <Play size={15} fill="white" />
+                        Tiếp tục ván đang chơi ({SUDOKU_DIFF_LABELS[difficulty] || 'Khó'})
+                      </span>
+                      <span className="px-2 py-0.5 rounded-lg bg-white/15 font-mono tabular-nums text-[11px]">
+                        {formatBestTime(timer)}
+                      </span>
+                    </button>
+                  )}
 
-            <div>
-              <h2 className="text-3xl font-black uppercase tracking-widest text-[#2d5016] dark:text-[#4a7c59]">SUDOKU</h2>
-              <p className="text-sm text-[#8b6f47] dark:text-[#d4a574]/70 mt-2 font-medium tracking-tight">
-                Rèn luyện trí tuệ, rèn luyện tư duy logic theo chuẩn Sudoku.com.
-              </p>
-            </div>
+                  {/* 5 Difficulty Cards */}
+                  <div className="space-y-2">
+                    <div className="text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 ml-0.5">
+                      Chọn cấp độ ván mới
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {[
+                        { id: 'easy', name: 'Dễ (Easy)', desc: '36 ô trống • Khởi động nhẹ nhàng', pill: 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/20', bar: 'from-emerald-500 to-teal-500' },
+                        { id: 'medium', name: 'Trung bình (Medium)', desc: '44 ô trống • Cân bằng vừa sức', pill: 'bg-sky-500/12 text-sky-700 dark:text-sky-300 border-sky-500/20', bar: 'from-sky-500 to-blue-500' },
+                        { id: 'hard', name: 'Khó (Hard)', desc: '51 ô trống • Tư duy chiến thuật', pill: 'bg-primary/12 text-primary dark:text-emerald-300 border-primary/25', bar: 'from-primary to-[#4a7c59]' },
+                        { id: 'very-hard', name: 'Rất khó (Very Hard)', desc: '58 ô trống • Thử thách cao thủ', pill: 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/25', bar: 'from-amber-600 to-[#d4a574]' },
+                      ].map(d => (
+                        <button
+                          key={d.id}
+                          type="button"
+                          onClick={() => startNewGame(d.id)}
+                          className="group p-3.5 rounded-2xl bg-white/65 dark:bg-slate-900/50 border border-primary/15 dark:border-slate-700/70 hover:border-primary/45 hover:bg-primary/[0.04] transition-all text-left flex items-center justify-between gap-3 cursor-pointer active:scale-[0.99]"
+                        >
+                          <div className="min-w-0">
+                            <div className="font-black text-sm text-slate-800 dark:text-white group-hover:text-primary dark:group-hover:text-emerald-300 transition-colors">
+                              {d.name}
+                            </div>
+                            <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                              {d.desc}
+                            </div>
+                          </div>
+                          <div className={`w-8 h-8 rounded-xl bg-gradient-to-br ${d.bar} text-white flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform`}>
+                            <Play size={14} fill="white" />
+                          </div>
+                        </button>
+                      ))}
+                    </div>
 
-            <div className="w-full flex flex-col gap-4">
-              <m.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                onClick={() => startNewGame('hard')}
-                className="w-full py-4.5 rounded-2xl bg-gradient-to-r from-[#2d5016] to-[#4a7c59] hover:from-[#37611b] hover:to-[#579068] text-white font-black uppercase tracking-widest shadow-lg shadow-[#2d5016]/15 flex items-center justify-center gap-3 text-base duration-300"
-              >
-                <Play size={20} fill="white" />
-                Độ khó: KHÓ (Hard)
-              </m.button>
-
-              <m.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                onClick={() => startNewGame('very-hard')}
-                className="w-full py-4.5 rounded-2xl bg-gradient-to-r from-[#8b6f47] to-[#d4a574] hover:from-[#a08153] hover:to-[#e3b785] text-white font-black uppercase tracking-widest shadow-lg shadow-[#8b6f47]/15 flex items-center justify-center gap-3 text-base duration-300"
-              >
-                <Play size={20} fill="white" />
-                Độ khó: RẤT KHÓ (Very Hard)
-              </m.button>
-
-              <m.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                onClick={() => startNewGame('master')}
-                className="w-full py-4.5 rounded-2xl bg-gradient-to-r from-[#9b1c1c] to-[#e02424] hover:from-[#b91c1c] hover:to-[#ef4444] text-white font-black uppercase tracking-widest shadow-lg shadow-rose-900/15 flex items-center justify-center gap-3 text-base duration-300"
-              >
-                <Play size={20} fill="white" />
-                Độ khó: BẬC THẦY (Master)
-              </m.button>
-            </div>
-          </m.div>
-        )}
+                    {/* Master Full-Width Special Button */}
+                    <button
+                      type="button"
+                      onClick={() => startNewGame('master')}
+                      className="group w-full p-3.5 rounded-2xl bg-gradient-to-r from-rose-700 via-red-600 to-rose-600 hover:brightness-110 text-white transition-all flex items-center justify-between gap-3 shadow-sm cursor-pointer active:scale-[0.99]"
+                    >
+                      <div className="text-left">
+                        <div className="font-black text-sm uppercase tracking-wider flex items-center gap-2">
+                          <Trophy size={15} className="text-amber-300" />
+                          Bậc Thầy (Master)
+                        </div>
+                        <div className="text-[11px] font-semibold text-white/80 mt-0.5">
+                          64 ô trống • Chỉ còn 17 số gợi ý ban đầu — độ khó cực đại
+                        </div>
+                      </div>
+                      <div className="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                        <Play size={14} fill="white" />
+                      </div>
+                    </button>
+                  </div>
+                </m.div>
+              )}
 
         {/* PLAYING STATE */}
         {gameState === 'playing' && (
@@ -3464,82 +3708,101 @@ export default function Gaming() {
             initial={{ opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0 }}
-            className="w-full max-w-full flex flex-col lg:flex-row items-center lg:items-center justify-center gap-4 lg:gap-6 px-2 py-0"
+            className="w-full max-w-6xl mx-auto h-full min-h-0 flex flex-col lg:flex-row items-center justify-center gap-4 lg:gap-6 p-1 sm:p-2"
           >
-            {/* Left Column: Sudoku Grid Block */}
-            <div className="w-full max-w-[calc(100vh-160px)] aspect-square flex-1 flex flex-col justify-center self-center">
-              <div className="w-full aspect-square bg-transparent p-0 rounded-3xl shadow-none overflow-hidden grid grid-cols-9 gap-0 border-2 border-slate-450 dark:border-slate-600">
-                {board.map((row, r) =>
-                  row.map((cell, c) => {
-                    const borderRight = (c === 2 || c === 5) 
-                      ? 'border-r-[3.5px] border-slate-450 dark:border-slate-600' 
-                      : (c === 8 ? '' : 'border-r border-slate-450 dark:border-slate-600');
-                    const borderBottom = (r === 2 || r === 5) 
-                      ? 'border-b-[3.5px] border-slate-450 dark:border-slate-600' 
-                      : (r === 8 ? '' : 'border-b border-slate-450 dark:border-slate-600');
+            {/* Left Column: Theme Glass Sudoku Grid */}
+            <div className="h-full max-h-[80vh] aspect-square flex flex-col justify-center">
+              <div className="pos-card w-full h-full p-2.5 sm:p-3 rounded-3xl">
+                <div className="w-full h-full bg-white/75 dark:bg-slate-950/75 rounded-2xl overflow-hidden grid grid-cols-9 gap-0 border-2 border-primary/50 dark:border-emerald-500/45 shadow-inner">
+                  {board.map((row, r) =>
+                    row.map((cell, c) => {
+                      const borderRight = (c === 2 || c === 5)
+                        ? 'border-r-[2.5px] border-primary/45 dark:border-emerald-500/40'
+                        : (c === 8 ? '' : 'border-r border-primary/15 dark:border-slate-700/70');
+                      const borderBottom = (r === 2 || r === 5)
+                        ? 'border-b-[2.5px] border-primary/45 dark:border-emerald-500/40'
+                        : (r === 8 ? '' : 'border-b border-primary/15 dark:border-slate-700/70');
 
-                    const isIncorrect = cell.value !== 0 && cell.value !== solution[r][c];
+                      const isIncorrect = cell.value !== 0 && cell.value !== solution[r][c];
 
-                    return (
-                      <div
-                        key={`${r}-${c}`}
-                        onClick={() => handleCellClick(r, c)}
-                        className={`relative aspect-square flex items-center justify-center cursor-pointer transition-all duration-150 select-none ${borderRight} ${borderBottom} ${getCellHighlightClass(r, c)}`}
-                      >
-                        {selectedCell && selectedCell.row === r && selectedCell.col === c && (
-                          <m.div
-                            layoutId="sudoku-active-cell"
-                            transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-                            className={`absolute inset-0 border-2 border-emerald-500 bg-emerald-500/15 dark:bg-emerald-500/25 shadow-[0_0_12px_rgba(16,185,129,0.35)] z-20 pointer-events-none ${getCornerRadiusClass(r, c)}`}
-                          />
-                        )}
-                        {cell.value !== 0 ? (
-                          <span className={`text-2xl md:text-4xl xl:text-5xl font-black ${
-                            cell.isOriginal 
-                              ? 'text-slate-900 dark:text-white font-black' 
-                              : cell.isHint
-                                ? 'text-purple-600 dark:text-purple-400 font-extrabold'
-                                : isIncorrect
-                                  ? 'text-red-500 dark:text-red-400 font-bold'
-                                  : 'text-emerald-600 dark:text-emerald-400 font-bold'
-                          }`}>
-                            {cell.value}
-                          </span>
-                        ) : (
-                          // Notes Marks
-                          <div className="absolute inset-1 grid grid-cols-3 grid-rows-3 gap-[1px] p-[1px] text-[10px] md:text-[14px] xl:text-[16px] text-slate-400 dark:text-slate-500 font-bold">
-                            {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(num => (
-                              <span key={num} className="flex items-center justify-center leading-none">
-                                {cell.notes.includes(num) ? num : ''}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })
-                )}
+                      return (
+                        <div
+                          key={`${r}-${c}`}
+                          onClick={() => handleCellClick(r, c)}
+                          className={`relative aspect-square flex items-center justify-center cursor-pointer transition-colors duration-150 select-none ${borderRight} ${borderBottom} ${getCellHighlightClass(r, c)}`}
+                        >
+                          {selectedCell && selectedCell.row === r && selectedCell.col === c && (
+                            <m.div
+                              layoutId="sudoku-active-cell"
+                              transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+                              className={`absolute inset-0 border-2 border-primary dark:border-emerald-400 bg-primary/15 dark:bg-emerald-500/20 shadow-[inset_0_0_12px_rgba(45,80,22,0.18)] z-20 pointer-events-none ${getCornerRadiusClass(r, c)}`}
+                            />
+                          )}
+                          {cell.value !== 0 ? (
+                            <span className={`text-2xl md:text-3xl xl:text-4xl tabular-nums ${
+                              cell.isOriginal
+                                ? 'text-slate-900 dark:text-white font-black'
+                                : cell.isHint
+                                  ? 'text-amber-600 dark:text-amber-400 font-black'
+                                  : isIncorrect
+                                    ? 'text-rose-600 dark:text-rose-400 font-black'
+                                    : 'text-primary dark:text-emerald-300 font-extrabold'
+                            }`}>
+                              {cell.value}
+                            </span>
+                          ) : (
+                            <div className="absolute inset-1 grid grid-cols-3 grid-rows-3 gap-[1px] p-[1px] text-[9px] md:text-[11px] xl:text-[13px] text-primary/65 dark:text-emerald-400/70 font-bold">
+                              {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(num => (
+                                <span key={num} className="flex items-center justify-center leading-none">
+                                  {cell.notes.includes(num) ? num : ''}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
               </div>
             </div>
 
-            {/* Right Column: Controls & Numpad Tool Block */}
-            <div className="w-full max-w-[460px] xl:max-w-[500px] 2xl:max-w-[540px] flex flex-col justify-between gap-2.5 py-0 self-center">
-              {/* Status statistics panel */}
-              <div className="w-full flex justify-between items-center px-4 py-2 bg-transparent border border-border rounded-2xl shadow-none text-sm">
-                <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-xs">
-                  <span>Chế độ:</span>
-                  <span className={difficulty === 'master' ? 'text-rose-500' : (difficulty === 'very-hard' ? 'text-amber-500' : 'text-emerald-500')}>
-                    {difficulty === 'master' ? 'Bậc thầy' : (difficulty === 'very-hard' ? 'Rất khó' : 'Khó')}
+            {/* Right Column: Theme Glass Controls & Numpad */}
+            <div className="w-full max-w-[440px] xl:max-w-[480px] flex flex-col justify-center gap-3 self-center">
+              {/* Status statistics panel (with integrated Back-to-Lobby button) */}
+              <div className="pos-card w-full flex justify-between items-center px-3.5 py-2.5 rounded-2xl text-sm gap-2">
+                <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerSound('erase');
+                      setActiveHint(null);
+                      setGameState('menu');
+                      if (timerRef.current) clearInterval(timerRef.current);
+                    }}
+                    className="w-7 h-7 rounded-lg bg-primary/[0.08] hover:bg-primary hover:text-white text-primary dark:text-emerald-300 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                    title="Quay lại Sảnh Sudoku"
+                  >
+                    <ArrowLeft size={14} />
+                  </button>
+                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-black border ${
+                    difficulty === 'master'
+                      ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20'
+                      : difficulty === 'very-hard'
+                        ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/20'
+                        : 'bg-primary/10 text-primary dark:text-emerald-300 border-primary/20'
+                  }`}>
+                    {SUDOKU_DIFF_LABELS[difficulty] || 'Khó'}
                   </span>
                 </div>
-                <div className="flex items-center gap-5">
-                  <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300 font-bold text-base">
-                    <Timer size={18} className="text-emerald-500" />
+                <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-1.5 text-primary dark:text-emerald-300 font-black text-base tabular-nums">
+                    <Timer size={16} />
                     {formatTime(timer)}
                   </div>
-                  <div className="flex items-center gap-2 font-bold text-xs uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                    <AlertTriangle size={18} className="text-red-500" />
-                    Lỗi: <span className="text-red-500 font-bold text-base">{errors}/3</span>
+                  <div className="flex items-center gap-1.5 font-bold text-xs uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                    <AlertTriangle size={15} className="text-rose-500" />
+                    Lỗi: <span className="text-rose-600 dark:text-rose-400 font-black text-sm tabular-nums">{errors}/3</span>
                   </div>
                 </div>
               </div>
@@ -3547,41 +3810,49 @@ export default function Gaming() {
               {/* Action tools row */}
               <div className="w-full grid grid-cols-4 gap-2">
                 <button
+                  type="button"
                   onClick={handleUndo}
                   disabled={history.length === 0}
-                  className="py-3 rounded-2xl bg-transparent border border-border text-slate-600 dark:text-slate-300 hover:bg-transparent-panel0/10 font-bold text-[11px] uppercase tracking-wider flex flex-col items-center gap-1.5 justify-center disabled:opacity-40 disabled:pointer-events-none transition-all shadow-sm"
+                  className="pos-card py-2.5 rounded-2xl text-slate-700 dark:text-slate-200 hover:bg-primary/10 hover:text-primary font-black text-[10px] uppercase tracking-wider flex flex-col items-center gap-1 justify-center disabled:opacity-40 disabled:pointer-events-none transition-all cursor-pointer active:scale-95"
                 >
-                  <Undo size={18} />
+                  <Undo size={16} />
                   Undo
                 </button>
 
                 <button
+                  type="button"
                   onClick={handleErase}
                   disabled={!selectedCell || board[selectedCell.row][selectedCell.col].isOriginal || board[selectedCell.row][selectedCell.col].isHint}
-                  className="py-3 rounded-2xl bg-transparent border border-border text-red-500 hover:bg-red-500/10 font-bold text-[11px] uppercase tracking-wider flex flex-col items-center gap-1.5 justify-center disabled:opacity-40 disabled:pointer-events-none transition-all shadow-sm"
+                  className="pos-card py-2.5 rounded-2xl text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 font-black text-[10px] uppercase tracking-wider flex flex-col items-center gap-1 justify-center disabled:opacity-40 disabled:pointer-events-none transition-all cursor-pointer active:scale-95"
                 >
-                  <Trash2 size={18} />
+                  <Trash2 size={16} />
                   Xóa
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => setNotesMode(prev => !prev)}
-                  className={`py-3 rounded-2xl font-bold text-[11px] uppercase tracking-wider flex flex-col items-center gap-1.5 justify-center border transition-all shadow-sm ${
-                    notesMode 
-                      ? 'bg-emerald-500 text-white border-emerald-500' 
-                      : 'bg-transparent border border-border text-slate-600 dark:text-slate-300 hover:bg-transparent-panel0/10'
+                  className={`py-2.5 rounded-2xl font-black text-[10px] uppercase tracking-wider flex flex-col items-center gap-1 justify-center transition-all cursor-pointer active:scale-95 ${
+                    notesMode
+                      ? 'bg-gradient-to-r from-primary to-[#3a681d] dark:from-emerald-600 dark:to-emerald-500 text-white shadow-sm'
+                      : 'pos-card text-slate-700 dark:text-slate-200 hover:bg-primary/10 hover:text-primary'
                   }`}
                 >
-                  <Lightbulb size={18} />
+                  <Lightbulb size={16} />
                   Nháp: {notesMode ? 'Bật' : 'Tắt'}
                 </button>
 
                 <button
+                  type="button"
                   onClick={handleHint}
-                  disabled={!selectedCell || board[selectedCell.row][selectedCell.col].isOriginal || board[selectedCell.row][selectedCell.col].isHint || board[selectedCell.row][selectedCell.col].value === solution[selectedCell.row][selectedCell.col]}
-                  className="py-3 rounded-2xl bg-transparent border border-border text-purple-600 dark:text-purple-400 hover:bg-purple-500/10 font-bold text-[11px] uppercase tracking-wider flex flex-col items-center gap-1.5 justify-center disabled:opacity-40 disabled:pointer-events-none transition-all shadow-sm"
+                  className={`py-2.5 rounded-2xl font-black text-[10px] uppercase tracking-wider flex flex-col items-center gap-1 justify-center transition-all cursor-pointer active:scale-95 ${
+                    activeHint
+                      ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-white shadow-sm'
+                      : 'pos-card text-amber-700 dark:text-amber-400 hover:bg-amber-500/10'
+                  }`}
+                  title="Phân tích và giải thích bước đi hợp lý tiếp theo"
                 >
-                  <Gamepad2 size={18} />
+                  <Sparkles size={16} />
                   Gợi ý
                 </button>
               </div>
@@ -3589,61 +3860,100 @@ export default function Gaming() {
               {/* New Game & Reset Game Row */}
               <div className="w-full grid grid-cols-2 gap-2">
                 <button
-                  onClick={() => {
-                    if (window.confirm("Bạn có chắc chắn muốn chơi lại ván này? Toàn bộ tiến trình hiện tại sẽ bị xóa.")) {
-                      triggerSound('erase');
-                      const resetBoard = board.map((r) => r.map((c) => {
-                        if (c.isOriginal) return c;
-                        return { ...c, value: 0, notes: [], isHint: false };
-                      }));
-                      setBoard(resetBoard);
-                      setErrors(0);
-                      setTimer(0);
-                      setHistory([]);
-                      setSelectedCell(null);
-                      setSelectedNumber(null);
-                    }
-                  }}
-                  className="py-2.5 rounded-2xl bg-transparent border border-border text-slate-600 dark:text-slate-300 hover:bg-transparent-panel0/10 font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm"
+                  type="button"
+                  onClick={() => setShowResetConfirm(true)}
+                  className="pos-card py-2.5 rounded-2xl text-slate-700 dark:text-slate-200 hover:bg-primary/10 hover:text-primary font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-95"
                 >
                   <RefreshCw size={14} />
-                  Chơi lại (Reset)
+                  Chơi lại
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => setShowNewGameModal(true)}
-                  className="py-2.5 rounded-2xl bg-emerald-600 dark:bg-emerald-500 hover:bg-emerald-700 hover:dark:bg-emerald-600 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20"
+                  className="py-2.5 rounded-2xl bg-gradient-to-r from-primary via-[#3a681d] to-primary dark:from-emerald-600 dark:to-emerald-500 hover:brightness-110 text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer active:scale-95"
                 >
                   <Play size={14} fill="white" />
-                  Ván mới (New Game)
+                  Ván mới
                 </button>
               </div>
 
+              {/* Smart Sudoku Coach Explanation Card */}
+              <AnimatePresence>
+                {activeHint && (
+                  <m.div
+                    initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -6, scale: 0.98 }}
+                    transition={{ duration: 0.16 }}
+                    className="pos-card rounded-2xl p-3.5 border-amber-500/35 bg-gradient-to-br from-amber-500/[0.08] via-transparent to-primary/[0.05] space-y-2.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/25">
+                        <Sparkles size={11} />
+                        {activeHint.strategy}
+                      </span>
+                      <span className="text-[11px] font-black text-primary dark:text-emerald-300 tabular-nums">
+                        Hàng {activeHint.row + 1}, Cột {activeHint.col + 1} → số {activeHint.value}
+                      </span>
+                    </div>
+
+                    <ol className="space-y-1.5 text-xs font-semibold leading-relaxed text-slate-700 dark:text-slate-200">
+                      {(activeHint.steps || [activeHint.explanation]).map((step, idx) => (
+                        <li key={idx} className="flex items-start gap-2">
+                          <span className="w-4 h-4 rounded-full bg-primary/15 text-primary dark:text-emerald-300 text-[10px] font-black flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
+                            {idx + 1}
+                          </span>
+                          <span>{step}</span>
+                        </li>
+                      ))}
+                    </ol>
+
+                    <div className="flex items-center justify-end gap-2 pt-0.5">
+                      <button
+                        type="button"
+                        onClick={() => setActiveHint(null)}
+                        className="px-3 py-1.5 rounded-xl bg-white/70 dark:bg-slate-800/70 border border-primary/15 text-slate-600 dark:text-slate-300 font-bold text-[11px] hover:bg-primary/10 transition-colors cursor-pointer"
+                      >
+                        Để mình tự điền
+                      </button>
+                      <button
+                        type="button"
+                        onClick={applyActiveHint}
+                        className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-primary to-[#3a681d] dark:from-emerald-600 dark:to-emerald-500 text-white font-black text-[11px] uppercase tracking-wider shadow-xs hover:brightness-110 active:scale-95 transition-all cursor-pointer"
+                      >
+                        Điền số {activeHint.value}
+                      </button>
+                    </div>
+                  </m.div>
+                )}
+              </AnimatePresence>
+
               {/* Virtual Numpad */}
-              <div className="w-full grid grid-cols-3 gap-2 bg-transparent border border-border rounded-3xl p-3 shadow-none flex-1">
+              <div className="pos-card w-full grid grid-cols-3 gap-2 rounded-3xl p-3">
                 {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(num => {
                   const remaining = getRemainingCount(num);
                   const isCompleted = remaining === 0;
                   const isSelected = selectedNumber === num;
 
                   return (
-                     <m.button
+                    <button
+                      type="button"
                       key={num}
-                      whileTap={{ scale: 0.95 }}
                       onClick={() => handleCellInput(num)}
-                      className={`relative py-3 lg:py-4 xl:py-5 rounded-2xl font-black text-2xl flex flex-col items-center justify-center transition-all select-none shadow-sm ${
-                        isCompleted 
-                          ? 'bg-transparent/50 dark:bg-slate-800/10 text-slate-400 dark:text-slate-600 pointer-events-none' 
+                      className={`relative py-3 lg:py-4 rounded-2xl font-black text-2xl tabular-nums flex flex-col items-center justify-center transition-all select-none cursor-pointer active:scale-95 border ${
+                        isCompleted
+                          ? 'bg-primary/[0.03] dark:bg-slate-800/30 border-transparent text-slate-400/60 dark:text-slate-600 pointer-events-none'
                           : isSelected
-                            ? 'bg-emerald-500 text-white border border-emerald-600 dark:border-emerald-400 scale-105 z-10'
-                            : 'bg-transparent hover:bg-slate-550/10 border border-border text-slate-800 dark:text-slate-100'
+                            ? 'bg-gradient-to-br from-primary to-[#3a681d] dark:from-emerald-600 dark:to-emerald-500 text-white border-white/20 shadow-md scale-[1.03] z-10'
+                            : 'bg-white/75 dark:bg-slate-900/55 hover:bg-primary/10 hover:border-primary/35 border-primary/15 dark:border-slate-700 text-primary dark:text-emerald-200'
                       }`}
                     >
                       <span>{num}</span>
-                      <span className={`text-[10px] font-bold mt-[-2px] ${isSelected ? 'text-white/80' : isCompleted ? 'text-slate-400' : 'text-slate-400 dark:text-slate-500'}`}>
+                      <span className={`text-[10px] font-black mt-[-2px] ${isSelected ? 'text-white/85' : isCompleted ? 'text-emerald-600/70' : 'text-slate-400 dark:text-slate-500'}`}>
                         {isCompleted ? '✓' : remaining}
                       </span>
-                    </m.button>
+                    </button>
                   );
                 })}
               </div>
@@ -3658,49 +3968,47 @@ export default function Gaming() {
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0 }}
-            className="w-full max-w-md bg-transparent border border-border rounded-[2rem] p-8 shadow-none text-center flex flex-col items-center gap-6 relative overflow-hidden mt-8"
+            className="pos-card w-full max-w-md rounded-3xl p-8 text-center flex flex-col items-center gap-5 relative overflow-hidden"
           >
-            <div className="absolute inset-0 bg-gradient-to-tr from-emerald-500/10 via-transparent to-transparent pointer-events-none" />
-
-            <div className="p-4 rounded-3xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-500">
-              <CheckCircle2 size={56} className="animate-bounce" />
+            <div className="p-4 rounded-3xl bg-primary/10 border border-primary/20 text-primary dark:text-emerald-400">
+              <CheckCircle2 size={52} />
             </div>
 
             <div>
-              <h2 className="text-3xl font-black uppercase tracking-widest text-emerald-600 dark:text-emerald-400">CHIẾN THẮNG!</h2>
-              <p className="text-sm text-slate-500 dark:text-slate-400 mt-2 font-bold">
-                Chúc mừng! Bạn đã giải xuất sắc Sudoku chế độ{' '}
-                <span className="text-emerald-500">
-                  {difficulty === 'master' ? 'Bậc thầy' : (difficulty === 'very-hard' ? 'Rất khó' : 'Khó')}
+              <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-wider text-primary dark:text-emerald-400">CHIẾN THẮNG!</h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 font-bold">
+                Xuất sắc hoàn thành Sudoku chế độ{' '}
+                <span className="text-primary dark:text-emerald-300 font-black">
+                  {SUDOKU_DIFF_LABELS[difficulty] || 'Khó'}
                 </span>!
               </p>
             </div>
 
-            <div className="w-full grid grid-cols-2 gap-4 bg-transparent p-4 rounded-2xl text-sm border border-border">
+            <div className="w-full grid grid-cols-2 gap-3 bg-primary/[0.04] dark:bg-slate-900/50 p-4 rounded-2xl text-sm border border-primary/15">
               <div>
-                <div className="text-slate-400 dark:text-slate-500 text-xs uppercase tracking-wider font-bold">Thời gian giải</div>
-                <div className="text-slate-800 dark:text-white font-mono text-lg font-black mt-1">{formatTime(timer)}</div>
+                <div className="text-slate-400 text-[10px] uppercase tracking-wider font-black">Thời gian giải</div>
+                <div className="text-primary dark:text-emerald-300 font-mono text-xl font-black mt-1 tabular-nums">{formatTime(timer)}</div>
               </div>
               <div>
-                <div className="text-slate-400 dark:text-slate-500 text-xs uppercase tracking-wider font-bold">Số lỗi mắc phải</div>
-                <div className="text-slate-800 dark:text-white font-mono text-lg font-black mt-1">{errors}/3</div>
+                <div className="text-slate-400 text-[10px] uppercase tracking-wider font-black">Số lỗi mắc phải</div>
+                <div className="text-slate-800 dark:text-white font-mono text-xl font-black mt-1 tabular-nums">{errors}/3</div>
               </div>
             </div>
 
             <div className="w-full flex flex-col gap-2">
-              <m.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
+              <button
+                type="button"
                 onClick={() => startNewGame(difficulty)}
-                className="w-full py-4 rounded-2xl bg-emerald-600 dark:bg-emerald-500 hover:bg-emerald-700 hover:dark:bg-emerald-600 text-white font-black uppercase tracking-wider shadow-lg shadow-emerald-500/20"
+                className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-primary via-[#3a681d] to-primary dark:from-emerald-600 dark:to-emerald-500 hover:brightness-110 text-white font-black text-xs uppercase tracking-wider shadow-sm cursor-pointer active:scale-95 transition-all"
               >
                 Chơi game mới
-              </m.button>
+              </button>
               <button
+                type="button"
                 onClick={() => setGameState('menu')}
-                className="w-full py-4 rounded-2xl bg-transparent border border-border text-slate-700 dark:text-slate-300 font-black uppercase tracking-wider text-xs"
+                className="w-full py-3 rounded-2xl pos-card hover:bg-primary/10 text-primary dark:text-emerald-300 font-black uppercase tracking-wider text-xs cursor-pointer transition-colors"
               >
-                Trở về menu
+                Trở về sảnh Sudoku
               </button>
             </div>
           </m.div>
@@ -3713,9 +4021,9 @@ export default function Gaming() {
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0 }}
-            className="w-full max-w-md bg-transparent border border-border rounded-[2rem] p-8 shadow-none text-center flex flex-col items-center gap-6 relative overflow-hidden mt-8"
+            className="pos-card w-full max-w-md rounded-3xl p-8 text-center flex flex-col items-center gap-5 relative overflow-hidden"
           >
-            <div className="p-4 rounded-3xl bg-red-500/10 border border-red-500/20 text-red-500">
+            <div className="p-4 rounded-3xl bg-rose-500/10 border border-rose-500/20 text-rose-500">
               <AlertTriangle size={56} className="animate-pulse" />
             </div>
 
@@ -3753,57 +4061,82 @@ export default function Gaming() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-[#0a0f1d]/60 backdrop-blur-md z-[2000] flex items-center justify-center p-4"
+              transition={{ duration: 0.15 }}
+              onClick={() => setShowNewGameModal(false)}
+              className="fixed inset-0 bg-slate-950/50 z-[2000] flex items-center justify-center p-4"
             >
               <m.div
-                initial={{ scale: 0.95, y: 15 }}
-                animate={{ scale: 1, y: 0 }}
-                exit={{ scale: 0.95, y: 15 }}
-                className="w-full max-w-md bg-transparent dark:bg-[#0c1424]/90 backdrop-blur-xl border border-border rounded-[2rem] p-8 shadow-2xl text-center flex flex-col gap-6 relative overflow-hidden"
+                initial={{ opacity: 0, scale: 0.96, y: 12 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.97, y: 8 }}
+                transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-md bg-white/95 dark:bg-slate-900/95 border border-primary/20 dark:border-slate-700 rounded-3xl p-6 shadow-2xl flex flex-col gap-4 relative overflow-hidden"
               >
-                <div>
-                  <h3 className="text-2xl font-black uppercase tracking-widest text-[#2d5016] dark:text-[#4a7c59]">BẮT ĐẦU VÁN MỚI</h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 font-medium">
-                    Chọn mức độ khó cho ván chơi mới của bạn. Tiến trình chơi hiện tại của ván này sẽ bị hủy bỏ.
-                  </p>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h3 className="text-xl font-black uppercase tracking-tight text-primary dark:text-emerald-400">
+                      Bắt đầu ván mới
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-semibold">
+                      Chọn cấp độ Sudoku muốn chơi. Tiến trình ván hiện tại sẽ được thay thế.
+                    </p>
+                  </div>
                 </div>
 
-                <div className="flex flex-col gap-3">
-                  <m.button
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    onClick={() => startNewGame('hard')}
-                    className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#2d5016] to-[#4a7c59] hover:from-[#37611b] hover:to-[#579068] text-white font-black uppercase tracking-widest shadow-lg shadow-[#2d5016]/10 flex items-center justify-center gap-2 text-sm duration-300"
-                  >
-                    Độ khó: KHÓ (Hard)
-                  </m.button>
-
-                  <m.button
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    onClick={() => startNewGame('very-hard')}
-                    className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#8b6f47] to-[#d4a574] hover:from-[#a08153] hover:to-[#e3b785] text-white font-black uppercase tracking-widest shadow-lg shadow-[#8b6f47]/10 flex items-center justify-center gap-2 text-sm duration-300"
-                  >
-                    Độ khó: RẤT KHÓ (Very Hard)
-                  </m.button>
-
-                  <m.button
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    onClick={() => startNewGame('master')}
-                    className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#9b1c1c] to-[#e02424] hover:from-[#b91c1c] hover:to-[#ef4444] text-white font-black uppercase tracking-widest shadow-lg shadow-rose-900/10 flex items-center justify-center gap-2 text-sm duration-300"
-                  >
-                    Độ khó: BẬC THẦY (Master)
-                  </m.button>
+                <div className="grid grid-cols-2 gap-2">
+                  {[
+                    { id: 'easy', name: 'Dễ', sub: '36 ô trống', bar: 'from-emerald-500 to-teal-500' },
+                    { id: 'medium', name: 'Trung bình', sub: '44 ô trống', bar: 'from-sky-500 to-blue-500' },
+                    { id: 'hard', name: 'Khó', sub: '51 ô trống', bar: 'from-primary to-[#4a7c59]' },
+                    { id: 'very-hard', name: 'Rất khó', sub: '58 ô trống', bar: 'from-amber-600 to-[#d4a574]' },
+                  ].map(d => (
+                    <button
+                      key={d.id}
+                      type="button"
+                      onClick={() => startNewGame(d.id)}
+                      className="group p-3 rounded-2xl bg-primary/[0.04] dark:bg-slate-800/70 border border-primary/15 dark:border-slate-700 hover:border-primary/45 hover:bg-primary/[0.08] transition-all text-left flex items-center justify-between gap-2 cursor-pointer active:scale-[0.98]"
+                    >
+                      <div className="min-w-0">
+                        <div className="font-black text-xs text-slate-800 dark:text-white group-hover:text-primary dark:group-hover:text-emerald-300 transition-colors">
+                          {d.name}
+                        </div>
+                        <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5">
+                          {d.sub}
+                        </div>
+                      </div>
+                      <div className={`w-7 h-7 rounded-lg bg-gradient-to-br ${d.bar} text-white flex items-center justify-center shrink-0 shadow-xs`}>
+                        <Play size={12} fill="white" />
+                      </div>
+                    </button>
+                  ))}
                 </div>
-
-                <div className="h-px bg-slate-200 dark:bg-slate-800" />
 
                 <button
-                  onClick={() => setShowNewGameModal(false)}
-                  className="w-full py-3.5 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-500 hover:bg-transparent dark:hover:bg-slate-800/40 text-xs font-bold uppercase tracking-wider transition-colors"
+                  type="button"
+                  onClick={() => startNewGame('master')}
+                  className="w-full p-3 rounded-2xl bg-gradient-to-r from-rose-700 via-red-600 to-rose-600 hover:brightness-110 text-white transition-all flex items-center justify-between gap-3 shadow-sm cursor-pointer active:scale-[0.98]"
                 >
-                  Hủy bỏ (Cancel)
+                  <div className="text-left">
+                    <div className="font-black text-xs uppercase tracking-wider flex items-center gap-1.5">
+                      <Trophy size={14} className="text-amber-300" />
+                      Bậc Thầy (Master)
+                    </div>
+                    <div className="text-[10px] font-semibold text-white/80 mt-0.5">
+                      64 ô trống • Thử thách cao nhất
+                    </div>
+                  </div>
+                  <div className="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center shrink-0">
+                    <Play size={12} fill="white" />
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setShowNewGameModal(false)}
+                  className="w-full py-2.5 rounded-xl border border-primary/15 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-primary/5 text-xs font-black uppercase tracking-wider transition-colors cursor-pointer"
+                >
+                  Hủy bỏ
                 </button>
               </m.div>
             </m.div>
@@ -3813,6 +4146,30 @@ export default function Gaming() {
         )}
       </div>
       </div>
+
+      <ConfirmModal
+        isOpen={showResetConfirm}
+        title="Chơi lại ván Sudoku này?"
+        message="Toàn bộ các số bạn đã điền và ghi chú nháp trong ván hiện tại sẽ bị xóa về ban đầu."
+        confirmText="Chơi lại"
+        cancelText="Hủy bỏ"
+        type="warning"
+        onConfirm={() => {
+          triggerSound('erase');
+          const resetBoard = board.map((r) => r.map((c) => {
+            if (c.isOriginal) return c;
+            return { ...c, value: 0, notes: [], isHint: false };
+          }));
+          setBoard(resetBoard);
+          setErrors(0);
+          setTimer(0);
+          setHistory([]);
+          setSelectedCell(null);
+          setSelectedNumber(null);
+          setShowResetConfirm(false);
+        }}
+        onCancel={() => setShowResetConfirm(false)}
+      />
     </div>
   );
 }

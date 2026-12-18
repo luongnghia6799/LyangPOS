@@ -5,7 +5,7 @@ import MarqueeText from '@/components/widgets/MarqueeText';
 
 /**
  * Memoized single item in Partner Search Dropdown.
- * Only re-renders when its own `isActive` status or partner data changes.
+ * Spotlight / Raycast-inspired Theme Glass row (0ms instant active state, zero arrow flicker).
  */
 const PartnerSearchItem = React.memo(function PartnerSearchItem({
   partner,
@@ -22,7 +22,11 @@ const PartnerSearchItem = React.memo(function PartnerSearchItem({
     <div
       key={partner.id}
       data-index={targetIndex}
-      onMouseEnter={() => onHover?.(targetIndex)}
+      onMouseMove={(e) => {
+        if (!isActive && (e.movementX !== 0 || e.movementY !== 0)) {
+          onHover?.(targetIndex);
+        }
+      }}
       onMouseDown={(e) => {
         e.preventDefault();
         onSelect?.(partner);
@@ -32,35 +36,36 @@ const PartnerSearchItem = React.memo(function PartnerSearchItem({
         e.stopPropagation();
         onContextMenu?.(e, partner);
       }}
+      style={{ contain: 'layout style' }}
       className={cn(
-        "dropdown-item flex justify-between items-center px-4 py-3 transition-all relative cursor-pointer",
-        isActive && "active"
+        "pos-search-row group/item relative flex justify-between items-center gap-3 px-3 py-2 rounded-xl cursor-pointer select-none border",
+        isActive ? "is-active" : "border-transparent"
       )}
     >
-      <div className="flex items-center gap-3.5 relative z-10 min-w-0 pr-3">
-        <div
-          className={cn(
-            "w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 transition-all border",
-            isActive
-              ? "bg-white/20 text-white border-transparent"
-              : "bg-black/[0.04] dark:bg-white/10 text-slate-700 dark:text-slate-300 border-black/5 dark:border-white/10 shadow-xs"
-          )}
-        >
-          <User size={22} strokeWidth={2.5} />
+      {/* Left Accent Indicator Pill */}
+      <span
+        className={cn(
+          "pos-search-accent absolute left-1 top-2 bottom-2 w-[3px] rounded-full",
+          isActive ? "opacity-100" : "opacity-0"
+        )}
+      />
+
+      {/* Left Column: Avatar + Name + Phone/Address */}
+      <div className="flex items-center gap-2.5 relative z-10 min-w-0 flex-1 pl-1">
+        <div className="pos-search-avatar w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border bg-primary/[0.07] dark:bg-white/[0.08] text-primary dark:text-emerald-300 border-primary/12 dark:border-white/10">
+          <User size={17} strokeWidth={2.4} />
         </div>
 
-        <div className="flex flex-col gap-0.5 min-w-0 py-0.5">
-          <div className="flex items-center gap-2 min-w-0">
+        <div className="flex flex-col gap-0.5 min-w-0 flex-1">
+          <div className="flex items-center gap-1.5 min-w-0">
             <span
               className={cn(
-                "px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border shrink-0 transition-colors",
-                isActive
-                  ? "bg-white/20 border-white/40 text-white"
-                  : partner.is_customer && partner.is_supplier
-                    ? "bg-blue-500/10 border-blue-500/30 text-blue-600 dark:text-blue-400"
-                    : partner.is_customer
-                      ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-700 dark:text-emerald-400"
-                      : "bg-amber-500/15 border-amber-500/30 text-amber-700 dark:text-amber-400"
+                "pos-search-badge px-1.5 py-0.5 rounded-md text-[9.5px] font-black uppercase tracking-wider border shrink-0",
+                partner.is_customer && partner.is_supplier
+                  ? "bg-sky-500/12 border-sky-500/25 text-sky-700 dark:text-sky-300"
+                  : partner.is_customer
+                    ? "bg-emerald-500/12 border-emerald-500/25 text-emerald-700 dark:text-emerald-300"
+                    : "bg-amber-500/12 border-amber-500/25 text-amber-700 dark:text-amber-300"
               )}
             >
               {partner.is_customer && partner.is_supplier
@@ -74,59 +79,53 @@ const PartnerSearchItem = React.memo(function PartnerSearchItem({
               <MarqueeText
                 text={partner.name}
                 isActive={isActive}
-                className={cn(
-                  "font-black tracking-tight text-base md:text-[17px] leading-snug",
-                  isActive ? "text-white" : "text-slate-900 dark:text-white"
-                )}
+                className="pos-search-title font-black tracking-tight text-[14.5px] leading-snug text-slate-800 dark:text-slate-100"
               />
             </div>
           </div>
 
-          <div
-            className={cn(
-              "flex items-center gap-3.5 text-xs font-bold tracking-wide transition-colors leading-relaxed",
-              isActive ? "text-white/80" : "text-slate-500 dark:text-slate-400"
-            )}
-          >
-            <span className="flex items-center gap-1 shrink-0">
-              <Phone size={12} strokeWidth={2.5} className="opacity-60" />
+          <div className="pos-search-sub flex items-center gap-3 text-[11px] font-bold text-slate-500 dark:text-slate-400">
+            <span className="flex items-center gap-1 shrink-0 tabular-nums">
+              <Phone size={11} strokeWidth={2.4} className="opacity-65" />
               {partner.phone || "---"}
             </span>
             {partner.address && (
               <span className="flex items-center gap-1 truncate max-w-[220px]">
-                <MapPin size={12} strokeWidth={2.5} className="opacity-60" />
-                {partner.address}
+                <MapPin size={11} strokeWidth={2.4} className="opacity-65 shrink-0" />
+                <span className="truncate">{partner.address}</span>
               </span>
             )}
           </div>
         </div>
       </div>
 
-      <div className="text-right relative z-10 flex flex-col items-end gap-1 shrink-0 pl-2">
-        <p
+      {/* Right Column: Debt + Status (flush right, zero wasted space) */}
+      <div className="flex flex-col items-end relative z-10 shrink-0 pl-1">
+        <div
           className={cn(
-            "text-2xl font-black tabular-nums tracking-tight leading-snug pt-0.5 transition-colors",
-            isActive
-              ? "text-white"
-              : debt > 0
-                ? "text-[#d93025] dark:text-rose-400"
-                : debt < 0
-                  ? "text-emerald-600 dark:text-emerald-400"
-                  : "text-[#0f9d58] dark:text-emerald-400 font-bold"
+            "pos-search-price text-[17px] font-black tabular-nums tracking-tight leading-tight",
+            debt > 0
+              ? "text-rose-600 dark:text-rose-400"
+              : debt < 0
+                ? "text-amber-600 dark:text-amber-400"
+                : "text-emerald-600 dark:text-emerald-400"
           )}
         >
           {(debt > 0 ? "+" : "") + formatNumber(Math.abs(debt))}
-        </p>
-        <div
+          <span className="text-[10.5px] font-bold opacity-55 ml-0.5">₫</span>
+        </div>
+        <span
           className={cn(
-            "px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider transition-colors border",
-            isActive
-              ? "bg-white/20 border-white/40 text-white"
-              : "border-black/10 dark:border-white/10 text-slate-600 dark:text-slate-300 bg-black/[0.03] dark:bg-white/[0.05]"
+            "pos-search-badge mt-0.5 px-1.5 py-0.2 rounded-md text-[9px] font-black uppercase tracking-wider border",
+            debt > 0
+              ? "bg-rose-500/10 border-rose-500/20 text-rose-600 dark:text-rose-400"
+              : debt < 0
+                ? "bg-amber-500/10 border-amber-500/20 text-amber-700 dark:text-amber-400"
+                : "bg-emerald-500/10 border-emerald-500/20 text-emerald-700 dark:text-emerald-400"
           )}
         >
-          {debt > 0 ? "KHÁCH NỢ" : debt < 0 ? "MÌNH NỢ" : "HẾT NỢ"}
-        </div>
+          {debt > 0 ? "Khách nợ" : debt < 0 ? "Mình nợ" : "Hết nợ"}
+        </span>
       </div>
     </div>
   );

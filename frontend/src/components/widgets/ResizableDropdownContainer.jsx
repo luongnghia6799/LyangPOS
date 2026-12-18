@@ -195,10 +195,10 @@ function ResizableDropdownContainer({
           <div className="w-0.5 h-8 rounded-full bg-slate-300/40 dark:bg-slate-700/40 group-hover/sidehandle:bg-primary group-hover/sidehandle:scale-y-125 transition-all" />
         </div>
 
-        {/* Scrollable list container - lightweight, instant height, zero layout lag */}
+        {/* Scrollable list container - inset padding for floating Spotlight rows */}
         <div
           ref={scrollRef}
-          className="overflow-y-auto overscroll-contain no-scrollbar flex-1 p-0"
+          className="overflow-y-auto overscroll-contain no-scrollbar flex-1 p-1.5 space-y-0.5"
           style={{
             maxHeight: customSize.maxHeight,
             contain: "layout style",
@@ -207,18 +207,26 @@ function ResizableDropdownContainer({
           {children}
         </div>
 
-        {/* Sleek Minimal Bottom Handle Bar */}
-        <div className="relative shrink-0 h-4 bg-transparent flex items-center justify-between px-2.5 select-none transition-colors">
-          {/* Left: subtle reset button when customized */}
-          <div className="flex items-center gap-1.5 text-[9px] font-bold text-slate-400 dark:text-slate-500">
+        {/* Sleek Theme-Aware Footer Bar with Keyboard Hints & Resize Handles */}
+        <div className="pos-search-footer relative shrink-0 h-7 bg-primary/[0.03] dark:bg-white/[0.025] border-t border-primary/10 dark:border-white/10 flex items-center justify-between px-3 select-none">
+          {/* Left: Keyboard hints + reset button when customized */}
+          <div className="flex items-center gap-2 text-[9.5px] font-bold text-slate-400 dark:text-slate-500">
+            <span className="hidden sm:inline-flex items-center gap-1">
+              <kbd className="pos-search-kbd px-1 py-0.2 rounded bg-primary/[0.08] dark:bg-white/10 text-primary dark:text-emerald-300 font-mono text-[8.5px] font-black">↑↓</kbd>
+              <span>Chọn</span>
+            </span>
+            <span className="hidden sm:inline-flex items-center gap-1">
+              <kbd className="pos-search-kbd px-1 py-0.2 rounded bg-primary/[0.08] dark:bg-white/10 text-primary dark:text-emerald-300 font-mono text-[8.5px] font-black">↵</kbd>
+              <span>Thêm</span>
+            </span>
             {isCustomized && (
               <button
                 onClick={() => resetSize("both")}
                 type="button"
-                className="flex items-center gap-1 text-[8.5px] font-black uppercase tracking-wider text-primary hover:opacity-75 transition-all cursor-pointer bg-transparent border-0 p-0 shadow-none"
+                className="flex items-center gap-1 text-[9px] font-black uppercase tracking-wider text-primary dark:text-emerald-400 hover:opacity-75 transition-all cursor-pointer bg-transparent border-0 p-0 shadow-none ml-1"
                 title="Đặt lại kích thước mặc định"
               >
-                <RotateCcw size={8} strokeWidth={2.5} />
+                <RotateCcw size={9} strokeWidth={2.5} />
                 <span>Đặt lại</span>
               </button>
             )}
@@ -228,33 +236,40 @@ function ResizableDropdownContainer({
           <div
             onPointerDown={(e) => startDrag(e, "height")}
             onDoubleClick={() => resetSize("height")}
-            className="group/handle py-1.5 px-6 cursor-ns-resize flex items-center justify-center -my-1"
+            className="group/handle py-1.5 px-6 cursor-ns-resize flex items-center justify-center"
             title="Kéo để chỉnh chiều cao (Nhấp đúp để đặt lại)"
           >
-            <div className="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 group-hover/handle:bg-primary group-hover/handle:scale-y-125 transition-all" />
+            <div className="w-9 h-1 rounded-full bg-primary/20 dark:bg-white/20 group-hover/handle:bg-primary dark:group-hover/handle:bg-emerald-400 group-hover/handle:scale-x-110 transition-all" />
           </div>
 
-          {/* Right: Corner diagonal grip for simultaneous width + height resize */}
-          <div
-            onPointerDown={(e) => startDrag(e, "both")}
-            onDoubleClick={() => resetSize("both")}
-            className="group/corner -mr-1 p-1 cursor-nwse-resize text-slate-400 dark:text-slate-600 hover:text-primary transition-colors flex items-center justify-center"
-            title="Kéo góc để chỉnh rộng + cao (Nhấp đúp để đặt lại)"
-          >
-            <svg
-              width="12"
-              height="12"
-              viewBox="0 0 12 12"
-              fill="none"
-              className="opacity-60 group-hover/corner:opacity-100 group-hover/corner:scale-110 transition-all"
+          {/* Right: Item count + Corner diagonal grip */}
+          <div className="flex items-center gap-2">
+            {itemCount > 0 && (
+              <span className="text-[9.5px] font-extrabold text-slate-400 dark:text-slate-500 tabular-nums">
+                {itemCount} kết quả
+              </span>
+            )}
+            <div
+              onPointerDown={(e) => startDrag(e, "both")}
+              onDoubleClick={() => resetSize("both")}
+              className="group/corner -mr-1 p-1 cursor-nwse-resize text-slate-400 dark:text-slate-500 hover:text-primary dark:hover:text-emerald-400 transition-colors flex items-center justify-center"
+              title="Kéo góc để chỉnh rộng + cao (Nhấp đúp để đặt lại)"
             >
-              <path
-                d="M10 2L2 10M10 6L6 10M10 10L10 10.01"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-              />
-            </svg>
+              <svg
+                width="11"
+                height="11"
+                viewBox="0 0 12 12"
+                fill="none"
+                className="opacity-65 group-hover/corner:opacity-100 group-hover/corner:scale-110 transition-all"
+              >
+                <path
+                  d="M10 2L2 10M10 6L6 10M10 10L10 10.01"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </div>
           </div>
         </div>
       </div>

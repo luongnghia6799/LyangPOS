@@ -172,75 +172,76 @@ export default function SidebarManager({ onToast, onUpdateSetting }) {
     }, [searchQuery, selectedCategory]);
 
     return (
-        <div className="space-y-6">
-            {/* Sidebar Color & Gradient Customizer Card */}
-            <div className="bg-gradient-to-br from-slate-900/90 via-slate-900 to-indigo-950/80 text-white p-5 rounded-3xl border border-white/10 shadow-xl space-y-4 relative overflow-hidden backdrop-blur-md">
-                {/* Decorative glow */}
-                <div 
-                    className="absolute -right-16 -top-16 w-56 h-56 rounded-full blur-3xl opacity-30 pointer-events-none transition-all duration-500"
+        <div className="space-y-4">
+            {/* Sidebar Color & Gradient Customizer Card (Theme Glass) */}
+            <div className="pos-card p-4 sm:p-5 rounded-2xl space-y-4 relative overflow-hidden">
+                {/* Subtle ambient tint glow */}
+                <div
+                    className="absolute -right-12 -top-12 w-48 h-48 rounded-full blur-3xl opacity-15 pointer-events-none transition-opacity duration-500"
                     style={{
-                        background: sidebarStyle.enabled 
-                            ? `linear-gradient(${sidebarStyle.angle}deg, ${sidebarStyle.color1}, ${sidebarStyle.color2})` 
-                            : 'linear-gradient(135deg, #10b981, #065f46)'
+                        background: sidebarStyle.enabled
+                            ? `linear-gradient(${sidebarStyle.angle}deg, ${sidebarStyle.color1}, ${sidebarStyle.color2})`
+                            : 'linear-gradient(135deg, #2d5016, #10b981)'
                     }}
                 />
 
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 relative z-10">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 relative z-10">
                     <div className="flex items-center gap-3">
-                        <div 
-                            className="p-3 rounded-2xl border shadow-inner transition-all duration-300"
-                            style={{
-                                background: sidebarStyle.enabled 
-                                    ? `linear-gradient(${sidebarStyle.angle}deg, ${sidebarStyle.color1}, ${sidebarStyle.color2})`
-                                    : 'rgba(255, 255, 255, 0.08)',
-                                borderColor: 'rgba(255, 255, 255, 0.2)'
-                            }}
+                        <div
+                            className="w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 transition-all duration-300 shadow-xs"
+                            style={sidebarStyle.enabled ? {
+                                background: `linear-gradient(${sidebarStyle.angle}deg, ${sidebarStyle.color1}, ${sidebarStyle.color2})`,
+                                borderColor: 'rgba(255, 255, 255, 0.35)'
+                            } : undefined}
                         >
-                            <Palette size={22} className="text-white drop-shadow" />
+                            <Palette
+                                size={19}
+                                className={sidebarStyle.enabled ? 'text-white drop-shadow-xs' : 'text-primary dark:text-emerald-400'}
+                            />
                         </div>
                         <div>
-                            <div className="flex items-center gap-2">
-                                <h3 className="text-base font-black uppercase tracking-tight text-white">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <h3 className="text-sm font-black uppercase tracking-tight text-slate-800 dark:text-white">
                                     Màu sắc & Dải màu Gradient Sidebar
                                 </h3>
                                 <span className={cn(
-                                    "px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border transition-all",
-                                    sidebarStyle.enabled 
-                                        ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40" 
-                                        : "bg-white/10 text-white/50 border-white/10"
+                                    "px-2 py-0.5 rounded-full text-[10px] font-extrabold tracking-wide border transition-colors",
+                                    sidebarStyle.enabled
+                                        ? "bg-primary/12 text-primary dark:bg-emerald-500/20 dark:text-emerald-300 border-primary/25 dark:border-emerald-400/35"
+                                        : "bg-slate-200/60 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-300/40 dark:border-slate-700"
                                 )}>
                                     {sidebarStyle.enabled ? 'Đang bật màu riêng' : 'Mặc định (Trong suốt)'}
                                 </span>
                             </div>
-                            <p className="text-[9.5px] font-bold text-white/60 mt-0.5 uppercase tracking-wide">
-                                Tùy chỉnh màu nền cho thanh menu bên trái với dải màu Gradient chuyển sắc sống động
+                            <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5">
+                                Tùy chỉnh màu nền cho thanh menu bên trái với dải màu Gradient chuyển sắc
                             </p>
                         </div>
                     </div>
 
                     {/* Master Switch */}
-                    <div className="flex items-center gap-3 bg-white/10 p-1.5 pl-3.5 pr-2 rounded-2xl border border-white/10 shadow-inner">
-                        <span className="text-xs font-black uppercase tracking-wider text-white/90">
-                            {sidebarStyle.enabled ? 'Bật màu Sidebar' : 'Tắt màu (Nền gốc)'}
+                    <div className="flex items-center gap-2.5 bg-primary/[0.05] dark:bg-slate-900/60 py-1.5 pl-3 pr-2 rounded-xl border border-primary/15 dark:border-slate-700/70 shrink-0">
+                        <span className="text-[11px] font-extrabold text-slate-700 dark:text-slate-200">
+                            {sidebarStyle.enabled ? 'Bật màu Sidebar' : 'Nền gốc trong suốt'}
                         </span>
                         <button
                             type="button"
                             onClick={() => handleToggleSidebarColor(!sidebarStyle.enabled)}
                             className={cn(
-                                "h-7 rounded-full p-1 transition-all duration-300 relative focus:outline-none",
-                                sidebarStyle.enabled ? "bg-emerald-500 shadow-md shadow-emerald-500/40" : "bg-white/20"
+                                "h-6 rounded-full p-0.5 transition-colors duration-200 relative focus:outline-none cursor-pointer",
+                                sidebarStyle.enabled ? "bg-primary dark:bg-emerald-500" : "bg-slate-300 dark:bg-slate-700"
                             )}
-                            style={{ width: '3.25rem' }}
+                            style={{ width: '2.75rem' }}
                         >
                             <m.div
                                 layout
-                                transition={{ type: "spring", stiffness: 500, damping: 30 }}
+                                transition={{ type: "spring", stiffness: 500, damping: 32 }}
                                 className={cn(
-                                    "w-5 h-5 rounded-full bg-white shadow-md flex items-center justify-center",
+                                    "w-5 h-5 rounded-full bg-white shadow-sm flex items-center justify-center",
                                     sidebarStyle.enabled ? "ml-auto" : "ml-0"
                                 )}
                             >
-                                {sidebarStyle.enabled && <Check size={12} className="text-emerald-700 stroke-[3]" />}
+                                {sidebarStyle.enabled && <Check size={11} className="text-primary dark:text-emerald-700 stroke-[3]" />}
                             </m.div>
                         </button>
                     </div>
@@ -253,23 +254,23 @@ export default function SidebarManager({ onToast, onUpdateSetting }) {
                             initial={{ opacity: 0, height: 0 }}
                             animate={{ opacity: 1, height: 'auto' }}
                             exit={{ opacity: 0, height: 0 }}
-                            transition={{ duration: 0.3 }}
-                            className="space-y-4 pt-3 border-t border-white/10 relative z-10 overflow-hidden"
+                            transition={{ duration: 0.22 }}
+                            className="space-y-4 pt-3.5 border-t border-primary/10 dark:border-slate-700/60 relative z-10 overflow-hidden"
                         >
                             {/* Live mini preview bar */}
-                            <div className="p-3 rounded-2xl bg-black/40 border border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3">
+                            <div className="p-3 rounded-xl bg-white/65 dark:bg-slate-900/55 border border-primary/12 dark:border-slate-700/70 flex flex-col sm:flex-row items-center justify-between gap-3">
                                 <div className="flex items-center gap-3 w-full sm:w-auto">
-                                    <span className="text-[10px] font-black uppercase tracking-widest text-white/60 shrink-0">
-                                        Xem trước dải màu:
+                                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 shrink-0">
+                                        Xem trước:
                                     </span>
-                                    <div 
-                                        className="h-9 flex-1 sm:w-64 rounded-xl border border-white/20 shadow-inner flex items-center justify-center px-4 transition-all duration-300"
+                                    <div
+                                        className="h-9 flex-1 sm:w-64 rounded-xl border border-black/10 dark:border-white/20 shadow-xs flex items-center justify-center px-4 transition-all duration-300"
                                         style={{
                                             background: `linear-gradient(${sidebarStyle.angle}deg, ${sidebarStyle.color1}, ${sidebarStyle.color2})`,
                                             color: sidebarStyle.isLightText ? '#ffffff' : '#0f172a'
                                         }}
                                     >
-                                        <span className="text-[11px] font-black uppercase tracking-wider drop-shadow-sm flex items-center gap-1.5">
+                                        <span className="text-[11px] font-black uppercase tracking-wider drop-shadow-xs flex items-center gap-1.5">
                                             <Sparkles size={13} /> LyangPOS Menu
                                         </span>
                                     </div>
@@ -277,13 +278,13 @@ export default function SidebarManager({ onToast, onUpdateSetting }) {
 
                                 <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
                                     {/* Text lightness toggle */}
-                                    <div className="flex items-center bg-white/10 p-1 rounded-xl border border-white/10 text-[10px] font-black uppercase">
+                                    <div className="flex items-center bg-primary/[0.06] dark:bg-slate-800/80 p-1 rounded-xl border border-primary/12 dark:border-slate-700 text-[10px] font-black uppercase">
                                         <button
                                             type="button"
                                             onClick={() => updateSidebarStyle({ isLightText: true })}
                                             className={cn(
-                                                "px-2.5 py-1 rounded-lg flex items-center gap-1 transition-all",
-                                                sidebarStyle.isLightText ? "bg-white text-slate-900 shadow-sm font-black" : "text-white/60 hover:text-white"
+                                                "px-2.5 py-1 rounded-lg flex items-center gap-1 transition-all cursor-pointer",
+                                                sidebarStyle.isLightText ? "bg-white dark:bg-slate-700 text-primary dark:text-white shadow-xs" : "text-slate-500 dark:text-slate-400 hover:text-primary"
                                             )}
                                             title="Chữ sáng (dùng cho màu nền tối)"
                                         >
@@ -293,8 +294,8 @@ export default function SidebarManager({ onToast, onUpdateSetting }) {
                                             type="button"
                                             onClick={() => updateSidebarStyle({ isLightText: false })}
                                             className={cn(
-                                                "px-2.5 py-1 rounded-lg flex items-center gap-1 transition-all",
-                                                !sidebarStyle.isLightText ? "bg-slate-900 text-white shadow-sm font-black" : "text-white/60 hover:text-white"
+                                                "px-2.5 py-1 rounded-lg flex items-center gap-1 transition-all cursor-pointer",
+                                                !sidebarStyle.isLightText ? "bg-slate-800 text-white shadow-xs" : "text-slate-500 dark:text-slate-400 hover:text-primary"
                                             )}
                                             title="Chữ tối (dùng cho màu nền sáng)"
                                         >
@@ -306,7 +307,7 @@ export default function SidebarManager({ onToast, onUpdateSetting }) {
                                     <button
                                         type="button"
                                         onClick={handleResetSidebarStyle}
-                                        className="p-2 bg-white/10 hover:bg-white/20 text-white/80 hover:text-white rounded-xl border border-white/10 transition-all text-xs flex items-center gap-1"
+                                        className="p-2 bg-white/80 dark:bg-slate-800 hover:bg-primary/10 text-slate-600 dark:text-slate-300 hover:text-primary rounded-xl border border-primary/15 dark:border-slate-700 transition-all cursor-pointer"
                                         title="Khôi phục mặc định"
                                     >
                                         <RefreshCw size={14} />
@@ -316,24 +317,22 @@ export default function SidebarManager({ onToast, onUpdateSetting }) {
 
                             {/* Preset Gradients Grid */}
                             <div>
-                                <div className="text-[9.5px] font-black text-emerald-400 uppercase tracking-widest mb-2 flex items-center gap-1.5">
+                                <div className="text-[10px] font-black text-primary dark:text-emerald-400 uppercase tracking-widest mb-2 flex items-center gap-1.5">
                                     <Sparkles size={12} /> Chọn nhanh bộ phối màu Gradient:
                                 </div>
                                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
                                     {SIDEBAR_GRADIENT_PRESETS.map((preset) => {
-                                        const isSelected = 
+                                        const isSelected =
                                             sidebarStyle.color1.toLowerCase() === preset.color1.toLowerCase() &&
                                             sidebarStyle.color2.toLowerCase() === preset.color2.toLowerCase();
                                         return (
-                                            <m.button
+                                            <button
                                                 key={preset.id}
                                                 type="button"
-                                                whileHover={{ scale: 1.02 }}
-                                                whileTap={{ scale: 0.96 }}
                                                 onClick={() => handleApplyGradientPreset(preset)}
                                                 className={cn(
-                                                    "p-2.5 rounded-2xl border text-left transition-all relative overflow-hidden flex flex-col justify-between h-20 shadow-sm group",
-                                                    isSelected ? "border-white ring-2 ring-emerald-400 shadow-emerald-500/20" : "border-white/10 hover:border-white/30"
+                                                    "p-2.5 rounded-xl border text-left transition-all relative overflow-hidden flex flex-col justify-between h-18 shadow-xs cursor-pointer active:scale-95",
+                                                    isSelected ? "border-primary ring-2 ring-primary/40 dark:ring-emerald-400/60" : "border-black/10 dark:border-white/15 hover:brightness-105"
                                                 )}
                                                 style={{
                                                     background: `linear-gradient(${preset.angle}deg, ${preset.color1}, ${preset.color2})`,
@@ -341,45 +340,45 @@ export default function SidebarManager({ onToast, onUpdateSetting }) {
                                                 }}
                                             >
                                                 <div className="flex items-center justify-between w-full">
-                                                    <span className="text-[11px] font-black uppercase tracking-wider drop-shadow-sm line-clamp-1">
+                                                    <span className="text-[11px] font-black uppercase tracking-wider drop-shadow-xs line-clamp-1">
                                                         {preset.label}
                                                     </span>
                                                     {isSelected && (
-                                                        <span className="p-0.5 bg-white text-slate-900 rounded-full shadow-sm shrink-0">
+                                                        <span className="p-0.5 bg-white text-slate-900 rounded-full shadow-xs shrink-0">
                                                             <Check size={10} className="stroke-[3]" />
                                                         </span>
                                                     )}
                                                 </div>
-                                                <div className="text-[8.5px] font-bold opacity-80 uppercase tracking-tight flex items-center gap-1 mt-auto">
+                                                <div className="text-[8.5px] font-bold opacity-85 uppercase tracking-tight flex items-center gap-1 mt-auto">
                                                     <span className="w-2 h-2 rounded-full border border-black/20 shrink-0" style={{ backgroundColor: preset.color1 }} />
                                                     <span className="w-2 h-2 rounded-full border border-black/20 shrink-0" style={{ backgroundColor: preset.color2 }} />
                                                     <span>{preset.angle}°</span>
                                                 </div>
-                                            </m.button>
+                                            </button>
                                         );
                                     })}
                                 </div>
                             </div>
 
                             {/* Custom Color Pickers & Angle Slider */}
-                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 bg-white/5 rounded-2xl border border-white/10">
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 bg-white/60 dark:bg-slate-900/50 rounded-xl border border-primary/12 dark:border-slate-700/70">
                                 {/* Color 1 Picker */}
                                 <div className="space-y-1.5">
-                                    <label className="text-[9.5px] font-black uppercase tracking-widest text-white/70 block">
-                                        1. Màu bắt đầu (Color 1):
+                                    <label className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
+                                        1. Màu bắt đầu:
                                     </label>
-                                    <div className="flex items-center gap-2 bg-black/40 p-1.5 rounded-xl border border-white/10">
+                                    <div className="flex items-center gap-2 bg-white/85 dark:bg-slate-800/80 p-1.5 rounded-xl border border-primary/15 dark:border-slate-700">
                                         <input
                                             type="color"
                                             value={sidebarStyle.color1}
                                             onChange={(e) => updateSidebarStyle({ color1: e.target.value })}
-                                            className="w-8 h-8 rounded-lg cursor-pointer bg-transparent border-0 p-0"
+                                            className="w-7 h-7 rounded-lg cursor-pointer bg-transparent border-0 p-0"
                                         />
                                         <input
                                             type="text"
                                             value={sidebarStyle.color1}
                                             onChange={(e) => updateSidebarStyle({ color1: e.target.value })}
-                                            className="bg-transparent font-mono text-xs font-black text-white uppercase outline-none w-24"
+                                            className="bg-transparent font-mono text-xs font-black text-slate-800 dark:text-white uppercase outline-none w-24"
                                             placeholder="#000000"
                                         />
                                     </div>
@@ -387,21 +386,21 @@ export default function SidebarManager({ onToast, onUpdateSetting }) {
 
                                 {/* Color 2 Picker */}
                                 <div className="space-y-1.5">
-                                    <label className="text-[9.5px] font-black uppercase tracking-widest text-white/70 block">
-                                        2. Màu kết thúc (Color 2):
+                                    <label className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
+                                        2. Màu kết thúc:
                                     </label>
-                                    <div className="flex items-center gap-2 bg-black/40 p-1.5 rounded-xl border border-white/10">
+                                    <div className="flex items-center gap-2 bg-white/85 dark:bg-slate-800/80 p-1.5 rounded-xl border border-primary/15 dark:border-slate-700">
                                         <input
                                             type="color"
                                             value={sidebarStyle.color2}
                                             onChange={(e) => updateSidebarStyle({ color2: e.target.value })}
-                                            className="w-8 h-8 rounded-lg cursor-pointer bg-transparent border-0 p-0"
+                                            className="w-7 h-7 rounded-lg cursor-pointer bg-transparent border-0 p-0"
                                         />
                                         <input
                                             type="text"
                                             value={sidebarStyle.color2}
                                             onChange={(e) => updateSidebarStyle({ color2: e.target.value })}
-                                            className="bg-transparent font-mono text-xs font-black text-white uppercase outline-none w-24"
+                                            className="bg-transparent font-mono text-xs font-black text-slate-800 dark:text-white uppercase outline-none w-24"
                                             placeholder="#000000"
                                         />
                                     </div>
@@ -409,11 +408,11 @@ export default function SidebarManager({ onToast, onUpdateSetting }) {
 
                                 {/* Angle Adjuster */}
                                 <div className="space-y-1.5">
-                                    <div className="flex items-center justify-between text-[9.5px] font-black uppercase tracking-widest text-white/70">
-                                        <span className="flex items-center gap-1"><Compass size={12} /> Góc xoay Gradient:</span>
-                                        <span className="font-mono text-emerald-400">{sidebarStyle.angle}°</span>
+                                    <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                        <span className="flex items-center gap-1"><Compass size={12} /> Góc xoay:</span>
+                                        <span className="font-mono text-primary dark:text-emerald-400">{sidebarStyle.angle}°</span>
                                     </div>
-                                    <div className="space-y-2">
+                                    <div className="space-y-1.5">
                                         <input
                                             type="range"
                                             min="0"
@@ -421,7 +420,7 @@ export default function SidebarManager({ onToast, onUpdateSetting }) {
                                             step="5"
                                             value={sidebarStyle.angle}
                                             onChange={(e) => updateSidebarStyle({ angle: parseInt(e.target.value, 10) || 0 })}
-                                            className="w-full accent-emerald-400 cursor-pointer h-1.5 bg-white/20 rounded-lg appearance-none"
+                                            className="w-full accent-primary dark:accent-emerald-400 cursor-pointer h-1.5 bg-primary/15 dark:bg-slate-700 rounded-lg appearance-none"
                                         />
                                         <div className="flex items-center justify-between gap-1">
                                             {[90, 135, 180, 225, 270].map((deg) => (
@@ -430,10 +429,10 @@ export default function SidebarManager({ onToast, onUpdateSetting }) {
                                                     type="button"
                                                     onClick={() => updateSidebarStyle({ angle: deg })}
                                                     className={cn(
-                                                        "px-2 py-0.5 rounded-md text-[9px] font-mono font-bold transition-all",
-                                                        sidebarStyle.angle === deg 
-                                                            ? "bg-emerald-500 text-slate-950 font-black" 
-                                                            : "bg-white/10 text-white/60 hover:text-white"
+                                                        "px-2 py-0.5 rounded-md text-[9px] font-mono font-bold transition-all cursor-pointer",
+                                                        sidebarStyle.angle === deg
+                                                            ? "bg-primary text-white dark:bg-emerald-500 dark:text-slate-950 font-black"
+                                                            : "bg-primary/[0.07] dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-primary"
                                                     )}
                                                 >
                                                     {deg}°
@@ -448,45 +447,45 @@ export default function SidebarManager({ onToast, onUpdateSetting }) {
                 </AnimatePresence>
             </div>
 
-            {/* Header with Stats & Presets */}
-            <div className="bg-gradient-to-br from-emerald-500/10 via-emerald-500/5 to-teal-500/5 dark:from-emerald-950/40 dark:via-slate-900/40 dark:to-teal-950/20 p-5 rounded-3xl border border-emerald-500/20 dark:border-emerald-500/15 shadow-sm space-y-4">
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            {/* Header with Stats & Presets (Theme Glass) */}
+            <div className="pos-card p-4 sm:p-5 rounded-2xl space-y-3.5">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
-                        <div className="p-3 bg-emerald-500/20 dark:bg-emerald-500/30 rounded-2xl text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
-                            <Layers size={22} />
+                        <div className="w-10 h-10 bg-primary/10 dark:bg-emerald-500/20 rounded-xl flex items-center justify-center text-primary dark:text-emerald-300 border border-primary/15 shrink-0">
+                            <Layers size={19} />
                         </div>
                         <div>
-                            <div className="flex items-center gap-2">
-                                <h3 className="text-base font-black text-slate-800 dark:text-emerald-200 uppercase tracking-tight">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <h3 className="text-sm font-black text-slate-800 dark:text-white uppercase tracking-tight">
                                     Tùy biến Ẩn / Hiện Menu Sidebar
                                 </h3>
-                                <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[10px] font-black uppercase tracking-wider border border-emerald-500/30">
+                                <span className="px-2 py-0.5 rounded-full bg-primary/10 dark:bg-emerald-500/20 text-primary dark:text-emerald-300 text-[10px] font-black tabular-nums border border-primary/20">
                                     {visibleCount}/{totalCount} Đang hiện
                                 </span>
                             </div>
-                            <p className="text-[9.5px] font-bold text-gray-500 dark:text-slate-400 mt-0.5 uppercase tracking-wide">
-                                Tắt các mục không dùng tới để thanh bên gọn gàng và dễ thao tác nhất
+                            <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5">
+                                Tắt các mục không dùng tới để thanh menu bên trái gọn gàng và dễ thao tác nhất
                             </p>
                         </div>
                     </div>
 
-                    {/* Quick Stat Pill */}
-                    <div className="flex items-center gap-2 bg-white/60 dark:bg-slate-900/60 p-1.5 rounded-2xl border border-emerald-900/10 dark:border-slate-800">
-                        <div className="px-3 py-1 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 rounded-xl text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5">
-                            <Eye size={13} />
-                            <span>{visibleCount} Trang hiện</span>
+                    {/* Compact Stat Pill */}
+                    <div className="flex items-center gap-1.5 bg-primary/[0.05] dark:bg-slate-900/60 p-1 rounded-xl border border-primary/12 dark:border-slate-700/70 shrink-0">
+                        <div className="px-2.5 py-1 bg-white/85 dark:bg-emerald-500/15 text-primary dark:text-emerald-300 rounded-lg text-[10px] font-black flex items-center gap-1.5 shadow-2xs tabular-nums">
+                            <Eye size={12} />
+                            <span>{visibleCount} hiện</span>
                         </div>
-                        <div className="px-3 py-1 bg-slate-200/60 dark:bg-slate-800 text-slate-600 dark:text-slate-400 rounded-xl text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5">
-                            <EyeOff size={13} />
-                            <span>{hiddenCount} Đã ẩn</span>
+                        <div className="px-2.5 py-1 text-slate-500 dark:text-slate-400 rounded-lg text-[10px] font-bold flex items-center gap-1.5 tabular-nums">
+                            <EyeOff size={12} />
+                            <span>{hiddenCount} ẩn</span>
                         </div>
                     </div>
                 </div>
 
                 {/* Presets Row */}
-                <div className="pt-2 border-t border-emerald-500/10 dark:border-white/5">
-                    <div className="text-[9px] font-black text-gray-400 dark:text-emerald-400/60 uppercase tracking-widest mb-2 flex items-center gap-1.5">
-                        <Sparkles size={12} className="text-emerald-500" /> Cấu hình mẫu nhanh (Presets):
+                <div className="pt-3 border-t border-primary/10 dark:border-slate-700/60">
+                    <div className="text-[10px] font-black text-slate-500 dark:text-emerald-400/70 uppercase tracking-widest mb-2 flex items-center gap-1.5">
+                        <Sparkles size={12} className="text-primary dark:text-emerald-400" /> Cấu hình mẫu nhanh (Presets):
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                         {NAV_PRESETS.map((preset) => {
@@ -496,86 +495,85 @@ export default function SidebarManager({ onToast, onUpdateSetting }) {
                             );
                             const PresetIcon = preset.icon;
                             return (
-                                <m.button
+                                <button
                                     key={preset.id}
                                     type="button"
-                                    whileTap={{ scale: 0.97 }}
                                     onClick={() => applyPreset(preset)}
                                     className={cn(
-                                        "p-3 rounded-2xl border text-left transition-all relative overflow-hidden flex flex-col justify-between",
+                                        "p-3 rounded-xl border text-left transition-all relative overflow-hidden flex flex-col justify-between cursor-pointer active:scale-[0.99]",
                                         isCurrent
-                                            ? "bg-[#2d5016] dark:bg-emerald-600 text-white border-emerald-500 shadow-md shadow-emerald-950/30"
-                                            : "bg-white/70 dark:bg-slate-900/70 hover:bg-emerald-50/50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 border-slate-200/80 dark:border-slate-800"
+                                            ? "bg-primary/[0.11] dark:bg-emerald-500/15 text-primary dark:text-emerald-200 border-primary/35 dark:border-emerald-400/40 shadow-xs"
+                                            : "bg-white/65 dark:bg-slate-900/50 hover:bg-white/90 dark:hover:bg-slate-800/70 text-slate-700 dark:text-slate-200 border-primary/12 dark:border-slate-700/70"
                                     )}
                                 >
-                                    <div className="flex items-center justify-between mb-1.5">
+                                    <div className="flex items-center justify-between mb-1">
                                         <div className="flex items-center gap-2">
                                             {PresetIcon && (
                                                 <div className={cn(
-                                                    "p-1.5 rounded-lg flex items-center justify-center shrink-0",
+                                                    "w-7 h-7 rounded-lg flex items-center justify-center shrink-0",
                                                     isCurrent
-                                                        ? "bg-white/20 text-white"
-                                                        : "bg-emerald-100/60 dark:bg-emerald-900/40 text-[#2d5016] dark:text-emerald-400"
+                                                        ? "bg-primary text-white dark:bg-emerald-500 dark:text-slate-950"
+                                                        : "bg-primary/[0.08] dark:bg-emerald-500/15 text-primary dark:text-emerald-400"
                                                 )}>
                                                     {typeof PresetIcon === 'string' ? (
                                                         <span className="text-sm leading-none">{PresetIcon}</span>
                                                     ) : (
-                                                        <PresetIcon size={15} />
+                                                        <PresetIcon size={14} />
                                                     )}
                                                 </div>
                                             )}
-                                            <span className="text-xs font-black uppercase tracking-wider">{preset.label}</span>
+                                            <span className="text-xs font-black tracking-tight">{preset.label}</span>
                                         </div>
                                         {isCurrent && (
-                                            <span className="p-0.5 bg-white/20 rounded-full">
-                                                <Check size={12} className="text-white stroke-[3]" />
+                                            <span className="w-5 h-5 bg-primary dark:bg-emerald-500 text-white dark:text-slate-950 rounded-full flex items-center justify-center shrink-0">
+                                                <Check size={11} className="stroke-[3]" />
                                             </span>
                                         )}
                                     </div>
                                     <p className={cn(
-                                        "text-[8.5px] font-bold uppercase tracking-wider line-clamp-2 mt-0.5",
-                                        isCurrent ? "text-white/80" : "text-gray-400 dark:text-slate-400"
+                                        "text-[10px] font-semibold line-clamp-2 mt-0.5 leading-snug",
+                                        isCurrent ? "text-primary/80 dark:text-emerald-300/80" : "text-slate-500 dark:text-slate-400"
                                     )}>
                                         {preset.desc}
                                     </p>
-                                </m.button>
+                                </button>
                             );
                         })}
                     </div>
                 </div>
             </div>
 
-            {/* Filter & Search Bar */}
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-                <div className="relative w-full sm:w-80">
-                    <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 dark:text-slate-500" />
+            {/* Unified Theme Glass Filter & Search Bar (flex-wrap so zero clipping!) */}
+            <div className="pos-card px-3.5 py-2.5 rounded-2xl flex flex-wrap items-center justify-between gap-2.5">
+                <div className="relative w-full sm:w-72">
+                    <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-primary/55 dark:text-slate-400" />
                     <input
                         type="text"
                         placeholder="Tìm kiếm trang theo tên hoặc đường dẫn..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full pl-9 pr-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 placeholder:text-gray-400 dark:placeholder:text-slate-500 outline-none focus:border-emerald-500 transition-all shadow-sm"
+                        className="w-full pl-8 pr-7 py-1.5 bg-white/80 dark:bg-slate-900/55 border border-primary/15 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all"
                     />
                     {searchQuery && (
                         <button
                             type="button"
                             onClick={() => setSearchQuery('')}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-white text-xs font-bold"
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-white text-xs font-bold cursor-pointer"
                         >
                             ✕
                         </button>
                     )}
                 </div>
 
-                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar w-full sm:w-auto pb-1 sm:pb-0">
+                <div className="flex flex-wrap items-center gap-1.5">
                     <button
                         type="button"
                         onClick={() => setSelectedCategory('all')}
                         className={cn(
-                            "px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider whitespace-nowrap transition-all border shrink-0",
+                            "px-3 py-1.5 rounded-xl text-[11px] font-extrabold whitespace-nowrap transition-all border cursor-pointer",
                             selectedCategory === 'all'
-                                ? "bg-[#2d5016] dark:bg-emerald-600 text-white border-emerald-600 shadow-sm"
-                                : "bg-white dark:bg-slate-900 text-gray-600 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60"
+                                ? "bg-primary/12 dark:bg-emerald-500/20 text-primary dark:text-emerald-300 border-primary/30 dark:border-emerald-400/35 shadow-2xs"
+                                : "bg-white/65 dark:bg-slate-900/50 text-slate-600 dark:text-slate-400 border-primary/10 dark:border-slate-700/70 hover:text-primary hover:bg-white/90"
                         )}
                     >
                         Tất cả ({totalCount})
@@ -590,16 +588,16 @@ export default function SidebarManager({ onToast, onUpdateSetting }) {
                                 type="button"
                                 onClick={() => setSelectedCategory(sec.id)}
                                 className={cn(
-                                    "px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider whitespace-nowrap transition-all border shrink-0 flex items-center gap-1.5",
+                                    "px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold whitespace-nowrap transition-all border flex items-center gap-1.5 cursor-pointer",
                                     isSelected
-                                        ? "bg-[#2d5016] dark:bg-emerald-600 text-white border-emerald-600 shadow-sm"
-                                        : "bg-white dark:bg-slate-900 text-gray-600 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60"
+                                        ? "bg-primary/12 dark:bg-emerald-500/20 text-primary dark:text-emerald-300 border-primary/30 dark:border-emerald-400/35 shadow-2xs"
+                                        : "bg-white/65 dark:bg-slate-900/50 text-slate-600 dark:text-slate-400 border-primary/10 dark:border-slate-700/70 hover:text-primary hover:bg-white/90"
                                 )}
                             >
                                 <span>{sec.label}</span>
                                 <span className={cn(
-                                    "text-[9px] px-1.5 py-0.2 rounded-full",
-                                    isSelected ? "bg-white/20 text-white" : "bg-slate-100 dark:bg-slate-800 text-gray-500"
+                                    "text-[9.5px] px-1.5 py-0.2 rounded-md tabular-nums font-black",
+                                    isSelected ? "bg-white/80 dark:bg-slate-900/70 text-primary dark:text-emerald-300" : "bg-primary/[0.06] dark:bg-slate-800 text-slate-500"
                                 )}>
                                     {secItemCount - secHiddenCount}/{secItemCount}
                                 </span>
@@ -609,8 +607,8 @@ export default function SidebarManager({ onToast, onUpdateSetting }) {
                 </div>
             </div>
 
-            {/* Sections & Items Grid */}
-            <div className="space-y-4">
+            {/* Sections & Items Grid (Theme Glass) */}
+            <div className="space-y-3.5">
                 {filteredSections.map((section) => {
                     const sectionPaths = section.items.map(i => i.path);
                     const allSectionHidden = sectionPaths.every(p => hiddenPaths.includes(p));
@@ -620,21 +618,21 @@ export default function SidebarManager({ onToast, onUpdateSetting }) {
                     return (
                         <div
                             key={section.id}
-                            className="bg-white/80 dark:bg-slate-900/80 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden backdrop-blur-sm"
+                            className="pos-card rounded-2xl overflow-hidden"
                         >
                             {/* Section Header */}
-                            <div className="p-4 bg-slate-50/70 dark:bg-slate-800/40 border-b border-slate-200/60 dark:border-slate-800 flex items-center justify-between gap-3 flex-wrap">
-                                <div className="flex items-center gap-2.5">
-                                    <div className="w-2 h-2 rounded-full bg-emerald-500" />
-                                    <h4 className="text-xs font-black text-slate-800 dark:text-slate-200 uppercase tracking-wider">
+                            <div className="px-4 py-2.5 bg-primary/[0.05] dark:bg-slate-800/50 border-b border-primary/10 dark:border-slate-700/60 flex items-center justify-between gap-3 flex-wrap">
+                                <div className="flex items-center gap-2">
+                                    <div className="w-2 h-2 rounded-full bg-primary dark:bg-emerald-400" />
+                                    <h4 className="text-xs font-black text-slate-800 dark:text-slate-100 uppercase tracking-wider">
                                         {section.label}
                                     </h4>
-                                    <span className="text-[10px] font-bold text-gray-400 dark:text-slate-500 uppercase tracking-wider">
+                                    <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 tabular-nums">
                                         ({sectionVisibleCount}/{section.items.length} hiển thị)
                                     </span>
                                 </div>
 
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-1.5">
                                     <button
                                         type="button"
                                         onClick={(e) => {
@@ -658,29 +656,29 @@ export default function SidebarManager({ onToast, onUpdateSetting }) {
                                             });
                                         }}
                                         className={cn(
-                                            "px-2.5 py-1 rounded-lg text-[9.5px] font-black uppercase tracking-wider transition-all flex items-center gap-1 border cursor-pointer",
+                                            "px-2.5 py-1 rounded-lg text-[10px] font-extrabold transition-all flex items-center gap-1 border cursor-pointer",
                                             customIcons[`nav.group.${section.label}`]
                                                 ? "bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30"
-                                                : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:text-emerald-600 hover:border-emerald-500/30"
+                                                : "bg-white/75 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-primary/15 dark:border-slate-700 hover:text-primary hover:border-primary/30"
                                         )}
                                         title={`Bấm để đổi Icon cho Nhóm ${section.label}`}
                                     >
                                         <Edit3 size={11} />
-                                        <span>Đổi Icon Nhóm</span>
+                                        <span>Đổi icon nhóm</span>
                                     </button>
 
                                     <button
                                         type="button"
                                         onClick={() => toggleSection(section)}
-                                        className="px-2.5 py-1 rounded-lg text-[9.5px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 transition-all flex items-center gap-1 cursor-pointer"
+                                        className="px-2.5 py-1 rounded-lg text-[10px] font-extrabold text-primary dark:text-emerald-300 bg-primary/[0.08] hover:bg-primary/15 border border-primary/15 transition-all flex items-center gap-1 cursor-pointer"
                                     >
                                         {allSectionHidden ? (
                                             <>
-                                                <Eye size={12} /> Hiện toàn bộ nhóm
+                                                <Eye size={12} /> Hiện cả nhóm
                                             </>
                                         ) : (
                                             <>
-                                                <EyeOff size={12} /> Ẩn toàn bộ nhóm
+                                                <EyeOff size={12} /> Ẩn cả nhóm
                                             </>
                                         )}
                                     </button>
@@ -688,58 +686,56 @@ export default function SidebarManager({ onToast, onUpdateSetting }) {
                             </div>
 
                             {/* Items Grid */}
-                            <div className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                            <div className="p-3.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5">
                                 {section.items.map((item) => {
                                     const isHidden = hiddenPaths.includes(item.path);
                                     const ItemIcon = item.icon;
 
                                     return (
-                                        <m.div
+                                        <div
                                             key={item.path}
-                                            whileHover={{ scale: 1.01 }}
-                                            whileTap={{ scale: 0.99 }}
                                             className={cn(
-                                                "p-3 rounded-2xl border transition-all duration-200 flex items-center justify-between gap-3 select-none",
+                                                "p-2.5 rounded-xl border transition-colors flex items-center justify-between gap-2.5 select-none",
                                                 isHidden
-                                                    ? "bg-slate-100/50 dark:bg-slate-900/40 border-slate-200/50 dark:border-slate-800/50 opacity-60"
-                                                    : "bg-white dark:bg-slate-900/90 border-slate-200 dark:border-slate-700/80 shadow-sm hover:border-emerald-500/50"
+                                                    ? "bg-slate-100/50 dark:bg-slate-900/35 border-slate-200/50 dark:border-slate-800/50 opacity-55"
+                                                    : "bg-white/75 dark:bg-slate-900/65 border-primary/12 dark:border-slate-700/70 hover:border-primary/35"
                                             )}
                                         >
-                                            <div className="flex items-center gap-3 min-w-0">
+                                            <div className="flex items-center gap-2.5 min-w-0">
                                                 <div className={cn(
-                                                    "p-2 rounded-xl shrink-0 transition-colors",
+                                                    "w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors",
                                                     isHidden
-                                                        ? "bg-slate-200/50 dark:bg-slate-800 text-gray-400 dark:text-slate-600"
-                                                        : "bg-emerald-500/10 dark:bg-emerald-500/20 text-[#2d5016] dark:text-emerald-400"
+                                                        ? "bg-slate-200/60 dark:bg-slate-800 text-slate-400 dark:text-slate-600"
+                                                        : "bg-primary/10 dark:bg-emerald-500/20 text-primary dark:text-emerald-400"
                                                 )}>
-                                                    <DynamicIcon 
+                                                    <DynamicIcon
                                                         id={`nav.${item.path}`}
                                                         defaultIcon={ItemIcon}
                                                         label={item.label}
-                                                        size={16}
+                                                        size={15}
                                                     />
                                                 </div>
                                                 <div className="min-w-0">
                                                     <div className="flex items-center gap-1.5">
                                                         <span className={cn(
-                                                            "text-xs font-black uppercase tracking-tight truncate",
-                                                            isHidden ? "text-gray-400 dark:text-slate-500 line-through" : "text-slate-800 dark:text-slate-200"
+                                                            "text-xs font-extrabold tracking-tight truncate",
+                                                            isHidden ? "text-slate-400 dark:text-slate-500 line-through" : "text-slate-800 dark:text-slate-100"
                                                         )}>
                                                             {item.label}
                                                         </span>
                                                         {item.badge && (
-                                                            <span className="px-1.5 py-0.2 rounded text-[8px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+                                                            <span className="px-1.5 py-0.2 rounded text-[8px] font-black uppercase tracking-wider bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/25">
                                                                 {item.badge}
                                                             </span>
                                                         )}
                                                     </div>
-                                                    <p className="text-[9px] font-mono text-gray-400 dark:text-slate-500 truncate mt-0.5">
+                                                    <p className="text-[10px] font-mono text-slate-400 dark:text-slate-500 truncate">
                                                         {item.path}
                                                     </p>
                                                 </div>
                                             </div>
 
-                                            <div className="flex items-center gap-1.5 shrink-0">
+                                            <div className="flex items-center gap-1 shrink-0">
                                                 {/* Nút bấm đổi icon */}
                                                 <button
                                                     type="button"
@@ -764,14 +760,14 @@ export default function SidebarManager({ onToast, onUpdateSetting }) {
                                                         });
                                                     }}
                                                     className={cn(
-                                                        "p-2 rounded-xl transition-all flex items-center justify-center border cursor-pointer",
+                                                        "p-1.5 rounded-lg transition-colors flex items-center justify-center border cursor-pointer",
                                                         customIcons[`nav.${item.path}`]
-                                                            ? "bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/40 hover:bg-amber-500/25"
-                                                            : "bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-emerald-600 hover:border-emerald-500/30 border-slate-200 dark:border-slate-700"
+                                                            ? "bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/35 hover:bg-amber-500/25"
+                                                            : "bg-primary/[0.05] dark:bg-slate-800 text-slate-500 hover:text-primary hover:border-primary/30 border-primary/10 dark:border-slate-700"
                                                     )}
                                                     title="Bấm để đổi Icon trang này"
                                                 >
-                                                    <Edit3 size={14} />
+                                                    <Edit3 size={13} />
                                                 </button>
 
                                                 {/* Action Toggle Button */}
@@ -779,21 +775,17 @@ export default function SidebarManager({ onToast, onUpdateSetting }) {
                                                     type="button"
                                                     onClick={() => toggleItem(item.path)}
                                                     className={cn(
-                                                        "p-2 rounded-xl transition-all flex items-center justify-center border cursor-pointer",
+                                                        "p-1.5 rounded-lg transition-colors flex items-center justify-center border cursor-pointer",
                                                         isHidden
-                                                            ? "bg-slate-200/60 dark:bg-slate-800 text-gray-500 dark:text-slate-400 hover:bg-emerald-500/20 hover:text-emerald-600 hover:border-emerald-500/30 border-transparent"
-                                                            : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 hover:bg-rose-500/15 hover:text-rose-600 hover:border-rose-500/30"
+                                                            ? "bg-slate-200/60 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-primary/15 hover:text-primary border-transparent"
+                                                            : "bg-primary/10 dark:bg-emerald-500/15 text-primary dark:text-emerald-400 border-primary/20 hover:bg-rose-500/15 hover:text-rose-600 hover:border-rose-500/30"
                                                     )}
                                                     title={isHidden ? "Bấm để HIỆN trang này" : "Bấm để ẨN trang này"}
                                                 >
-                                                    {isHidden ? (
-                                                        <EyeOff size={15} />
-                                                    ) : (
-                                                        <Eye size={15} />
-                                                    )}
+                                                    {isHidden ? <EyeOff size={14} /> : <Eye size={14} />}
                                                 </button>
                                             </div>
-                                        </m.div>
+                                        </div>
                                     );
                                 })}
                             </div>
@@ -802,14 +794,14 @@ export default function SidebarManager({ onToast, onUpdateSetting }) {
                 })}
 
                 {filteredSections.length === 0 && (
-                    <div className="p-8 text-center bg-white/40 dark:bg-slate-900/40 rounded-3xl border border-dashed border-slate-300 dark:border-slate-800">
-                        <p className="text-xs font-black text-gray-400 uppercase tracking-widest">
+                    <div className="pos-card p-8 text-center rounded-2xl">
+                        <p className="text-xs font-bold text-slate-500 dark:text-slate-400">
                             Không tìm thấy trang nào khớp với từ khóa "{searchQuery}"
                         </p>
                         <button
                             type="button"
                             onClick={() => { setSearchQuery(''); setSelectedCategory('all'); }}
-                            className="mt-3 text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-wider underline"
+                            className="mt-2.5 text-xs font-extrabold text-primary dark:text-emerald-400 underline cursor-pointer"
                         >
                             Xóa bộ lọc tìm kiếm
                         </button>
@@ -818,11 +810,11 @@ export default function SidebarManager({ onToast, onUpdateSetting }) {
             </div>
 
             {/* Bottom Tip */}
-            <div className="flex items-start gap-2.5 p-4 bg-blue-500/5 dark:bg-blue-500/10 rounded-2xl border border-blue-500/20 text-blue-800 dark:text-blue-300">
-                <Info size={16} className="shrink-0 mt-0.5" />
-                <div className="text-[9.5px] font-bold leading-relaxed uppercase tracking-wider">
-                    Ghi chú: Việc ẩn trang chỉ làm gọn thanh Sidebar bên trái. Bạn vẫn có thể dùng phím tắt <span className="font-mono font-black text-blue-900 dark:text-blue-200">Ctrl + G</span> để tìm kiếm và truy cập nhanh bất kỳ trang nào bất cứ lúc nào!
-                </div>
+            <div className="pos-card flex items-center gap-2.5 px-4 py-3 rounded-2xl text-slate-600 dark:text-slate-300">
+                <Info size={15} className="text-primary dark:text-emerald-400 shrink-0" />
+                <p className="text-[11px] font-semibold leading-relaxed">
+                    Ghi chú: Ẩn trang chỉ làm gọn thanh Sidebar bên trái. Bạn vẫn có thể bấm <kbd className="px-1.5 py-0.5 rounded bg-primary/10 text-primary dark:text-emerald-300 font-mono font-black text-[10px]">Ctrl + G</kbd> để tìm và mở nhanh bất kỳ trang nào.
+                </p>
             </div>
         </div>
     );

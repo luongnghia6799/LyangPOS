@@ -593,56 +593,56 @@ export default function TypingPractice() {
             />
 
             {/* TOP HEADER & CONTROLS */}
-            <div className="w-full flex flex-col gap-4 relative z-10">
-                
+            <div className="w-full flex flex-col gap-3 relative z-10">
+
                 {/* Brand & High Score Bar */}
-                <div className="flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-black/10 dark:border-white/10">
-                    <div className="flex items-center gap-3">
-                        <div className="w-11 h-11 rounded-2xl bg-[#2d5016] text-white flex items-center justify-center shadow-lg shadow-[#2d5016]/20">
-                            <Keyboard size={24} />
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-0.5">
+                    <div>
+                        <div className="flex items-center gap-2.5">
+                            <h1 className="text-2xl md:text-3xl font-black uppercase tracking-tight text-primary dark:text-emerald-400 flex items-center gap-2.5 leading-snug pt-0.5">
+                                <Keyboard className="text-primary dark:text-emerald-400 shrink-0" size={26} />
+                                Luyện gõ phím
+                            </h1>
+                            <span className="text-[9px] font-black px-2 py-0.5 rounded-md bg-primary/10 dark:bg-emerald-500/20 text-primary dark:text-emerald-300 border border-primary/15 uppercase tracking-wider">
+                                Monkeytype
+                            </span>
                         </div>
-                        <div>
-                            <div className="flex items-center gap-2">
-                                <h1 className="text-xl font-extrabold uppercase tracking-wide text-[#2d5016] dark:text-emerald-400">
-                                    Luyện Gõ Phím
-                                </h1>
-                                <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-[#2d5016]/10 dark:bg-emerald-500/20 text-[#2d5016] dark:text-emerald-300 border border-[#2d5016]/20">
-                                    MONKEYTYPE STYLE
-                                </span>
-                            </div>
-                            <p className="text-xs text-stone-600 dark:text-stone-400 font-medium">
-                                Nâng cao tốc độ thao tác máy POS & phản xạ gõ dấu tiếng Việt
+                        <div className="flex items-center gap-2 mt-0.5">
+                            <span className="px-1.5 py-0.5 bg-primary/10 text-primary dark:text-emerald-300 text-[9px] font-black uppercase rounded-md tracking-tighter">
+                                LyangPOS
+                            </span>
+                            <span className="w-1 h-1 rounded-full bg-primary/60" />
+                            <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                                Nâng cao tốc độ thao tác POS & phản xạ gõ dấu tiếng Việt
                             </p>
                         </div>
                     </div>
 
                     {/* Quick Stats & Audio Pill */}
-                    <div className="flex items-center gap-2.5 flex-wrap">
-                        {/* High score badge */}
-                        <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-900 dark:text-amber-300 text-xs font-bold shadow-sm">
-                            <Trophy size={15} className="text-amber-600 dark:text-amber-400" />
-                            <span>Kỷ lục: <strong className="font-mono text-sm text-amber-700 dark:text-amber-400">{highScore}</strong> WPM</span>
+                    <div className="flex items-center gap-2 flex-wrap">
+                        <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/12 border border-amber-500/25 text-amber-800 dark:text-amber-300 text-xs font-extrabold">
+                            <Trophy size={14} className="text-amber-600 dark:text-amber-400 shrink-0" />
+                            <span>Kỷ lục: <strong className="font-mono text-sm tabular-nums">{highScore}</strong> WPM</span>
                         </div>
 
-                        {/* Sound Effect Select */}
-                        <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 text-xs font-bold text-stone-800 dark:text-stone-200 shadow-sm">
-                            <Volume2 size={15} className="text-[#2d5016] dark:text-emerald-400 shrink-0" />
+                        <div className="pos-card flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200">
+                            <Volume2 size={14} className="text-primary dark:text-emerald-400 shrink-0" />
                             <select
                                 value={soundType}
                                 onChange={(e) => setSoundType(e.target.value)}
-                                className="bg-transparent border-none outline-none text-xs font-bold text-stone-800 dark:text-stone-200 cursor-pointer pr-1"
+                                className="bg-transparent border-none outline-none text-xs font-bold text-slate-800 dark:text-slate-200 cursor-pointer pr-1"
                             >
                                 {SOUND_OPTIONS.map(opt => (
-                                    <option key={opt.id} value={opt.id} className="bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-200">
+                                    <option key={opt.id} value={opt.id} className="bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200">
                                         {opt.name}
                                     </option>
                                 ))}
                             </select>
                         </div>
 
-                        {/* Background Music Toggle */}
                         {mode === 'lyrics' && (
                             <button
+                                type="button"
                                 onClick={() => {
                                     const nextState = !musicEnabled;
                                     setMusicEnabled(nextState);
@@ -652,10 +652,10 @@ export default function TypingPractice() {
                                         musicPlayer.stop();
                                     }
                                 }}
-                                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border text-xs font-bold transition-all shadow-sm cursor-pointer ${
+                                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-extrabold transition-all cursor-pointer ${
                                     musicEnabled
-                                        ? 'bg-purple-600 text-white border-purple-600 shadow-purple-500/20'
-                                        : 'bg-white/80 dark:bg-stone-800/80 border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-300'
+                                        ? 'bg-purple-600 text-white border-purple-600 shadow-sm'
+                                        : 'pos-card text-slate-700 dark:text-slate-300 hover:bg-primary/10'
                                 }`}
                             >
                                 <Music size={14} className={musicEnabled ? 'animate-spin' : ''} />
@@ -665,11 +665,10 @@ export default function TypingPractice() {
                     </div>
                 </div>
 
-                {/* MODES NAVIGATION BAR (Ultra Clean & High Contrast with Smooth Motion Tabs) */}
-                <div className="w-full flex items-center justify-between gap-3 flex-wrap bg-white/80 dark:bg-[#121812]/80 backdrop-blur-xl p-2 rounded-2xl border border-[#2d5016]/20 dark:border-emerald-500/20 shadow-md shadow-[#2d5016]/5">
-                    
-                    {/* Mode Buttons */}
-                    <div className="flex items-center gap-1.5 flex-wrap">
+                {/* MODES & SUB-SETTINGS UNIFIED GLASS BAR */}
+                <div className="pos-card w-full rounded-2xl overflow-visible">
+                    {/* Row 1: Mode Buttons */}
+                    <div className="p-1.5 flex items-center gap-1 flex-wrap">
                         {[
                             { id: 'pos', label: 'Hàng Hóa POS', icon: Package },
                             { id: 'words', label: 'Từ Vựng', icon: Sparkles },
@@ -683,23 +682,24 @@ export default function TypingPractice() {
                             const isActive = mode === mItem.id;
                             return (
                                 <button
+                                    type="button"
                                     key={mItem.id}
                                     onClick={() => setMode(mItem.id)}
-                                    className={`relative flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                                    className={`relative flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold transition-colors cursor-pointer select-none ${
                                         isActive
                                             ? 'text-white'
-                                            : 'text-stone-700 dark:text-stone-300 hover:bg-stone-200/60 dark:hover:bg-stone-800'
+                                            : 'text-slate-600 dark:text-slate-300 hover:text-primary dark:hover:text-emerald-300'
                                     }`}
                                 >
                                     {isActive && (
                                         <m.div
                                             layoutId="active-mode-indicator"
-                                            className="absolute inset-0 bg-[#2d5016] rounded-xl shadow-md shadow-[#2d5016]/25 z-0"
-                                            transition={{ type: "spring", stiffness: 450, damping: 35 }}
+                                            className="absolute inset-0 bg-gradient-to-r from-primary via-[#3a681d] to-primary dark:from-emerald-600 dark:to-emerald-500 rounded-xl shadow-xs z-0"
+                                            transition={{ type: "spring", stiffness: 450, damping: 34, mass: 0.7 }}
                                         />
                                     )}
                                     <span className="relative z-10 flex items-center gap-1.5">
-                                        <IconComponent size={15} />
+                                        <IconComponent size={14} />
                                         {mItem.label}
                                     </span>
                                 </button>
@@ -707,123 +707,129 @@ export default function TypingPractice() {
                         })}
                     </div>
 
-                    {/* Mode Sub-Settings (Time / Word count / Song selection & Search Online) */}
-                    <div className="flex items-center gap-2 flex-wrap">
-                        {mode === 'time' && (
-                            <div className="flex items-center gap-1 bg-stone-200/80 dark:bg-stone-800 p-1 rounded-xl border border-stone-300 dark:border-stone-700">
-                                {[15, 30, 60].map((t) => (
+                    {/* Row 2: Mode Sub-Settings + Typography Controls */}
+                    <div className="px-2.5 py-2 border-t border-primary/10 dark:border-slate-700/60 bg-primary/[0.025] dark:bg-slate-900/30 rounded-b-2xl flex items-center justify-between gap-2 flex-wrap">
+                        <div className="flex items-center gap-2 flex-wrap">
+                            {mode === 'time' && (
+                                <div className="flex items-center gap-1 bg-primary/[0.06] dark:bg-slate-800/70 p-0.5 rounded-xl border border-primary/12 dark:border-slate-700">
+                                    {[15, 30, 60].map((t) => (
+                                        <button
+                                            type="button"
+                                            key={t}
+                                            onClick={() => setTimeLimit(t)}
+                                            className={`relative px-2.5 py-1 rounded-lg text-[11px] font-black transition-colors cursor-pointer ${
+                                                timeLimit === t
+                                                    ? 'text-white'
+                                                    : 'text-slate-600 dark:text-slate-400 hover:text-primary'
+                                            }`}
+                                        >
+                                            {timeLimit === t && (
+                                                <m.div
+                                                    layoutId="active-time-indicator"
+                                                    className="absolute inset-0 bg-primary dark:bg-emerald-600 rounded-lg z-0"
+                                                    transition={{ type: "spring", stiffness: 450, damping: 34 }}
+                                                />
+                                            )}
+                                            <span className="relative z-10 tabular-nums">{t}s</span>
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+
+                            {(mode === 'pos' || mode === 'words') && (
+                                <div className="flex items-center gap-1 bg-primary/[0.06] dark:bg-slate-800/70 p-0.5 rounded-xl border border-primary/12 dark:border-slate-700">
+                                    {[10, 25, 50].map((w) => (
+                                        <button
+                                            type="button"
+                                            key={w}
+                                            onClick={() => setWordLimit(w)}
+                                            className={`relative px-2.5 py-1 rounded-lg text-[11px] font-black transition-colors cursor-pointer ${
+                                                wordLimit === w
+                                                    ? 'text-white'
+                                                    : 'text-slate-600 dark:text-slate-400 hover:text-primary'
+                                            }`}
+                                        >
+                                            {wordLimit === w && (
+                                                <m.div
+                                                    layoutId="active-wordlimit-indicator"
+                                                    className="absolute inset-0 bg-primary dark:bg-emerald-600 rounded-lg z-0"
+                                                    transition={{ type: "spring", stiffness: 450, damping: 34 }}
+                                                />
+                                            )}
+                                            <span className="relative z-10 tabular-nums">{w} từ</span>
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+
+                            {mode === 'lyrics' && (
+                                <div className="flex items-center gap-2">
+                                    <CustomSelect
+                                        value={selectedSong ? selectedSong.id : ''}
+                                        onChange={(val) => {
+                                            const s = customSongs.find(item => item.id === val);
+                                            if (s) {
+                                                setSelectedSong(s);
+                                                resetGame(null, s);
+                                            }
+                                        }}
+                                        options={customSongs.map(song => ({
+                                            value: song.id,
+                                            label: `${song.title} - ${song.author}`
+                                        }))}
+                                        className="!py-1 !px-3 rounded-xl bg-white/80 dark:bg-slate-800 border border-primary/15 dark:border-slate-700 text-xs font-bold min-w-[180px] max-w-[240px]"
+                                        dropdownClassName="w-64 text-xs font-bold z-[9999]"
+                                    />
+
                                     <button
-                                        key={t}
-                                        onClick={() => setTimeLimit(t)}
-                                        className={`relative px-3 py-1 rounded-lg text-xs font-black transition-all cursor-pointer ${
-                                            timeLimit === t
-                                                ? 'text-white'
-                                                : 'text-stone-600 dark:text-stone-400 hover:text-stone-950 dark:hover:text-white'
-                                        }`}
+                                        type="button"
+                                        onClick={() => {
+                                            setSearchLyricsQuery('');
+                                            setSearchResults([]);
+                                            setSearchError('');
+                                            setShowSearchModal(true);
+                                        }}
+                                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary hover:brightness-110 text-white text-xs font-bold shadow-xs transition-all whitespace-nowrap cursor-pointer"
+                                        title="Tìm kiếm lời bài hát trực tuyến"
                                     >
-                                        {timeLimit === t && (
-                                            <m.div
-                                                layoutId="active-time-indicator"
-                                                className="absolute inset-0 bg-[#2d5016] rounded-lg shadow-sm z-0"
-                                                transition={{ type: "spring", stiffness: 450, damping: 35 }}
-                                            />
-                                        )}
-                                        <span className="relative z-10">{t}s</span>
+                                        <Search size={13} />
+                                        Tìm Online
                                     </button>
-                                ))}
-                            </div>
-                        )}
-
-                        {(mode === 'pos' || mode === 'words') && (
-                            <div className="flex items-center gap-1 bg-stone-200/80 dark:bg-stone-800 p-1 rounded-xl border border-stone-300 dark:border-stone-700">
-                                {[10, 25, 50].map((w) => (
-                                    <button
-                                        key={w}
-                                        onClick={() => setWordLimit(w)}
-                                        className={`relative px-3 py-1 rounded-lg text-xs font-black transition-all cursor-pointer ${
-                                            wordLimit === w
-                                                ? 'text-white'
-                                                : 'text-stone-600 dark:text-stone-400 hover:text-stone-950 dark:hover:text-white'
-                                        }`}
-                                    >
-                                        {wordLimit === w && (
-                                            <m.div
-                                                layoutId="active-wordlimit-indicator"
-                                                className="absolute inset-0 bg-[#2d5016] rounded-lg shadow-sm z-0"
-                                                transition={{ type: "spring", stiffness: 450, damping: 35 }}
-                                            />
-                                        )}
-                                        <span className="relative z-10">{w} từ</span>
-                                    </button>
-                                ))}
-                            </div>
-                        )}
-
-                        {mode === 'lyrics' && (
-                            <div className="flex items-center gap-2">
-                                <CustomSelect
-                                    value={selectedSong ? selectedSong.id : ''}
-                                    onChange={(val) => {
-                                        const s = customSongs.find(item => item.id === val);
-                                        if (s) {
-                                            setSelectedSong(s);
-                                            resetGame(null, s);
-                                        }
-                                    }}
-                                    options={customSongs.map(song => ({
-                                        value: song.id,
-                                        label: `${song.title} - ${song.author}`
-                                    }))}
-                                    className="!py-1.5 !px-3 rounded-xl bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 text-xs font-bold text-stone-800 dark:text-stone-200 min-w-[180px] max-w-[240px]"
-                                    dropdownClassName="w-64 text-xs font-bold z-[9999]"
-                                />
-
-                                <button
-                                    onClick={() => {
-                                        setSearchLyricsQuery('');
-                                        setSearchResults([]);
-                                        setSearchError('');
-                                        setShowSearchModal(true);
-                                    }}
-                                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-all whitespace-nowrap cursor-pointer"
-                                    title="Tìm kiếm lời bài hát trực tuyến"
-                                >
-                                    <Search size={14} />
-                                    Tìm Online
-                                </button>
-                            </div>
-                        )}
-
-                        {/* Font Size Selector with Smooth Indicator */}
-                        <div className="flex items-center gap-1 bg-stone-200/80 dark:bg-stone-800 p-1 rounded-xl border border-stone-300 dark:border-stone-700">
-                            {[
-                                { size: 26, label: 'Nhỏ' },
-                                { size: 32, label: 'Vừa' },
-                                { size: 38, label: 'Lớn' }
-                            ].map((s) => (
-                                <button
-                                    key={s.size}
-                                    onClick={() => setFontSize(s.size)}
-                                    className={`relative px-2.5 py-1 rounded-lg text-xs font-black transition-all cursor-pointer ${
-                                        fontSize === s.size
-                                            ? 'text-white'
-                                            : 'text-stone-600 dark:text-stone-400 hover:text-stone-950 dark:hover:text-white'
-                                    }`}
-                                >
-                                    {fontSize === s.size && (
-                                        <m.div
-                                            layoutId="active-fontsize-indicator"
-                                            className="absolute inset-0 bg-[#2d5016] rounded-lg shadow-sm z-0"
-                                            transition={{ type: "spring", stiffness: 450, damping: 35 }}
-                                        />
-                                    )}
-                                    <span className="relative z-10">{s.label}</span>
-                                </button>
-                            ))}
+                                </div>
+                            )}
                         </div>
 
-                        {/* Font Family Styled Select */}
-                        <div className="relative inline-flex items-center">
+                        <div className="flex items-center gap-2 flex-wrap">
+                            {/* Font Size Selector */}
+                            <div className="flex items-center gap-1 bg-primary/[0.06] dark:bg-slate-800/70 p-0.5 rounded-xl border border-primary/12 dark:border-slate-700">
+                                {[
+                                    { size: 26, label: 'Nhỏ' },
+                                    { size: 32, label: 'Vừa' },
+                                    { size: 38, label: 'Lớn' }
+                                ].map((s) => (
+                                    <button
+                                        type="button"
+                                        key={s.size}
+                                        onClick={() => setFontSize(s.size)}
+                                        className={`relative px-2.5 py-1 rounded-lg text-[11px] font-black transition-colors cursor-pointer ${
+                                            fontSize === s.size
+                                                ? 'text-white'
+                                                : 'text-slate-600 dark:text-slate-400 hover:text-primary'
+                                        }`}
+                                    >
+                                        {fontSize === s.size && (
+                                            <m.div
+                                                layoutId="active-fontsize-indicator"
+                                                className="absolute inset-0 bg-primary dark:bg-emerald-600 rounded-lg z-0"
+                                                transition={{ type: "spring", stiffness: 450, damping: 34 }}
+                                            />
+                                        )}
+                                        <span className="relative z-10">{s.label}</span>
+                                    </button>
+                                ))}
+                            </div>
+
+                            {/* Font Family Select */}
                             <select
                                 value={selectedFont}
                                 onChange={(e) => {
@@ -831,13 +837,13 @@ export default function TypingPractice() {
                                     setSelectedFont(val);
                                     setTimeout(() => updateCaret(engineState.currentWordIdx, engineState.inputBuffer), 50);
                                 }}
-                                className="px-3 py-1.5 rounded-xl bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 text-xs font-bold text-stone-800 dark:text-stone-200 outline-none cursor-pointer shadow-sm min-w-[200px]"
+                                className="px-3 py-1.5 rounded-xl bg-white/80 dark:bg-slate-800/80 border border-primary/15 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 outline-none focus:border-primary cursor-pointer min-w-[190px]"
                             >
                                 {TYPING_FONTS.map(f => (
-                                    <option 
-                                        key={f.id} 
+                                    <option
+                                        key={f.id}
                                         value={f.id}
-                                        className="bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-200 font-bold"
+                                        className="bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-bold"
                                     >
                                         {f.name}
                                     </option>
@@ -848,66 +854,90 @@ export default function TypingPractice() {
                 </div>
             </div>
 
-            {/* LIVE DASHBOARD STATS (Ultra Premium Glassmorphism Theme Cards) */}
-            <div className="w-full grid grid-cols-3 gap-3.5 md:gap-5 my-4 max-w-3xl relative z-10">
-                {/* WPM Speed Card */}
-                <div className="relative group overflow-hidden p-4 sm:p-5 rounded-3xl bg-gradient-to-b from-white/95 to-[#faf8f3]/90 dark:from-[#151c14]/95 dark:to-[#0d120d]/90 border border-[#2d5016]/20 dark:border-emerald-500/30 shadow-lg shadow-[#2d5016]/5 dark:shadow-emerald-950/40 backdrop-blur-xl flex flex-col items-center justify-center transition-all duration-300 hover:border-[#2d5016]/40 dark:hover:border-emerald-400/50 hover:shadow-xl hover:-translate-y-0.5">
-                    <div className="absolute top-0 right-0 w-24 h-24 bg-[#2d5016]/5 dark:bg-emerald-500/10 rounded-full blur-2xl pointer-events-none -mr-8 -mt-8" />
-                    <div className="flex items-center gap-1.5 text-[11px] uppercase font-black tracking-widest text-[#2d5016]/70 dark:text-emerald-400/80">
-                        <Zap size={13} className="text-[#2d5016] dark:text-emerald-400 animate-pulse" />
-                        Tốc độ (WPM)
+            {/* UNIFIED COMPACT LIVE STATS STRIP */}
+            <div className="pos-card w-full max-w-3xl my-3 rounded-2xl overflow-hidden relative z-10">
+                <div className="grid grid-cols-3 divide-x divide-primary/10 dark:divide-slate-700/60">
+                    {/* WPM */}
+                    <div className="px-4 py-3 flex items-center justify-between gap-2 bg-gradient-to-br from-primary/[0.07] via-transparent to-transparent">
+                        <div>
+                            <div className="flex items-center gap-1 text-[10px] uppercase font-black tracking-widest text-primary/80 dark:text-emerald-400">
+                                <Zap size={12} />
+                                <span>Tốc độ</span>
+                            </div>
+                            <div className="flex items-baseline gap-1 mt-0.5">
+                                <span className="text-2xl sm:text-3xl font-black font-mono tracking-tight tabular-nums text-primary dark:text-emerald-300">
+                                    {mode === 'free' ? freeLiveWpm : engineState.stats.wpm}
+                                </span>
+                                <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">WPM</span>
+                            </div>
+                        </div>
                     </div>
-                    <span className="text-3xl sm:text-5xl font-black font-mono tracking-tight text-[#2d5016] dark:text-emerald-400 mt-1 drop-shadow-xs">
-                        {mode === 'free' ? freeLiveWpm : engineState.stats.wpm}
-                    </span>
-                    <span className="text-[10px] font-bold text-stone-600 dark:text-stone-300 mt-0.5">từ / phút</span>
-                </div>
 
-                {/* Accuracy or Word Count Card */}
-                <div className="relative group overflow-hidden p-4 sm:p-5 rounded-3xl bg-gradient-to-b from-white/95 to-[#faf8f3]/90 dark:from-[#151c14]/95 dark:to-[#0d120d]/90 border border-[#8b6f47]/20 dark:border-emerald-500/20 shadow-lg shadow-[#8b6f47]/5 dark:shadow-emerald-950/40 backdrop-blur-xl flex flex-col items-center justify-center transition-all duration-300 hover:border-[#8b6f47]/40 dark:hover:border-emerald-400/40 hover:shadow-xl hover:-translate-y-0.5">
-                    <div className="absolute top-0 right-0 w-24 h-24 bg-amber-500/5 dark:bg-emerald-500/10 rounded-full blur-2xl pointer-events-none -mr-8 -mt-8" />
-                    <div className="flex items-center gap-1.5 text-[11px] uppercase font-black tracking-widest text-amber-800/80 dark:text-amber-400/90">
-                        <Sparkles size={13} className="text-amber-600 dark:text-amber-400" />
-                        {mode === 'free' ? 'Số từ đã gõ' : 'Chính xác'}
+                    {/* Accuracy / Word Count */}
+                    <div className="px-4 py-3 flex items-center justify-between gap-2 bg-gradient-to-br from-amber-500/[0.07] via-transparent to-transparent">
+                        <div>
+                            <div className="flex items-center gap-1 text-[10px] uppercase font-black tracking-widest text-amber-800/80 dark:text-amber-400">
+                                <Sparkles size={12} />
+                                <span>{mode === 'free' ? 'Số từ đã gõ' : 'Chính xác'}</span>
+                            </div>
+                            <div className="flex items-baseline gap-1 mt-0.5">
+                                <span className="text-2xl sm:text-3xl font-black font-mono tracking-tight tabular-nums text-amber-700 dark:text-amber-400">
+                                    {mode === 'free' ? (
+                                        freeModeTypedText.trim() ? freeModeTypedText.trim().split(/\s+/).length : 0
+                                    ) : (
+                                        engineState.stats.accuracy
+                                    )}
+                                </span>
+                                <span className="text-xs font-bold text-amber-700/75 dark:text-amber-400/75">
+                                    {mode === 'free' ? 'từ' : '%'}
+                                </span>
+                            </div>
+                        </div>
                     </div>
-                    <span className="text-3xl sm:text-5xl font-black font-mono tracking-tight text-amber-700 dark:text-amber-400 mt-1 drop-shadow-xs">
-                        {mode === 'free' ? (
-                            freeModeTypedText.trim() ? freeModeTypedText.trim().split(/\s+/).length : 0
-                        ) : (
-                            <>{engineState.stats.accuracy}<span className="text-2xl font-bold opacity-80">%</span></>
-                        )}
-                    </span>
-                    <span className="text-[10px] font-bold text-stone-600 dark:text-stone-300 mt-0.5">
-                        {mode === 'free' ? `${freeModeTypedText.length} ký tự` : 'độ chuẩn xác'}
-                    </span>
-                </div>
 
-                {/* Time Elapsed / Left Card */}
-                <div className="relative group overflow-hidden p-4 sm:p-5 rounded-3xl bg-gradient-to-b from-white/95 to-[#faf8f3]/90 dark:from-[#151c14]/95 dark:to-[#0d120d]/90 border border-emerald-600/20 dark:border-teal-500/25 shadow-lg shadow-emerald-900/5 dark:shadow-teal-950/40 backdrop-blur-xl flex flex-col items-center justify-center transition-all duration-300 hover:border-emerald-600/40 dark:hover:border-teal-400/40 hover:shadow-xl hover:-translate-y-0.5">
-                    <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/5 dark:bg-teal-500/10 rounded-full blur-2xl pointer-events-none -mr-8 -mt-8" />
-                    <div className="flex items-center gap-1.5 text-[11px] uppercase font-black tracking-widest text-emerald-800/80 dark:text-teal-400/90">
-                        <Clock size={13} className="text-emerald-700 dark:text-teal-400" />
-                        {mode === 'time' ? 'Còn lại' : 'Thời gian'}
+                    {/* Time */}
+                    <div className="px-4 py-3 flex items-center justify-between gap-2 bg-gradient-to-br from-emerald-500/[0.07] via-transparent to-transparent">
+                        <div>
+                            <div className="flex items-center gap-1 text-[10px] uppercase font-black tracking-widest text-emerald-800/80 dark:text-teal-400">
+                                <Clock size={12} />
+                                <span>{mode === 'time' ? 'Còn lại' : 'Thời gian'}</span>
+                            </div>
+                            <div className="flex items-baseline gap-0.5 mt-0.5">
+                                <span className="text-2xl sm:text-3xl font-black font-mono tracking-tight tabular-nums text-emerald-800 dark:text-teal-300">
+                                    {mode === 'time' ? (
+                                        engineState.timeLeft
+                                    ) : mode === 'free' ? (
+                                        freeStartTime ? Math.floor((Date.now() - freeStartTime) / 1000) : 0
+                                    ) : (
+                                        engineState.stats.timeElapsed
+                                    )}
+                                </span>
+                                <span className="text-xs font-bold text-emerald-700/75 dark:text-teal-400/75">s</span>
+                            </div>
+                        </div>
                     </div>
-                    <span className="text-3xl sm:text-5xl font-black font-mono tracking-tight text-emerald-800 dark:text-teal-300 mt-1 drop-shadow-xs">
-                        {mode === 'time' ? (
-                            `${engineState.timeLeft}`
-                        ) : mode === 'free' ? (
-                            freeStartTime ? Math.floor((Date.now() - freeStartTime) / 1000) : 0
-                        ) : (
-                            `${engineState.stats.timeElapsed}`
-                        )}
-                        <span className="text-2xl font-bold opacity-80">s</span>
-                    </span>
-                    <span className="text-[10px] font-bold text-stone-600 dark:text-stone-300 mt-0.5">thời gian gõ</span>
                 </div>
+                {/* Subtle Live Progress Bar */}
+                {mode !== 'free' && (
+                    <div className="h-1 w-full bg-primary/10 dark:bg-slate-800 overflow-hidden">
+                        <div
+                            className="h-full bg-gradient-to-r from-primary via-emerald-500 to-amber-500 transition-[width] duration-150"
+                            style={{
+                                width: `${mode === 'time'
+                                    ? Math.max(0, Math.min(100, ((timeLimit - engineState.timeLeft) / Math.max(1, timeLimit)) * 100))
+                                    : Math.max(0, Math.min(100, (engineState.currentWordIdx / Math.max(1, words.length)) * 100))
+                                }%`
+                            }}
+                        />
+                    </div>
+                )}
             </div>
 
             {/* TYPING ARENA BOX (Theme-Colored Premium Card with Glowing Aura & High Contrast Text) */}
             {mode === 'free' ? (
                 /* FREE SCRATCHPAD ARENA (Không có chữ mẫu, gõ tự do bất kỳ điều gì bạn muốn) */
                 <div
-                    className="typing-custom-font w-full relative z-10 rounded-[2.2rem] border border-[#2d5016]/40 dark:border-emerald-500/50 bg-white/95 dark:bg-[#0c120c]/95 shadow-2xl shadow-[#2d5016]/10 dark:shadow-emerald-950/50 ring-4 ring-[#2d5016]/10 dark:ring-emerald-500/20 transition-all duration-300 py-6 px-6 md:px-8 cursor-text overflow-hidden"
+                    className="pos-card typing-custom-font w-full relative z-10 rounded-3xl border border-primary/30 dark:border-emerald-500/40 ring-2 ring-primary/10 dark:ring-emerald-500/15 transition-all duration-200 py-6 px-6 md:px-8 cursor-text overflow-hidden"
                     style={{ 
                         fontFamily: getSelectedFontFamily(),
                         '--typing-font': getSelectedFontFamily(),
@@ -974,10 +1004,10 @@ export default function TypingPractice() {
                 /* REGULAR TYPING ARENA BOX (Chế độ gõ theo từ mẫu) */
                 <div
                     onClick={focusHiddenInput}
-                    className={`typing-custom-font w-full relative z-10 rounded-[2.2rem] border transition-all duration-300 py-7 px-5 md:px-8 cursor-text overflow-hidden ${
+                    className={`pos-card typing-custom-font w-full relative z-10 rounded-3xl border transition-all duration-200 py-7 px-5 md:px-8 cursor-text overflow-hidden ${
                         isFocused
-                            ? 'bg-white/95 dark:bg-[#0c120c]/95 border-[#2d5016]/40 dark:border-emerald-500/50 shadow-2xl shadow-[#2d5016]/10 dark:shadow-emerald-950/50 ring-4 ring-[#2d5016]/10 dark:ring-emerald-500/20'
-                            : 'bg-white/85 dark:bg-[#0c120c]/80 border-[#8b6f47]/25 dark:border-stone-800 shadow-md opacity-85 hover:opacity-100 hover:border-[#2d5016]/30'
+                            ? 'border-primary/35 dark:border-emerald-500/45 ring-2 ring-primary/15 dark:ring-emerald-500/20'
+                            : 'border-primary/15 dark:border-slate-700 opacity-90 hover:opacity-100 hover:border-primary/30'
                     }`}
                     style={{ 
                         fontFamily: getSelectedFontFamily(),
@@ -991,9 +1021,9 @@ export default function TypingPractice() {
 
                     {/* Out of focus overlay notice */}
                     {!isFocused && (
-                        <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-stone-900/25 dark:bg-black/60 backdrop-blur-[2.5px] transition-all">
-                            <div className="flex items-center gap-2.5 px-6 py-3 rounded-2xl bg-gradient-to-r from-[#2d5016] to-[#3a681d] text-white font-black text-sm shadow-2xl shadow-[#2d5016]/40 animate-bounce border border-emerald-400/30">
-                                <Zap size={18} className="text-amber-300 fill-amber-300" />
+                        <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-slate-900/20 dark:bg-black/50 backdrop-blur-[2px] transition-opacity">
+                            <div className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-primary to-[#3a681d] text-white font-black text-xs uppercase tracking-wider shadow-lg border border-white/20">
+                                <Zap size={15} className="text-amber-300 fill-amber-300" />
                                 Nhấp vào đây để tiếp tục gõ
                             </div>
                         </div>
@@ -1003,10 +1033,10 @@ export default function TypingPractice() {
                     <AnimatePresence mode="wait">
                         <m.div
                             key={arenaKey}
-                            initial={{ opacity: 0, y: 6, filter: 'blur(3px)' }}
-                            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                            exit={{ opacity: 0, y: -6, filter: 'blur(3px)' }}
-                            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                            initial={{ opacity: 0, y: 6 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -4 }}
+                            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
                             ref={wordsWrapperRef}
                             className="relative w-full overflow-y-auto flex flex-wrap content-start items-center gap-x-4 gap-y-5 select-none scroll-smooth pb-4 will-change-scroll"
                             style={{ 
@@ -1054,30 +1084,32 @@ export default function TypingPractice() {
             )}
 
             {/* RESTART & SHORTCUT HINTS */}
-            <div className="w-full flex flex-wrap items-center justify-between gap-3 text-xs text-stone-600 dark:text-stone-400 font-semibold mt-4 px-2 relative z-10">
+            <div className="w-full flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400 font-semibold mt-3 px-1 relative z-10">
                 <div className="flex items-center gap-2">
                     <button
+                        type="button"
                         onClick={resetGame}
-                        className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 font-bold border border-stone-300 dark:border-stone-700 shadow-sm transition-all cursor-pointer"
+                        className="pos-card flex items-center gap-2 px-3.5 py-2 rounded-xl hover:bg-primary/10 text-primary dark:text-emerald-300 font-extrabold transition-all cursor-pointer active:scale-95"
                     >
-                        <RotateCcw size={15} />
+                        <RotateCcw size={14} />
                         Làm Mới (Tab / Ctrl + Enter)
                     </button>
 
                     {/* Button Bật / Tắt Popover Mẹo Gõ Tiếng Việt */}
                     <div className="relative" ref={tipsRef}>
                         <button
+                            type="button"
                             onClick={() => setShowVietnameseTips(!showVietnameseTips)}
-                            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-bold transition-all shadow-sm cursor-pointer ${
+                            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-extrabold transition-all cursor-pointer ${
                                 showVietnameseTips
-                                    ? 'bg-[#2d5016] text-white border-[#2d5016] shadow-md shadow-[#2d5016]/20'
-                                    : 'bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 border-stone-300 dark:border-stone-700'
+                                    ? 'bg-gradient-to-r from-primary to-[#3a681d] text-white border-transparent shadow-sm'
+                                    : 'pos-card hover:bg-primary/10 text-slate-700 dark:text-slate-200'
                             }`}
                             title="Bấm để mở bảng tra cứu phím gõ Telex & VNI"
                         >
-                            <HelpCircle size={15} />
+                            <HelpCircle size={14} />
                             Mẹo gõ Telex & VNI
-                            {showVietnameseTips ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                            {showVietnameseTips ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
                         </button>
 
                         {/* FLOATING POPOVER (Hiển thị nổi thông minh, không đẩy layout, chống rớt dòng) */}

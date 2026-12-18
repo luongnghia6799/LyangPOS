@@ -1069,10 +1069,12 @@ const NavGroup = memo(({ item, isActive, isCollapsed, liteTheme, customSidebarSt
     }, [isFlyoutOpen]);
 
     const calculateFlyoutPos = useCallback(() => {
-        if (!groupRef.current) return { top: 100, left: 85 };
+        if (!groupRef.current) return { top: 100, left: 88 };
         const rect = groupRef.current.getBoundingClientRect();
+        const sidebarEl = groupRef.current.closest('aside');
+        const sidebarRight = sidebarEl ? sidebarEl.getBoundingClientRect().right : rect.right;
         const viewportHeight = window.innerHeight;
-        const estimatedHeight = Math.min(viewportHeight * 0.7, item.children.length * 48 + 80);
+        const estimatedHeight = Math.min(viewportHeight * 0.7, item.children.length * 42 + 72);
 
         let top = rect.top;
         if (top + estimatedHeight > viewportHeight - 16) {
@@ -1080,7 +1082,7 @@ const NavGroup = memo(({ item, isActive, isCollapsed, liteTheme, customSidebarSt
         }
         return {
             top: Math.round(top),
-            left: Math.round(rect.right + 6)
+            left: Math.round(Math.max(rect.right, sidebarRight) + 10)
         };
     }, [item.children.length]);
 
@@ -1289,7 +1291,7 @@ const NavGroup = memo(({ item, isActive, isCollapsed, liteTheme, customSidebarSt
                                     left: flyoutPos.left,
                                     maxHeight: 'calc(100vh - 32px)'
                                 }}
-                                className="w-72 z-[2000] pointer-events-auto"
+                                className="w-64 z-[999999] pointer-events-auto"
                                 data-flyout="true"
                             >
                                 <div
@@ -1300,36 +1302,31 @@ const NavGroup = memo(({ item, isActive, isCollapsed, liteTheme, customSidebarSt
                                         backgroundImage: 'radial-gradient(circle at 0% 0%, rgba(45, 80, 22, 0.11) 0%, transparent 50%), radial-gradient(circle at 100% 100%, rgba(212, 165, 116, 0.16) 0%, transparent 54%)'
                                     } : {}}
                                     className={cn(
-                                        "rounded-[26px] p-3 overflow-hidden shadow-2xl flex flex-col max-h-[70vh] border transition-colors",
+                                        "rounded-2xl p-2.5 overflow-hidden shadow-2xl flex flex-col max-h-[72vh] border transition-colors",
                                         isLite
                                             ? ""
                                             : "botanical-surface"
                                     )}
                                 >
-                                    {/* Header */}
+                                    {/* Clean Compact Header */}
                                     <m.div
                                         variants={flyoutItemVariants}
-                                        className={cn(
-                                            "relative z-10 mb-2 px-3 py-2.5 rounded-2xl flex items-center justify-between shrink-0 border",
-                                            isLite
-                                                ? "bg-white/70 dark:bg-white/5 border-black/5 dark:border-white/10"
-                                                : "bg-white/80 dark:bg-slate-900/75 border-[#2d5016]/12 dark:border-emerald-500/15 shadow-[0_4px_14px_-8px_rgba(45,80,22,0.14)]"
-                                        )}
+                                        className="relative z-10 mb-1.5 px-2.5 pb-2 pt-1 flex items-center justify-between shrink-0 border-b border-primary/12 dark:border-white/10"
                                     >
-                                        <div className="flex items-center gap-2.5">
-                                            <div className="w-7 h-7 rounded-xl bg-primary text-white flex items-center justify-center shrink-0 shadow-xs">
+                                        <div className="flex items-center gap-2.5 min-w-0">
+                                            <div className="w-7 h-7 rounded-lg bg-primary text-white flex items-center justify-center shrink-0 shadow-xs">
                                                 <DynamicIcon
                                                     id={`nav.group.${item.label}`}
                                                     defaultIcon={item.icon}
                                                     label={`Nhóm: ${item.label}`}
-                                                    size={15}
+                                                    size={14}
                                                 />
                                             </div>
-                                            <div>
-                                                <h3 className="text-[9px] font-black uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400 leading-none">
+                                            <div className="min-w-0">
+                                                <h3 className="text-[8.5px] font-black uppercase tracking-[0.18em] text-slate-400 dark:text-slate-400 leading-none">
                                                     Danh mục
                                                 </h3>
-                                                <p className="text-[13px] font-black text-primary dark:text-emerald-300 uppercase tracking-wider mt-1 leading-none">
+                                                <p className="text-xs font-black text-primary dark:text-emerald-300 uppercase tracking-wider mt-0.5 leading-none truncate">
                                                     {item.label}
                                                 </p>
                                             </div>
@@ -1337,14 +1334,14 @@ const NavGroup = memo(({ item, isActive, isCollapsed, liteTheme, customSidebarSt
                                         <button
                                             type="button"
                                             onClick={() => setIsFlyoutOpen(false)}
-                                            className="p-1.5 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 dark:hover:text-rose-400 transition-colors cursor-pointer"
+                                            className="p-1 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 dark:hover:text-rose-400 transition-colors cursor-pointer shrink-0 !border-0 !shadow-none !bg-transparent"
                                         >
-                                            <X size={15} />
+                                            <X size={14} />
                                         </button>
                                     </m.div>
 
                                     {/* Menu Item List with scroll */}
-                                    <div className="relative z-10 flex flex-col gap-0.5 overflow-y-auto no-scrollbar flex-1 py-1 px-0.5">
+                                    <div className="relative z-10 flex flex-col gap-0.5 overflow-y-auto no-scrollbar flex-1 py-0.5">
                                         {item.children.map(child => (
                                             <m.div key={child.path} variants={flyoutItemVariants}>
                                                 <NavItemMemo
@@ -3228,7 +3225,7 @@ export default function Layout({ children }) {
                     id="main-content"
                     className="flex-1 min-w-0 h-full overflow-hidden flex flex-col relative print:overflow-visible print:static selection:bg-primary/10"
                 >
-                    <div className="flex-1 overflow-auto relative">
+                    <div className="flex-1 min-h-0 overflow-auto relative">
                         {children}
                     </div>
                 </m.main>

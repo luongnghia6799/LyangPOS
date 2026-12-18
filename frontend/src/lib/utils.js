@@ -774,8 +774,22 @@ export const playTypingSound = (profileOverride) => {
 };
 
 
-// Simple in-memory cache for audio buffers to achieve 0ms TTS delay via Web Audio API
+// Bounded LRU in-memory cache for audio buffers (0ms TTS delay without unbounded RAM growth)
+const MAX_TTS_RAM_ENTRIES = 80;
 const ttsAudioCache = {};
+const setTtsCacheEntry = (key, value) => {
+  if (key in ttsAudioCache) {
+    delete ttsAudioCache[key];
+  }
+  ttsAudioCache[key] = value;
+  const keys = Object.keys(ttsAudioCache);
+  if (keys.length > MAX_TTS_RAM_ENTRIES) {
+    const excess = keys.length - MAX_TTS_RAM_ENTRIES;
+    for (let i = 0; i < excess; i++) {
+      delete ttsAudioCache[keys[i]];
+    }
+  }
+};
 let audioCtx = null;
 const activeBufferSources = new Set();
 let activeTraditionalAudio = null;
@@ -1026,11 +1040,11 @@ const loadAndCacheAudio = async (audioUrl, cacheKey, priority = 'auto') => {
       const ctx = getAudioContext();
       const rawAudioBuffer = await ctx.decodeAudioData(arrayBuffer.slice(0));
       const audioBuffer = trimAudioBuffer(ctx, rawAudioBuffer);
-      ttsAudioCache[cacheKey] = audioBuffer;
+      setTtsCacheEntry(cacheKey, audioBuffer);
       return audioBuffer;
     })();
 
-    ttsAudioCache[cacheKey] = loadPromise;
+    setTtsCacheEntry(cacheKey, loadPromise);
     return await loadPromise;
   } catch (e) {
     console.error("loadAndCacheAudio failed", e);

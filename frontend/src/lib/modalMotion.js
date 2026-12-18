@@ -30,21 +30,28 @@ export const MODAL_CARD_MOTION = {
 };
 
 export const DRAWER_RIGHT_MOTION = {
-    initial: { x: '100%', opacity: 0.9 },
-    animate: { x: 0, opacity: 1 },
+    initial: { opacity: 0, x: 44, y: -10, scale: 0.94 },
+    animate: { opacity: 1, x: 0, y: 0, scale: 1 },
     exit: {
-        x: '100%',
-        opacity: 0.85,
+        opacity: 0,
+        x: 32,
+        y: -6,
+        scale: 0.955,
         transition: { duration: 0.16, ease: [0.4, 0, 1, 1] }
     },
     transition: {
         type: 'spring',
-        stiffness: 440,
-        damping: 36,
-        mass: 0.75
+        stiffness: 420,
+        damping: 32,
+        mass: 0.85
     }
 };
 
 export const BACKDROP_STYLE = { willChange: 'opacity' };
 export const MODAL_CARD_STYLE = { willChange: 'transform, opacity', contain: 'layout paint style' };
-export const DRAWER_STYLE = { willChange: 'transform', contain: 'layout paint style' };
+export const DRAWER_STYLE = {
+    transformOrigin: 'top right',
+    willChange: 'transform, opacity',
+    backfaceVisibility: 'hidden',
+    contain: 'layout paint style'
+};

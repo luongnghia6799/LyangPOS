@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from "react";
 import { motion as x } from "framer-motion";
 import { Sliders, RotateCcw } from "lucide-react";
-import DropdownMascot from "./DropdownMascot";
 
 /**
  * ResizableDropdownContainer
@@ -156,13 +155,20 @@ function ResizableDropdownContainer({
   return (
     <x.div
       id={id}
-      initial={{ opacity: 0, y: 6, scale: 0.98 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: 4, scale: 0.98 }}
-      transition={{ duration: 0.12, ease: "easeOut" }}
+      initial={{ opacity: 0, y: -14 }}
+      animate={{
+        opacity: 1,
+        y: 0,
+        transition: { duration: 0.22, ease: [0.16, 1, 0.3, 1] },
+      }}
+      exit={{
+        opacity: 0,
+        y: -10,
+        transition: { duration: 0.13, ease: [0.4, 0, 1, 1] },
+      }}
       className={`${
         isFixed ? "fixed" : "absolute top-full left-0 mt-2"
-      } !z-[400000] !overflow-visible flex flex-col`}
+      } !z-[400000] !overflow-visible flex flex-col transform-gpu`}
       style={{
         ...(isFixed
           ? {
@@ -171,12 +177,12 @@ function ResizableDropdownContainer({
             }
           : {}),
         width: effectiveWidth,
+        transformOrigin: "top center",
+        willChange: "transform, opacity",
+        backfaceVisibility: "hidden",
         ...style,
       }}
     >
-      {/* Bé Lyang Mascot - Có hỗ trợ kéo chuột (Drag) & cuộn chuột đổi size (Wheel Resize) */}
-      <DropdownMascot />
-
       {/* Main card body with frosted-glass, rounded-2xl, and overflow-hidden */}
       <div className={`manga-dropdown w-full flex-1 frosted-glass rounded-2xl overflow-hidden flex flex-col border border-black/10 dark:border-white/10 shadow-2xl relative ${className || ""}`}>
         {/* Right Edge Resize Handle */}
@@ -195,6 +201,7 @@ function ResizableDropdownContainer({
           className="overflow-y-auto overscroll-contain no-scrollbar flex-1 p-0"
           style={{
             maxHeight: customSize.maxHeight,
+            contain: "layout style",
           }}
         >
           {children}

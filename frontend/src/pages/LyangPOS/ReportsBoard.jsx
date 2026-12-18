@@ -10,9 +10,11 @@ import {
 } from 'lucide-react';
 import Portal from '../../components/widgets/Portal';
 import OrderEditPopup from '../../components/modals/OrderEditPopup';
+import InventoryTrendModal from '../../components/modals/InventoryTrendModal';
 import CustomDatePicker from '../../components/forms/CustomDatePicker';
 import CustomSelect from '../../components/forms/CustomSelect';
 import { formatCurrency, formatNumber, cn, removeAccents } from '../../lib/utils';
+import { createGlassTooltip } from '../../utils/chartGlassTooltip';
 import * as XLSX from 'xlsx';
 import {
     Chart as ChartJS,
@@ -158,6 +160,12 @@ export default function ReportsBoard() {
     const [brandReportData, setBrandReportData] = useState([]);
     const [purchaseChartData, setPurchaseChartData] = useState(null);
 
+    // Inventory Trend Chart Modal States
+    const [showInventoryChart, setShowInventoryChart] = useState(false);
+    const [selectedInvProducts, setSelectedInvProducts] = useState([]); // [{ id, name, code, unit, currentStock }]
+    const [purchaseChartMode, setPurchaseChartMode] = useState('bar'); // 'bar' | 'line'
+    const [customerChartMetric, setCustomerChartMetric] = useState('debt'); // 'debt' | 'revenue'
+
     // Filter States
     const [searchTerm, setSearchTerm] = useState('');
     const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
@@ -224,6 +232,17 @@ export default function ReportsBoard() {
             fetchDetailOrders(detailConfig.type, detailConfig.id, detailConfig.name, 1);
         }
     }, [debouncedDetailSearch]);
+
+    const handleOpenProductTrend = (row) => {
+        setSelectedInvProducts([{
+            id: row.id,
+            name: row.name,
+            code: row.code || '',
+            unit: row.unit || '',
+            currentStock: row.currentStock ?? row.stock ?? 0,
+        }]);
+        setShowInventoryChart(true);
+    };
 
     const fetchInitialData = async () => {
         try {
@@ -399,7 +418,21 @@ export default function ReportsBoard() {
             data = salesReport.map(i => ({ "Mã SP": i.code, "Tên SP": i.name, "ĐVT": i.unit, "Số lượng": i.qty, "Doanh thu": i.revenue, "Lợi nhuận": i.profit }));
         } else if (activeTab === 'customers') {
             title = "BaoCao_KhachHang";
-            data = partnerReport.map(i => ({ "Tên KH": i.name, "SĐT": i.phone, "Số đơn": i.orderCount, "Doanh số": i.totalRevenue, "Nợ tăng": i.debtIncrease }));
+            data = partnerReport.map(i => {
+                const margin = i.profitMargin !== undefined
+                    ? Number(i.profitMargin)
+                    : (i.totalRevenue > 0 ? ((i.totalProfit || 0) / i.totalRevenue) * 100 : 0);
+                return {
+                    "Tên KH": i.name,
+                    "SĐT": i.phone,
+                    "Số đơn": i.orderCount,
+                    "Doanh số": Math.round(i.totalRevenue || 0),
+                    "Lợi nhuận": Math.round(i.totalProfit || 0),
+                    "% Lợi nhuận": `${margin.toFixed(1)}%`,
+                    "Nợ tăng": Math.round(i.debtIncrease || 0),
+                    "Tổng nợ": Math.round(i.totalDebt || 0),
+                };
+            });
         } else if (activeTab === 'purchases') {
             title = "BaoCao_NhapHang";
             data = purchaseReport.map(i => ({ "Nhà CC": i.name, "Số phiếu": i.importCount, "Tổng tiền": i.totalImport }));
@@ -426,11 +459,11 @@ export default function ReportsBoard() {
     };
 
     return (
-        <div className="pt-2 px-4 pb-20 w-full transition-colors duration-300 relative">
-            <div className="flex-1 flex flex-col overflow-hidden">
+        <div className="pt-2 px-4 pb-2 w-full h-full flex flex-col overflow-hidden transition-colors duration-300 relative">
+            <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
 
             {/* Header & Filters */}
-            <div className="bg-transparent flex flex-col gap-2 z-30 sticky top-0 backdrop-blur-md pb-2">
+            <div className="bg-transparent flex flex-col gap-2 z-30 shrink-0 backdrop-blur-md pb-2">
                 <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 mb-1.5 px-0">
                     <div>
                         <h1 className="text-3xl md:text-4xl font-black text-primary uppercase flex items-center gap-3 pt-2 pb-0.5 leading-relaxed tracking-tight">
@@ -593,8 +626,8 @@ export default function ReportsBoard() {
             </div>
 
             {/* Main Content */}
-            <div className="flex flex-1 overflow-hidden z-20 relative">
-                <div className="w-64 bg-transparent border-r border-slate-200/10 dark:border-white/5 flex flex-col p-4 space-y-1 overflow-y-auto">
+            <div className="flex flex-1 min-h-0 overflow-hidden z-20 relative">
+                <div className="w-64 shrink-0 bg-transparent border-r border-slate-200/10 dark:border-white/5 flex flex-col p-4 space-y-1 overflow-y-auto custom-scrollbar">
                     <NavButton active={activeTab === 'sales'} onClick={() => setActiveTab('sales')} icon={<TrendingUp size={18} />} label="Bán Hàng" desc="Doanh thu & Lợi nhuận" />
                     <NavButton active={activeTab === 'customers'} onClick={() => setActiveTab('customers')} icon={<Users size={18} />} label="Khách Hàng" desc="Top mua & Công nợ" />
                     <NavButton active={activeTab === 'inventory'} onClick={() => setActiveTab('inventory')} icon={<Package size={18} />} label="Kho Hàng" desc="Xuất - Nhập - Tồn" />
@@ -602,7 +635,7 @@ export default function ReportsBoard() {
                     <NavButton active={activeTab === 'brands'} onClick={() => setActiveTab('brands')} icon={<PieChart size={18} />} label="Nhãn Hàng" desc="Thị phần hãng" />
                 </div>
 
-                <div className="flex-1 overflow-auto bg-transparent px-4 py-4">
+                <div className="flex-1 min-h-0 overflow-auto bg-transparent px-4 py-4 pb-20 custom-scrollbar">
                     {loading ? (
                         <div className="flex items-center justify-center h-full">
                             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600"></div>
@@ -637,11 +670,21 @@ export default function ReportsBoard() {
                                                         }
                                                     },
                                                     tooltip: {
-                                                        backgroundColor: 'rgba(45, 80, 22, 0.95)',
-                                                        titleFont: { family: getAppFontFamily(), size: 12, weight: 'bold' },
-                                                        bodyFont: { family: getAppFontFamily(), size: 14, weight: 'bold' },
-                                                        padding: 12,
-                                                        borderRadius: 12
+                                                        enabled: false,
+                                                        external: createGlassTooltip({
+                                                            id: 'reports-sales-tooltip',
+                                                            getHeader: ({ tooltip }) => ({
+                                                                badge: 'BÁO CÁO BÁN HÀNG',
+                                                                title: `Ngày ${tooltip.dataPoints[0]?.label || ''}`,
+                                                            }),
+                                                            getRows: ({ tooltip }) =>
+                                                                tooltip.dataPoints.map((dp) => ({
+                                                                    label: dp.dataset.label,
+                                                                    value: `${formatNumber(Math.round(dp.raw || 0))} ₫`,
+                                                                    color: dp.dataset.borderColor,
+                                                                    highlight: dp.datasetIndex === 0,
+                                                                })),
+                                                        }),
                                                     }
                                                 },
                                                 scales: {
@@ -660,233 +703,588 @@ export default function ReportsBoard() {
                                 </>
                             )}
 
-                            {/* Purchases Charts */}
-                            {activeTab === 'purchases' && purchaseChartData && (
-                                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                                    {/* Trends Chart */}
-                                    <div className="pos-card bg-transparent p-6 rounded-2xl border border-border shadow-none">
-                                        <div className="flex justify-between items-center mb-4">
-                                            <h3 className="font-black text-sm text-primary flex items-center gap-2 uppercase tracking-wider"><Activity size={20} className="text-orange-500" /> Biến động nhập hàng</h3>
-                                            <div className="text-[10px] font-black bg-orange-100 dark:bg-orange-950/40 text-orange-600 dark:text-orange-400 px-3 py-1 rounded-full uppercase">Tiền hàng</div>
-                                        </div>
-                                        <div className="h-64 w-full">
-                                            <Line
-                                                data={{
-                                                    labels: purchaseChartData.map(d => d.date.split('-').slice(1).join('/')),
-                                                    datasets: [{
-                                                        label: 'Tiền nhập',
-                                                        data: purchaseChartData.map(d => d.spending),
-                                                        borderColor: '#8b6f47',
-                                                        backgroundColor: 'rgba(139, 111, 71, 0.03)',
-                                                        fill: true,
-                                                        tension: 0.4,
-                                                        borderWidth: 3,
-                                                        pointRadius: 2,
-                                                        pointBackgroundColor: '#d4a574'
-                                                    }]
-                                                }}
-                                                options={{
-                                                    responsive: true,
-                                                    maintainAspectRatio: false,
-                                                    plugins: {
-                                                        legend: { display: false },
-                                                        tooltip: {
-                                                            backgroundColor: 'rgba(139, 111, 71, 0.95)',
-                                                            titleFont: { family: getAppFontFamily(), size: 12, weight: 'bold' },
-                                                            bodyFont: { family: getAppFontFamily(), size: 14, weight: 'bold' },
-                                                            padding: 12,
-                                                            borderRadius: 12
-                                                        }
-                                                    },
-                                                    scales: {
-                                                        y: {
-                                                            beginAtZero: true,
-                                                            grid: { color: 'rgba(212, 165, 116, 0.08)', borderDash: [5, 5] },
-                                                            ticks: { font: { family: getAppFontFamily(), size: 10, weight: 'bold' }, color: '#8b6f47' }
+                            {/* Purchases Charts - Redesigned */}
+                            {activeTab === 'purchases' && purchaseChartData && (() => {
+                                const totalSpend = purchaseChartData.reduce((s, d) => s + (d.spending || 0), 0);
+                                const totalImports = purchaseReportData.reduce((s, p) => s + (p.importCount || 0), 0);
+                                const avgPerDay = purchaseChartData.length > 0 ? totalSpend / purchaseChartData.length : 0;
+                                const sortedSuppliers = [...purchaseReportData].sort((a, b) => (b.totalImport || 0) - (a.totalImport || 0));
+                                const topSuppliers = sortedSuppliers.slice(0, 5);
+                                const totalSupplierSpend = sortedSuppliers.reduce((s, p) => s + (p.totalImport || 0), 0);
+                                const otherSupplierSpend = sortedSuppliers.slice(5).reduce((s, p) => s + (p.totalImport || 0), 0);
+                                const palette = ['#2d5016', '#4a7c59', '#b8864b', '#d4a574', '#8b6f47'];
+
+                                const formatCompactVnd = (val) => {
+                                    if (val >= 1e9) return `${(val / 1e9).toFixed(1)}B`;
+                                    if (val >= 1e6) return `${(val / 1e6).toFixed(0)}M`;
+                                    if (val >= 1e3) return `${(val / 1e3).toFixed(0)}K`;
+                                    return formatNumber(val);
+                                };
+
+                                const purchaseLabels = purchaseChartData.map(d => {
+                                    const parts = String(d.date || '').split('-');
+                                    return parts.length === 3 ? `${parts[2]}/${parts[1]}` : d.date;
+                                });
+
+                                const purchaseSeriesOptions = {
+                                    responsive: true,
+                                    maintainAspectRatio: false,
+                                    interaction: { mode: 'index', intersect: false },
+                                    plugins: {
+                                        legend: { display: false },
+                                        tooltip: {
+                                            enabled: false,
+                                            external: createGlassTooltip({
+                                                id: 'reports-purchase-tooltip',
+                                                getHeader: ({ tooltip }) => ({
+                                                    badge: 'BIẾN ĐỘNG NHẬP HÀNG',
+                                                    title: `Ngày ${tooltip.dataPoints[0]?.label || ''}`,
+                                                }),
+                                                getRows: ({ tooltip }) => {
+                                                    const val = tooltip.dataPoints[0]?.raw || 0;
+                                                    const pct = totalSpend > 0 ? ((val / totalSpend) * 100).toFixed(1) : '0.0';
+                                                    return [
+                                                        {
+                                                            label: 'Chi nhập hàng',
+                                                            value: `${formatNumber(Math.round(val))} ₫`,
+                                                            color: '#2d5016',
+                                                            highlight: true,
                                                         },
-                                                        x: {
-                                                            grid: { display: false },
-                                                            ticks: { font: { family: getAppFontFamily(), size: 10, weight: 'bold' }, color: '#8b6f47' }
-                                                        }
-                                                    }
-                                                }}
-                                            />
+                                                        {
+                                                            label: 'Tỷ trọng kỳ lọc',
+                                                            value: `${pct}%`,
+                                                            color: '#d4a574',
+                                                        },
+                                                    ];
+                                                },
+                                            }),
+                                        },
+                                    },
+                                    scales: {
+                                        y: {
+                                            beginAtZero: true,
+                                            border: { display: false },
+                                            grid: { color: 'rgba(139, 111, 71, 0.08)', borderDash: [4, 4] },
+                                            ticks: {
+                                                font: { family: getAppFontFamily(), size: 10, weight: 'bold' },
+                                                color: '#8b6f47',
+                                                maxTicksLimit: 6,
+                                                callback: (val) => formatCompactVnd(val),
+                                            },
+                                        },
+                                        x: {
+                                            border: { display: false },
+                                            grid: { display: false },
+                                            ticks: {
+                                                font: { family: getAppFontFamily(), size: 10, weight: 'bold' },
+                                                color: '#8b6f47',
+                                                maxRotation: 0,
+                                                autoSkip: true,
+                                                maxTicksLimit: 10,
+                                            },
+                                        },
+                                    },
+                                };
+
+                                return (
+                                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                                        {/* Left (7 cols): Spending Trend */}
+                                        <div className="lg:col-span-7 pos-card bg-transparent p-5 sm:p-6 rounded-2xl border border-border shadow-none flex flex-col gap-5">
+                                            <div className="flex flex-wrap items-start justify-between gap-3">
+                                                <div>
+                                                    <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-slate-400">
+                                                        <Activity size={14} className="text-primary" />
+                                                        Biến động chi nhập hàng
+                                                    </div>
+                                                    <div className="flex flex-wrap items-baseline gap-3 mt-1.5">
+                                                        <span className="text-2xl sm:text-3xl font-black text-primary tabular-nums tracking-tight">
+                                                            {formatNumber(Math.round(totalSpend))}
+                                                            <span className="text-sm font-bold text-slate-400 ml-1">₫</span>
+                                                        </span>
+                                                        <span className="text-[11px] font-bold text-slate-400">
+                                                            {totalImports} phiếu • TB {formatNumber(Math.round(avgPerDay))}₫/ngày
+                                                        </span>
+                                                    </div>
+                                                </div>
+
+                                                <div className="inline-flex rounded-full p-0.5 text-[11px] font-black bg-primary/10">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setPurchaseChartMode('bar')}
+                                                        className={cn('px-3 py-1 rounded-full transition-all flex items-center gap-1', purchaseChartMode === 'bar' ? 'bg-primary text-white shadow-xs' : 'text-primary/70 hover:text-primary')}
+                                                    >
+                                                        <BarChart3 size={12} /> Cột
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setPurchaseChartMode('line')}
+                                                        className={cn('px-3 py-1 rounded-full transition-all flex items-center gap-1', purchaseChartMode === 'line' ? 'bg-primary text-white shadow-xs' : 'text-primary/70 hover:text-primary')}
+                                                    >
+                                                        <TrendingUp size={12} /> Đường
+                                                    </button>
+                                                </div>
+                                            </div>
+
+                                            <div className="h-64 w-full">
+                                                {purchaseChartData.length > 0 ? (
+                                                    purchaseChartMode === 'bar' ? (
+                                                        <Bar
+                                                            data={{
+                                                                labels: purchaseLabels,
+                                                                datasets: [{
+                                                                    label: 'Tiền nhập',
+                                                                    data: purchaseChartData.map(d => d.spending),
+                                                                    backgroundColor: 'rgba(45, 80, 22, 0.78)',
+                                                                    hoverBackgroundColor: '#2d5016',
+                                                                    borderRadius: 8,
+                                                                    borderSkipped: false,
+                                                                    maxBarThickness: 28,
+                                                                }],
+                                                            }}
+                                                            options={purchaseSeriesOptions}
+                                                        />
+                                                    ) : (
+                                                        <Line
+                                                            data={{
+                                                                labels: purchaseLabels,
+                                                                datasets: [{
+                                                                    label: 'Tiền nhập',
+                                                                    data: purchaseChartData.map(d => d.spending),
+                                                                    borderColor: '#2d5016',
+                                                                    backgroundColor: 'rgba(45, 80, 22, 0.08)',
+                                                                    fill: true,
+                                                                    tension: 0.35,
+                                                                    borderWidth: 2.5,
+                                                                    pointRadius: 3,
+                                                                    pointHoverRadius: 6,
+                                                                    pointBackgroundColor: '#2d5016',
+                                                                    pointBorderColor: '#ffffff',
+                                                                    pointBorderWidth: 1.5,
+                                                                }],
+                                                            }}
+                                                            options={purchaseSeriesOptions}
+                                                        />
+                                                    )
+                                                ) : (
+                                                    <div className="h-full flex items-center justify-center text-xs font-bold text-slate-400 uppercase">
+                                                        Chưa có dữ liệu nhập hàng
+                                                    </div>
+                                                )}
+                                            </div>
                                         </div>
-                                    </div>
-                                    {/* Top Suppliers Chart */}
-                                    <div className="pos-card bg-transparent p-6 rounded-2xl border border-border shadow-none">
-                                        <h3 className="font-black text-sm text-primary mb-4 flex items-center gap-2 uppercase tracking-wider"><Users size={20} className="text-blue-500" /> Top Nhà cung cấp (Chi)</h3>
-                                        <div className="h-64 w-full flex items-center justify-center">
-                                            {purchaseReportData.length > 0 ? (
-                                                <Doughnut
-                                                    data={{
-                                                        labels: purchaseReportData.slice(0, 5).map(p => p.name),
-                                                        datasets: [{
-                                                            data: purchaseReportData.slice(0, 5).map(p => p.totalImport),
-                                                            backgroundColor: ['#2d5016', '#4a7c59', '#d4a574', '#8b6f47', '#a3c293'],
-                                                            borderWidth: 2,
-                                                            borderColor: 'rgba(255, 255, 255, 0.05)',
-                                                            hoverOffset: 10
-                                                        }]
-                                                    }}
-                                                    options={{
-                                                        responsive: true,
-                                                        maintainAspectRatio: false,
-                                                        cutout: '75%',
-                                                        plugins: {
-                                                            legend: {
-                                                                position: 'right',
-                                                                labels: {
-                                                                    font: { family: getAppFontFamily(), size: 10, weight: 'bold' },
-                                                                    color: '#8b6f47',
-                                                                    usePointStyle: true,
-                                                                    pointStyle: 'circle',
-                                                                    padding: 10
-                                                                }
-                                                            },
-                                                            tooltip: {
-                                                                backgroundColor: 'rgba(45, 80, 22, 0.95)',
-                                                                titleFont: { family: getAppFontFamily(), size: 12, weight: 'bold' },
-                                                                bodyFont: { family: getAppFontFamily(), size: 14, weight: 'bold' },
-                                                                padding: 12,
-                                                                borderRadius: 12
-                                                            }
-                                                        }
-                                                    }}
-                                                />
+
+                                        {/* Right (5 cols): Ranked Top Suppliers Breakdown */}
+                                        <div className="lg:col-span-5 pos-card bg-transparent p-5 sm:p-6 rounded-2xl border border-border shadow-none flex flex-col">
+                                            <div className="flex items-center justify-between gap-2 mb-4">
+                                                <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-slate-400">
+                                                    <Truck size={14} className="text-primary" />
+                                                    Top Nhà cung cấp (Chi)
+                                                </div>
+                                                <span className="text-[11px] font-black text-primary/70">
+                                                    {sortedSuppliers.length} NCC
+                                                </span>
+                                            </div>
+
+                                            {topSuppliers.length > 0 ? (
+                                                <div className="flex-1 flex flex-col justify-between gap-3">
+                                                    {/* Proportional Stacked Share Strip */}
+                                                    <div className="h-2.5 w-full rounded-full overflow-hidden flex gap-0.5 bg-slate-200/60 dark:bg-slate-800">
+                                                        {topSuppliers.map((sup, i) => {
+                                                            const pct = totalSupplierSpend > 0 ? (sup.totalImport / totalSupplierSpend) * 100 : 0;
+                                                            if (pct <= 0) return null;
+                                                            return (
+                                                                <div
+                                                                    key={sup.id || sup.name}
+                                                                    style={{ width: `${pct}%`, backgroundColor: palette[i % palette.length] }}
+                                                                    className="h-full transition-all duration-300"
+                                                                    title={`${sup.name}: ${pct.toFixed(1)}%`}
+                                                                />
+                                                            );
+                                                        })}
+                                                        {otherSupplierSpend > 0 && totalSupplierSpend > 0 && (
+                                                            <div
+                                                                style={{ width: `${(otherSupplierSpend / totalSupplierSpend) * 100}%` }}
+                                                                className="h-full bg-slate-300 dark:bg-slate-600"
+                                                                title={`Các NCC khác: ${((otherSupplierSpend / totalSupplierSpend) * 100).toFixed(1)}%`}
+                                                            />
+                                                        )}
+                                                    </div>
+
+                                                    {/* Ranked Rows */}
+                                                    <div className="space-y-2.5 flex-1">
+                                                        {topSuppliers.map((sup, i) => {
+                                                            const pct = totalSupplierSpend > 0 ? (sup.totalImport / totalSupplierSpend) * 100 : 0;
+                                                            const color = palette[i % palette.length];
+                                                            return (
+                                                                <button
+                                                                    key={sup.id || sup.name}
+                                                                    type="button"
+                                                                    onClick={() => sup.id && fetchDetailOrders('partner', sup.id, sup.name)}
+                                                                    className="w-full text-left group/sup space-y-1 py-1 rounded-xl hover:bg-primary/5 px-2 -mx-2 transition-colors cursor-pointer"
+                                                                >
+                                                                    <div className="flex items-center justify-between gap-2 text-xs">
+                                                                        <div className="flex items-center gap-2 min-w-0">
+                                                                            <span
+                                                                                className="w-2 h-2 rounded-full shrink-0"
+                                                                                style={{ backgroundColor: color }}
+                                                                            />
+                                                                            <span className="font-bold text-slate-700 dark:text-slate-200 group-hover/sup:text-primary truncate" title={sup.name}>
+                                                                                {sup.name}
+                                                                            </span>
+                                                                            <span className="text-[10px] font-bold text-slate-400 shrink-0">
+                                                                                ({sup.importCount || 0} phiếu)
+                                                                            </span>
+                                                                        </div>
+                                                                        <div className="flex items-center gap-2 shrink-0 tabular-nums">
+                                                                            <span className="font-black text-slate-800 dark:text-white">
+                                                                                {formatNumber(Math.round(sup.totalImport || 0))}₫
+                                                                            </span>
+                                                                            <span className="text-[10px] font-black text-slate-400 w-10 text-right">
+                                                                                {pct.toFixed(0)}%
+                                                                            </span>
+                                                                        </div>
+                                                                    </div>
+                                                                    <div className="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800/80 overflow-hidden">
+                                                                        <div
+                                                                            className="h-full rounded-full transition-all duration-300"
+                                                                            style={{ width: `${Math.max(pct, 2)}%`, backgroundColor: color }}
+                                                                        />
+                                                                    </div>
+                                                                </button>
+                                                            );
+                                                        })}
+                                                    </div>
+
+                                                    {otherSupplierSpend > 0 && (
+                                                        <div className="pt-2 border-t border-border/60 flex items-center justify-between text-[11px] font-bold text-slate-400">
+                                                            <span>+{sortedSuppliers.length - 5} nhà cung cấp khác</span>
+                                                            <span className="tabular-nums text-slate-600 dark:text-slate-300">
+                                                                {formatNumber(Math.round(otherSupplierSpend))}₫
+                                                            </span>
+                                                        </div>
+                                                    )}
+                                                </div>
                                             ) : (
-                                                <div className="text-slate-400 text-xs font-bold uppercase">Chưa có dữ liệu nhập hàng</div>
+                                                <div className="flex-1 flex items-center justify-center text-slate-400 text-xs font-bold uppercase">
+                                                    Chưa có dữ liệu nhập hàng
+                                                </div>
                                             )}
                                         </div>
                                     </div>
-                                </div>
-                            )}
+                                );
+                            })()}
 
-                            {/* Customer KPIs & Charts */}
-                            {activeTab === 'customers' && partnerReportData && (
-                                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-                                    {/* Left: Total Debt Summary Indicator */}
-                                    <div className="pos-card bg-transparent p-6 rounded-2xl border border-border shadow-none flex flex-col relative overflow-hidden group">
-                                        <div className="absolute top-0 right-0 p-8 opacity-5">
-                                            <DollarSign size={120} className="text-primary" />
-                                        </div>
-                                        <h3 className="text-xs font-black text-primary dark:text-[#d4a574] uppercase mb-4 tracking-widest flex items-center gap-2">
-                                            <Activity size={16} className="text-primary" /> Tổng nợ toàn hệ thống
-                                        </h3>
-                                        <div className="relative h-52 w-full flex items-center justify-between gap-2">
-                                            {/* Chart container - perfectly centered */}
-                                            <div className="relative h-36 w-36 flex-shrink-0 flex items-center justify-center">
-                                                <Doughnut
-                                                    data={{
-                                                        labels: [...partnerReportData].sort((a, b) => b.totalDebt - a.totalDebt).slice(0, 5).map(p => p.name),
-                                                        datasets: [{
-                                                            data: [...partnerReportData].sort((a, b) => b.totalDebt - a.totalDebt).slice(0, 5).map(p => p.totalDebt),
-                                                            backgroundColor: ['#2d5016', '#4a7c59', '#d4a574', '#8b6f47', '#e2c29d'],
-                                                            hoverOffset: 6,
-                                                            cutout: '76%',
-                                                            borderRadius: 0,
-                                                            borderWidth: 0,
-                                                            borderColor: 'transparent'
-                                                        }]
-                                                    }}
-                                                    options={{
-                                                        responsive: true,
-                                                        maintainAspectRatio: false,
-                                                        plugins: {
-                                                            legend: { display: false },
-                                                            tooltip: {
-                                                                enabled: false
-                                                            }
-                                                        }
-                                                    }}
-                                                />
-                                                <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
-                                                    <span className="text-[8px] font-black text-slate-400 uppercase tracking-tighter">Tổng Cộng</span>
-                                                    <span className="text-xs font-black text-primary leading-tight">
-                                                        {formatNumber(partnerReportData.reduce((sum, p) => sum + (p.totalDebt || 0), 0))}
+                            {/* Customer KPIs & Charts - Redesigned */}
+                            {activeTab === 'customers' && partnerReportData && (() => {
+                                const debtors = [...partnerReportData]
+                                    .filter(p => (p.totalDebt || 0) > 0)
+                                    .sort((a, b) => (b.totalDebt || 0) - (a.totalDebt || 0));
+                                const totalSystemDebt = debtors.reduce((sum, p) => sum + (p.totalDebt || 0), 0);
+                                const top5Debtors = debtors.slice(0, 5);
+                                const otherDebt = debtors.slice(5).reduce((sum, p) => sum + (p.totalDebt || 0), 0);
+                                const palette = ['#2d5016', '#4a7c59', '#b8864b', '#d4a574', '#8b6f47'];
+
+                                const rankingSource = customerChartMetric === 'debt'
+                                    ? debtors.slice(0, 10)
+                                    : [...partnerReportData]
+                                        .filter(p => (p.totalRevenue || 0) > 0)
+                                        .sort((a, b) => (b.totalRevenue || 0) - (a.totalRevenue || 0))
+                                        .slice(0, 10);
+
+                                const formatCompactVnd = (val) => {
+                                    if (val >= 1e9) return `${(val / 1e9).toFixed(1)}B`;
+                                    if (val >= 1e6) return `${(val / 1e6).toFixed(0)}M`;
+                                    if (val >= 1e3) return `${(val / 1e3).toFixed(0)}K`;
+                                    return formatNumber(val);
+                                };
+
+                                return (
+                                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 mb-6">
+                                        {/* Left (5 cols): System Debt Summary + Share Breakdown */}
+                                        <div className="lg:col-span-5 pos-card bg-transparent p-5 sm:p-6 rounded-2xl border border-border shadow-none flex flex-col gap-4">
+                                            <div className="flex items-start justify-between gap-2">
+                                                <div>
+                                                    <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-slate-400">
+                                                        <Activity size={14} className="text-primary" />
+                                                        Tổng nợ toàn hệ thống
+                                                    </div>
+                                                    <div className="text-2xl sm:text-3xl font-black text-primary tabular-nums tracking-tight mt-1.5">
+                                                        {formatNumber(Math.round(totalSystemDebt))}
+                                                        <span className="text-sm font-bold text-slate-400 ml-1">₫</span>
+                                                    </div>
+                                                </div>
+                                                <span className="px-2.5 py-1 rounded-full bg-primary/10 text-primary text-[10px] font-black whitespace-nowrap">
+                                                    {debtors.length} khách nợ
+                                                </span>
+                                            </div>
+
+                                            {/* Stacked Proportional Bar */}
+                                            {totalSystemDebt > 0 && (
+                                                <div className="h-2.5 w-full rounded-full overflow-hidden flex gap-0.5 bg-slate-200/60 dark:bg-slate-800">
+                                                    {top5Debtors.map((p, i) => {
+                                                        const pct = (p.totalDebt / totalSystemDebt) * 100;
+                                                        return (
+                                                            <div
+                                                                key={p.id || p.name}
+                                                                style={{ width: `${pct}%`, backgroundColor: palette[i % palette.length] }}
+                                                                className="h-full"
+                                                                title={`${p.name}: ${pct.toFixed(1)}%`}
+                                                            />
+                                                        );
+                                                    })}
+                                                    {otherDebt > 0 && (
+                                                        <div
+                                                            style={{ width: `${(otherDebt / totalSystemDebt) * 100}%` }}
+                                                            className="h-full bg-slate-300 dark:bg-slate-600"
+                                                            title={`Khách khác: ${((otherDebt / totalSystemDebt) * 100).toFixed(1)}%`}
+                                                        />
+                                                    )}
+                                                </div>
+                                            )}
+
+                                            {/* Top 5 Debtors List (clickable) */}
+                                            <div className="space-y-2 flex-1">
+                                                {top5Debtors.length > 0 ? (
+                                                    top5Debtors.map((p, i) => {
+                                                        const pct = totalSystemDebt > 0 ? (p.totalDebt / totalSystemDebt) * 100 : 0;
+                                                        const color = palette[i % palette.length];
+                                                        return (
+                                                            <button
+                                                                key={p.id || p.name}
+                                                                type="button"
+                                                                onClick={() => p.id && fetchDetailOrders('partner', p.id, p.name)}
+                                                                className="w-full flex items-center justify-between gap-2 py-1.5 px-2 -mx-2 rounded-xl hover:bg-primary/5 transition-colors text-left group/debt cursor-pointer"
+                                                            >
+                                                                <div className="flex items-center gap-2 min-w-0">
+                                                                    <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
+                                                                    <span className="text-xs font-bold text-slate-700 dark:text-slate-200 group-hover/debt:text-primary truncate" title={p.name}>
+                                                                        {p.name}
+                                                                    </span>
+                                                                </div>
+                                                                <div className="flex items-center gap-2 shrink-0 tabular-nums">
+                                                                    <span className="text-xs font-black text-slate-800 dark:text-white">
+                                                                        {formatNumber(Math.round(p.totalDebt))}₫
+                                                                    </span>
+                                                                    <span className="text-[10px] font-black text-slate-400 w-9 text-right">
+                                                                        {pct.toFixed(1)}%
+                                                                    </span>
+                                                                </div>
+                                                            </button>
+                                                        );
+                                                    })
+                                                ) : (
+                                                    <div className="h-full flex items-center justify-center text-xs font-bold text-slate-400">
+                                                        Không có công nợ
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            {otherDebt > 0 && (
+                                                <div className="pt-2 border-t border-border/60 flex items-center justify-between text-[11px] font-bold text-slate-400">
+                                                    <span>+{debtors.length - 5} khách hàng khác</span>
+                                                    <span className="tabular-nums text-slate-600 dark:text-slate-300">
+                                                        {formatNumber(Math.round(otherDebt))}₫ ({((otherDebt / totalSystemDebt) * 100).toFixed(0)}%)
                                                     </span>
-                                                    <span className="text-[7px] font-bold text-slate-400">VNĐ</span>
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        {/* Right (7 cols): Top 10 Horizontal Bar Chart with Working Toggle */}
+                                        <div className="lg:col-span-7 pos-card bg-transparent p-5 sm:p-6 rounded-2xl border border-border shadow-none flex flex-col gap-4">
+                                            <div className="flex flex-wrap items-center justify-between gap-3">
+                                                <div>
+                                                    <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-slate-400">
+                                                        <TrendingDown size={14} className="text-primary" />
+                                                        {customerChartMetric === 'debt' ? 'Top 10 khách dư nợ cao nhất' : 'Top 10 khách mua nhiều nhất'}
+                                                    </div>
+                                                    <p className="text-[11px] text-slate-400 font-semibold mt-0.5">
+                                                        {customerChartMetric === 'debt'
+                                                            ? 'Dựa trên tổng công nợ hiện tại • Bấm vào cột để xem chi tiết'
+                                                            : 'Dựa trên doanh số trong kỳ lọc • Bấm vào cột để xem chi tiết'}
+                                                    </p>
+                                                </div>
+
+                                                <div className="inline-flex rounded-full p-0.5 text-[11px] font-black bg-primary/10">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setCustomerChartMetric('debt')}
+                                                        className={cn('px-3 py-1 rounded-full transition-all', customerChartMetric === 'debt' ? 'bg-primary text-white shadow-xs' : 'text-primary/70 hover:text-primary')}
+                                                    >
+                                                        Nợ nhiều nhất
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setCustomerChartMetric('revenue')}
+                                                        className={cn('px-3 py-1 rounded-full transition-all', customerChartMetric === 'revenue' ? 'bg-primary text-white shadow-xs' : 'text-primary/70 hover:text-primary')}
+                                                    >
+                                                        Mua nhiều nhất
+                                                    </button>
                                                 </div>
                                             </div>
- 
-                                            {/* Custom legend container */}
-                                            <div className="flex-1 flex flex-col justify-center gap-2.5 pr-1 z-10 min-w-0">
-                                                {[...partnerReportData].sort((a, b) => b.totalDebt - a.totalDebt).slice(0, 5).map((p, index) => {
-                                                    const colors = ['#2d5016', '#4a7c59', '#d4a574', '#8b6f47', '#e2c29d'];
-                                                    return (
-                                                        <div key={p.name} className="flex items-center justify-between text-[9px] font-bold text-[#8b6f47] gap-1">
-                                                            <div className="flex items-center gap-1 min-w-0 flex-1">
-                                                                <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: colors[index] }} />
-                                                                <span className="truncate uppercase tracking-tight" title={p.name}>{p.name}</span>
-                                                            </div>
-                                                            <span className="text-[9px] font-black text-primary flex-shrink-0 tabular-nums">{formatNumber(p.totalDebt)}</span>
-                                                        </div>
-                                                    );
-                                                })}
-                                            </div>
-                                        </div>
-                                    </div>
 
-                                    {/* Right: Horizontal Risk Chart - Bảng Phong Thần Nợ */}
-                                    <div className="lg:col-span-2 pos-card bg-transparent p-6 rounded-2xl border border-border shadow-none">
-                                        <div className="flex justify-between items-center mb-4">
-                                            <div>
-                                                <h3 className="text-sm font-black text-primary uppercase flex items-center gap-2">
-                                                    <TrendingDown size={20} className="text-primary" /> Phân tích dư nợ hàng đầu
-                                                </h3>
-                                                <p className="text-[10px] text-[#8b6f47] dark:text-[#d4a574]/60 font-bold uppercase mt-1">Dựa trên tổng công nợ hiện tại</p>
+                                            <div className="h-[260px] w-full">
+                                                {rankingSource.length > 0 ? (
+                                                    <Bar
+                                                        data={{
+                                                            labels: rankingSource.map(p => (p.name?.length > 18 ? `${p.name.slice(0, 18)}…` : p.name)),
+                                                            datasets: [{
+                                                                label: customerChartMetric === 'debt' ? 'Tổng nợ' : 'Doanh số',
+                                                                data: rankingSource.map(p => customerChartMetric === 'debt' ? (p.totalDebt || 0) : (p.totalRevenue || 0)),
+                                                                backgroundColor: rankingSource.map((_, idx) =>
+                                                                    idx === 0
+                                                                        ? '#2d5016'
+                                                                        : idx < 3
+                                                                            ? 'rgba(45, 80, 22, 0.78)'
+                                                                            : 'rgba(139, 111, 71, 0.45)'
+                                                                ),
+                                                                hoverBackgroundColor: '#2d5016',
+                                                                borderRadius: 6,
+                                                                borderSkipped: false,
+                                                                maxBarThickness: 18,
+                                                            }],
+                                                        }}
+                                                        options={{
+                                                            indexAxis: 'y',
+                                                            responsive: true,
+                                                            maintainAspectRatio: false,
+                                                            onClick: (_evt, elements) => {
+                                                                if (elements && elements.length > 0) {
+                                                                    const idx = elements[0].index;
+                                                                    const target = rankingSource[idx];
+                                                                    if (target?.id) fetchDetailOrders('partner', target.id, target.name);
+                                                                }
+                                                            },
+                                                            onHover: (event, chartElement) => {
+                                                                if (event?.native?.target) {
+                                                                    event.native.target.style.cursor = chartElement.length ? 'pointer' : 'default';
+                                                                }
+                                                            },
+                                                            plugins: {
+                                                                legend: { display: false },
+                                                                tooltip: {
+                                                                    enabled: false,
+                                                                    external: createGlassTooltip({
+                                                                        id: 'reports-customer-tooltip',
+                                                                        getHeader: ({ tooltip }) => {
+                                                                            const idx = tooltip.dataPoints[0]?.dataIndex ?? 0;
+                                                                            const p = rankingSource[idx];
+                                                                            return {
+                                                                                badge: `HẠNG #${idx + 1} • ${customerChartMetric === 'debt' ? 'CÔNG NỢ' : 'DOANH SỐ'}`,
+                                                                                title: p?.name || '',
+                                                                                subtitle: p?.phone ? `SĐT: ${p.phone}` : undefined,
+                                                                            };
+                                                                        },
+                                                                        getRows: ({ tooltip }) => {
+                                                                            const idx = tooltip.dataPoints[0]?.dataIndex ?? 0;
+                                                                            const p = rankingSource[idx];
+                                                                            if (!p) return [];
+                                                                            const debtPct = totalSystemDebt > 0 ? ((p.totalDebt || 0) / totalSystemDebt) * 100 : 0;
+                                                                            if (customerChartMetric === 'debt') {
+                                                                                return [
+                                                                                    {
+                                                                                        label: 'Tổng nợ hiện tại',
+                                                                                        value: `${formatNumber(Math.round(p.totalDebt || 0))} ₫`,
+                                                                                        color: '#2d5016',
+                                                                                        highlight: true,
+                                                                                    },
+                                                                                    {
+                                                                                        label: 'Tỷ trọng hệ thống',
+                                                                                        value: `${debtPct.toFixed(1)}%`,
+                                                                                        color: '#d4a574',
+                                                                                    },
+                                                                                    {
+                                                                                        label: 'Doanh số trong kỳ',
+                                                                                        value: `${formatNumber(Math.round(p.totalRevenue || 0))} ₫ (${p.orderCount || 0} đơn)`,
+                                                                                        color: '#4a7c59',
+                                                                                    },
+                                                                                    {
+                                                                                        label: 'Lợi nhuận (% LN)',
+                                                                                        value: `${formatNumber(Math.round(p.totalProfit || 0))} ₫ (${(p.profitMargin !== undefined ? Number(p.profitMargin) : (p.totalRevenue > 0 ? ((p.totalProfit || 0) / p.totalRevenue) * 100 : 0)).toFixed(1)}%)`,
+                                                                                        color: '#059669',
+                                                                                    },
+                                                                                ];
+                                                                            }
+                                                                            const revMargin = p.profitMargin !== undefined
+                                                                                ? Number(p.profitMargin)
+                                                                                : (p.totalRevenue > 0 ? ((p.totalProfit || 0) / p.totalRevenue) * 100 : 0);
+                                                                            return [
+                                                                                {
+                                                                                    label: 'Doanh số trong kỳ',
+                                                                                    value: `${formatNumber(Math.round(p.totalRevenue || 0))} ₫`,
+                                                                                    color: '#2d5016',
+                                                                                    highlight: true,
+                                                                                },
+                                                                                {
+                                                                                    label: 'Lợi nhuận (% LN)',
+                                                                                    value: `${formatNumber(Math.round(p.totalProfit || 0))} ₫ (${revMargin.toFixed(1)}%)`,
+                                                                                    color: revMargin >= 15 ? '#059669' : revMargin >= 5 ? '#d97706' : '#e11d48',
+                                                                                },
+                                                                                {
+                                                                                    label: 'Số đơn hàng',
+                                                                                    value: `${p.orderCount || 0} đơn`,
+                                                                                    color: '#4a7c59',
+                                                                                },
+                                                                                {
+                                                                                    label: 'Tổng nợ hiện tại',
+                                                                                    value: `${formatNumber(Math.round(p.totalDebt || 0))} ₫`,
+                                                                                    color: (p.totalDebt || 0) > 0 ? '#e11d48' : '#10b981',
+                                                                                },
+                                                                            ];
+                                                                        },
+                                                                        getFooter: () => 'Bấm vào cột để xem chi tiết đơn hàng →',
+                                                                    }),
+                                                                },
+                                                            },
+                                                            scales: {
+                                                                x: {
+                                                                    beginAtZero: true,
+                                                                    border: { display: false },
+                                                                    grid: { color: 'rgba(139, 111, 71, 0.08)', borderDash: [4, 4] },
+                                                                    ticks: {
+                                                                        font: { family: getAppFontFamily(), size: 10, weight: 'bold' },
+                                                                        color: '#8b6f47',
+                                                                        maxTicksLimit: 6,
+                                                                        callback: (val) => formatCompactVnd(val),
+                                                                    },
+                                                                },
+                                                                y: {
+                                                                    border: { display: false },
+                                                                    grid: { display: false },
+                                                                    ticks: {
+                                                                        font: { family: getAppFontFamily(), size: 11, weight: 'bold' },
+                                                                        color: '#5c4b32',
+                                                                    },
+                                                                },
+                                                            },
+                                                        }}
+                                                    />
+                                                ) : (
+                                                    <div className="h-full flex items-center justify-center text-xs font-bold text-slate-400 uppercase">
+                                                        Chưa có dữ liệu khách hàng
+                                                    </div>
+                                                )}
                                             </div>
-                                            <button className="bg-primary/10 text-primary text-[10px] font-black px-4 py-2 rounded-full border border-primary/20 hover:bg-primary hover:text-white transition-all shadow-none">
-                                                KHÁCH NỢ NHIỀU
-                                            </button>
-                                        </div>
-                                        <div className="h-[208px]">
-                                            <Line
-                                                data={{
-                                                    labels: [...partnerReportData].sort((a, b) => b.totalDebt - a.totalDebt).slice(0, 40).map(p => p.name),
-                                                    datasets: [{
-                                                        label: 'Tiền Nợ',
-                                                        data: [...partnerReportData].sort((a, b) => b.totalDebt - a.totalDebt).slice(0, 40).map(p => p.totalDebt),
-                                                        showLine: false, // Pure dot chart
-                                                        pointRadius: 4.5,
-                                                        pointHoverRadius: 8,
-                                                        pointBackgroundColor: '#2d5016', // Forest green dots
-                                                        pointBorderColor: '#d4a574',    // Gold borders
-                                                        pointBorderWidth: 1.5
-                                                    }]
-                                                }}
-                                                options={{
-                                                    responsive: true,
-                                                    maintainAspectRatio: false,
-                                                    plugins: {
-                                                        legend: { display: false },
-                                                        tooltip: {
-                                                            backgroundColor: 'rgba(45, 80, 22, 0.95)',
-                                                            padding: 12,
-                                                            titleFont: { family: getAppFontFamily(), size: 12, weight: 'bold' },
-                                                            bodyFont: { family: getAppFontFamily(), size: 14, weight: 'bold' },
-                                                            borderRadius: 12,
-                                                            callbacks: {
-                                                                title: (context) => `Khách hàng: ${context[0].label}`,
-                                                                label: (ctx) => ` Nợ: ${formatNumber(ctx.raw)} VNĐ`
-                                                            }
-                                                        }
-                                                    },
-                                                    scales: {
-                                                        x: { grid: { display: false }, ticks: { display: false } },
-                                                        y: { grid: { borderDash: [5, 5], color: 'rgba(212, 165, 116, 0.08)' }, ticks: { font: { family: getAppFontFamily(), size: 8, weight: 'bold' }, color: '#8b6f47', callback: (val) => val >= 1e6 ? `${(val / 1e6).toFixed(0)}M` : formatNumber(val) } }
-                                                    }
-                                                }}
-                                            />
                                         </div>
                                     </div>
-                                </div>
-                            )}
+                                );
+                            })()}
 
                                 {/* Generic Data Table */}
                                 <div className="pos-card bg-transparent rounded-2xl border border-border overflow-hidden flex flex-col shadow-none">
-                                    <div className="p-4 px-6 border-b border-border bg-primary/5 text-primary font-black uppercase tracking-widest text-xs">
-                                        Chi tiết báo cáo
+                                    <div className="p-4 px-6 border-b border-border bg-primary/5 flex flex-wrap items-center justify-between gap-3">
+                                        <span className="text-primary font-black uppercase tracking-widest text-xs">
+                                            Chi tiết báo cáo
+                                        </span>
+                                        {activeTab === 'inventory' && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowInventoryChart(true)}
+                                                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all active:scale-[0.98] bg-primary/10 text-primary border border-primary/20 hover:bg-primary hover:text-white"
+                                            >
+                                                <Activity size={15} />
+                                                Biểu đồ Nhập / Xuất
+                                            </button>
+                                        )}
                                     </div>
                                     <div className="overflow-x-auto">
                                         <table className="w-full text-left text-sm">
@@ -906,6 +1304,8 @@ export default function ReportsBoard() {
                                                             <ThSort label="Khách Hàng" sortKey="name" current={sortConfig} onSort={setSortConfig} className="py-4" />
                                                             <ThSort label="Số Đơn" sortKey="orderCount" current={sortConfig} onSort={setSortConfig} className="py-4 text-right" />
                                                             <ThSort label="Doanh Số" sortKey="totalRevenue" current={sortConfig} onSort={setSortConfig} className="py-4 text-right" />
+                                                            <ThSort label="Lợi Nhuận" sortKey="totalProfit" current={sortConfig} onSort={setSortConfig} className="py-4 text-right" />
+                                                            <ThSort label="% LN" sortKey="profitMargin" current={sortConfig} onSort={setSortConfig} className="py-4 text-center" />
                                                             <ThSort label="Nợ Tăng" sortKey="debtIncrease" current={sortConfig} onSort={setSortConfig} className="py-4 text-right" />
                                                             <ThSort label="Tổng Nợ" sortKey="totalDebt" current={sortConfig} onSort={setSortConfig} className="py-4 text-right text-red-600" />
                                                         </>
@@ -946,18 +1346,65 @@ export default function ReportsBoard() {
                                                         <td className="px-6 py-3.5 text-right font-black text-emerald-600">{formatNumber(Math.round(row.profit))} ₫</td>
                                                     </tr>
                                                 ))}
-                                                {activeTab === 'customers' && partnerReport.slice((page - 1) * itemsPerPage, page * itemsPerPage).map(row => (
-                                                    <tr key={row.id} onClick={() => fetchDetailOrders('partner', row.id, row.name)} className="hover:bg-primary/5 transition-colors border-b border-border cursor-pointer group">
-                                                        <td className="px-6 py-3.5"><div className="flex justify-between items-center"><button type="button" onClick={(e) => { e.stopPropagation(); fetchDetailOrders('partner', row.id, row.name); }} className="font-black hover:underline text-primary text-left">{row.name}</button><button type="button" onClick={(e) => { e.stopPropagation(); fetchDetailOrders('partner', row.id, row.name); }} className="p-1.5 opacity-0 group-hover:opacity-100 bg-primary/10 text-primary rounded-xl hover:bg-primary/20 transition-all"><Search size={14} /></button></div></td>
-                                                        <td className="px-6 py-3.5 text-right font-bold text-slate-600 dark:text-slate-400">{row.orderCount}</td>
-                                                        <td className="px-6 py-3.5 text-right font-black text-slate-800 dark:text-white">{formatNumber(Math.round(row.totalRevenue))} ₫</td>
-                                                        <td className="px-6 py-3.5 text-right font-black text-orange-500">{formatNumber(Math.round(row.debtIncrease))} ₫</td>
-                                                        <td className="px-6 py-3.5 text-right font-black text-red-600">{formatNumber(Math.round(row.totalDebt))} ₫</td>
-                                                    </tr>
-                                                ))}
+                                                {activeTab === 'customers' && partnerReport.slice((page - 1) * itemsPerPage, page * itemsPerPage).map(row => {
+                                                    const margin = row.profitMargin !== undefined
+                                                        ? Number(row.profitMargin)
+                                                        : (row.totalRevenue > 0 ? ((row.totalProfit || 0) / row.totalRevenue) * 100 : 0);
+                                                    const marginCls = margin >= 15
+                                                        ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/25"
+                                                        : margin >= 5
+                                                            ? "bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/25"
+                                                            : "bg-rose-500/12 text-rose-700 dark:text-rose-300 border-rose-500/25";
+                                                    return (
+                                                        <tr key={row.id} onClick={() => fetchDetailOrders('partner', row.id, row.name)} className="hover:bg-primary/5 transition-colors border-b border-border cursor-pointer group">
+                                                            <td className="px-6 py-3.5"><div className="flex justify-between items-center"><button type="button" onClick={(e) => { e.stopPropagation(); fetchDetailOrders('partner', row.id, row.name); }} className="font-black hover:underline text-primary text-left">{row.name}</button><button type="button" onClick={(e) => { e.stopPropagation(); fetchDetailOrders('partner', row.id, row.name); }} className="p-1.5 opacity-0 group-hover:opacity-100 bg-primary/10 text-primary rounded-xl hover:bg-primary/20 transition-all"><Search size={14} /></button></div></td>
+                                                            <td className="px-6 py-3.5 text-right font-bold text-slate-600 dark:text-slate-400">{row.orderCount}</td>
+                                                            <td className="px-6 py-3.5 text-right font-black text-slate-800 dark:text-white">{formatNumber(Math.round(row.totalRevenue))} ₫</td>
+                                                            <td className="px-6 py-3.5 text-right font-black text-emerald-600 dark:text-emerald-400 tabular-nums">{formatNumber(Math.round(row.totalProfit || 0))} ₫</td>
+                                                            <td className="px-6 py-3.5 text-center">
+                                                                <span className={cn("inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-black tabular-nums border", marginCls)}>
+                                                                    {margin.toFixed(1)}%
+                                                                </span>
+                                                            </td>
+                                                            <td className="px-6 py-3.5 text-right font-black text-orange-500">{formatNumber(Math.round(row.debtIncrease))} ₫</td>
+                                                            <td className="px-6 py-3.5 text-right font-black text-red-600">{formatNumber(Math.round(row.totalDebt))} ₫</td>
+                                                        </tr>
+                                                    );
+                                                })}
                                                 {activeTab === 'inventory' && inventoryReport.slice((page - 1) * itemsPerPage, page * itemsPerPage).map(row => (
-                                                    <tr key={row.id} onClick={() => fetchDetailOrders('product', row.id, row.name)} className="hover:bg-primary/5 transition-colors border-b border-border cursor-pointer group">
-                                                        <td className="px-6 py-3.5"><div className="flex justify-between items-center"><span className="font-bold text-slate-800 dark:text-white group-hover:text-primary transition-colors">{row.name}</span><button type="button" onClick={(e) => { e.stopPropagation(); fetchDetailOrders('product', row.id, row.name); }} className="p-1.5 opacity-0 group-hover:opacity-100 bg-primary/10 text-primary rounded-xl hover:bg-primary/20 transition-all"><Search size={14} /></button></div></td>
+                                                    <tr key={row.id} onClick={() => fetchDetailOrders('product', row.id, row.name)} className={cn("hover:bg-primary/5 transition-colors border-b border-border cursor-pointer group", showInventoryChart && selectedInvProducts.some(p => p.id === row.id) && "bg-primary/5")}>
+                                                        <td className="px-6 py-3.5">
+                                                            <div className="flex justify-between items-center gap-2">
+                                                                <div>
+                                                                    <div className="font-bold text-slate-800 dark:text-white group-hover:text-primary transition-colors">{row.name}</div>
+                                                                    {row.code && <div className="text-[11px] text-slate-400 font-bold">{row.code}{row.unit ? ` • ${row.unit}` : ''}</div>}
+                                                                </div>
+                                                                <div className="flex items-center gap-1.5 shrink-0">
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={(e) => { e.stopPropagation(); handleOpenProductTrend(row); }}
+                                                                        className={cn(
+                                                                            "px-2.5 py-1.5 rounded-xl transition-all flex items-center gap-1 text-[11px] font-black",
+                                                                            showInventoryChart && selectedInvProducts.some(p => p.id === row.id)
+                                                                                ? "bg-primary text-white opacity-100"
+                                                                                : "bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-600 hover:text-white opacity-80 group-hover:opacity-100"
+                                                                        )}
+                                                                        title="Xem biểu đồ xu hướng Nhập / Xuất của sản phẩm này"
+                                                                    >
+                                                                        <TrendingUp size={13} />
+                                                                        <span className="hidden sm:inline">Biểu đồ</span>
+                                                                    </button>
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={(e) => { e.stopPropagation(); fetchDetailOrders('product', row.id, row.name); }}
+                                                                        className="p-1.5 opacity-0 group-hover:opacity-100 bg-primary/10 text-primary rounded-xl hover:bg-primary/20 transition-all"
+                                                                        title="Xem các giao dịch của sản phẩm này"
+                                                                    >
+                                                                        <Search size={14} />
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+                                                        </td>
                                                         <td className="px-6 py-3.5 text-center font-bold text-slate-600 dark:text-slate-400">{formatNumber(row.openingStock)}</td>
                                                         <td className="px-6 py-3.5 text-center font-bold text-blue-600">+{row.importQty}</td>
                                                         <td className="px-6 py-3.5 text-center font-bold text-orange-600">-{row.exportQty}</td>
@@ -1093,6 +1540,23 @@ export default function ReportsBoard() {
                     )}
                 </AnimatePresence>
             </Portal>
+
+            {/* Inventory Import/Export Trend Modal */}
+            <InventoryTrendModal
+                isOpen={showInventoryChart}
+                onClose={() => setShowInventoryChart(false)}
+                selectedProducts={selectedInvProducts}
+                onChangeSelectedProducts={setSelectedInvProducts}
+                products={products}
+                inventoryReportData={inventoryReportData}
+                initialFilterMode={filterMode}
+                initialExactDate={exactDate}
+                initialMonth={selectedMonth}
+                initialQuarter={selectedQuarter}
+                initialYear={selectedYear}
+                initialCustomRange={customRange}
+                selectedBrand={selectedBrand}
+            />
 
             {/* Order Edit Popup */}
             <OrderEditPopup 

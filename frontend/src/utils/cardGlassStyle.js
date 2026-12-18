@@ -1,0 +1,227 @@
+import { useSyncExternalStore } from "react";
+
+const GLASS_THEME_KEY = "lyang_glass_theme";
+const MANGA_THEME_KEY = "lyang_manga_theme";
+
+const hexToRgba = (hex, alpha) => {
+  if (!hex) return `rgba(16, 185, 129, ${alpha})`;
+  const clean = hex.replace("#", "");
+  if (clean.length !== 6) return `rgba(16, 185, 129, ${alpha})`;
+  const r = parseInt(clean.substring(0, 2), 16);
+  const g = parseInt(clean.substring(2, 4), 16);
+  const b = parseInt(clean.substring(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+};
+
+export function getGlassTheme() {
+  if (typeof window === "undefined") return false;
+  try {
+    if (localStorage.getItem(MANGA_THEME_KEY) === "true") return false;
+    const saved = localStorage.getItem(GLASS_THEME_KEY);
+    // Default to Glass theme if user hasn't explicitly chosen Blur or Manga
+    return saved === null ? true : saved === "true";
+  } catch {
+    return false;
+  }
+}
+
+export function syncGlassCssVars() {
+  if (typeof document === "undefined") return;
+  try {
+    const savedOpacity = localStorage.getItem("ui_dashboard_card_glass_opacity");
+    const opacityNum = savedOpacity !== null ? parseInt(savedOpacity, 10) : 40;
+    const savedBlur = localStorage.getItem("ui_dashboard_card_glass_blur");
+    const blurNum = savedBlur !== null ? parseInt(savedBlur, 10) : 16;
+    const opacity = Math.max(0.08, Math.min(0.95, (Number.isFinite(opacityNum) ? opacityNum : 40) / 100));
+    const blur = Math.max(0, Math.min(32, Number.isFinite(blurNum) ? blurNum : 16));
+    document.documentElement.style.setProperty("--glass-opacity", String(opacity));
+    document.documentElement.style.setProperty("--glass-blur", `${blur}px`);
+  } catch {
+    // ignore
+  }
+}
+
+export function applyGlassThemeClass(enabled) {
+  if (typeof document === "undefined") return;
+  syncGlassCssVars();
+  if (enabled) {
+    document.documentElement.classList.add("theme-glass");
+  } else {
+    document.documentElement.classList.remove("theme-glass");
+  }
+}
+
+export function setGlassTheme(enabled) {
+  const val = Boolean(enabled);
+  try {
+    localStorage.setItem(GLASS_THEME_KEY, val ? "true" : "false");
+  } catch {
+    // ignore
+  }
+  applyGlassThemeClass(val);
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("glass_theme_changed", { detail: { enabled: val } }));
+    window.dispatchEvent(new Event("lyang-card-glass-changed"));
+  }
+}
+
+// Auto-apply saved Glass theme class on module import
+if (typeof window !== "undefined") {
+  applyGlassThemeClass(getGlassTheme());
+  window.addEventListener("lyang-card-glass-changed", syncGlassCssVars);
+}
+
+// Shared singleton observer + event hub for all glass theme & card glass consumers
+// (Replaces N duplicate MutationObservers + 4*N window listeners with 1 shared instance)
+let glassRevision = 0;
+let cachedGlassTheme = getGlassTheme();
+const styleSnapshotCache = new Map();
+const glassListeners = new Set();
+let glassHubInitialized = false;
+
+const bumpGlassHub = () => {
+  const nextGlass = getGlassTheme();
+  cachedGlassTheme = nextGlass;
+
+  let anyChanged = false;
+  styleSnapshotCache.forEach((entry, key) => {
+    const nextStyle = getDashboardCardGlassStyle(entry.options);
+    const nextJson = JSON.stringify(nextStyle);
+    if (nextJson !== entry.json) {
+      entry.style = nextStyle;
+      entry.json = nextJson;
+      anyChanged = true;
+    }
+  });
+
+  if (anyChanged || styleSnapshotCache.size === 0) {
+    glassRevision += 1;
+    glassListeners.forEach((cb) => cb());
+  } else {
+    // Still notify if only isGlass boolean changed
+    glassRevision += 1;
+    glassListeners.forEach((cb) => cb());
+  }
+};
+
+const ensureGlassHub = () => {
+  if (glassHubInitialized || typeof window === "undefined") return;
+  glassHubInitialized = true;
+
+  let scheduled = false;
+  const scheduleBump = () => {
+    if (scheduled) return;
+    scheduled = true;
+    queueMicrotask(() => {
+      scheduled = false;
+      bumpGlassHub();
+    });
+  };
+
+  window.addEventListener("lyang-card-glass-changed", scheduleBump);
+  window.addEventListener("glass_theme_changed", scheduleBump);
+  window.addEventListener("manga_theme_changed", scheduleBump);
+  window.addEventListener("storage", scheduleBump);
+
+  if (typeof MutationObserver !== "undefined" && typeof document !== "undefined") {
+    const observer = new MutationObserver(scheduleBump);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+  }
+};
+
+const subscribeGlassHub = (cb) => {
+  ensureGlassHub();
+  glassListeners.add(cb);
+  return () => glassListeners.delete(cb);
+};
+
+export const useGlassTheme = () => {
+  return useSyncExternalStore(
+    subscribeGlassHub,
+    () => {
+      ensureGlassHub();
+      return cachedGlassTheme;
+    },
+    () => false
+  );
+};
+
+/**
+ * Mirrors Dashboard's getCardGlassStyle() when Theme Glass is active.
+ * Returns {} when in Theme Blur (Original) or Theme Manga so original styles apply cleanly.
+ */
+export const getDashboardCardGlassStyle = ({ opacityScale = 1, includeGlow = true, force = false } = {}) => {
+  if (typeof document === "undefined") return {};
+  if (!force && !getGlassTheme()) return {};
+
+  const isDark = document.documentElement.classList.contains("dark");
+  const hasWallpaper = document.documentElement.classList.contains("has-wallpaper");
+  const cardGlassEnabled = localStorage.getItem("ui_dashboard_card_glass") !== "false";
+
+  const savedOpacity = localStorage.getItem("ui_dashboard_card_glass_opacity");
+  const cardGlassOpacity = savedOpacity !== null ? parseInt(savedOpacity, 10) : 40;
+
+  const savedBlur = localStorage.getItem("ui_dashboard_card_glass_blur");
+  const cardGlassBlur = savedBlur !== null ? parseInt(savedBlur, 10) : 16;
+
+  const opacity = Math.min(0.96, ((Number.isFinite(cardGlassOpacity) ? cardGlassOpacity : 40) / 100) * opacityScale);
+  const blur = Number.isFinite(cardGlassBlur) ? cardGlassBlur : 16;
+
+  const style = {
+    backgroundColor: isDark ? "rgba(13, 20, 14, 0.92)" : "rgba(255, 255, 255, 0.9)",
+    backgroundImage: isDark
+      ? "radial-gradient(circle at 0% 0%, rgba(74, 222, 128, 0.11) 0%, transparent 48%), radial-gradient(circle at 100% 100%, rgba(212, 165, 116, 0.10) 0%, transparent 52%)"
+      : "radial-gradient(circle at 0% 0%, rgba(45, 80, 22, 0.10) 0%, transparent 48%), radial-gradient(circle at 100% 100%, rgba(212, 165, 116, 0.15) 0%, transparent 52%)",
+    borderColor: isDark ? "rgba(74, 222, 128, 0.16)" : "rgba(45, 80, 22, 0.13)",
+    boxShadow: isDark
+      ? "0 16px 38px -16px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.06)"
+      : "0 12px 32px -14px rgba(45, 80, 22, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.85)",
+  };
+
+  if (cardGlassEnabled && hasWallpaper) {
+    style.backgroundColor = isDark
+      ? `rgba(14, 20, 15, ${Math.min(1, opacity * 0.9)})`
+      : `rgba(255, 255, 255, ${opacity})`;
+    if (blur > 0) {
+      style.backdropFilter = `blur(${blur}px)`;
+      style.WebkitBackdropFilter = `blur(${blur}px)`;
+    }
+  }
+
+  if (includeGlow) {
+    const glowEnabled = localStorage.getItem("ui_dashboard_card_glow_enabled") === "true";
+    const glowSize = parseInt(localStorage.getItem("ui_dashboard_card_glow_size") || "0", 10);
+    if (glowEnabled && glowSize > 0) {
+      const glowOpacity = parseInt(localStorage.getItem("ui_dashboard_card_glow_opacity") || "50", 10) / 100;
+      const glowColor = localStorage.getItem("ui_dashboard_card_glow_color") || "#10b981";
+      style.boxShadow = `0 0 ${glowSize}px ${Math.round(glowSize * 0.25)}px ${hexToRgba(glowColor, glowOpacity)}, 0 10px 30px rgba(0,0,0,0.08)`;
+      style.borderColor = hexToRgba(glowColor, Math.min(1, glowOpacity + 0.3));
+    }
+  }
+
+  return style;
+};
+
+export const useCardGlassStyle = (options = {}) => {
+  const { opacityScale = 1, includeGlow = true, force = false } = options;
+  const key = `${opacityScale}|${includeGlow ? 1 : 0}|${force ? 1 : 0}`;
+
+  const getSnapshot = () => {
+    ensureGlassHub();
+    let entry = styleSnapshotCache.get(key);
+    if (!entry) {
+      const normalized = { opacityScale, includeGlow, force };
+      const style = getDashboardCardGlassStyle(normalized);
+      entry = { options: normalized, style, json: JSON.stringify(style) };
+      styleSnapshotCache.set(key, entry);
+    }
+    return entry.style;
+  };
+
+  // Subscribe to shared glass hub; snapshot reference only changes when computed style actually changes
+  void glassRevision;
+  return useSyncExternalStore(subscribeGlassHub, getSnapshot, getSnapshot);
+};

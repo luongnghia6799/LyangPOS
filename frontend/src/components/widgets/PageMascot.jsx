@@ -284,7 +284,8 @@ const PageMascot = ({ onOpenSettings, onPosChange, onOpenAiConsultant }) => {
 
   useEffect(() => {
     if (!config.enabled) return;
-    if (typeof window !== 'undefined' && /\/(pos|purchase)(-lite)?(\/|$)/i.test(window.location.pathname)) return;
+    const currentRoute = typeof window !== 'undefined' ? `${window.location.pathname}${window.location.hash}` : '';
+    if (/\/(pos|purchase)(-lite)?(\/|$|\?)/i.test(currentRoute)) return;
 
     const handlePointerMove = (e) => {
       lastPointerRef.current.x = e.clientX;

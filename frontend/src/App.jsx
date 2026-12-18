@@ -12,6 +12,7 @@ import LoadingOverlay from './components/layout/LoadingOverlay';
 import CustomCursor from './components/layout/CustomCursor';
 import GlobalReminderAlert from './components/modals/GlobalReminderAlert';
 import ReminderModal from './components/modals/ReminderModal';
+import NativePrintModal from './components/modals/NativePrintModal';
 import PageMascot from './components/widgets/PageMascot';
 import MascotPopover from './components/widgets/MascotPopover';
 import AiConsultantModal from './components/modals/AiConsultantModal';
@@ -461,8 +462,7 @@ const AppLayout = () => {
             {isLiteMode && ['/', '/pos', '/purchase', '/history', '/summary', '/ledger', '/settings'].includes(location.pathname) ? (
               <LiteKeepAlive />
             ) : (
-              <AnimatePresence mode="wait">
-                <Routes location={location} key={location.pathname}>
+              <Routes location={location} key={location.pathname}>
                 <Route path="/" element={
                   isMobile ? <Navigate to="/mobile-dashboard" /> :
                     (isLiteMode ? <PageWrapper><DashboardLite /></PageWrapper> :
@@ -518,7 +518,6 @@ const AppLayout = () => {
                 <Route path="/typing" element={<RoleProtectedRoute allowedRoles={['admin', 'accountant', 'user']}><PageWrapper><TypingPractice /></PageWrapper></RoleProtectedRoute>} />
                 <Route path="/ai-consultant" element={<PageWrapper><AiConsultant /></PageWrapper>} />
               </Routes>
-            </AnimatePresence>
             )}
           </Suspense>
         </Layout>
@@ -823,58 +822,44 @@ function App() {
             <Toaster 
               position="top-center" 
               reverseOrder={false} 
-              gutter={12}
+              gutter={10}
               containerStyle={{
-                top: 24,
+                top: 20,
                 zIndex: 99999999,
               }}
               toastOptions={{
                 className: 'lyang-hot-toast',
-                duration: 3500,
+                duration: 3200,
                 style: {
-                  background: 'rgba(11, 20, 26, 0.94)',
-                  backdropFilter: 'blur(20px) saturate(180%)',
-                  WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-                  border: '1px solid rgba(16, 185, 129, 0.35)',
-                  boxShadow: '0 20px 40px -12px rgba(0, 0, 0, 0.8), 0 0 25px rgba(16, 185, 129, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.15)',
-                  color: '#f8fafc',
-                  padding: '11px 20px',
-                  borderRadius: '16px',
-                  fontSize: '13.5px',
+                  padding: '10px 16px',
+                  borderRadius: '14px',
+                  fontSize: '13px',
                   fontWeight: '600',
-                  letterSpacing: '0.01em',
+                  letterSpacing: '0.005em',
+                  maxWidth: '460px',
                 },
                 success: {
-                  duration: 3200,
+                  duration: 3000,
+                  className: 'lyang-hot-toast lyang-toast-success',
                   iconTheme: {
-                    primary: '#10b981',
-                    secondary: '#022c22',
-                  },
-                  style: {
-                    border: '1px solid rgba(16, 185, 129, 0.45)',
-                    boxShadow: '0 20px 40px -12px rgba(0, 0, 0, 0.8), 0 0 30px rgba(16, 185, 129, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.2)',
+                    primary: '#2d5016',
+                    secondary: '#ffffff',
                   },
                 },
                 error: {
                   duration: 4000,
+                  className: 'lyang-hot-toast lyang-toast-error',
                   iconTheme: {
                     primary: '#f43f5e',
-                    secondary: '#4c0519',
-                  },
-                  style: {
-                    border: '1px solid rgba(244, 63, 94, 0.45)',
-                    boxShadow: '0 20px 40px -12px rgba(0, 0, 0, 0.8), 0 0 30px rgba(244, 63, 94, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.2)',
+                    secondary: '#ffffff',
                   },
                 },
                 loading: {
                   duration: Infinity,
+                  className: 'lyang-hot-toast lyang-toast-loading',
                   iconTheme: {
-                    primary: '#38bdf8',
-                    secondary: '#082f49',
-                  },
-                  style: {
-                    border: '1px solid rgba(56, 189, 248, 0.45)',
-                    boxShadow: '0 20px 40px -12px rgba(0, 0, 0, 0.8), 0 0 30px rgba(56, 189, 248, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.2)',
+                    primary: '#0ea5e9',
+                    secondary: '#ffffff',
                   },
                 },
               }}
@@ -885,6 +870,7 @@ function App() {
             <AppWallpaper />
             <GlobalScreensaver />
             <SakugaVFXLayer />
+            <NativePrintModal />
 
             {/* Global Reminder Banner & Sound Alert across all tabs */}
             <GlobalReminderAlert onOpenManager={() => setShowReminderModal(true)} />

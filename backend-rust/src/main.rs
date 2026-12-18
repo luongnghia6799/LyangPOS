@@ -188,6 +188,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/reports/product-sales", get(routes::report::get_report_product_sales))
         .route("/api/reports/partner-sales", get(routes::report::get_report_partner_sales))
         .route("/api/reports/inventory-flow", get(routes::report::get_report_inventory_flow))
+        .route("/api/reports/inventory-chart", get(routes::report::get_report_inventory_chart))
         .route("/api/reports/brands", get(routes::report::get_report_brands))
         .route("/api/reports/purchase-sales", get(routes::report::get_report_purchase_sales))
         .route("/api/reports/products", get(routes::report::report_products))

@@ -329,16 +329,16 @@ export default function POSHistoryPanel({ partner, isOpen, onClose, onAddToCart,
             <Portal zIndex={99999}>
                 <AnimatePresence>
                 {isOpen && (
-                    <div className="fixed inset-0 z-[99999] flex justify-end font-sans" style={{ contain: 'layout style' }}>
+                    <div className="fixed inset-0 z-[99999] flex justify-end items-stretch p-2.5 sm:p-3.5 font-sans" style={{ contain: 'layout style' }}>
                         <m.div
                             {...BACKDROP_MOTION}
                             onClick={onClose}
-                            className="absolute inset-0 bg-black/50 backdrop-blur-[3px] transform-gpu"
+                            className="fixed inset-0 bg-slate-950/45 dark:bg-black/70 transform-gpu"
                             style={BACKDROP_STYLE}
                         />
                         <m.div
                             {...DRAWER_RIGHT_MOTION}
-                            className="manga-drawer relative w-full max-w-[450px] h-full bg-[#fcfbf9] dark:bg-[#071510] shadow-[-18px_0_45px_rgba(0,0,0,0.18)] dark:shadow-[-18px_0_60px_rgba(0,0,0,0.75)] flex flex-col border-l border-stone-200 dark:border-white/10 text-stone-900 dark:text-white transform-gpu"
+                            className="manga-drawer relative w-full max-w-[450px] h-full bg-[#fcfbf9] dark:bg-[#071510] rounded-[26px] shadow-[0_24px_64px_-16px_rgba(0,0,0,0.32)] dark:shadow-[0_24px_64px_-16px_rgba(0,0,0,0.75)] flex flex-col border border-stone-200 dark:border-white/10 overflow-hidden text-stone-900 dark:text-white transform-gpu"
                             style={DRAWER_STYLE}
                         >
                         {/* Header */}

@@ -74,11 +74,14 @@ import {
     Droplet
 } from 'lucide-react';
 import { formatCurrency, formatNumber, formatDebt, cn } from '../../lib/utils';
+import { createGlassTooltip } from '../../utils/chartGlassTooltip';
 import { checkIsAdmin } from '../../lib/auth';
 import Toast from '../../components/widgets/Toast';
 import LoadingOverlay from '../../components/layout/LoadingOverlay';
 import Portal from '../../components/widgets/Portal';
+import AnimatedNumber from '../../components/widgets/AnimatedNumber';
 import { getMangaTheme, setMangaTheme, sakugaVfx } from '../../lib/sakugaVfx';
+import { getGlassTheme, setGlassTheme, useGlassTheme, syncGlassCssVars } from '../../utils/cardGlassStyle';
 
 
 ChartJS.register(
@@ -151,7 +154,13 @@ const applyMangaBorderVars = (color, borderWidth, shadowSize) => {
 };
 
 const MangaThemeToggleButton = memo(() => {
-    const [isManga, setIsManga] = useState(() => getMangaTheme());
+    const [activeTheme, setActiveTheme] = useState(() => {
+        if (getMangaTheme()) return 'manga';
+        if (getGlassTheme()) return 'glass';
+        return 'blur';
+    });
+    const isManga = activeTheme === 'manga';
+    const isGlass = activeTheme === 'glass';
     const [showMenu, setShowMenu] = useState(false);
     const [menuPos, setMenuPos] = useState({ top: 0, right: 16 });
     const [borderColor, setBorderColor] = useState(() => localStorage.getItem('manga_border_color') || '');
@@ -170,9 +179,17 @@ const MangaThemeToggleButton = memo(() => {
     }, [borderColor, borderWidth, shadowSize]);
 
     useEffect(() => {
-        const sync = () => setIsManga(getMangaTheme());
+        const sync = () => {
+            if (getMangaTheme()) setActiveTheme('manga');
+            else if (getGlassTheme()) setActiveTheme('glass');
+            else setActiveTheme('blur');
+        };
         window.addEventListener('manga_theme_changed', sync);
-        return () => window.removeEventListener('manga_theme_changed', sync);
+        window.addEventListener('glass_theme_changed', sync);
+        return () => {
+            window.removeEventListener('manga_theme_changed', sync);
+            window.removeEventListener('glass_theme_changed', sync);
+        };
     }, []);
 
     const menuRef = useRef(null);
@@ -207,26 +224,51 @@ const MangaThemeToggleButton = memo(() => {
         localStorage.setItem('manga_shadow_size', String(w));
     };
 
+    const selectTheme = (mode, e) => {
+        e?.stopPropagation();
+        if (mode === 'manga') {
+            setGlassTheme(false);
+            setMangaTheme(true);
+            setActiveTheme('manga');
+            if (e?.currentTarget) {
+                const rect = e.currentTarget.getBoundingClientRect();
+                requestAnimationFrame(() => {
+                    sakugaVfx.impactBurst(rect.left + rect.width * 0.5, rect.top + rect.height * 0.5, 'MANGA!', {
+                        accent: '#facc15',
+                        sfxFill: '#facc15',
+                        fontSize: 22
+                    });
+                });
+            }
+        } else if (mode === 'glass') {
+            setMangaTheme(false);
+            setGlassTheme(true);
+            setActiveTheme('glass');
+        } else {
+            setMangaTheme(false);
+            setGlassTheme(false);
+            setActiveTheme('blur');
+        }
+    };
+
     return (
-        <div ref={wrapRef} className="relative inline-flex">
+        <div ref={wrapRef} className="relative inline-flex items-center gap-0.5 p-0.5 rounded-full bg-primary/[0.06] dark:bg-white/[0.06] border border-primary/15 dark:border-white/10 shrink-0 select-none">
             <button
                 type="button"
-                onClick={(e) => {
-                    e.stopPropagation();
-                    const next = !isManga;
-                    setMangaTheme(next);
-                    setIsManga(next);
-                    if (next) {
-                        const rect = e.currentTarget.getBoundingClientRect();
-                        requestAnimationFrame(() => {
-                            sakugaVfx.impactBurst(rect.left + rect.width * 0.5, rect.top + rect.height * 0.5, 'MANGA!', {
-                                accent: '#facc15',
-                                sfxFill: '#facc15',
-                                fontSize: 22
-                            });
-                        });
-                    }
-                }}
+                onClick={(e) => selectTheme('blur', e)}
+                title="Theme Transparent (Giao diện gốc)"
+                className={cn(
+                    'w-7 h-7 rounded-full flex items-center justify-center cursor-pointer transition-all duration-150',
+                    activeTheme === 'blur'
+                        ? 'bg-white dark:bg-slate-800 text-primary dark:text-emerald-300 shadow-xs'
+                        : 'text-slate-500 dark:text-slate-400 hover:text-primary dark:hover:text-white'
+                )}
+            >
+                <Leaf size={13} strokeWidth={2.5} />
+            </button>
+            <button
+                type="button"
+                onClick={(e) => selectTheme('manga', e)}
                 onContextMenu={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
@@ -239,16 +281,28 @@ const MangaThemeToggleButton = memo(() => {
                     }
                     setShowMenu((v) => !v);
                 }}
-                title={isManga ? 'Đang bật Theme Manga (Chuột phải để chỉnh màu & độ dày viền)' : 'Bấm để chuyển sang Theme Manga / Anime (Chuột phải để chỉnh viền)'}
+                title="Theme Manga / Anime (Chuột phải để chỉnh viền)"
                 className={cn(
-                    'manga-toggle-btn flex items-center gap-1.5 px-2.5 py-1 rounded-full cursor-pointer transition-all duration-150 select-none text-[10px] font-black uppercase tracking-wider border shrink-0',
+                    'manga-toggle-btn w-7 h-7 rounded-full flex items-center justify-center cursor-pointer transition-all duration-150',
                     isManga
-                        ? 'bg-amber-400 text-zinc-950 border-zinc-950'
-                        : 'bg-primary/5 hover:bg-primary/15 dark:bg-white/5 dark:hover:bg-white/10 border-primary/20 dark:border-white/10 text-primary dark:text-emerald-300'
+                        ? 'bg-amber-400 text-zinc-950 shadow-xs'
+                        : 'text-slate-500 dark:text-slate-400 hover:text-amber-600 dark:hover:text-amber-300'
                 )}
             >
-                <span className={cn('w-2 h-2 rounded-full transition-colors', isManga ? 'bg-rose-600' : 'bg-primary/40 dark:bg-white/30')} />
-                <span>{isManga ? 'MANGA ON' : 'MANGA'}</span>
+                <Zap size={13} strokeWidth={2.6} />
+            </button>
+            <button
+                type="button"
+                onClick={(e) => selectTheme('glass', e)}
+                title="Theme Glass (Kính mờ & Gradient Botanical)"
+                className={cn(
+                    'w-7 h-7 rounded-full flex items-center justify-center cursor-pointer transition-all duration-150',
+                    isGlass
+                        ? 'bg-gradient-to-br from-[#2d5016] via-[#3c6c1e] to-[#1a350c] text-white shadow-xs'
+                        : 'text-slate-500 dark:text-slate-400 hover:text-primary dark:hover:text-emerald-300'
+                )}
+            >
+                <Droplets size={13} strokeWidth={2.5} />
             </button>
 
             {showMenu && typeof document !== 'undefined' && createPortal(
@@ -495,10 +549,19 @@ export default function Dashboard() {
         return saved ? JSON.parse(saved) : { image: "", size: "cover", position: "center", blur: 0, opacity: 100 };
     });
 
+    const isGlassTheme = useGlassTheme();
+    const notifyCardGlassChanged = () => {
+        syncGlassCssVars();
+        if (typeof window !== 'undefined') {
+            window.dispatchEvent(new Event('lyang-card-glass-changed'));
+        }
+    };
+
     const toggleCardGlass = () => {
         setCardGlassEnabled(prev => {
             const next = !prev;
             localStorage.setItem("ui_dashboard_card_glass", String(next));
+            notifyCardGlassChanged();
             return next;
         });
     };
@@ -506,17 +569,20 @@ export default function Dashboard() {
     const updateCardGlassOpacity = (val) => {
         setCardGlassOpacity(val);
         localStorage.setItem("ui_dashboard_card_glass_opacity", String(val));
+        notifyCardGlassChanged();
     };
 
     const updateCardGlassBlur = (val) => {
         setCardGlassBlur(val);
         localStorage.setItem("ui_dashboard_card_glass_blur", String(val));
+        notifyCardGlassChanged();
     };
 
     const toggleCardGlow = () => {
         setCardGlowEnabled(prev => {
             const next = !prev;
             localStorage.setItem("ui_dashboard_card_glow_enabled", String(next));
+            notifyCardGlassChanged();
             return next;
         });
     };
@@ -524,16 +590,19 @@ export default function Dashboard() {
     const updateCardGlowColor = (val) => {
         setCardGlowColor(val);
         localStorage.setItem("ui_dashboard_card_glow_color", val);
+        notifyCardGlassChanged();
     };
 
     const updateCardGlowSize = (val) => {
         setCardGlowSize(val);
         localStorage.setItem("ui_dashboard_card_glow_size", String(val));
+        notifyCardGlassChanged();
     };
 
     const updateCardGlowOpacity = (val) => {
         setCardGlowOpacity(val);
         localStorage.setItem("ui_dashboard_card_glow_opacity", String(val));
+        notifyCardGlassChanged();
     };
 
     const hexToRgba = (hex, alpha = 1) => {
@@ -554,7 +623,34 @@ export default function Dashboard() {
         const opacity = (cardGlassOpacity ?? 40) / 100;
         const blur = cardGlassBlur ?? 16;
 
-        // Default Minimal Botanical Gradient for all Dashboard cards
+        // Theme Transparent (Original): crystal-clear translucent cards without botanical milky blur
+        if (!isGlassTheme) {
+            const transparentStyle = {};
+            if (appWallpaper.image) {
+                transparentStyle.backgroundColor = isDark
+                    ? `rgba(10, 15, 11, ${Math.max(0.14, opacity * 0.45)})`
+                    : `rgba(255, 255, 255, ${Math.max(0.18, opacity * 0.55)})`;
+                transparentStyle.backgroundImage = 'none';
+                transparentStyle.backdropFilter = 'none';
+                transparentStyle.WebkitBackdropFilter = 'none';
+                transparentStyle.borderColor = isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(255, 255, 255, 0.55)';
+                transparentStyle.boxShadow = isDark
+                    ? '0 8px 24px -12px rgba(0, 0, 0, 0.45)'
+                    : '0 8px 24px -12px rgba(45, 80, 22, 0.10)';
+            } else {
+                transparentStyle.backgroundColor = isDark ? 'rgba(13, 20, 14, 0.88)' : 'rgba(255, 255, 255, 0.85)';
+                transparentStyle.backgroundImage = 'none';
+            }
+            if (cardGlowEnabled && cardGlowSize > 0) {
+                const glowAlpha = (cardGlowOpacity ?? 50) / 100;
+                const color = cardGlowColor || '#10b981';
+                transparentStyle.boxShadow = `0 0 ${cardGlowSize}px ${Math.round(cardGlowSize * 0.25)}px ${hexToRgba(color, glowAlpha)}, 0 10px 30px rgba(0,0,0,0.08)`;
+                transparentStyle.borderColor = hexToRgba(color, Math.min(1, glowAlpha + 0.3));
+            }
+            return transparentStyle;
+        }
+
+        // Theme Glass: Botanical Radial Frosted Glass for all Dashboard cards
         const style = {
             backgroundColor: isDark ? 'rgba(13, 20, 14, 0.92)' : 'rgba(255, 255, 255, 0.9)',
             backgroundImage: isDark
@@ -1052,7 +1148,15 @@ export default function Dashboard() {
         }
     };
 
-    // Chart Data with Natural Gradients
+    const formatCompactVnd = (val) => {
+        const abs = Math.abs(val || 0);
+        if (abs >= 1e9) return `${(val / 1e9).toFixed(1)}B`;
+        if (abs >= 1e6) return `${(val / 1e6).toFixed(0)}M`;
+        if (abs >= 1e3) return `${(val / 1e3).toFixed(0)}K`;
+        return formatNumber(val || 0);
+    };
+
+    // Chart Data with Refined Botanical Palette (Forest Green + Warm Gold)
     const chartData = {
         labels: stats.chart?.labels || [],
         datasets: [
@@ -1062,28 +1166,30 @@ export default function Dashboard() {
                 data: stats.chart?.data || [],
                 backgroundColor: (context) => {
                     const ctx = context.chart.ctx;
-                    const gradient = ctx.createLinearGradient(0, 0, 0, 400);
-                    gradient.addColorStop(0, '#10b981');
-                    gradient.addColorStop(1, '#064e3b');
+                    const gradient = ctx.createLinearGradient(0, 0, 0, 320);
+                    gradient.addColorStop(0, 'rgba(45, 80, 22, 0.90)');
+                    gradient.addColorStop(1, 'rgba(74, 124, 89, 0.35)');
                     return gradient;
                 },
-                borderRadius: 12,
-                barThickness: 24,
+                hoverBackgroundColor: '#2d5016',
+                borderRadius: 10,
+                borderSkipped: false,
+                maxBarThickness: 28,
                 order: 2,
             },
             ...(isAdmin ? [{
                 type: 'line',
                 label: 'Lợi nhuận',
                 data: stats.chart?.profit_data || [],
-                borderColor: '#fbbf24',
-                backgroundColor: 'rgba(251, 191, 36, 0.1)',
-                borderWidth: 4,
-                pointBackgroundColor: '#fbbf24',
-                pointBorderColor: '#fff',
+                borderColor: '#d4a574',
+                backgroundColor: 'rgba(212, 165, 116, 0.14)',
+                borderWidth: 3,
+                pointBackgroundColor: '#d4a574',
+                pointBorderColor: '#ffffff',
                 pointBorderWidth: 2,
-                pointRadius: 6,
-                pointHoverRadius: 8,
-                tension: 0.4,
+                pointRadius: 4.5,
+                pointHoverRadius: 7,
+                tension: 0.38,
                 fill: true,
                 order: 1,
             }] : [])
@@ -1095,58 +1201,60 @@ export default function Dashboard() {
         labels: ['Khách hàng nợ', 'Nợ nhà cung cấp'],
         datasets: [{
             data: [Math.abs(stats.customer_debt), Math.abs(stats.supplier_debt)],
-            backgroundColor: (context) => {
-                const ctx = context.chart.ctx;
-                const g1 = ctx.createLinearGradient(0, 0, 0, 400);
-                g1.addColorStop(0, '#10b981');
-                g1.addColorStop(1, '#064e3b');
-
-                const g2 = ctx.createLinearGradient(0, 0, 0, 400);
-                g2.addColorStop(0, '#fbbf24');
-                g2.addColorStop(1, '#92400e');
-
-                return [g1, g2];
-            },
-            hoverBackgroundColor: ['#34d399', '#fcd34d'],
-            borderColor: 'rgba(255,255,255,0.1)',
-            borderWidth: 2,
-            borderRadius: 15,
-            spacing: 5,
-            cutout: '78%',
+            backgroundColor: ['#2d5016', '#e11d48'],
+            hoverBackgroundColor: ['#3b691e', '#f43f5e'],
+            borderColor: 'transparent',
+            borderWidth: 0,
+            borderRadius: 10,
+            spacing: 4,
+            cutout: '80%',
         }]
     };
 
-    const chartOptions = (title) => ({
+    const chartOptions = () => ({
         responsive: true,
         maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
         plugins: {
             legend: { display: false },
             tooltip: {
-                backgroundColor: 'rgba(255, 255, 255, 0.8)',
-                titleColor: '#1a300d',
-                bodyColor: '#1a300d',
-                padding: 12,
-                boxPadding: 6,
-                usePointStyle: true,
-                borderColor: 'rgba(16, 185, 129, 0.2)',
-                borderWidth: 1,
-                callbacks: {
-                    label: (context) => ` ${context.label}: ${formatCurrency(context.raw)}`
-                }
+                enabled: false,
+                external: createGlassTooltip({
+                    id: 'dashboard-7day-glass-tooltip',
+                    getHeader: ({ tooltip }) => ({
+                        badge: 'HIỆU SUẤT 7 NGÀY',
+                        title: `Ngày ${tooltip.dataPoints[0]?.label || ''}`,
+                    }),
+                    getRows: ({ tooltip }) =>
+                        tooltip.dataPoints.map((dp) => ({
+                            label: dp.dataset.label,
+                            value: hideStats ? '••••••••' : `${formatNumber(Math.round(dp.raw || 0))} ₫`,
+                            color: dp.dataset.type === 'line' ? '#d4a574' : '#2d5016',
+                            highlight: dp.datasetIndex === 0,
+                        })),
+                }),
             },
-            title: {
-                display: false
-            },
+            title: { display: false },
         },
         scales: {
             y: {
                 beginAtZero: true,
-                grid: { color: 'rgba(16, 185, 129, 0.05)', drawBorder: false },
-                ticks: { font: { family: "'Be Vietnam Pro', sans-serif" }, color: 'rgba(52, 211, 153, 0.5)' }
+                border: { display: false },
+                grid: { color: 'rgba(139, 111, 71, 0.08)', borderDash: [4, 4] },
+                ticks: {
+                    font: { family: getAppFontFamily(), size: 10, weight: 'bold' },
+                    color: '#8b6f47',
+                    maxTicksLimit: 6,
+                    callback: (val) => hideStats ? '••' : formatCompactVnd(val),
+                }
             },
             x: {
+                border: { display: false },
                 grid: { display: false },
-                ticks: { font: { family: "'Be Vietnam Pro', sans-serif" }, color: 'rgba(52, 211, 153, 0.5)' }
+                ticks: {
+                    font: { family: getAppFontFamily(), size: 10, weight: 'bold' },
+                    color: '#8b6f47',
+                }
             }
         },
         animation: false
@@ -1158,19 +1266,35 @@ export default function Dashboard() {
         plugins: {
             legend: { display: false },
             tooltip: {
-                backgroundColor: 'rgba(255, 255, 255, 0.9)',
-                titleColor: '#1a300d',
-                bodyColor: '#1a300d',
-                padding: 15,
-                cornerRadius: 15,
-                boxPadding: 6,
-                usePointStyle: true,
-                callbacks: {
-                    label: (context) => ` ${context.label}: ${formatCurrency(context.raw)}`
-                }
+                enabled: false,
+                external: createGlassTooltip({
+                    id: 'dashboard-debt-glass-tooltip',
+                    getHeader: ({ tooltip }) => ({
+                        badge: 'CÂN BẰNG CÔNG NỢ',
+                        title: tooltip.dataPoints[0]?.label || '',
+                    }),
+                    getRows: ({ tooltip }) => {
+                        const dp = tooltip.dataPoints[0];
+                        const val = dp?.raw || 0;
+                        const total = Math.max(1, Math.abs(stats.customer_debt) + Math.abs(stats.supplier_debt));
+                        return [
+                            {
+                                label: 'Số tiền',
+                                value: hideStats ? '••••••••' : `${formatNumber(Math.round(val))} ₫`,
+                                color: dp?.dataIndex === 0 ? '#2d5016' : '#e11d48',
+                                highlight: true,
+                            },
+                            {
+                                label: 'Tỷ trọng',
+                                value: `${((val / total) * 100).toFixed(1)}%`,
+                                color: '#d4a574',
+                            },
+                        ];
+                    },
+                }),
             }
         },
-        cutout: '78%',
+        cutout: '80%',
         animation: false
     };
 
@@ -1507,22 +1631,22 @@ export default function Dashboard() {
                             </div>
                         </div>
 
-                        {/* Filter & IP Row - Seamless Integrated Strip */}
+                        {/* Filter & IP Row - Clean Balanced Strip */}
                         <div
                             className={cn(
-                                "relative overflow-hidden px-5 py-3 rounded-[1.8rem] border border-[var(--border-color)] shadow-[var(--shadow-card)] flex flex-wrap lg:flex-nowrap items-center justify-between gap-3 transition-all duration-300",
+                                "relative px-4 py-2.5 rounded-[1.5rem] border border-[var(--border-color)] shadow-[var(--shadow-card)] flex flex-wrap items-center justify-between gap-2.5 transition-all duration-300",
                                 cardGlassEnabled ? "" : "bg-[var(--card-bg)] shadow-md"
                             )}
                             style={getCardGlassStyle()}
                         >
-                            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-                                <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider flex items-center gap-1.5 shrink-0">
+                            {/* Left: Date Picker + Quick Presets */}
+                            <div className="flex flex-wrap items-center gap-2 min-w-0">
+                                <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider flex items-center gap-1.5 shrink-0 whitespace-nowrap">
                                     <Calendar size={13} className="text-primary" />
                                     Lọc ngày:
                                 </span>
 
-                                {/* Elegant Custom Date Picker */}
-                                <div className="w-[150px] sm:w-[170px]">
+                                <div className="w-[148px] shrink-0">
                                     <CustomDatePicker
                                         value={`${filters.year}-${filters.month}-${filters.day}`}
                                         onChange={(val) => {
@@ -1539,8 +1663,7 @@ export default function Dashboard() {
                                     />
                                 </div>
 
-                                {/* Quick Day Presets (Hôm nay / Hôm qua) */}
-                                <div className="flex items-center gap-1">
+                                <div className="flex items-center gap-1.5 shrink-0">
                                     <button
                                         type="button"
                                         onClick={() => {
@@ -1552,7 +1675,7 @@ export default function Dashboard() {
                                             });
                                         }}
                                         className={cn(
-                                            "px-2.5 py-1 text-[10.5px] font-black rounded-xl transition-all border cursor-pointer",
+                                            "px-3 py-1.5 text-[10.5px] font-black rounded-xl transition-all border cursor-pointer whitespace-nowrap shrink-0 leading-none",
                                             (() => {
                                                 const now = new Date();
                                                 const isToday = filters.year === now.getFullYear().toString() &&
@@ -1578,7 +1701,7 @@ export default function Dashboard() {
                                             });
                                         }}
                                         className={cn(
-                                            "px-2.5 py-1 text-[10.5px] font-black rounded-xl transition-all border cursor-pointer",
+                                            "px-3 py-1.5 text-[10.5px] font-black rounded-xl transition-all border cursor-pointer whitespace-nowrap shrink-0 leading-none",
                                             (() => {
                                                 const yest = new Date();
                                                 yest.setDate(yest.getDate() - 1);
@@ -1593,30 +1716,32 @@ export default function Dashboard() {
                                     >
                                         Hôm qua
                                     </button>
-                                    <MangaThemeToggleButton />
                                 </div>
                             </div>
 
-                            {/* Modern Glowing IP Badge */}
-                            {remoteInfo && (
-                                <div className="group relative flex items-center gap-2 px-3.5 py-1.5 bg-primary/10 rounded-2xl text-[10px] font-black text-primary border border-primary/25 shadow-2xs shrink-0 hover:border-primary transition-all">
-                                    <span className="relative flex h-2 w-2">
-                                        <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500 shadow-xs"></span>
-                                    </span>
-                                    <div className="flex items-center gap-1.5 font-mono tabular-nums">
-                                        <span className="text-[var(--text-muted)] uppercase text-[9px] tracking-wider font-sans font-extrabold">IP Mạng:</span>
-                                        <span className="font-bold tracking-tight">{remoteInfo.ip}:{remoteInfo.port || (window.location.port || '3579')}</span>
+                            {/* Right: Theme Toggle + IP Badge */}
+                            <div className="flex flex-wrap items-center gap-2 ml-auto shrink-0">
+                                <MangaThemeToggleButton />
+                                {remoteInfo && (
+                                    <div className="group relative flex items-center gap-2 px-3 py-1.5 bg-primary/10 rounded-full text-[10px] font-black text-primary border border-primary/25 shadow-2xs shrink-0 whitespace-nowrap hover:border-primary transition-all">
+                                        <span className="relative flex h-2 w-2 shrink-0">
+                                            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500 shadow-xs"></span>
+                                        </span>
+                                        <div className="flex items-center gap-1.5 font-mono tabular-nums">
+                                            <span className="text-[var(--text-muted)] uppercase text-[9px] tracking-wider font-sans font-extrabold">IP:</span>
+                                            <span className="font-bold tracking-tight">{remoteInfo.ip}:{remoteInfo.port || (window.location.port || '3579')}</span>
+                                        </div>
                                     </div>
-                                </div>
-                            )}
+                                )}
+                            </div>
                         </div>
                     </m.div>
 
-                    {/* 3. Main Stats - Modern Integrated Panorama Strip Layout with Watermark Icons */}
+                    {/* 3. Main Stats - Clean Executive KPI Strip */}
                     <m.div variants={itemVariants} className="md:col-span-12 xl:col-span-12">
                         <div
                             className={cn(
-                                "manga-split-outer relative overflow-hidden rounded-[2.5rem] border border-[var(--border-color)] shadow-[var(--shadow-card)] transition-all duration-300",
+                                "manga-split-outer relative overflow-hidden rounded-[2rem] border border-[var(--border-color)] shadow-[var(--shadow-card)] transition-all duration-300",
                                 cardGlassEnabled ? "" : "bg-[var(--card-bg)] shadow-lg"
                             )}
                             style={getCardGlassStyle()}
@@ -1628,299 +1753,342 @@ export default function Dashboard() {
                             )}>
 
                                 {/* 1. Doanh thu */}
-                                <div className="relative p-6 lg:p-7 overflow-hidden group hover:bg-primary/[0.03] dark:hover:bg-white/[0.02] transition-colors">
-                                    {/* Large Watermark Icon Inset in Card Background */}
-                                    <div className="absolute -right-4 -bottom-4 text-primary/[0.08] pointer-events-none group-hover:scale-110 group-hover:rotate-6 transition-transform duration-500">
-                                        <Wheat size={120} strokeWidth={1.8} />
-                                    </div>
-                                    <div className="relative z-10 flex flex-col justify-between h-full min-h-[120px]">
-                                        <div className="flex items-center justify-between">
-                                            <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-[0.2em]">
+                                <div className="relative p-5 lg:p-6 group hover:bg-primary/[0.025] dark:hover:bg-white/[0.02] transition-colors flex flex-col justify-between gap-3">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <div className="flex items-center gap-2">
+                                            <span className="w-7 h-7 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                                                <Wheat size={14} strokeWidth={2.4} />
+                                            </span>
+                                            <span className="text-[10.5px] font-black text-[var(--text-muted)] uppercase tracking-[0.16em]">
                                                 Doanh thu
                                             </span>
-                                            {stats.revenue_trend !== undefined && (
-                                                <span className={cn(
-                                                    "px-2 py-0.5 rounded-full flex items-center gap-1 text-[9.5px] font-black tracking-tight tabular-nums",
-                                                    stats.revenue_trend >= 0
-                                                        ? "bg-primary/10 text-primary border border-primary/20"
-                                                        : "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20"
-                                                )}>
-                                                    {stats.revenue_trend >= 0 ? <TrendingUp size={9} /> : <TrendingDown size={9} />}
-                                                    {Math.abs(stats.revenue_trend)}%
-                                                </span>
-                                            )}
                                         </div>
-                                        <div className="my-2 min-h-[40px] flex items-center">
-                                            <AnimatePresence mode="wait">
-                                                <m.h3
-                                                    key={hideStats ? "hidden-rev" : "visible-rev"}
-                                                    initial={{ opacity: 0, y: 6, filter: 'blur(6px)' }}
-                                                    animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                                                    exit={{ opacity: 0, y: -6, filter: 'blur(6px)' }}
-                                                    transition={{ duration: 0.25, ease: 'easeOut' }}
-                                                    className="text-3xl lg:text-4xl font-black text-primary dark:text-foreground tracking-tight leading-none tabular-nums"
-                                                >
-                                                    {hideStats ? "••••••••" : formatCurrency(stats.revenue)}
-                                                </m.h3>
-                                            </AnimatePresence>
+                                        {stats.revenue_trend !== undefined && (
+                                            <span className={cn(
+                                                "px-2 py-0.5 rounded-full inline-flex items-center gap-1 text-[10px] font-black tabular-nums",
+                                                stats.revenue_trend >= 0
+                                                    ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-400"
+                                                    : "bg-rose-500/12 text-rose-600 dark:text-rose-400"
+                                            )}>
+                                                {stats.revenue_trend >= 0 ? <TrendingUp size={10} /> : <TrendingDown size={10} />}
+                                                {stats.revenue_trend >= 0 ? '+' : '-'}{Math.abs(stats.revenue_trend)}%
+                                            </span>
+                                        )}
+                                    </div>
+                                    <div className="min-h-[38px] flex items-center">
+                                        <AnimatePresence mode="wait">
+                                            <m.h3
+                                                key={hideStats ? "hidden-rev" : "visible-rev"}
+                                                initial={{ opacity: 0, y: 5, filter: 'blur(4px)' }}
+                                                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                                                exit={{ opacity: 0, y: -5, filter: 'blur(4px)' }}
+                                                transition={{ duration: 0.2 }}
+                                                className="text-2xl lg:text-3xl font-black text-primary dark:text-foreground tracking-tight leading-none tabular-nums"
+                                            >
+                                                {hideStats ? "••••••••" : <AnimatedNumber value={stats.revenue || 0} duration={420} formatter={(n) => formatCurrency(Math.round(n))} />}
+                                            </m.h3>
+                                        </AnimatePresence>
+                                    </div>
+                                    {/* Cash vs Debt Micro Ratio Bar */}
+                                    <div className="space-y-1.5 pt-2 border-t border-[var(--border-color)]/70">
+                                        <div className="h-1.5 w-full rounded-full bg-slate-200/60 dark:bg-white/10 overflow-hidden flex">
+                                            <div
+                                                className="h-full bg-primary transition-all duration-300"
+                                                style={{ width: `${stats.revenue > 0 ? Math.min(100, ((stats.cash_revenue || 0) / stats.revenue) * 100) : 0}%` }}
+                                            />
+                                            <div
+                                                className="h-full bg-[#d4a574] transition-all duration-300"
+                                                style={{ width: `${stats.revenue > 0 ? Math.min(100, ((stats.debt_revenue || 0) / stats.revenue) * 100) : 0}%` }}
+                                            />
                                         </div>
-                                        <div className="flex items-center gap-3 pt-2 border-t border-[var(--border-color)] text-[10px] font-bold text-[var(--text-muted)]">
-                                            <span className="flex items-center gap-1">
-                                                <Wallet size={11} className="text-primary" />
-                                                Tiền mặt: <strong className="text-primary dark:text-foreground font-black tabular-nums">{hideStats ? "••••••" : formatCurrency(stats.cash_revenue || 0)}</strong>
-                                            </span>
-                                            <span className="opacity-40">•</span>
-                                            <span className="flex items-center gap-1">
-                                                <Users size={11} className="text-[var(--text-muted)]" />
-                                                Công nợ: <strong className="text-primary dark:text-foreground font-black tabular-nums">{hideStats ? "••••••" : formatCurrency(stats.debt_revenue || 0)}</strong>
-                                            </span>
+                                        <div className="flex items-center justify-between text-[10px] font-bold text-[var(--text-muted)] tabular-nums">
+                                            <span>Tiền mặt: <strong className="text-primary dark:text-foreground">{hideStats ? "••••" : formatCompactVnd(stats.cash_revenue || 0)}</strong></span>
+                                            <span>Nợ: <strong className="text-[#8b6f47] dark:text-[#d4a574]">{hideStats ? "••••" : formatCompactVnd(stats.debt_revenue || 0)}</strong></span>
                                         </div>
                                     </div>
                                 </div>
 
                                 {/* 2. Lợi nhuận */}
                                 {isAdmin && (
-                                    <div className="relative p-6 lg:p-7 overflow-hidden group hover:bg-primary/[0.03] dark:hover:bg-white/[0.02] transition-colors">
-                                        <div className="absolute -right-4 -bottom-4 text-primary/[0.08] pointer-events-none group-hover:scale-110 group-hover:-rotate-6 transition-transform duration-500">
-                                            <Coins size={120} strokeWidth={1.8} />
-                                        </div>
-                                        <div className="relative z-10 flex flex-col justify-between h-full min-h-[120px]">
-                                            <div className="flex items-center justify-between">
-                                                <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-[0.2em]">
+                                    <div className="relative p-5 lg:p-6 group hover:bg-primary/[0.025] dark:hover:bg-white/[0.02] transition-colors flex flex-col justify-between gap-3">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <div className="flex items-center gap-2">
+                                                <span className="w-7 h-7 rounded-xl bg-amber-500/12 text-amber-700 dark:text-amber-400 flex items-center justify-center shrink-0">
+                                                    <Coins size={14} strokeWidth={2.4} />
+                                                </span>
+                                                <span className="text-[10.5px] font-black text-[var(--text-muted)] uppercase tracking-[0.16em]">
                                                     Lợi nhuận
                                                 </span>
-                                                {stats.profit_trend !== undefined && (
-                                                    <span className={cn(
-                                                        "px-2 py-0.5 rounded-full flex items-center gap-1 text-[9.5px] font-black tracking-tight tabular-nums",
-                                                        stats.profit_trend >= 0
-                                                            ? "bg-primary/10 text-primary border border-primary/20"
-                                                            : "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20"
-                                                    )}>
-                                                        {stats.profit_trend >= 0 ? <TrendingUp size={9} /> : <TrendingDown size={9} />}
-                                                        {Math.abs(stats.profit_trend)}%
-                                                    </span>
-                                                )}
                                             </div>
-                                            <div className="my-2 min-h-[40px] flex items-center">
-                                                <AnimatePresence mode="wait">
-                                                    <m.h3
-                                                        key={hideStats ? "hidden-prof" : "visible-prof"}
-                                                        initial={{ opacity: 0, y: 6, filter: 'blur(6px)' }}
-                                                        animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                                                        exit={{ opacity: 0, y: -6, filter: 'blur(6px)' }}
-                                                        transition={{ duration: 0.25, ease: 'easeOut' }}
-                                                        className="text-3xl lg:text-4xl font-black text-primary dark:text-foreground tracking-tight leading-none tabular-nums"
-                                                    >
-                                                        {hideStats ? "••••••••" : formatCurrency(stats.profit)}
-                                                    </m.h3>
-                                                </AnimatePresence>
-                                            </div>
-                                            <div className="flex items-center gap-1.5 pt-2 border-t border-[var(--border-color)] text-[10px] font-bold text-[var(--text-muted)]">
-                                                <div className="w-1.5 h-1.5 rounded-full bg-primary/70" />
-                                                <span>Sau khi trừ vốn nhập</span>
-                                            </div>
+                                            {stats.profit_trend !== undefined && (
+                                                <span className={cn(
+                                                    "px-2 py-0.5 rounded-full inline-flex items-center gap-1 text-[10px] font-black tabular-nums",
+                                                    stats.profit_trend >= 0
+                                                        ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-400"
+                                                        : "bg-rose-500/12 text-rose-600 dark:text-rose-400"
+                                                )}>
+                                                    {stats.profit_trend >= 0 ? <TrendingUp size={10} /> : <TrendingDown size={10} />}
+                                                    {stats.profit_trend >= 0 ? '+' : '-'}{Math.abs(stats.profit_trend)}%
+                                                </span>
+                                            )}
+                                        </div>
+                                        <div className="min-h-[38px] flex items-center">
+                                            <AnimatePresence mode="wait">
+                                                <m.h3
+                                                    key={hideStats ? "hidden-prof" : "visible-prof"}
+                                                    initial={{ opacity: 0, y: 5, filter: 'blur(4px)' }}
+                                                    animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                                                    exit={{ opacity: 0, y: -5, filter: 'blur(4px)' }}
+                                                    transition={{ duration: 0.2 }}
+                                                    className="text-2xl lg:text-3xl font-black text-primary dark:text-foreground tracking-tight leading-none tabular-nums"
+                                                >
+                                                    {hideStats ? "••••••••" : <AnimatedNumber value={stats.profit || 0} duration={420} formatter={(n) => formatCurrency(Math.round(n))} />}
+                                                </m.h3>
+                                            </AnimatePresence>
+                                        </div>
+                                        <div className="flex items-center justify-between pt-2 border-t border-[var(--border-color)]/70 text-[10px] font-bold text-[var(--text-muted)]">
+                                            <span>Biên lợi nhuận</span>
+                                            <span className="font-black text-emerald-600 dark:text-emerald-400 tabular-nums">
+                                                {hideStats ? '••%' : (stats.revenue > 0 ? `${((stats.profit / stats.revenue) * 100).toFixed(1)}%` : '0%')}
+                                            </span>
                                         </div>
                                     </div>
                                 )}
 
                                 {/* 3. Tổng nợ thu */}
-                                <div className="relative p-6 lg:p-7 overflow-hidden group hover:bg-primary/[0.03] dark:hover:bg-white/[0.02] transition-colors">
-                                    <div className="absolute -right-4 -bottom-4 text-primary/[0.08] pointer-events-none group-hover:scale-110 group-hover:rotate-6 transition-transform duration-500">
-                                        <Users size={120} strokeWidth={1.8} />
-                                    </div>
-                                    <div className="relative z-10 flex flex-col justify-between h-full min-h-[120px]">
-                                        <div className="flex items-center justify-between">
-                                            <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-[0.2em]">
+                                <div
+                                    onClick={() => navigate('/partners')}
+                                    className="relative p-5 lg:p-6 group hover:bg-primary/[0.025] dark:hover:bg-white/[0.02] transition-colors flex flex-col justify-between gap-3 cursor-pointer"
+                                >
+                                    <div className="flex items-center justify-between gap-2">
+                                        <div className="flex items-center gap-2">
+                                            <span className="w-7 h-7 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                                                <Users size={14} strokeWidth={2.4} />
+                                            </span>
+                                            <span className="text-[10.5px] font-black text-[var(--text-muted)] uppercase tracking-[0.16em]">
                                                 Tổng nợ thu
                                             </span>
                                         </div>
-                                        <div className="my-2 min-h-[40px] flex items-center">
-                                            <AnimatePresence mode="wait">
-                                                <m.h3
-                                                    key={hideStats ? "hidden-debt" : "visible-debt"}
-                                                    initial={{ opacity: 0, y: 6, filter: 'blur(6px)' }}
-                                                    animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                                                    exit={{ opacity: 0, y: -6, filter: 'blur(6px)' }}
-                                                    transition={{ duration: 0.25, ease: 'easeOut' }}
-                                                    className="text-3xl lg:text-4xl font-black text-primary dark:text-foreground tracking-tight leading-none tabular-nums"
-                                                >
-                                                    {hideStats ? "••••••••" : formatCurrency(Math.abs(stats.customer_debt))}
-                                                </m.h3>
-                                            </AnimatePresence>
-                                        </div>
-                                        <div className="flex items-center gap-1.5 pt-2 border-t border-[var(--border-color)] text-[10px] font-bold text-[var(--text-muted)]">
-                                            <div className="w-1.5 h-1.5 rounded-full bg-primary" />
-                                            <span>Khách hàng còn nợ</span>
-                                        </div>
+                                        <ArrowRight size={13} className="text-slate-400 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
+                                    </div>
+                                    <div className="min-h-[38px] flex items-center">
+                                        <AnimatePresence mode="wait">
+                                            <m.h3
+                                                key={hideStats ? "hidden-debt" : "visible-debt"}
+                                                initial={{ opacity: 0, y: 5, filter: 'blur(4px)' }}
+                                                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                                                exit={{ opacity: 0, y: -5, filter: 'blur(4px)' }}
+                                                transition={{ duration: 0.2 }}
+                                                className="text-2xl lg:text-3xl font-black text-primary dark:text-foreground tracking-tight leading-none tabular-nums"
+                                            >
+                                                {hideStats ? "••••••••" : <AnimatedNumber value={Math.abs(stats.customer_debt || 0)} duration={420} formatter={(n) => formatCurrency(Math.round(n))} />}
+                                            </m.h3>
+                                        </AnimatePresence>
+                                    </div>
+                                    <div className="flex items-center justify-between pt-2 border-t border-[var(--border-color)]/70 text-[10px] font-bold text-[var(--text-muted)]">
+                                        <span>Khách hàng còn nợ</span>
+                                        <span className="font-black text-primary tabular-nums">{stats.customer_debt_list?.length || 0} top</span>
                                     </div>
                                 </div>
 
                                 {/* 4. Tổng nợ trả */}
-                                <div className="relative p-6 lg:p-7 overflow-hidden group hover:bg-primary/[0.03] dark:hover:bg-white/[0.02] transition-colors">
-                                    <div className="absolute -right-4 -bottom-4 text-rose-500/[0.08] dark:text-rose-400/[0.08] pointer-events-none group-hover:scale-110 group-hover:-rotate-6 transition-transform duration-500">
-                                        <Truck size={120} strokeWidth={1.8} />
-                                    </div>
-                                    <div className="relative z-10 flex flex-col justify-between h-full min-h-[120px]">
-                                        <div className="flex items-center justify-between">
-                                            <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-[0.2em]">
+                                <div
+                                    onClick={() => navigate('/partners')}
+                                    className="relative p-5 lg:p-6 group hover:bg-rose-500/[0.03] dark:hover:bg-rose-500/[0.04] transition-colors flex flex-col justify-between gap-3 cursor-pointer"
+                                >
+                                    <div className="flex items-center justify-between gap-2">
+                                        <div className="flex items-center gap-2">
+                                            <span className="w-7 h-7 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                                                <Truck size={14} strokeWidth={2.4} />
+                                            </span>
+                                            <span className="text-[10.5px] font-black text-[var(--text-muted)] uppercase tracking-[0.16em]">
                                                 Tổng nợ trả
                                             </span>
                                         </div>
-                                        <div className="my-2 min-h-[40px] flex items-center">
-                                            <AnimatePresence mode="wait">
-                                                <m.h3
-                                                    key={hideStats ? "hidden-supp" : "visible-supp"}
-                                                    initial={{ opacity: 0, y: 6, filter: 'blur(6px)' }}
-                                                    animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                                                    exit={{ opacity: 0, y: -6, filter: 'blur(6px)' }}
-                                                    transition={{ duration: 0.25, ease: 'easeOut' }}
-                                                    className="text-3xl lg:text-4xl font-black text-rose-600 dark:text-rose-400 tracking-tight leading-none tabular-nums"
-                                                >
-                                                    {hideStats ? "••••••••" : formatCurrency(Math.abs(stats.supplier_debt))}
-                                                </m.h3>
-                                            </AnimatePresence>
-                                        </div>
-                                        <div className="flex items-center gap-1.5 pt-2 border-t border-[var(--border-color)] text-[10px] font-bold text-rose-600/80 dark:text-rose-400/80">
-                                            <div className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-                                            <span>Nợ nhà cung cấp</span>
-                                        </div>
+                                        <ArrowRight size={13} className="text-rose-400 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
+                                    </div>
+                                    <div className="min-h-[38px] flex items-center">
+                                        <AnimatePresence mode="wait">
+                                            <m.h3
+                                                key={hideStats ? "hidden-supp" : "visible-supp"}
+                                                initial={{ opacity: 0, y: 5, filter: 'blur(4px)' }}
+                                                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                                                exit={{ opacity: 0, y: -5, filter: 'blur(4px)' }}
+                                                transition={{ duration: 0.2 }}
+                                                className="text-2xl lg:text-3xl font-black text-rose-600 dark:text-rose-400 tracking-tight leading-none tabular-nums"
+                                            >
+                                                {hideStats ? "••••••••" : <AnimatedNumber value={Math.abs(stats.supplier_debt || 0)} duration={420} formatter={(n) => formatCurrency(Math.round(n))} />}
+                                            </m.h3>
+                                        </AnimatePresence>
+                                    </div>
+                                    <div className="flex items-center justify-between pt-2 border-t border-[var(--border-color)]/70 text-[10px] font-bold text-rose-600/80 dark:text-rose-400/80">
+                                        <span>Nợ nhà cung cấp</span>
+                                        <span className="font-black tabular-nums">{stats.supplier_debt_list?.length || 0} NCC</span>
                                     </div>
                                 </div>
 
                             </div>
 
-                            {/* Secondary Indicators Strip with Watermark Details */}
+                            {/* Secondary Alerts Strip */}
                             <div className={cn(
-                                "manga-split-strip divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-color)] border-t border-[var(--border-color)] bg-primary/[0.03] dark:bg-white/[0.02]",
+                                "manga-split-strip divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-color)] border-t border-[var(--border-color)] bg-primary/[0.025] dark:bg-white/[0.02]",
                                 isAdmin ? "grid grid-cols-2 lg:grid-cols-4" : "grid grid-cols-1 sm:grid-cols-3"
                             )}>
-
-                                <div
+                                <button
+                                    type="button"
                                     onClick={() => navigate('/products?filter=near_expiry')}
-                                    className="relative px-6 py-4 flex items-center justify-between group cursor-pointer hover:bg-primary/[0.08] dark:hover:bg-white/5 transition-colors overflow-hidden"
+                                    className="px-5 py-3.5 flex items-center justify-between group cursor-pointer hover:bg-primary/[0.06] dark:hover:bg-white/5 transition-colors text-left"
                                 >
-                                    <div className="absolute -right-2 -bottom-2 text-primary/[0.08] dark:text-white/[0.06] pointer-events-none group-hover:scale-110 transition-transform">
-                                        <Package size={54} strokeWidth={1.5} />
+                                    <div className="flex items-center gap-3">
+                                        <span className="w-8 h-8 rounded-xl bg-amber-500/12 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                                            <Package size={15} />
+                                        </span>
+                                        <div>
+                                            <p className="text-[9.5px] font-black text-[var(--text-muted)] uppercase tracking-wider">Sắp hết hạn</p>
+                                            <p className="text-lg font-black text-primary dark:text-foreground leading-tight tabular-nums"><AnimatedNumber value={stats.expiry?.near || 0} duration={360} /></p>
+                                        </div>
                                     </div>
-                                    <div className="relative z-10">
-                                        <p className="text-[9px] font-black text-[var(--text-muted)] uppercase tracking-[0.18em]">Sắp hết hạn</p>
-                                        <p className="text-xl font-black text-primary dark:text-foreground leading-tight tabular-nums">{stats.expiry?.near || 0}</p>
-                                    </div>
-                                </div>
+                                    <ArrowRight size={14} className="text-slate-400 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
+                                </button>
 
-                                <div
+                                <button
+                                    type="button"
                                     onClick={() => navigate('/products?filter=expired')}
-                                    className="relative px-6 py-4 flex items-center justify-between group cursor-pointer hover:bg-primary/[0.08] dark:hover:bg-white/5 transition-colors overflow-hidden"
+                                    className="px-5 py-3.5 flex items-center justify-between group cursor-pointer hover:bg-rose-500/[0.06] transition-colors text-left"
                                 >
-                                    <div className="absolute -right-2 -bottom-2 text-rose-500/[0.08] dark:text-rose-400/[0.06] pointer-events-none group-hover:scale-110 transition-transform">
-                                        <AlertCircle size={54} strokeWidth={1.5} />
+                                    <div className="flex items-center gap-3">
+                                        <span className="w-8 h-8 rounded-xl bg-rose-500/12 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                                            <AlertCircle size={15} />
+                                        </span>
+                                        <div>
+                                            <p className="text-[9.5px] font-black text-[var(--text-muted)] uppercase tracking-wider">Đã quá hạn</p>
+                                            <p className="text-lg font-black text-rose-600 dark:text-rose-400 leading-tight tabular-nums"><AnimatedNumber value={stats.expiry?.expired || 0} duration={360} /></p>
+                                        </div>
                                     </div>
-                                    <div className="relative z-10">
-                                        <p className="text-[9px] font-black text-[var(--text-muted)] uppercase tracking-[0.18em]">Đã quá hạn</p>
-                                        <p className="text-xl font-black text-rose-600 dark:text-rose-400 leading-tight tabular-nums">{stats.expiry?.expired || 0}</p>
-                                    </div>
-                                </div>
+                                    <ArrowRight size={14} className="text-rose-400 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
+                                </button>
 
-                                <div
+                                <button
+                                    type="button"
                                     onClick={() => navigate('/products?filter=warning')}
-                                    className="relative px-6 py-4 flex items-center justify-between group cursor-pointer hover:bg-primary/[0.08] dark:hover:bg-white/5 transition-colors overflow-hidden"
+                                    className="px-5 py-3.5 flex items-center justify-between group cursor-pointer hover:bg-primary/[0.06] dark:hover:bg-white/5 transition-colors text-left"
                                 >
-                                    <div className="absolute -right-2 -bottom-2 text-primary/[0.08] dark:text-white/[0.06] pointer-events-none group-hover:scale-110 transition-transform">
-                                        <ShoppingBag size={54} strokeWidth={1.5} />
+                                    <div className="flex items-center gap-3">
+                                        <span className="w-8 h-8 rounded-xl bg-blue-500/12 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                                            <ShoppingBag size={15} />
+                                        </span>
+                                        <div>
+                                            <p className="text-[9.5px] font-black text-[var(--text-muted)] uppercase tracking-wider">Cần nhập ngay</p>
+                                            <p className="text-lg font-black text-primary dark:text-foreground leading-tight tabular-nums"><AnimatedNumber value={stats.low_stock || 0} duration={360} /></p>
+                                        </div>
                                     </div>
-                                    <div className="relative z-10">
-                                        <p className="text-[9px] font-black text-[var(--text-muted)] uppercase tracking-[0.18em]">Cần nhập ngay</p>
-                                        <p className="text-xl font-black text-primary dark:text-foreground leading-tight tabular-nums">{stats.low_stock || 0}</p>
-                                    </div>
-                                </div>
+                                    <ArrowRight size={14} className="text-slate-400 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
+                                </button>
 
                                 {isAdmin && (
-                                    <div className="relative px-6 py-4 flex items-center justify-between group overflow-hidden">
-                                        <div className="absolute -right-2 -bottom-2 text-primary/[0.08] pointer-events-none group-hover:scale-110 transition-transform">
-                                            <Target size={54} strokeWidth={1.5} />
+                                    <button
+                                        type="button"
+                                        onClick={() => navigate('/reports')}
+                                        className="px-5 py-3.5 flex items-center justify-between group cursor-pointer hover:bg-emerald-500/[0.06] transition-colors text-left"
+                                    >
+                                        <div className="flex items-center gap-3">
+                                            <span className="w-8 h-8 rounded-xl bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                                                <Target size={15} />
+                                            </span>
+                                            <div>
+                                                <p className="text-[9.5px] font-black text-[var(--text-muted)] uppercase tracking-wider">Tỷ suất LN</p>
+                                                <p className="text-lg font-black text-emerald-600 dark:text-emerald-400 leading-tight tabular-nums">
+                                                    {hideStats ? '••%' : <AnimatedNumber value={stats.revenue > 0 ? (stats.profit / stats.revenue) * 100 : 0} duration={420} formatter={(n) => `${n.toFixed(1)}%`} />}
+                                                </p>
+                                            </div>
                                         </div>
-                                        <div className="relative z-10">
-                                            <p className="text-[9px] font-black text-[var(--text-muted)] uppercase tracking-[0.18em]">Tỷ suất LN</p>
-                                            <p className="text-xl font-black text-emerald-600 dark:text-emerald-400 leading-tight tabular-nums">
-                                                {stats.revenue > 0 ? `${((stats.profit / stats.revenue) * 100).toFixed(1)}%` : '0%'}
-                                            </p>
-                                        </div>
-                                    </div>
+                                        <ArrowRight size={14} className="text-emerald-500 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
+                                    </button>
                                 )}
-
                             </div>
                         </div>
                     </m.div>
 
-                    {/* 5. Charts - Seamless Panorama Strip with Watermark Backgrounds */}
+                    {/* 5. Charts - Clean Executive Analytics Panel */}
                     <m.div layout="position" variants={itemVariants} className="md:col-span-12 xl:col-span-12">
                         <div
                             className={cn(
-                                "manga-split-strip grid grid-cols-1 xl:grid-cols-12 overflow-hidden rounded-[2.5rem] border border-[var(--border-color)] shadow-[var(--shadow-card)] divide-y xl:divide-y-0 xl:divide-x divide-[var(--border-color)] transition-all duration-300",
+                                "manga-split-strip grid grid-cols-1 xl:grid-cols-12 overflow-hidden rounded-[2rem] border border-[var(--border-color)] shadow-[var(--shadow-card)] divide-y xl:divide-y-0 xl:divide-x divide-[var(--border-color)] transition-all duration-300",
                                 cardGlassEnabled ? "" : "bg-[var(--card-bg)] shadow-lg"
                             )}
                             style={getCardGlassStyle()}
                         >
 
-                            {/* 5.1 Bar Chart Span 8 */}
-                            <div className="xl:col-span-8 p-6 lg:p-8 relative overflow-hidden group">
-                                {/* Watermark Icon */}
-                                <div className="absolute -right-6 -bottom-6 text-primary/[0.06] pointer-events-none group-hover:scale-105 transition-transform duration-500">
-                                    <BarChart3 size={200} strokeWidth={1.5} />
-                                </div>
-
-                                <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 relative z-10 gap-4">
+                            {/* 5.1 7-Day Performance Chart Span 8 */}
+                            <div className="xl:col-span-8 p-6 lg:p-7 flex flex-col gap-5">
+                                <div className="flex flex-wrap items-center justify-between gap-3">
                                     <div>
-                                        <h3 className="text-base lg:text-lg font-black text-primary dark:text-foreground uppercase tracking-tight flex items-center gap-2.5">
+                                        <h3 className="text-sm lg:text-base font-black text-primary dark:text-foreground uppercase tracking-wider flex items-center gap-2">
+                                            <BarChart3 size={17} className="text-primary" />
                                             Hiệu suất 7 ngày qua
                                         </h3>
-                                        <p className="text-[10px] text-[var(--text-muted)] font-black tracking-wider mt-0.5 uppercase">
-                                            {isAdmin ? 'Doanh thu & Lợi nhuận' : 'Doanh thu'}
+                                        <p className="text-[11px] text-[var(--text-muted)] font-semibold mt-0.5">
+                                            {isAdmin ? 'So sánh doanh thu bán hàng & lợi nhuận gộp theo ngày' : 'Doanh thu bán hàng theo ngày'}
                                         </p>
                                     </div>
-                                    <div className="flex gap-2">
-                                        <div className="flex items-center gap-1.5 px-3 py-1 bg-primary/10 rounded-full border border-primary/20 text-[9px] font-black uppercase tracking-wider text-primary">
-                                            <div className="w-1.5 h-1.5 rounded-full bg-primary" /> Doanh thu
-                                        </div>
+                                    <div className="flex items-center gap-2">
+                                        <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-primary/10 rounded-full text-[10px] font-black text-primary">
+                                            <span className="w-2 h-2 rounded-full bg-primary" /> Doanh thu
+                                        </span>
                                         {isAdmin && (
-                                            <div className="flex items-center gap-1.5 px-3 py-1 bg-amber-500/10 rounded-full border border-amber-500/20 text-[9px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                                                <div className="w-1.5 h-1.5 rounded-full bg-amber-500" /> Lợi nhuận
-                                            </div>
+                                            <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#d4a574]/15 rounded-full text-[10px] font-black text-[#8b6f47] dark:text-[#d4a574]">
+                                                <span className="w-2 h-2 rounded-full bg-[#d4a574]" /> Lợi nhuận
+                                            </span>
                                         )}
                                     </div>
                                 </div>
 
-                                <div className="h-[290px] relative z-10">
-                                    <Bar options={chartOptions('Hiệu suất tài chính')} data={chartData} />
+                                <div className="h-[290px] w-full">
+                                    <Bar options={chartOptions()} data={chartData} />
                                 </div>
                             </div>
 
-                            {/* 5.2 Debt Doughnut Chart Span 4 */}
-                            <div className="xl:col-span-4 p-6 lg:p-8 relative overflow-hidden flex flex-col justify-between group">
-                                {/* Watermark Icon */}
-                                <div className="absolute -right-6 -bottom-6 text-primary/[0.06] pointer-events-none group-hover:scale-105 transition-transform duration-500">
-                                    <PieChart size={180} strokeWidth={1.5} />
-                                </div>
-
-                                <div className="mb-4 relative z-10">
-                                    <h3 className="text-base lg:text-lg font-black text-primary dark:text-foreground uppercase tracking-tight">
-                                        Cân bằng nợ
+                            {/* 5.2 Debt Balance Span 4 */}
+                            <div className="xl:col-span-4 p-6 lg:p-7 flex flex-col justify-between gap-4">
+                                <div>
+                                    <h3 className="text-sm lg:text-base font-black text-primary dark:text-foreground uppercase tracking-wider flex items-center gap-2">
+                                        <PieChart size={17} className="text-primary" />
+                                        Cân bằng công nợ
                                     </h3>
-                                    <p className="text-[10px] text-[var(--text-muted)] font-black tracking-wider mt-0.5 uppercase">
-                                        Tỷ lệ Phải Thu / Phải Trả
+                                    <p className="text-[11px] text-[var(--text-muted)] font-semibold mt-0.5">
+                                        Tỷ lệ Phải Thu vs Phải Trả hiện tại
                                     </p>
                                 </div>
 
-                                <div className="flex-1 min-h-[220px] flex items-center justify-center relative z-10">
+                                <div className="h-[185px] flex items-center justify-center relative">
                                     <Doughnut options={doughnutOptions} data={debtChartData} />
                                     <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                                        <div className="flex flex-col items-center justify-center">
-                                            <span className="text-[8px] font-black uppercase text-[var(--text-muted)] tracking-[0.2em]">Tỷ lệ nợ</span>
-                                            <span className="text-2xl font-black text-primary dark:text-foreground tracking-tight leading-none my-0.5 tabular-nums">
-                                                {Math.round((Math.abs(stats.customer_debt) / (Math.max(1, Math.abs(stats.customer_debt) + Math.abs(stats.supplier_debt)))) * 100)}%
-                                            </span>
-                                            <span className="text-[8px] font-black uppercase tracking-widest text-primary">Phải thu</span>
-                                        </div>
+                                        <span className="text-[9px] font-black uppercase text-[var(--text-muted)] tracking-widest">Phải thu</span>
+                                        <span className="text-2xl font-black text-primary dark:text-foreground leading-none my-0.5 tabular-nums">
+                                            {Math.round((Math.abs(stats.customer_debt) / (Math.max(1, Math.abs(stats.customer_debt) + Math.abs(stats.supplier_debt)))) * 100)}%
+                                        </span>
+                                    </div>
+                                </div>
+
+                                {/* Clean 2-Row Breakdown */}
+                                <div className="space-y-2 pt-3 border-t border-[var(--border-color)]/70 text-xs">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <span className="flex items-center gap-2 font-bold text-[var(--text-muted)]">
+                                            <span className="w-2.5 h-2.5 rounded-full bg-primary shrink-0" />
+                                            Khách nợ (Thu)
+                                        </span>
+                                        <span className="font-black text-primary dark:text-foreground tabular-nums">
+                                            {hideStats ? '••••••••' : formatCurrency(Math.abs(stats.customer_debt))}
+                                        </span>
+                                    </div>
+                                    <div className="flex items-center justify-between gap-2">
+                                        <span className="flex items-center gap-2 font-bold text-[var(--text-muted)]">
+                                            <span className="w-2.5 h-2.5 rounded-full bg-rose-600 shrink-0" />
+                                            Nợ NCC (Trả)
+                                        </span>
+                                        <span className="font-black text-rose-600 dark:text-rose-400 tabular-nums">
+                                            {hideStats ? '••••••••' : formatCurrency(Math.abs(stats.supplier_debt))}
+                                        </span>
                                     </div>
                                 </div>
                             </div>
@@ -1928,113 +2096,135 @@ export default function Dashboard() {
                         </div>
                     </m.div>
 
-                    {/* 6. Debt Lists - Seamless Panorama Dual Panel with Watermark Icons */}
+                    {/* 6. Debt Lists - Clean Ranked Dual Panel */}
                     <m.div layout="position" variants={itemVariants} className="md:col-span-12 xl:col-span-12">
                         <div
                             className={cn(
-                                "grid grid-cols-1 lg:grid-cols-2 overflow-hidden rounded-[2.5rem] border border-[var(--border-color)] shadow-[var(--shadow-card)] divide-y lg:divide-y-0 lg:divide-x divide-[var(--border-color)] transition-all duration-300",
+                                "grid grid-cols-1 lg:grid-cols-2 overflow-hidden rounded-[2rem] border border-[var(--border-color)] shadow-[var(--shadow-card)] divide-y lg:divide-y-0 lg:divide-x divide-[var(--border-color)] transition-all duration-300",
                                 cardGlassEnabled ? "" : "bg-[var(--card-bg)] shadow-lg"
                             )}
                             style={getCardGlassStyle()}
                         >
 
                             {/* 6.1 Khách hàng nợ */}
-                            <div className="p-6 lg:p-8 relative overflow-hidden group">
-                                {/* Watermark Icon */}
-                                <div className="absolute -right-4 -bottom-4 text-primary/[0.06] pointer-events-none group-hover:scale-105 transition-transform duration-500">
-                                    <Users size={180} strokeWidth={1.5} />
-                                </div>
-
-                                <div className="flex items-center justify-between gap-4 mb-5 relative z-10">
+                            <div className="p-6 lg:p-7 flex flex-col">
+                                <div className="flex items-center justify-between gap-4 mb-4">
                                     <div>
-                                        <h3 className="text-base font-black text-primary dark:text-foreground uppercase tracking-tight">
+                                        <h3 className="text-sm lg:text-base font-black text-primary dark:text-foreground uppercase tracking-wider flex items-center gap-2">
+                                            <Users size={16} className="text-primary" />
                                             Khách hàng nợ
                                         </h3>
-                                        <p className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider mt-0.5">Top 10 nợ cao nhất</p>
+                                        <p className="text-[11px] font-semibold text-[var(--text-muted)] mt-0.5">Top 10 dư nợ cao nhất</p>
                                     </div>
-                                    <Link to="/partners" className="px-3.5 py-1.5 bg-primary/10 text-primary border border-primary/20 rounded-xl text-[9.5px] font-black uppercase tracking-wider hover:bg-primary hover:text-white transition-colors shrink-0">
-                                        Chi tiết ➔
+                                    <Link to="/partners" className="px-3 py-1.5 bg-primary/10 text-primary rounded-full text-[10px] font-black uppercase tracking-wider hover:bg-primary hover:text-white transition-colors shrink-0">
+                                        Xem tất cả →
                                     </Link>
                                 </div>
 
-                                <div className="space-y-2.5 max-h-[350px] overflow-y-auto no-scrollbar pr-1 relative z-10">
-                                    {stats.customer_debt_list?.length > 0 ? (
-                                        stats.customer_debt_list.slice(0, 10).map((p, idx) => (
-                                            <m.div
-                                                key={p.id}
-                                                initial={{ opacity: 0, y: 10 }}
-                                                animate={{ opacity: 1, y: 0 }}
-                                                transition={{ delay: idx * 0.03 }}
-                                                whileHover={{ x: 4, backgroundColor: 'rgba(255,255,255,0.1)' }}
-                                                className="flex items-center justify-between p-3 bg-white/80 dark:bg-slate-900/70 rounded-2xl border border-[#2d5016]/12 dark:border-emerald-500/15 hover:border-primary/40 hover:shadow-xs transition-all group"
-                                            >
-                                                <div className="flex items-center gap-3 min-w-0">
-                                                    <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary font-black text-xs border border-primary/20 flex items-center justify-center shrink-0">
-                                                        {getInitials(p.name)}
+                                <div className="space-y-1.5 max-h-[360px] overflow-y-auto no-scrollbar pr-1">
+                                    {stats.customer_debt_list?.length > 0 ? (() => {
+                                        const maxBal = Math.max(...stats.customer_debt_list.slice(0, 10).map(x => Math.abs(x.balance || 0)), 1);
+                                        return stats.customer_debt_list.slice(0, 10).map((p, idx) => {
+                                            const pct = (Math.abs(p.balance || 0) / maxBal) * 100;
+                                            return (
+                                                <div
+                                                    key={p.id}
+                                                    onClick={() => navigate('/partners')}
+                                                    className="p-2.5 px-3 rounded-2xl hover:bg-primary/[0.05] dark:hover:bg-white/[0.04] transition-colors cursor-pointer group space-y-1.5"
+                                                >
+                                                    <div className="flex items-center justify-between gap-3">
+                                                        <div className="flex items-center gap-2.5 min-w-0">
+                                                            <span className="text-[10px] font-black text-slate-400 w-5 tabular-nums shrink-0">
+                                                                {String(idx + 1).padStart(2, '0')}
+                                                            </span>
+                                                            <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary font-black text-[11px] flex items-center justify-center shrink-0">
+                                                                {getInitials(p.name)}
+                                                            </div>
+                                                            <span className="font-bold text-slate-800 dark:text-foreground group-hover:text-primary text-sm truncate transition-colors">
+                                                                {p.name}
+                                                            </span>
+                                                        </div>
+                                                        <span className="font-black text-primary dark:text-foreground text-sm tracking-tight tabular-nums shrink-0">
+                                                            {hideStats ? '••••••' : formatDebt(p.balance)}
+                                                        </span>
                                                     </div>
-                                                    <span className="font-black text-slate-800 dark:text-foreground text-sm truncate">{p.name}</span>
+                                                    <div className="pl-[62px]">
+                                                        <div className="h-1 w-full rounded-full bg-slate-200/60 dark:bg-white/10 overflow-hidden">
+                                                            <div
+                                                                className="h-full rounded-full bg-primary/70 group-hover:bg-primary transition-all duration-300"
+                                                                style={{ width: `${Math.max(pct, 3)}%` }}
+                                                            />
+                                                        </div>
+                                                    </div>
                                                 </div>
-                                                <div className="flex items-center gap-2.5 shrink-0">
-                                                    <span className="font-black text-primary text-sm tracking-tight tabular-nums">{formatDebt(p.balance)}</span>
-                                                    <span className="text-[9px] font-black w-5 h-5 flex items-center justify-center bg-primary/10 text-primary rounded-md tabular-nums">#{idx + 1}</span>
-                                                </div>
-                                            </m.div>
-                                        ))
-                                    ) : (
-                                        <div className="flex flex-col items-center justify-center py-16 opacity-50">
-                                            <Users size={36} className="text-primary mb-2 opacity-50" />
-                                            <p className="font-black uppercase tracking-wider text-xs italic text-[var(--text-muted)]">Không có công nợ</p>
+                                            );
+                                        });
+                                    })() : (
+                                        <div className="flex flex-col items-center justify-center py-14 opacity-50">
+                                            <Users size={32} className="text-primary mb-2 opacity-50" />
+                                            <p className="font-bold uppercase tracking-wider text-xs text-[var(--text-muted)]">Không có công nợ</p>
                                         </div>
                                     )}
                                 </div>
                             </div>
 
                             {/* 6.2 Nợ nhà cung cấp */}
-                            <div className="p-6 lg:p-8 relative overflow-hidden group">
-                                {/* Watermark Icon */}
-                                <div className="absolute -right-4 -bottom-4 text-rose-500/[0.06] dark:text-rose-400/[0.05] pointer-events-none group-hover:scale-105 transition-transform duration-500">
-                                    <Truck size={180} strokeWidth={1.5} />
-                                </div>
-
-                                <div className="flex items-center justify-between gap-4 mb-5 relative z-10">
+                            <div className="p-6 lg:p-7 flex flex-col">
+                                <div className="flex items-center justify-between gap-4 mb-4">
                                     <div>
-                                        <h3 className="text-base font-black text-primary dark:text-foreground uppercase tracking-tight">
+                                        <h3 className="text-sm lg:text-base font-black text-primary dark:text-foreground uppercase tracking-wider flex items-center gap-2">
+                                            <Truck size={16} className="text-rose-600 dark:text-rose-400" />
                                             Nợ nhà cung cấp
                                         </h3>
-                                        <p className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider mt-0.5">Cần thanh toán</p>
+                                        <p className="text-[11px] font-semibold text-[var(--text-muted)] mt-0.5">Các khoản cần thanh toán</p>
                                     </div>
-                                    <Link to="/partners" className="px-3.5 py-1.5 bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 rounded-xl text-[9.5px] font-black uppercase tracking-wider hover:bg-rose-600 hover:text-white transition-colors shrink-0">
-                                        Chi tiết ➔
+                                    <Link to="/partners" className="px-3 py-1.5 bg-rose-500/10 text-rose-600 dark:text-rose-400 rounded-full text-[10px] font-black uppercase tracking-wider hover:bg-rose-600 hover:text-white transition-colors shrink-0">
+                                        Xem tất cả →
                                     </Link>
                                 </div>
 
-                                <div className="space-y-2.5 max-h-[350px] overflow-y-auto no-scrollbar pr-1 relative z-10">
-                                    {stats.supplier_debt_list?.length > 0 ? (
-                                        stats.supplier_debt_list.slice(0, 10).map((p, idx) => (
-                                            <m.div
-                                                key={p.id}
-                                                initial={{ opacity: 0, y: 10 }}
-                                                animate={{ opacity: 1, y: 0 }}
-                                                transition={{ delay: idx * 0.03 }}
-                                                whileHover={{ x: 4, backgroundColor: 'rgba(255,255,255,0.1)' }}
-                                                className="flex items-center justify-between p-3 bg-white/80 dark:bg-slate-900/70 rounded-2xl border border-rose-500/15 dark:border-rose-500/20 hover:border-rose-500/40 hover:shadow-xs transition-all group"
-                                            >
-                                                <div className="flex items-center gap-3 min-w-0">
-                                                    <div className="w-9 h-9 rounded-xl bg-rose-500/10 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400 font-black text-xs border border-rose-500/20 flex items-center justify-center shrink-0">
-                                                        {getInitials(p.name)}
+                                <div className="space-y-1.5 max-h-[360px] overflow-y-auto no-scrollbar pr-1">
+                                    {stats.supplier_debt_list?.length > 0 ? (() => {
+                                        const maxBal = Math.max(...stats.supplier_debt_list.slice(0, 10).map(x => Math.abs(x.balance || 0)), 1);
+                                        return stats.supplier_debt_list.slice(0, 10).map((p, idx) => {
+                                            const pct = (Math.abs(p.balance || 0) / maxBal) * 100;
+                                            return (
+                                                <div
+                                                    key={p.id}
+                                                    onClick={() => navigate('/partners')}
+                                                    className="p-2.5 px-3 rounded-2xl hover:bg-rose-500/[0.05] transition-colors cursor-pointer group space-y-1.5"
+                                                >
+                                                    <div className="flex items-center justify-between gap-3">
+                                                        <div className="flex items-center gap-2.5 min-w-0">
+                                                            <span className="text-[10px] font-black text-slate-400 w-5 tabular-nums shrink-0">
+                                                                {String(idx + 1).padStart(2, '0')}
+                                                            </span>
+                                                            <div className="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 font-black text-[11px] flex items-center justify-center shrink-0">
+                                                                {getInitials(p.name)}
+                                                            </div>
+                                                            <span className="font-bold text-slate-800 dark:text-foreground group-hover:text-rose-600 dark:group-hover:text-rose-400 text-sm truncate transition-colors">
+                                                                {p.name}
+                                                            </span>
+                                                        </div>
+                                                        <span className="font-black text-rose-600 dark:text-rose-400 text-sm tracking-tight tabular-nums shrink-0">
+                                                            {hideStats ? '••••••' : formatDebt(p.balance)}
+                                                        </span>
                                                     </div>
-                                                    <span className="font-black text-slate-800 dark:text-foreground text-sm truncate">{p.name}</span>
+                                                    <div className="pl-[62px]">
+                                                        <div className="h-1 w-full rounded-full bg-slate-200/60 dark:bg-white/10 overflow-hidden">
+                                                            <div
+                                                                className="h-full rounded-full bg-rose-500/70 group-hover:bg-rose-500 transition-all duration-300"
+                                                                style={{ width: `${Math.max(pct, 3)}%` }}
+                                                            />
+                                                        </div>
+                                                    </div>
                                                 </div>
-                                                <div className="flex items-center gap-2.5 shrink-0">
-                                                    <span className="font-black text-rose-600 dark:text-rose-400 text-sm tracking-tight tabular-nums">{formatDebt(p.balance)}</span>
-                                                    <span className="text-[9px] font-black w-5 h-5 flex items-center justify-center bg-rose-500/10 text-rose-600 dark:text-rose-400 rounded-md tabular-nums">#{idx + 1}</span>
-                                                </div>
-                                            </m.div>
-                                        ))
-                                    ) : (
-                                        <div className="flex flex-col items-center justify-center py-16 opacity-50">
-                                            <Truck size={36} className="text-rose-500 mb-2 opacity-50" />
-                                            <p className="font-black uppercase tracking-wider text-xs italic text-[var(--text-muted)]">Chưa có nợ</p>
+                                            );
+                                        });
+                                    })() : (
+                                        <div className="flex flex-col items-center justify-center py-14 opacity-50">
+                                            <Truck size={32} className="text-rose-500 mb-2 opacity-50" />
+                                            <p className="font-bold uppercase tracking-wider text-xs text-[var(--text-muted)]">Chưa có nợ</p>
                                         </div>
                                     )}
                                 </div>

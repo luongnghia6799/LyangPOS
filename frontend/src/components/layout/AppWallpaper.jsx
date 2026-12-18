@@ -77,7 +77,12 @@ const AppWallpaper = () => {
 
   const getFilterStyle = () => {
     const filters = [];
-    if (wallpaper.blur) filters.push(`blur(${wallpaper.blur}px)`);
+    const baseBlur = Number(wallpaper.blur) || 0;
+    const glassExtraBlur = wallpaper.glassEnabled !== false
+      ? (wallpaper.glassBlur !== undefined ? Number(wallpaper.glassBlur) || 0 : 10)
+      : 0;
+    const totalBlur = baseBlur + glassExtraBlur;
+    if (totalBlur > 0) filters.push(`blur(${totalBlur}px)`);
     if (wallpaper.brightness !== undefined && wallpaper.brightness !== 100) filters.push(`brightness(${wallpaper.brightness}%)`);
     if (wallpaper.contrast !== undefined && wallpaper.contrast !== 100) filters.push(`contrast(${wallpaper.contrast}%)`);
     if (wallpaper.saturate !== undefined && wallpaper.saturate !== 100) filters.push(`saturate(${wallpaper.saturate}%)`);
@@ -88,10 +93,12 @@ const AppWallpaper = () => {
     return filters.length > 0 ? filters.join(' ') : 'none';
   };
 
+  const hasAnyBlur = (Number(wallpaper.blur) || 0) > 0 || (wallpaper.glassEnabled !== false && (wallpaper.glassBlur !== undefined ? Number(wallpaper.glassBlur) || 0 : 10) > 0);
+
   return (
     <>
       <div
-        className="fixed inset-0 pointer-events-none transition-all duration-300"
+        className="fixed inset-0 pointer-events-none"
         style={{
           zIndex: -10, // Ensure it's behind everything but visible
           backgroundImage: `url(${wallpaper.image})`,
@@ -100,13 +107,14 @@ const AppWallpaper = () => {
           backgroundRepeat: 'no-repeat',
           opacity: (wallpaper.opacity ?? 100) / 100,
           filter: getFilterStyle(),
-          transform: wallpaper.blur ? 'scale(1.1)' : 'none'
+          transform: hasAnyBlur ? 'scale(1.08)' : 'none',
+          contain: 'strict'
         }}
       />
       {/* Optional Color Tint / Filter Overlay */}
       {wallpaper.tintColor && (
         <div
-          className="fixed inset-0 pointer-events-none transition-all duration-300"
+          className="fixed inset-0 pointer-events-none"
           style={{
             zIndex: -9.5,
             backgroundColor: wallpaper.tintColor,
@@ -115,14 +123,12 @@ const AppWallpaper = () => {
           }}
         />
       )}
-      {/* Glass Overlay */}
+      {/* Glass Tint Overlay (blur merged into wallpaper layer above to avoid redundant full-screen backdrop-filter GPU pass) */}
       {(wallpaper.glassEnabled !== false) && (
         <div
-          className="fixed inset-0 pointer-events-none transition-all duration-300"
+          className="fixed inset-0 pointer-events-none"
           style={{
             zIndex: -9,
-            backdropFilter: `blur(${wallpaper.glassBlur !== undefined ? wallpaper.glassBlur : 10}px)`,
-            WebkitBackdropFilter: `blur(${wallpaper.glassBlur !== undefined ? wallpaper.glassBlur : 10}px)`,
             backgroundColor: (wallpaper.glassColor && wallpaper.glassColor !== 'default')
               ? (hexToRgba(wallpaper.glassColor, (wallpaper.glassOpacity !== undefined ? wallpaper.glassOpacity : 20) / 100) || wallpaper.glassColor)
               : `color-mix(in srgb, var(--bg-color, #faf8f3) ${wallpaper.glassOpacity !== undefined ? wallpaper.glassOpacity : 20}%, transparent)`

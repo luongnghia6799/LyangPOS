@@ -1,13 +1,30 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import axios from 'axios';
 import { m, AnimatePresence } from 'framer-motion';
-import { X, Save, Trash2, Plus, Search, User, CreditCard, FileText, ShoppingCart, Info, Warehouse, Clock, ArrowRight, Sprout, Coins } from 'lucide-react';
-import { formatNumber, formatDate, cn, removeAccents } from '../../lib/utils';
+import {
+    X, Save, Trash2, Plus, Search, User, CreditCard, FileText,
+    ShoppingCart, Warehouse, Clock, Maximize2, Minimize2, StickyNote, CheckCircle2, AlertCircle
+} from 'lucide-react';
+import { formatNumber, cn, removeAccents } from '../../lib/utils';
 import ProductEditModal from './ProductEditModal';
 import Toast from '../widgets/Toast';
 import Portal from '../widgets/Portal';
+import ResizableDropdownContainer from '../widgets/ResizableDropdownContainer';
+import ProductSearchItem from '../pos/ProductSearchItem';
 import { BACKDROP_MOTION, MODAL_CARD_MOTION, BACKDROP_STYLE, MODAL_CARD_STYLE } from '../../lib/modalMotion';
 import CustomDatePicker from '../forms/CustomDatePicker';
+
+const roundDisplayQty = (val) => {
+    if (val === '' || val === null || val === undefined) return '';
+    const num = Number(val);
+    if (!Number.isFinite(num)) return 0;
+    return Math.round((num + Number.EPSILON) * 1000) / 1000;
+};
+
+const parseCurrencyInput = (raw) => {
+    const cleaned = String(raw ?? '').replace(/[^\d]/g, '');
+    return cleaned ? parseInt(cleaned, 10) : 0;
+};
 
 export default function OrderEditPopup({ isOpen, order, partner, onClose, onSave }) {
     const effectiveIsOpen = isOpen !== undefined ? isOpen : Boolean(order);
@@ -17,6 +34,7 @@ export default function OrderEditPopup({ isOpen, order, partner, onClose, onSave
     }
     const activeOrder = order || lastOrderRef.current;
 
+    const [isMaximized, setIsMaximized] = useState(false);
     const [orderDate, setOrderDate] = useState('');
     const [cart, setCart] = useState([]);
     const [note, setNote] = useState('');
@@ -33,14 +51,17 @@ export default function OrderEditPopup({ isOpen, order, partner, onClose, onSave
     const [searchTerm, setSearchTerm] = useState('');
     const [isProductDropdownOpen, setIsProductDropdownOpen] = useState(false);
     const [activeIndex, setActiveIndex] = useState(0);
+    const [dropdownCoords, setDropdownCoords] = useState({ top: 0, left: 0, width: 640 });
     const [toast, setToast] = useState(null);
     const [products, setProducts] = useState([]);
-    
+
     // New product modal state
     const [isNewProductModalOpen, setIsNewProductModalOpen] = useState(false);
     const [loadedPartner, setLoadedPartner] = useState(partner || null);
 
     const searchInputRef = useRef(null);
+    const searchWrapRef = useRef(null);
+    const dropdownScrollRef = useRef(null);
     const cashGivenInputRef = useRef(null);
 
     // Synchronize form state when a new order is received
@@ -111,11 +132,12 @@ export default function OrderEditPopup({ isOpen, order, partner, onClose, onSave
                     const p = list.find(x => x.id === pId);
                     if (p) setLoadedPartner(p);
                 })
-                .catch(err => console.error("Failed to load partner in OrderEditPopup", err));
+                .catch(err => console.error('Failed to load partner in OrderEditPopup', err));
         }
     }, [partner, activeOrder?.partner_id, activeOrder?.partner, effectiveIsOpen]);
 
     const totalAmount = useMemo(() => cart.reduce((sum, item) => sum + (item.price * item.quantity), 0), [cart]);
+    const totalQty = useMemo(() => cart.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0), [cart]);
 
     useEffect(() => {
         if (paymentMethod === 'Cash') {
@@ -148,7 +170,7 @@ export default function OrderEditPopup({ isOpen, order, partner, onClose, onSave
         }
     }, [effectiveIsOpen, products.length]);
 
-    // Auto-focus and auto-select search input when popup opens
+    // Auto-focus search input when popup opens
     useEffect(() => {
         if (effectiveIsOpen && !isOpeningDebt) {
             const timer = setTimeout(() => {
@@ -160,6 +182,51 @@ export default function OrderEditPopup({ isOpen, order, partner, onClose, onSave
             return () => clearTimeout(timer);
         }
     }, [effectiveIsOpen, isOpeningDebt]);
+
+    // Dropdown positioning for POS-style dropdown
+    const updateDropdownCoords = () => {
+        if (!searchWrapRef.current) return;
+        const rect = searchWrapRef.current.getBoundingClientRect();
+        if (rect.width > 0 && rect.bottom > 0) {
+            setDropdownCoords({
+                top: Math.round(rect.bottom + 6),
+                left: Math.round(rect.left),
+                width: Math.round(Math.max(rect.width, 640)),
+            });
+        }
+    };
+
+    useEffect(() => {
+        if (!isProductDropdownOpen) return;
+        const raf = requestAnimationFrame(updateDropdownCoords);
+        window.addEventListener('resize', updateDropdownCoords);
+        return () => {
+            cancelAnimationFrame(raf);
+            window.removeEventListener('resize', updateDropdownCoords);
+        };
+    }, [isProductDropdownOpen, isMaximized]);
+
+    useEffect(() => {
+        if (!isProductDropdownOpen) return;
+        const handleClickOutside = (e) => {
+            const dropEl = document.getElementById('order-edit-product-dropdown');
+            if (
+                searchWrapRef.current && !searchWrapRef.current.contains(e.target) &&
+                (!dropEl || !dropEl.contains(e.target))
+            ) {
+                setIsProductDropdownOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, [isProductDropdownOpen]);
+
+    useEffect(() => {
+        if (!isProductDropdownOpen || !dropdownScrollRef.current) return;
+        const items = dropdownScrollRef.current.querySelectorAll('.dropdown-item');
+        const el = items[activeIndex];
+        if (el) el.scrollIntoView({ block: 'nearest' });
+    }, [activeIndex, isProductDropdownOpen]);
 
     const updateItem = (cartId, field, value) => {
         setCart(prevCart => prevCart.map(item => {
@@ -185,7 +252,7 @@ export default function OrderEditPopup({ isOpen, order, partner, onClose, onSave
                     const isBulk = p.bulk_quantity > 0 && updatedItem.quantity >= p.bulk_quantity;
                     const expectedPrice = isBulk ? (p.bulk_price || p.sale_price) : p.sale_price;
                     const isCurrentPriceDefault = (updatedItem.price === p.sale_price) || (p.bulk_price > 0 && updatedItem.price === p.bulk_price);
-                    
+
                     if (!updatedItem.is_manual_price && isCurrentPriceDefault) {
                         updatedItem.price = expectedPrice;
                     }
@@ -249,11 +316,11 @@ export default function OrderEditPopup({ isOpen, order, partner, onClose, onSave
                     window.dispatchEvent(new CustomEvent('pos_data_sync', { detail: { type: 'PARTNER_UPDATED', partnerId: activeOrder.partner_id } }));
                 }
             } catch (syncErr) {
-                console.error("Broadcast sync error in OrderEditPopup:", syncErr);
+                console.error('Broadcast sync error in OrderEditPopup:', syncErr);
             }
             if (onSave) onSave();
         } catch (err) {
-            setToast({ message: err.response?.data?.error || "Lỗi khi lưu", type: "error" });
+            setToast({ message: err.response?.data?.error || 'Lỗi khi lưu', type: 'error' });
         } finally {
             setLoading(false);
         }
@@ -263,13 +330,14 @@ export default function OrderEditPopup({ isOpen, order, partner, onClose, onSave
         if (!p || !activeOrder) return;
         const cartId = Math.random().toString(36).substr(2, 9);
         const isBulk = p.bulk_quantity > 0 && 1 >= p.bulk_quantity;
-        const initialPrice = activeOrder.type === 'Sale' 
-            ? (isBulk ? (p.bulk_price || p.sale_price) : p.sale_price) 
+        const initialPrice = activeOrder.type === 'Sale'
+            ? (isBulk ? (p.bulk_price || p.sale_price) : p.sale_price)
             : p.cost_price;
         setCart(prev => [
             {
                 product_id: p.id,
                 product_name: p.name,
+                unit: p.unit || 'cái',
                 product_unit: p.unit,
                 secondary_unit: p.secondary_unit,
                 multiplier: p.multiplier || 1,
@@ -285,7 +353,6 @@ export default function OrderEditPopup({ isOpen, order, partner, onClose, onSave
         setIsProductDropdownOpen(false);
         setActiveIndex(0);
 
-        // Autofocus quantity input for this new item
         setTimeout(() => {
             const sec = document.getElementById(`edit-sec-qty-${cartId}`);
             if (sec && p.secondary_unit) {
@@ -312,143 +379,216 @@ export default function OrderEditPopup({ isOpen, order, partner, onClose, onSave
                 return;
             }
             if (e.key === 'Escape') {
-                onClose();
+                if (isProductDropdownOpen) {
+                    setIsProductDropdownOpen(false);
+                } else {
+                    onClose();
+                }
             }
         };
         window.addEventListener('keydown', handleKeyDown, true);
         return () => window.removeEventListener('keydown', handleKeyDown, true);
-    }, [effectiveIsOpen, onClose]);
+    }, [effectiveIsOpen, isProductDropdownOpen, onClose]);
 
     const filteredProducts = useMemo(() => {
-        const s = searchTerm.toLowerCase();
+        const s = searchTerm.trim().toLowerCase();
         if (!s) return [];
         const sNoAccent = removeAccents(s);
         return products.filter(p => {
-            const name = p.name.toLowerCase();
+            const name = (p.name || '').toLowerCase();
             const code = (p.code || '').toLowerCase();
-            return name.includes(s) || removeAccents(name).includes(sNoAccent) ||
-                   code.includes(s) || removeAccents(code).includes(sNoAccent);
-        }).slice(0, 10);
+            const ing = (p.active_ingredient || '').toLowerCase();
+            return (
+                name.includes(s) || removeAccents(name).includes(sNoAccent) ||
+                code.includes(s) || removeAccents(code).includes(sNoAccent) ||
+                (ing && (ing.includes(s) || removeAccents(ing).includes(sNoAccent)))
+            );
+        }).slice(0, 20);
     }, [products, searchTerm]);
+
+    const partnerDisplayName =
+        activeOrder?.partner_name ||
+        activeOrder?.partner?.name ||
+        loadedPartner?.name ||
+        partner?.name ||
+        (activeOrder?.type === 'Purchase' ? 'Nhà cung cấp vãng lai' : 'Khách lẻ');
+
+    const remainingDebt = totalAmount - amountPaid;
+    const changeDue = cashGiven > totalAmount ? cashGiven - totalAmount : 0;
 
     return (
         <Portal zIndex={2000000}>
             <AnimatePresence>
                 {effectiveIsOpen && activeOrder && (
-                    <div className="fixed inset-0 z-[2000000] flex items-center justify-center p-3 sm:p-5 select-none" style={{ zIndex: 2000000, contain: 'layout style' }}>
-                        {/* Separate GPU-composited Backdrop */}
+                    <div
+                        className={cn(
+                            'fixed inset-0 z-[2000000] flex items-center justify-center select-none transition-all',
+                            isMaximized ? 'p-2' : 'p-3 sm:p-5'
+                        )}
+                        style={{ zIndex: 2000000, contain: 'layout style' }}
+                    >
+                        {/* Backdrop */}
                         <m.div
                             {...BACKDROP_MOTION}
                             onClick={onClose}
-                            className="fixed inset-0 bg-black/50 backdrop-blur-[3px] transform-gpu"
+                            className="fixed inset-0 bg-slate-950/55 backdrop-blur-[4px] transform-gpu"
                             style={BACKDROP_STYLE}
                         />
-                        
-                        {/* Modal Dialog */}
+
+                        {/* Modal Shell */}
                         <m.div
                             {...MODAL_CARD_MOTION}
-                            className="manga-order-edit-modal relative z-10 bg-white dark:bg-slate-950 border-2 border-[#d4a574]/30 dark:border-emerald-500/20 w-full max-w-7xl h-[92vh] max-h-[92vh] rounded-[2.5rem] shadow-[0_24px_70px_-16px_rgba(0,0,0,0.45)] flex flex-col overflow-hidden text-slate-800 dark:text-white transform-gpu"
+                            className={cn(
+                                'manga-order-edit-modal relative z-10 bg-white dark:bg-slate-950 shadow-[0_30px_90px_-20px_rgba(0,0,0,0.5)] flex flex-col overflow-hidden text-slate-800 dark:text-white transform-gpu transition-all duration-200 border border-slate-200/80 dark:border-white/10',
+                                isMaximized
+                                    ? 'w-[98vw] h-[96vh] max-w-none rounded-2xl'
+                                    : 'w-full max-w-[1220px] h-[90vh] max-h-[90vh] rounded-[1.75rem]'
+                            )}
                             style={MODAL_CARD_STYLE}
                         >
-                            {/* Header */}
-                            <div className="px-8 py-6 flex items-center justify-between border-b border-slate-200 dark:border-white/5 bg-transparent shrink-0">
-                                <div className="flex items-center gap-4">
-                                    <div className="w-12 h-12 bg-emerald-500/10 rounded-2xl flex items-center justify-center border border-emerald-500/20 text-emerald-600 dark:text-emerald-400">
-                                        {activeOrder.type === 'Sale' ? <ShoppingCart size={22} className="stroke-[2.5]" /> : <FileText size={22} className="stroke-[2.5]" />}
+                            {/* Compact Top Header Bar */}
+                            <div className="px-5 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 dark:border-white/10 bg-slate-50/80 dark:bg-slate-900/70 shrink-0">
+                                <div className="flex items-center gap-3 min-w-0">
+                                    <div className={cn(
+                                        'w-10 h-10 rounded-xl flex items-center justify-center shrink-0',
+                                        activeOrder.type === 'Sale'
+                                            ? 'bg-primary text-white'
+                                            : 'bg-amber-500 text-white'
+                                    )}>
+                                        {activeOrder.type === 'Sale'
+                                            ? <ShoppingCart size={18} strokeWidth={2.4} />
+                                            : <FileText size={18} strokeWidth={2.4} />}
                                     </div>
-                                    <div>
-                                        <h3 className="text-lg font-black text-slate-850 dark:text-white uppercase tracking-wider leading-tight">
-                                            Chi Tiết Hóa Đơn #{activeOrder.display_id}
-                                        </h3>
-                                        <p className="text-slate-500 dark:text-slate-400 text-[10px] font-black uppercase tracking-[0.2em] mt-1 flex items-center gap-2">
-                                            <span className={cn("px-2 py-0.5 rounded bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-emerald-600 dark:text-emerald-400 font-bold")}>
+                                    <div className="min-w-0">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <h3 className="text-base font-black text-slate-900 dark:text-white tracking-tight">
+                                                Hóa đơn <span className="font-mono text-primary dark:text-[#d4a574]">#{activeOrder.display_id}</span>
+                                            </h3>
+                                            <span className={cn(
+                                                'px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider',
+                                                activeOrder.type === 'Sale'
+                                                    ? 'bg-primary/10 text-primary dark:bg-primary/25 dark:text-[#a3c293]'
+                                                    : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                                            )}>
                                                 {activeOrder.type === 'Sale' ? 'Bán lẻ' : 'Nhập hàng'}
                                             </span>
-                                            <span>•</span>
-                                            <span>Đối tác: {activeOrder.partner_name || activeOrder.partner?.name || loadedPartner?.name || partner?.name || (activeOrder.type === 'Purchase' ? 'Nhà cung cấp vãng lai' : 'Khách Vãng Lai')}</span>
-                                        </p>
+                                            {!isOpeningDebt && (
+                                                <span className="text-[11px] font-bold text-slate-400">
+                                                    • {cart.length} món
+                                                </span>
+                                            )}
+                                        </div>
+                                        <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                                            <User size={12} className="shrink-0 text-slate-400" />
+                                            <span className="truncate">{partnerDisplayName}</span>
+                                        </div>
                                     </div>
                                 </div>
-                                <div className="flex items-center gap-3">
-                                    <div className="flex items-center gap-2 bg-slate-100 dark:bg-white/5 px-3 py-1.5 rounded-2xl border border-slate-200 dark:border-white/10">
-                                        <Clock size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
-                                        <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase shrink-0">Ngày:</span>
-                                        <div className="min-w-[155px]">
+
+                                <div className="flex items-center gap-2">
+                                    {/* Inline Date Picker */}
+                                    <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 px-2.5 py-1 rounded-xl border border-slate-200/80 dark:border-white/10">
+                                        <Clock size={14} className="text-primary shrink-0" />
+                                        <div className="min-w-[140px]">
                                             <CustomDatePicker
                                                 value={orderDate}
                                                 onChange={(e) => setOrderDate(e.target.value)}
-                                                className="py-1 px-2 text-xs"
-                                                inputClassName="py-1 px-2.5 text-xs whitespace-nowrap"
+                                                className="py-0.5 px-1 text-xs"
+                                                inputClassName="py-0.5 px-1.5 text-xs whitespace-nowrap bg-transparent border-none shadow-none"
                                             />
                                         </div>
                                     </div>
-                                    <button 
-                                        onClick={onClose} 
-                                        className="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-rose-500/10 text-slate-500 dark:text-slate-400 hover:text-rose-500 dark:hover:text-rose-400 border border-slate-200 dark:border-white/10 transition-colors cursor-pointer"
+
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsMaximized(v => !v)}
+                                        className="w-9 h-9 flex items-center justify-center rounded-xl text-slate-500 hover:text-primary hover:bg-slate-200/70 dark:hover:bg-white/10 transition-colors cursor-pointer"
+                                        title={isMaximized ? 'Thu nhỏ' : 'Phóng to'}
+                                    >
+                                        {isMaximized ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={onClose}
+                                        className="w-9 h-9 flex items-center justify-center rounded-xl text-slate-500 hover:text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                                        title="Đóng (Esc)"
                                     >
                                         <X size={18} strokeWidth={2.5} />
                                     </button>
                                 </div>
                             </div>
 
-                            <div className="flex-1 overflow-hidden flex flex-col lg:flex-row bg-transparent">
+                            {/* Body */}
+                            <div className="flex-1 overflow-hidden flex flex-col lg:flex-row">
                                 {isOpeningDebt ? (
                                     <div className="flex-1 p-8 flex flex-col items-center justify-center">
-                                        <div className="max-w-md w-full space-y-8 text-center">
-                                            <div className="space-y-2">
-                                                <h4 className="text-3xl font-black text-slate-800 dark:text-white uppercase tracking-tight">Điều chỉnh nợ đầu kỳ</h4>
-                                                <p className="text-sm text-slate-500 dark:text-slate-400 font-bold uppercase tracking-widest">Nhập số tiền dư nợ tại thời điểm bắt đầu</p>
+                                        <div className="max-w-md w-full space-y-6 text-center">
+                                            <div>
+                                                <h4 className="text-2xl font-black text-slate-900 dark:text-white uppercase tracking-tight">Điều chỉnh nợ đầu kỳ</h4>
+                                                <p className="text-xs text-slate-500 dark:text-slate-400 font-bold uppercase tracking-widest mt-1">Nhập số tiền dư nợ tại thời điểm bắt đầu</p>
                                             </div>
 
-                                            <div className="p-1.5 bg-slate-150 dark:bg-white/5 rounded-3xl border border-slate-200 dark:border-white/10 shadow-xl flex gap-1.5 mt-8">
+                                            <div className="p-1 bg-slate-100 dark:bg-white/5 rounded-2xl flex gap-1">
                                                 <button
+                                                    type="button"
                                                     onClick={() => setOpeningType('Sale')}
-                                                    className={cn("flex-1 py-4 rounded-2xl font-black uppercase text-xs transition-all cursor-pointer", openingType === 'Sale' ? "bg-emerald-500 text-white shadow-lg shadow-emerald-500/20" : "text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-white/5")}
+                                                    className={cn('flex-1 py-3 rounded-xl font-black uppercase text-xs transition-all cursor-pointer', openingType === 'Sale' ? 'bg-primary text-white shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-primary')}
                                                 >Khách nợ mình</button>
                                                 <button
+                                                    type="button"
                                                     onClick={() => setOpeningType('Purchase')}
-                                                    className={cn("flex-1 py-4 rounded-2xl font-black uppercase text-xs transition-all cursor-pointer", openingType === 'Purchase' ? "bg-rose-600 text-white shadow-lg shadow-rose-500/20" : "text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-white/5")}
+                                                    className={cn('flex-1 py-3 rounded-xl font-black uppercase text-xs transition-all cursor-pointer', openingType === 'Purchase' ? 'bg-rose-600 text-white shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-rose-500')}
                                                 >Mình nợ khách</button>
                                             </div>
 
-                                            <div className="relative mt-8">
+                                            <div className="relative">
                                                 <input
-                                                    type="number"
-                                                    className="w-full p-8 bg-slate-100 dark:bg-slate-900 border-4 border-slate-200 dark:border-slate-800 rounded-[2.5rem] outline-none focus:border-emerald-500 font-black text-5xl text-center text-emerald-600 dark:text-emerald-400 shadow-2xl transition-all"
-                                                    value={openingAmount}
-                                                    onChange={e => setOpeningAmount(parseFloat(e.target.value) || 0)}
+                                                    type="text"
+                                                    inputMode="numeric"
+                                                    className="w-full p-6 bg-slate-50 dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-3xl outline-none focus:border-primary font-black text-4xl text-center text-primary dark:text-[#d4a574] tabular-nums transition-all"
+                                                    value={openingAmount ? formatNumber(openingAmount) : ''}
+                                                    placeholder="0"
+                                                    onChange={e => setOpeningAmount(parseCurrencyInput(e.target.value))}
                                                     autoFocus
                                                     onFocus={e => e.target.select()}
                                                 />
-                                                <div className="absolute inset-x-0 -bottom-4 flex justify-center">
-                                                    <span className="bg-emerald-500 text-white px-6 py-2 rounded-full font-black uppercase text-[10px] tracking-[0.2em] shadow-lg">VNĐ</span>
-                                                </div>
+                                                <span className="inline-block mt-3 text-[10px] font-black uppercase tracking-widest text-slate-400">
+                                                    * Thay đổi ảnh hưởng trực tiếp đến tổng công nợ đối tác
+                                                </span>
                                             </div>
-
-                                            <p className="mt-12 text-xs text-slate-500 font-bold italic">
-                                                * Lưu ý: Việc thay đổi này sẽ ảnh hưởng trực tiếp đến tổng nợ hiện tại của đối tác.
-                                            </p>
                                         </div>
                                     </div>
                                 ) : (
-                                    /* Left: Cart Editing */
-                                    <div className="flex-1 flex flex-col overflow-hidden border-r border-slate-200 dark:border-white/5">
-                                        {/* Search Bar */}
-                                        <div className="p-5 border-b border-slate-200 dark:border-white/5">
-                                            <div className="relative">
-                                                <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={18} />
+                                    /* Left: Clean Invoice Ledger */
+                                    <div className="flex-1 flex flex-col overflow-hidden min-w-0 bg-white dark:bg-slate-950">
+                                        {/* POS-Style Quick Add Search Bar */}
+                                        <div className="px-5 py-3 border-b border-slate-100 dark:border-white/5 shrink-0">
+                                            <div ref={searchWrapRef} className="relative flex items-center bg-slate-100/80 dark:bg-white/5 rounded-xl px-3.5 focus-within:bg-white dark:focus-within:bg-slate-900 focus-within:ring-2 focus-within:ring-primary/20 transition-all">
+                                                <Search className="text-primary/70 shrink-0" size={16} />
                                                 <input
                                                     ref={searchInputRef}
                                                     type="text"
-                                                    placeholder="Tìm sản phẩm thêm vào đơn (Enter khi trống để thêm sản phẩm mới)..."
-                                                    className="w-full pl-11 p-4 bg-transparent/50 dark:bg-white/5 border-0 border-transparent focus:border-transparent focus:ring-0 ring-0 outline-none focus:outline-none font-black text-base uppercase tracking-wider text-emerald-800 dark:text-white placeholder-slate-450 transition-all"
+                                                    placeholder="Thêm sản phẩm vào đơn (tên, mã, hoạt chất)..."
+                                                    className="w-full pl-2.5 pr-2 py-2.5 bg-transparent border-0 outline-none font-bold text-sm text-slate-800 dark:text-white placeholder:text-slate-400 placeholder:font-semibold"
                                                     value={searchTerm}
-                                                    onFocus={e => e.target.select()}
-                                                    onChange={e => { setSearchTerm(e.target.value); setIsProductDropdownOpen(true); setActiveIndex(0); }}
+                                                    onFocus={e => {
+                                                        e.target.select();
+                                                        if (searchTerm.trim()) {
+                                                            setIsProductDropdownOpen(true);
+                                                            requestAnimationFrame(updateDropdownCoords);
+                                                        }
+                                                    }}
+                                                    onChange={e => {
+                                                        setSearchTerm(e.target.value);
+                                                        setIsProductDropdownOpen(Boolean(e.target.value.trim()));
+                                                        setActiveIndex(0);
+                                                        requestAnimationFrame(updateDropdownCoords);
+                                                    }}
                                                     onKeyDown={e => {
                                                         if (e.key === 'ArrowDown') {
                                                             e.preventDefault();
-                                                            setActiveIndex(prev => Math.min(prev + 1, filteredProducts.length - 1));
+                                                            setActiveIndex(prev => Math.min(prev + 1, Math.max(filteredProducts.length - 1, 0)));
                                                         } else if (e.key === 'ArrowUp') {
                                                             e.preventDefault();
                                                             setActiveIndex(prev => Math.max(prev - 1, 0));
@@ -457,268 +597,383 @@ export default function OrderEditPopup({ isOpen, order, partner, onClose, onSave
                                                                 e.preventDefault();
                                                                 addToCart(filteredProducts[activeIndex]);
                                                             } else if (searchTerm.trim() !== '') {
-                                                                // No matching products found, trigger product creation modal
                                                                 e.preventDefault();
+                                                                setIsProductDropdownOpen(false);
                                                                 setIsNewProductModalOpen(true);
                                                             }
                                                         }
                                                     }}
                                                 />
+                                                {searchTerm ? (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => { setSearchTerm(''); setIsProductDropdownOpen(false); }}
+                                                        className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white"
+                                                    >
+                                                        <X size={14} />
+                                                    </button>
+                                                ) : (
+                                                    <span className="hidden sm:inline-block shrink-0 text-[10px] font-bold text-slate-400 bg-white dark:bg-slate-800 px-2 py-0.5 rounded-md">
+                                                        Enter để thêm mới
+                                                    </span>
+                                                )}
+                                            </div>
+
+                                            {/* POS Frosted-Glass Resizable Dropdown */}
+                                            <Portal zIndex={2000100}>
                                                 <AnimatePresence>
-                                                    {isProductDropdownOpen && filteredProducts.length > 0 && (
-                                                        <m.div
-                                                            key="product-dropdown"
-                                                            initial={{ opacity: 0, y: 10 }} 
-                                                            animate={{ opacity: 1, y: 0 }} 
-                                                            exit={{ opacity: 0, y: 10 }}
-                                                            className="absolute left-0 right-0 top-full mt-2 bg-white dark:bg-slate-900/95 border border-slate-200 dark:border-white/10 rounded-2xl shadow-2xl z-[100] overflow-hidden backdrop-blur-[24px]"
+                                                    {isProductDropdownOpen && searchTerm.trim() && dropdownCoords.top > 0 && (
+                                                        <ResizableDropdownContainer
+                                                            id="order-edit-product-dropdown"
+                                                            dropdownKey="order-edit-product-dropdown"
+                                                            storageKey="pos_product_dropdown_size"
+                                                            coords={dropdownCoords}
+                                                            defaultWidth={700}
+                                                            defaultMaxHeight={400}
+                                                            scrollRef={dropdownScrollRef}
+                                                            itemCount={filteredProducts.length}
+                                                            style={{ zIndex: 2000100 }}
                                                         >
                                                             {filteredProducts.map((p, pIdx) => (
-                                                                <div
+                                                                <ProductSearchItem
                                                                     key={p.id}
-                                                                    onClick={(e) => {
-                                                                        e.stopPropagation();
-                                                                        addToCart(p);
+                                                                    product={p}
+                                                                    isActive={pIdx === activeIndex}
+                                                                    index={pIdx}
+                                                                    displayPrice={activeOrder.type === 'Sale' ? p.sale_price : p.cost_price}
+                                                                    accountingEnabled={false}
+                                                                    onHover={(i) => {
+                                                                        if (activeIndex !== i) setActiveIndex(i);
                                                                     }}
-                                                                    className={cn(
-                                                                        "p-3.5 cursor-pointer flex justify-between items-center transition-colors border-b border-slate-100 dark:border-white/5 last:border-b-0",
-                                                                        pIdx === activeIndex ? "bg-emerald-500 text-white" : "hover:bg-slate-100 dark:hover:bg-white/5 text-slate-700 dark:text-slate-300"
-                                                                    )}
-                                                                >
-                                                                    <div>
-                                                                        <div className={cn("font-black text-base uppercase tracking-wider transition-all duration-300", pIdx === activeIndex ? "text-white pl-3" : "text-emerald-800 dark:text-white pl-0")}>{p.name}</div>
-                                                                        <div className={cn("text-[10px] uppercase font-black tracking-wider mt-0.5 transition-all duration-300", pIdx === activeIndex ? "text-white/80 pl-3" : "text-slate-500 dark:text-slate-400 pl-0")}>{p.unit} • {formatNumber(activeOrder.type === 'Sale' ? p.sale_price : p.cost_price)}đ</div>
-                                                                    </div>
-                                                                    <Plus size={16} className={pIdx === activeIndex ? "text-white" : "text-emerald-500 dark:text-emerald-400"} />
-                                                                </div>
+                                                                    onSelect={(prod) => addToCart(prod)}
+                                                                />
                                                             ))}
-                                                        </m.div>
+                                                            <div
+                                                                onMouseDown={(e) => {
+                                                                    e.preventDefault();
+                                                                    setIsProductDropdownOpen(false);
+                                                                    setIsNewProductModalOpen(true);
+                                                                }}
+                                                                className="dropdown-item flex items-center justify-between gap-3 p-3 border-t border-[#8b6f47]/15 dark:border-white/10 cursor-pointer"
+                                                            >
+                                                                <div className="flex items-center gap-2.5 min-w-0">
+                                                                    <Plus size={16} className="text-primary shrink-0" />
+                                                                    <span className="text-xs font-black uppercase text-primary dark:text-[#d4a574] truncate">
+                                                                        Thêm sản phẩm mới: "{searchTerm.trim()}"
+                                                                    </span>
+                                                                </div>
+                                                                <span className="text-[10px] font-black text-slate-400 uppercase shrink-0">Enter</span>
+                                                            </div>
+                                                        </ResizableDropdownContainer>
                                                     )}
                                                 </AnimatePresence>
-                                            </div>
+                                            </Portal>
                                         </div>
-                                        <div className="flex-1 overflow-y-auto p-5 custom-scrollbar">
-                                            <table className="w-full text-left border-separate border-spacing-y-2">
-                                                <thead className="text-[10px] font-black uppercase text-slate-400 tracking-widest sticky top-0 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md z-10 p-2">
+
+                                        {/* Flat Hairline Ledger Table */}
+                                        <div className="flex-1 overflow-y-auto custom-scrollbar">
+                                            <table className="w-full text-left border-collapse">
+                                                <thead className="sticky top-0 z-10 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-b border-slate-200/80 dark:border-white/10 text-[10px] font-black uppercase tracking-widest text-slate-400">
                                                     <tr>
-                                                        <th className="p-3">Sản phẩm</th>
-                                                        <th className="p-3 w-36">Quy cách</th>
-                                                        <th className="p-3 w-32">Số lượng</th>
-                                                        <th className="p-3 w-40">Đơn giá</th>
-                                                        <th className="p-3 text-right">Thành tiền</th>
-                                                        <th className="p-3 w-12 text-center"></th>
+                                                        <th className="py-3 pl-5 pr-2 w-10 text-center">#</th>
+                                                        <th className="py-3 px-2">Sản phẩm</th>
+                                                        <th className="py-3 px-2 w-32 text-center">Quy cách</th>
+                                                        <th className="py-3 px-2 w-24 text-center">SL</th>
+                                                        <th className="py-3 px-2 w-32 text-center">Đơn giá</th>
+                                                        <th className="py-3 px-3 w-32 text-right">Thành tiền</th>
+                                                        <th className="py-3 pr-4 pl-1 w-10"></th>
                                                     </tr>
                                                 </thead>
-                                                <tbody>
-                                                    {cart.map((item) => (
-                                                        <tr key={item.cartId} className="bg-slate-50 dark:bg-white/5 rounded-2xl overflow-hidden hover:bg-slate-100 dark:hover:bg-white/10 transition-colors border border-slate-200 dark:border-white/5 group">
-                                                            <td className="p-4 rounded-l-2xl">
-                                                                <div className="font-bold text-sm text-slate-800 dark:text-white line-clamp-1">{item.product_name}</div>
-                                                                <div className="text-[10px] text-slate-500 dark:text-slate-400 font-black uppercase tracking-wider mt-0.5">{item.unit}</div>
-                                                            </td>
-                                                            <td className="p-4">
-                                                                <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-950/40 px-3 py-2 rounded-xl border border-slate-200 dark:border-white/5 focus-within:border-emerald-500/50 transition-colors">
-                                                                    <input
-                                                                        type="number"
-                                                                        className="w-full bg-transparent border-0 border-transparent focus:border-transparent focus:ring-0 ring-0 outline-none focus:outline-none text-center font-black text-xs text-emerald-600 dark:text-emerald-400"
-                                                                        id={`edit-sec-qty-${item.cartId}`}
-                                                                        value={item.secondary_qty}
-                                                                        onFocus={e => e.target.select()}
-                                                                        onChange={e => updateItem(item.cartId, 'secondary_qty', parseFloat(e.target.value) || 0)}
-                                                                    />
-                                                                    <span className="text-[10px] font-bold text-slate-500 uppercase">{item.secondary_unit || '...'}</span>
-                                                                </div>
-                                                            </td>
-                                                            <td className="p-4">
-                                                                <div className="bg-slate-100 dark:bg-slate-950/40 px-3 py-2 rounded-xl border border-slate-200 dark:border-white/5 focus-within:border-emerald-500/50 transition-colors">
-                                                                    <input
-                                                                        type="number"
-                                                                        className="w-full bg-transparent border-0 border-transparent focus:border-transparent focus:ring-0 ring-0 outline-none focus:outline-none text-center font-black text-xs text-slate-850 dark:text-white"
-                                                                        id={`edit-main-qty-${item.cartId}`}
-                                                                        value={item.quantity}
-                                                                        onFocus={e => e.target.select()}
-                                                                        onChange={e => updateItem(item.cartId, 'quantity', parseFloat(e.target.value) || 0)}
-                                                                    />
-                                                                </div>
-                                                            </td>
-                                                            <td className="p-4">
-                                                                <div className="bg-slate-100 dark:bg-slate-950/40 px-3 py-2 rounded-xl border border-slate-200 dark:border-white/5 focus-within:border-emerald-500/50 transition-colors">
-                                                                    <input
-                                                                        type="number"
-                                                                        className="w-full bg-transparent border-0 border-transparent focus:border-transparent focus:ring-0 ring-0 outline-none focus:outline-none text-right font-black text-xs text-amber-600 dark:text-amber-400"
-                                                                        id={`edit-price-${item.cartId}`}
-                                                                        value={item.price}
-                                                                        onFocus={e => e.target.select()}
-                                                                        onKeyDown={e => {
-                                                                            if (e.key === 'Enter') {
-                                                                                e.preventDefault();
-                                                                                searchInputRef.current?.focus();
-                                                                                searchInputRef.current?.select();
-                                                                            }
-                                                                        }}
-                                                                        onChange={e => updateItem(item.cartId, 'price', parseFloat(e.target.value) || 0)}
-                                                                    />
-                                                                </div>
-                                                            </td>
-                                                            <td className="p-4 text-right font-black text-slate-850 dark:text-white text-sm">
-                                                                {formatNumber(item.price * item.quantity)}đ
-                                                            </td>
-                                                            <td className="p-4 text-center rounded-r-2xl">
-                                                                <button 
-                                                                    onClick={() => removeItem(item.cartId)} 
-                                                                    className="text-slate-500 hover:text-rose-450 dark:hover:text-rose-400 hover:bg-rose-500/10 p-2 rounded-xl transition-all cursor-pointer"
-                                                                >
-                                                                    <Trash2 size={15} />
-                                                                </button>
+                                                <tbody className="divide-y divide-slate-100 dark:divide-white/5">
+                                                    {cart.length === 0 ? (
+                                                        <tr>
+                                                            <td colSpan={7} className="py-16 text-center text-xs font-bold text-slate-400">
+                                                                Đơn hàng chưa có sản phẩm nào — gõ vào ô tìm kiếm phía trên để thêm
                                                             </td>
                                                         </tr>
-                                                    ))}
+                                                    ) : (
+                                                        cart.map((item, idx) => (
+                                                            <tr
+                                                                key={item.cartId}
+                                                                className="hover:bg-slate-50/80 dark:hover:bg-white/[0.03] transition-colors group"
+                                                            >
+                                                                <td className="py-3 pl-5 pr-2 text-center text-[11px] font-bold text-slate-400 tabular-nums">
+                                                                    {String(idx + 1).padStart(2, '0')}
+                                                                </td>
+                                                                <td className="py-3 px-2 min-w-0">
+                                                                    <div className="font-bold text-sm text-slate-800 dark:text-slate-100 leading-snug">
+                                                                        {item.product_name}
+                                                                    </div>
+                                                                    <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-0.5">
+                                                                        {item.unit}
+                                                                        {item.secondary_unit && item.multiplier > 1 ? ` • 1 ${item.secondary_unit} = ${item.multiplier} ${item.unit}` : ''}
+                                                                    </div>
+                                                                </td>
+                                                                <td className="py-3 px-2">
+                                                                    {item.secondary_unit ? (
+                                                                        <div className="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-slate-100/70 dark:bg-white/5 focus-within:bg-white dark:focus-within:bg-slate-900 focus-within:ring-2 focus-within:ring-primary/25 transition-all">
+                                                                            <input
+                                                                                type="number"
+                                                                                step="any"
+                                                                                className="w-full bg-transparent border-0 outline-none text-center font-black text-xs text-primary dark:text-[#a3c293] tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                                                                id={`edit-sec-qty-${item.cartId}`}
+                                                                                value={roundDisplayQty(item.secondary_qty)}
+                                                                                onFocus={e => e.target.select()}
+                                                                                onChange={e => updateItem(item.cartId, 'secondary_qty', parseFloat(e.target.value) || 0)}
+                                                                            />
+                                                                            <span className="text-[9.5px] font-black text-slate-400 uppercase shrink-0">{item.secondary_unit}</span>
+                                                                        </div>
+                                                                    ) : (
+                                                                        <div className="text-center text-xs font-bold text-slate-300 dark:text-slate-700">—</div>
+                                                                    )}
+                                                                </td>
+                                                                <td className="py-3 px-2">
+                                                                    <div className="px-2 py-1.5 rounded-lg bg-slate-100/70 dark:bg-white/5 focus-within:bg-white dark:focus-within:bg-slate-900 focus-within:ring-2 focus-within:ring-primary/25 transition-all">
+                                                                        <input
+                                                                            type="number"
+                                                                            step="any"
+                                                                            className="w-full bg-transparent border-0 outline-none text-center font-black text-xs text-slate-800 dark:text-white tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                                                            id={`edit-main-qty-${item.cartId}`}
+                                                                            value={roundDisplayQty(item.quantity)}
+                                                                            onFocus={e => e.target.select()}
+                                                                            onChange={e => updateItem(item.cartId, 'quantity', parseFloat(e.target.value) || 0)}
+                                                                        />
+                                                                    </div>
+                                                                </td>
+                                                                <td className="py-3 px-2">
+                                                                    <div className="px-2.5 py-1.5 rounded-lg bg-slate-100/70 dark:bg-white/5 focus-within:bg-white dark:focus-within:bg-slate-900 focus-within:ring-2 focus-within:ring-amber-500/30 transition-all">
+                                                                        <input
+                                                                            type="text"
+                                                                            inputMode="numeric"
+                                                                            className="w-full bg-transparent border-0 outline-none text-center font-black text-xs text-amber-700 dark:text-amber-400 tabular-nums"
+                                                                            id={`edit-price-${item.cartId}`}
+                                                                            value={item.price ? formatNumber(Math.round(item.price)) : '0'}
+                                                                            onFocus={e => e.target.select()}
+                                                                            onKeyDown={e => {
+                                                                                if (e.key === 'Enter') {
+                                                                                    e.preventDefault();
+                                                                                    searchInputRef.current?.focus();
+                                                                                    searchInputRef.current?.select();
+                                                                                }
+                                                                            }}
+                                                                            onChange={e => updateItem(item.cartId, 'price', parseCurrencyInput(e.target.value))}
+                                                                        />
+                                                                    </div>
+                                                                </td>
+                                                                <td className="py-3 px-3 text-right font-black text-sm text-slate-900 dark:text-white tabular-nums whitespace-nowrap">
+                                                                    {formatNumber(Math.round(item.price * item.quantity))}₫
+                                                                </td>
+                                                                <td className="py-3 pr-4 pl-1 text-center">
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => removeItem(item.cartId)}
+                                                                        className="opacity-40 group-hover:opacity-100 text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 p-1.5 rounded-lg transition-all cursor-pointer"
+                                                                        title="Xóa dòng"
+                                                                    >
+                                                                        <Trash2 size={14} />
+                                                                    </button>
+                                                                </td>
+                                                            </tr>
+                                                        ))
+                                                    )}
                                                 </tbody>
                                             </table>
+                                        </div>
+
+                                        {/* Subtle Footer Summary Strip for Left Pane */}
+                                        <div className="px-5 py-2.5 border-t border-slate-100 dark:border-white/5 bg-slate-50/50 dark:bg-slate-900/30 flex items-center justify-between text-[11px] font-bold text-slate-500 shrink-0">
+                                            <span>Tổng cộng <strong className="text-slate-800 dark:text-white">{cart.length}</strong> mặt hàng</span>
+                                            <span>Tổng số lượng: <strong className="text-slate-800 dark:text-white tabular-nums">{formatNumber(roundDisplayQty(totalQty))}</strong></span>
                                         </div>
                                     </div>
                                 )}
 
-                                {/* Right: Payment & Summary */}
-                                <div className="w-full lg:w-[400px] bg-slate-50 dark:bg-slate-950/30 p-6 flex flex-col gap-6 overflow-y-auto no-scrollbar border-l border-slate-200 dark:border-white/5">
-                                    <div className="space-y-5">
-                                        {activeOrder.type === 'Purchase' && (
-                                            <div className="flex justify-between items-center bg-slate-100 dark:bg-white/5 p-4 rounded-2xl border border-slate-200 dark:border-white/5 shadow-sm hover:shadow-md transition-all">
-                                                <div className="flex items-center gap-2">
-                                                    <Warehouse size={16} className="text-amber-500 dark:text-amber-400" />
-                                                    <span className="text-[10px] font-black text-slate-500 dark:text-slate-450 uppercase tracking-widest">Đơn hàng gửi kho:</span>
+                                {/* Right: Sleek Settlement & Receipt Rail */}
+                                <div className="w-full lg:w-[340px] bg-slate-50/80 dark:bg-slate-900/70 border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/10 flex flex-col shrink-0 overflow-hidden">
+                                    <div className="p-5 space-y-4 overflow-y-auto no-scrollbar flex-1">
+                                        {/* Hero Receipt Total */}
+                                        {!isOpeningDebt && (
+                                            <div className="pb-4 border-b border-dashed border-slate-200 dark:border-white/10">
+                                                <div className="flex items-center justify-between">
+                                                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                                                        Tổng thanh toán
+                                                    </span>
+                                                    {remainingDebt <= 0 ? (
+                                                        <span className="inline-flex items-center gap-1 text-[10px] font-black text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">
+                                                            <CheckCircle2 size={11} /> Đủ tiền
+                                                        </span>
+                                                    ) : (
+                                                        <span className="inline-flex items-center gap-1 text-[10px] font-black text-rose-600 dark:text-rose-400 bg-rose-500/10 px-2 py-0.5 rounded-full">
+                                                            <AlertCircle size={11} /> Còn nợ {formatNumber(Math.round(remainingDebt))}₫
+                                                        </span>
+                                                    )}
                                                 </div>
-                                                <label 
-                                                    onClick={(e) => {
-                                                        e.preventDefault();
-                                                        setIsConsignment(!isConsignment);
-                                                    }}
-                                                    className="relative inline-flex items-center cursor-pointer"
-                                                >
-                                                    <input 
-                                                        type="checkbox" 
-                                                        checked={isConsignment} 
-                                                        readOnly
-                                                        className="sr-only" 
-                                                    />
-                                                    <div className={cn(
-                                                        "w-9 h-5 rounded-full transition-all relative after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all",
-                                                        isConsignment 
-                                                            ? "bg-emerald-500 after:translate-x-4" 
-                                                            : "bg-slate-300 dark:bg-slate-700"
-                                                    )}></div>
-                                                </label>
+                                                <div className="text-3xl font-black text-slate-900 dark:text-white tabular-nums tracking-tight mt-1">
+                                                    {formatNumber(Math.round(totalAmount))}<span className="text-lg text-slate-400 ml-0.5">₫</span>
+                                                </div>
                                             </div>
                                         )}
 
-                                        <div className="space-y-2">
-                                            <label className="text-[10px] font-black uppercase text-slate-500 dark:text-slate-450 tracking-widest ml-1">Hình thức thanh toán</label>
-                                            <div className="grid grid-cols-2 gap-2">
+                                        {/* Consignment Switch (Purchase only) */}
+                                        {activeOrder.type === 'Purchase' && (
+                                            <div className="flex justify-between items-center py-2 px-3 rounded-xl bg-white dark:bg-white/5">
+                                                <div className="flex items-center gap-2">
+                                                    <Warehouse size={15} className="text-amber-500" />
+                                                    <span className="text-xs font-bold text-slate-700 dark:text-slate-200">Đơn hàng gửi kho</span>
+                                                </div>
                                                 <button
+                                                    type="button"
+                                                    onClick={() => setIsConsignment(v => !v)}
+                                                    className={cn(
+                                                        "w-9 h-5 rounded-full transition-all relative cursor-pointer after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all",
+                                                        isConsignment ? 'bg-primary after:translate-x-4' : 'bg-slate-300 dark:bg-slate-700'
+                                                    )}
+                                                />
+                                            </div>
+                                        )}
+
+                                        {/* Payment Method Segmented Pill */}
+                                        <div className="space-y-1.5">
+                                            <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                                                Hình thức thanh toán
+                                            </span>
+                                            <div className="grid grid-cols-2 p-1 rounded-xl bg-slate-200/70 dark:bg-slate-800 gap-1">
+                                                <button
+                                                    type="button"
                                                     onClick={() => {
                                                         setPaymentMethod('Cash');
                                                         setAmountPaid(totalAmount);
                                                         setCashGiven(totalAmount);
                                                     }}
-                                                    className={cn("p-3.5 rounded-2xl font-black text-xs uppercase flex flex-col items-center gap-2 border-2 transition-all cursor-pointer", paymentMethod === 'Cash' ? "bg-emerald-600 border-emerald-500 text-white shadow-lg shadow-emerald-600/20" : "bg-slate-100 dark:bg-white/5 border-slate-200 dark:border-white/5 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-white/10")}
+                                                    className={cn(
+                                                        'py-2 rounded-lg font-black text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer',
+                                                        paymentMethod === 'Cash'
+                                                            ? 'bg-primary text-white shadow-sm'
+                                                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'
+                                                    )}
                                                 >
-                                                    <CreditCard size={18} className={paymentMethod === 'Cash' ? "text-white" : "text-emerald-600 dark:text-emerald-400"} /> Tiền mặt
+                                                    <CreditCard size={14} /> Tiền mặt
                                                 </button>
                                                 <button
+                                                    type="button"
                                                     onClick={() => {
                                                         setPaymentMethod('Debt');
                                                         setAmountPaid(0);
                                                         setCashGiven(0);
                                                     }}
-                                                    className={cn("p-3.5 rounded-2xl font-black text-xs uppercase flex flex-col items-center gap-2 border-2 transition-all cursor-pointer", paymentMethod === 'Debt' ? "bg-amber-500 border-amber-450 text-white shadow-lg shadow-amber-500/20" : "bg-slate-100 dark:bg-white/5 border-slate-200 dark:border-white/5 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-white/10")}
+                                                    className={cn(
+                                                        'py-2 rounded-lg font-black text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer',
+                                                        paymentMethod === 'Debt'
+                                                            ? 'bg-amber-500 text-white shadow-sm'
+                                                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'
+                                                    )}
                                                 >
-                                                    <FileText size={18} className={paymentMethod === 'Debt' ? "text-white" : "text-amber-500 dark:text-amber-400"} /> Công nợ
+                                                    <FileText size={14} /> Công nợ
                                                 </button>
-                                            </div>
-                                            <div className="space-y-2">
-                                                <label className="text-[10px] font-black uppercase text-slate-500 dark:text-slate-450 tracking-widest ml-1">Khách đưa (F1)</label>
-                                                <div className="relative group">
-                                                    <input
-                                                        ref={cashGivenInputRef}
-                                                        type="number"
-                                                        className="w-full p-4 bg-slate-100 dark:bg-white/5 border-2 border-slate-200 dark:border-white/5 hover:border-slate-350 dark:hover:border-white/10 focus:border-emerald-500/50 rounded-2xl outline-none font-black text-lg text-emerald-600 dark:text-emerald-400 text-right"
-                                                        value={cashGiven === 0 ? '' : cashGiven}
-                                                        placeholder="0"
-                                                        autoComplete="off"
-                                                        onChange={e => setCashGiven(parseFloat(e.target.value) || 0)}
-                                                        onFocus={e => e.target.select()}
-                                                    />
-                                                    <div className="absolute left-4 top-1/2 -translate-y-1/2 flex gap-2">
-                                                        <div className="text-[10px] font-black text-slate-500 uppercase">₫</div>
-                                                    </div>
-                                                </div>
                                             </div>
                                         </div>
 
-                                        {cashGiven > totalAmount && (
-                                            <div className="p-4 bg-emerald-500/10 rounded-2xl border border-emerald-500/20 flex justify-between items-center animate-in zoom-in-95 duration-200">
-                                                <span className="text-[10px] font-black uppercase text-emerald-600 dark:text-emerald-400">Tiền thối lại</span>
-                                                <span className="text-xl font-black text-emerald-650 dark:text-emerald-400">{formatNumber(cashGiven - totalAmount)}đ</span>
+                                        {/* Compact Payment Inputs */}
+                                        <div className="space-y-2.5 bg-white dark:bg-white/[0.04] p-3.5 rounded-2xl">
+                                            <div className="flex items-center justify-between gap-3">
+                                                <label className="text-xs font-bold text-slate-500 dark:text-slate-400 shrink-0">
+                                                    Khách đưa <span className="text-[10px] text-slate-400 font-mono">(F1)</span>
+                                                </label>
+                                                <div className="flex items-center gap-1 flex-1 justify-end">
+                                                    <input
+                                                        ref={cashGivenInputRef}
+                                                        type="text"
+                                                        inputMode="numeric"
+                                                        className="w-full max-w-[150px] py-1 px-2 bg-slate-100/80 dark:bg-slate-900 rounded-lg outline-none focus:ring-2 focus:ring-primary/25 font-black text-sm text-primary dark:text-[#a3c293] text-center tabular-nums"
+                                                        value={cashGiven ? formatNumber(Math.round(cashGiven)) : ''}
+                                                        placeholder="0"
+                                                        autoComplete="off"
+                                                        onChange={e => setCashGiven(parseCurrencyInput(e.target.value))}
+                                                        onFocus={e => e.target.select()}
+                                                    />
+                                                    <span className="text-xs font-bold text-slate-400">₫</span>
+                                                </div>
                                             </div>
-                                        )}
 
-                                        <div className="space-y-2">
-                                            <label className="text-[10px] font-black uppercase text-slate-500 dark:text-slate-450 tracking-widest ml-1">Thanh toán (Đã trả)</label>
-                                            <div className="relative group">
-                                                <input
-                                                    type="number"
-                                                    className="w-full p-4 bg-slate-100 dark:bg-white/5 border-2 border-slate-200 dark:border-white/5 hover:border-slate-350 dark:hover:border-white/10 focus:border-emerald-500/50 rounded-2xl outline-none font-black text-lg text-emerald-600 dark:text-emerald-400 text-right"
-                                                    value={amountPaid}
-                                                    autoComplete="off"
-                                                    onChange={e => setAmountPaid(parseFloat(e.target.value) || 0)}
-                                                    onFocus={e => e.target.select()}
-                                                />
-                                                <div className="absolute left-4 top-1/2 -translate-y-1/2 flex gap-2">
+                                            <div className="h-px bg-slate-100 dark:bg-white/5" />
+
+                                            <div className="space-y-1.5">
+                                                <div className="flex items-center justify-between gap-3">
+                                                    <label className="text-xs font-bold text-slate-500 dark:text-slate-400 shrink-0">
+                                                        Đã thanh toán
+                                                    </label>
+                                                    <div className="flex items-center gap-1 flex-1 justify-end">
+                                                        <input
+                                                            type="text"
+                                                            inputMode="numeric"
+                                                            className="w-full max-w-[150px] py-1 px-2 bg-slate-100/80 dark:bg-slate-900 rounded-lg outline-none focus:ring-2 focus:ring-primary/25 font-black text-sm text-slate-900 dark:text-white text-center tabular-nums"
+                                                            value={amountPaid ? formatNumber(Math.round(amountPaid)) : '0'}
+                                                            autoComplete="off"
+                                                            onChange={e => setAmountPaid(parseCurrencyInput(e.target.value))}
+                                                            onFocus={e => e.target.select()}
+                                                        />
+                                                        <span className="text-xs font-bold text-slate-400">₫</span>
+                                                    </div>
+                                                </div>
+                                                <div className="flex items-center justify-end gap-1.5">
                                                     <button
+                                                        type="button"
                                                         onClick={() => { setAmountPaid(totalAmount); setCashGiven(totalAmount); }}
-                                                        className="text-[9px] font-black text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-450 uppercase cursor-pointer"
-                                                    >Hóa đơn</button>
+                                                        className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-primary/10 hover:text-primary text-[10px] font-black text-slate-500 transition-colors cursor-pointer"
+                                                    >
+                                                        Trả đủ đơn
+                                                    </button>
                                                     {paymentMethod === 'Debt' && (
                                                         <button
+                                                            type="button"
                                                             onClick={() => setAmountPaid(totalAmount + (oldDebt > 0 ? oldDebt : 0))}
-                                                            className="text-[9px] font-black text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-450 uppercase border-l pl-2 border-slate-300 dark:border-white/10 cursor-pointer"
-                                                        >Tổng nợ</button>
+                                                            className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-amber-500/15 hover:text-amber-600 text-[10px] font-black text-slate-500 transition-colors cursor-pointer"
+                                                        >
+                                                            Trả tổng nợ
+                                                        </button>
                                                     )}
                                                 </div>
                                             </div>
+
+                                            {changeDue > 0 && (
+                                                <>
+                                                    <div className="h-px bg-slate-100 dark:bg-white/5" />
+                                                    <div className="flex items-center justify-between pt-0.5">
+                                                        <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">Tiền thối lại</span>
+                                                        <span className="text-base font-black text-emerald-600 dark:text-emerald-400 tabular-nums">
+                                                            {formatNumber(Math.round(changeDue))}₫
+                                                        </span>
+                                                    </div>
+                                                </>
+                                            )}
                                         </div>
 
-                                        <div className="space-y-2">
-                                            <label className="text-[10px] font-black uppercase text-slate-500 dark:text-slate-450 tracking-widest ml-1">Ghi chú đơn hàng</label>
+                                        {/* Note */}
+                                        <div className="space-y-1.5">
+                                            <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-1.5">
+                                                <StickyNote size={12} /> Ghi chú
+                                            </label>
                                             <textarea
-                                                className="w-full p-4 bg-slate-100 dark:bg-white/5 border-2 border-slate-200 dark:border-white/5 hover:border-slate-350 dark:hover:border-white/10 focus:border-emerald-500/50 rounded-2xl outline-none font-bold text-sm text-slate-800 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 min-h-[80px]"
-                                                placeholder="Nội dung ghi chú..."
+                                                className="w-full p-3 bg-white dark:bg-white/[0.04] rounded-xl outline-none focus:ring-2 focus:ring-primary/20 font-medium text-xs text-slate-800 dark:text-white placeholder:text-slate-400 min-h-[76px] resize-none"
+                                                placeholder="Ghi chú thêm cho hóa đơn..."
                                                 value={note}
                                                 onChange={e => setNote(e.target.value)}
                                             />
                                         </div>
 
+                                        {/* Consignment Logs */}
                                         {consignmentLogs.length > 0 && (
-                                            <div className="space-y-2">
-                                                <label className="text-[10px] font-black uppercase text-slate-500 dark:text-slate-450 tracking-widest ml-1 flex items-center gap-1.5">
-                                                    <Clock size={12} className="text-amber-500" /> Lịch sử nhận hàng gửi kho
+                                            <div className="space-y-1.5">
+                                                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-1.5">
+                                                    <Clock size={12} className="text-amber-500" /> Lịch sử gửi kho
                                                 </label>
-                                                <div className="bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-2xl p-4 max-h-[180px] overflow-y-auto custom-scrollbar space-y-3">
+                                                <div className="bg-white dark:bg-white/[0.04] rounded-xl p-3 max-h-[150px] overflow-y-auto custom-scrollbar space-y-2.5">
                                                     {consignmentLogs.map((log, idx) => (
-                                                        <div key={idx} className="flex gap-2.5 text-[11px] relative">
-                                                            {idx !== consignmentLogs.length - 1 && (
-                                                                <div className="absolute left-[7px] top-4 bottom-[-16px] w-[1.5px] bg-amber-500/20" />
-                                                            )}
-                                                            <div className="w-3.5 h-3.5 rounded-full bg-amber-500/10 border border-amber-500 flex items-center justify-center shrink-0 z-10 mt-0.5">
-                                                                <div className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                                                            </div>
-                                                            <div className="flex-1 min-w-0">
-                                                                <div className="font-bold text-slate-700 dark:text-slate-300 leading-snug break-words">
-                                                                    {log.content}
-                                                                </div>
-                                                                <div className="text-[9px] font-bold text-slate-500 mt-0.5">
-                                                                    {log.timestamp}
-                                                                </div>
+                                                        <div key={idx} className="flex gap-2 text-[11px] relative">
+                                                            <div className="w-2 h-2 rounded-full bg-amber-500 shrink-0 mt-1.5" />
+                                                            <div className="min-w-0">
+                                                                <div className="font-bold text-slate-700 dark:text-slate-300 leading-snug break-words">{log.content}</div>
+                                                                <div className="text-[9.5px] font-semibold text-slate-400 mt-0.5">{log.timestamp}</div>
                                                             </div>
                                                         </div>
                                                     ))}
@@ -727,33 +982,28 @@ export default function OrderEditPopup({ isOpen, order, partner, onClose, onSave
                                         )}
                                     </div>
 
-                                    <div className="mt-auto pt-6 border-t border-slate-200 dark:border-white/15 space-y-3 shrink-0">
-                                        {isOpeningDebt ? null : (
-                                            <>
-                                                <div className="flex justify-between items-center px-1">
-                                                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">Tổng cộng</span>
-                                                    <span className="text-2xl font-black text-slate-800 dark:text-white">{formatNumber(totalAmount)}đ</span>
-                                                </div>
-                                                <div className="flex justify-between items-center px-1">
-                                                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">Còn lại</span>
-                                                    <span className={cn("text-sm font-black", totalAmount - amountPaid > 0 ? "text-rose-600 dark:text-rose-450" : "text-emerald-600 dark:text-emerald-450")}>
-                                                        {formatNumber(totalAmount - amountPaid)}đ
-                                                    </span>
-                                                </div>
-                                            </>
-                                        )}
+                                    {/* Sticky Save Action Bar */}
+                                    <div className="p-4 border-t border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-slate-950/60 flex items-center gap-2 shrink-0">
                                         <button
+                                            type="button"
+                                            onClick={onClose}
+                                            className="px-4 py-3 rounded-xl text-xs font-black text-slate-500 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition-colors cursor-pointer"
+                                        >
+                                            Hủy
+                                        </button>
+                                        <button
+                                            type="button"
                                             onClick={handleSave}
                                             disabled={loading}
-                                            className="w-full py-4 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl font-black uppercase tracking-wider transition-all duration-200 active:scale-[0.98] flex items-center justify-center gap-3 shadow-lg shadow-emerald-500/10 cursor-pointer"
+                                            className="flex-1 py-3 bg-primary hover:bg-primary/90 disabled:opacity-50 text-white rounded-xl font-black text-xs uppercase tracking-wider transition-all active:scale-[0.98] flex items-center justify-center gap-2 shadow-md shadow-primary/15 cursor-pointer"
                                         >
-                                            <Save size={18} /> {loading ? 'Đang lưu...' : 'Lưu cập nhật'}
+                                            <Save size={15} /> {loading ? 'Đang lưu...' : 'Lưu cập nhật'}
                                         </button>
                                     </div>
                                 </div>
                             </div>
                         </m.div>
-                        
+
                         <AnimatePresence>
                             {toast && (
                                 <Toast

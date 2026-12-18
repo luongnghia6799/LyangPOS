@@ -48,11 +48,12 @@ pub async fn get_partners(
         opening_balance_map.insert(p_id, val);
     }
 
-    // Yearly revenue map
+    // Yearly revenue & profit map
     let current_year = crate::utils::vn_now().format("%Y").to_string();
     let rev_rows = sqlx::query(
         "SELECT partner_id, CAST(SUM(total_amount) AS REAL) as revenue \
-         FROM \"order\" WHERE type = 'Sale' AND strftime('%Y', date) = ? AND partner_id IS NOT NULL \
+         FROM \"order\" WHERE type = 'Sale' AND COALESCE(display_id, '') NOT IN ('NODAU', '#NODAU') \
+         AND strftime('%Y', date) = ? AND partner_id IS NOT NULL \
          GROUP BY partner_id"
     )
     .bind(&current_year)
@@ -64,6 +65,27 @@ pub async fn get_partners(
         let p_id: i64 = row.get("partner_id");
         let rev: Option<f64> = row.get("revenue");
         rev_map.insert(p_id, rev.unwrap_or(0.0));
+    }
+
+    let profit_rows = sqlx::query(
+        "SELECT o.partner_id, \
+         CAST(COALESCE(SUM(CASE WHEN od.product_id IS NULL THEN 0 ELSE (od.price - COALESCE(od.cost_price, pr.cost_price, 0)) * od.quantity END), 0) AS REAL) as profit \
+         FROM order_detail od \
+         JOIN \"order\" o ON o.id = od.order_id \
+         LEFT JOIN product pr ON pr.id = od.product_id \
+         WHERE o.type = 'Sale' AND COALESCE(o.display_id, '') NOT IN ('NODAU', '#NODAU') \
+         AND strftime('%Y', o.date) = ? AND o.partner_id IS NOT NULL \
+         GROUP BY o.partner_id"
+    )
+    .bind(&current_year)
+    .fetch_all(&pool)
+    .await?;
+
+    let mut profit_map: HashMap<i64, f64> = HashMap::new();
+    for row in profit_rows {
+        let p_id: i64 = row.get("partner_id");
+        let prof: Option<f64> = row.get("profit");
+        profit_map.insert(p_id, prof.unwrap_or(0.0));
     }
 
     let search_norm = params.search.as_deref().map(remove_accents).unwrap_or_default();
@@ -97,6 +119,12 @@ pub async fn get_partners(
 
         let opening_bal = opening_balance_map.get(&p.id).copied().unwrap_or(0.0);
         let y_rev = rev_map.get(&p.id).copied();
+        let y_profit = profit_map.get(&p.id).copied();
+        let y_margin = match (y_rev, y_profit) {
+            (Some(rev), Some(prof)) if rev > 0.0 => Some(((prof / rev) * 1000.0).round() / 10.0),
+            (Some(rev), None) if rev > 0.0 => Some(0.0),
+            _ => None,
+        };
 
         mapped_partners.push(PartnerResponse {
             id: p.id,
@@ -110,6 +138,8 @@ pub async fn get_partners(
             debt_balance: p.debt_balance.unwrap_or(0.0),
             opening_balance: opening_bal,
             yearly_revenue: y_rev,
+            yearly_profit: y_profit,
+            yearly_profit_margin: y_margin,
         });
     }
 

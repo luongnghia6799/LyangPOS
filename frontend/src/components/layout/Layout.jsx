@@ -60,7 +60,7 @@ import {
     EyeOff,
     Check
 } from 'lucide-react';
-import { useState, useEffect, useRef, useMemo, useCallback, memo } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback, memo, useSyncExternalStore } from 'react';
 
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion as m, AnimatePresence } from 'framer-motion';
@@ -82,90 +82,91 @@ const Portal = ({ children }) => {
 };
 
 
-const useSidebarStyle = () => {
-    const [style, setStyle] = useState(() => getStoredSidebarStyle());
+// Shared singleton stores for SidebarStyle & CartColorConfig
+// (Replaces ~20+ duplicate BroadcastChannel & window listeners across every NavItem/NavGroup -> 1 shared listener)
+const createSingletonSyncStore = ({ read, onWindowEvents = [], onBroadcast }) => {
+    let snapshot = read();
+    let snapshotJson = JSON.stringify(snapshot);
+    const listeners = new Set();
+    let initialized = false;
 
-    useEffect(() => {
-        const updateIfChanged = (nextVal) => {
-            if (!nextVal) return;
-            setStyle(prev => {
-                if (JSON.stringify(prev) === JSON.stringify(nextVal)) return prev;
-                return nextVal;
-            });
-        };
+    const notifyIfChanged = (nextVal) => {
+        if (!nextVal) return;
+        let nextJson;
+        try {
+            nextJson = JSON.stringify(nextVal);
+        } catch {
+            return;
+        }
+        if (nextJson === snapshotJson) return;
+        snapshot = nextVal;
+        snapshotJson = nextJson;
+        listeners.forEach((cb) => cb());
+    };
 
-        const handleUpdate = (e) => {
-            if (e?.data?.type === 'SIDEBAR_STYLE_UPDATED') {
-                updateIfChanged(e.data.value);
+    const ensureInit = () => {
+        if (initialized || typeof window === 'undefined') return;
+        initialized = true;
+        const handleLocal = (e) => {
+            if (e?.detail && typeof e.detail === 'object') {
+                notifyIfChanged(e.detail);
+            } else {
+                notifyIfChanged(read());
             }
         };
-        const handleLocal = () => {
-            updateIfChanged(getStoredSidebarStyle());
-        };
-        window.addEventListener('sidebar_style_changed', handleLocal);
+        onWindowEvents.forEach((evt) => window.addEventListener(evt, handleLocal));
         window.addEventListener('storage', handleLocal);
-        let chan;
         try {
-            chan = new BroadcastChannel('pos_data_sync');
-            chan.addEventListener('message', handleUpdate);
-        } catch (err) { }
-        return () => {
-            window.removeEventListener('sidebar_style_changed', handleLocal);
-            window.removeEventListener('storage', handleLocal);
-            if (chan) chan.close();
-        };
-    }, []);
+            const chan = new BroadcastChannel('pos_data_sync');
+            chan.addEventListener('message', (e) => {
+                const parsed = onBroadcast(e?.data);
+                if (parsed) notifyIfChanged(parsed);
+            });
+        } catch { }
+    };
 
-    return style;
+    return () => {
+        ensureInit();
+        return useSyncExternalStore(
+            (cb) => {
+                listeners.add(cb);
+                return () => listeners.delete(cb);
+            },
+            () => snapshot,
+            () => snapshot
+        );
+    };
 };
 
-const useCartColorConfig = () => {
-    const [cfg, setCfg] = useState(() => {
+const useSidebarStyle = createSingletonSyncStore({
+    read: () => getStoredSidebarStyle(),
+    onWindowEvents: ['sidebar_style_changed'],
+    onBroadcast: (data) => (data?.type === 'SIDEBAR_STYLE_UPDATED' ? data.value : null),
+});
+
+const useCartColorConfig = createSingletonSyncStore({
+    read: () => {
         try {
             return JSON.parse(localStorage.getItem('pos_cart_color_config') || '{}');
-        } catch (e) {
+        } catch {
             return {};
         }
-    });
-
-    useEffect(() => {
-        const handleSync = (e) => {
-            if (e.data?.type === 'CART_COLOR_CONFIG_UPDATED' || (e.data?.type === 'UI_SETTING_UPDATED' && e.data?.key === 'pos_cart_color_config')) {
-                try {
-                    const parsed = typeof e.data.value === 'string' ? JSON.parse(e.data.value) : e.data.value;
-                    setCfg(parsed);
-                } catch (err) { }
+    },
+    onWindowEvents: ['pos_cart_color_config_changed'],
+    onBroadcast: (data) => {
+        if (
+            data?.type === 'CART_COLOR_CONFIG_UPDATED' ||
+            (data?.type === 'UI_SETTING_UPDATED' && data?.key === 'pos_cart_color_config')
+        ) {
+            try {
+                return typeof data.value === 'string' ? JSON.parse(data.value) : data.value;
+            } catch {
+                return null;
             }
-        };
-        const handleStorage = (e) => {
-            if (e.key === 'pos_cart_color_config') {
-                try {
-                    setCfg(JSON.parse(e.newValue || '{}'));
-                } catch (err) { }
-            }
-        };
-        const handleLocalConfigChange = (e) => {
-            if (e.detail) {
-                setCfg(e.detail);
-            }
-        };
-        window.addEventListener('pos_cart_color_config_changed', handleLocalConfigChange);
-        window.addEventListener('storage', handleStorage);
-        let chan;
-        try {
-            chan = new BroadcastChannel('pos_data_sync');
-            chan.addEventListener('message', handleSync);
-        } catch (e) { }
-
-        return () => {
-            window.removeEventListener('pos_cart_color_config_changed', handleLocalConfigChange);
-            window.removeEventListener('storage', handleStorage);
-            if (chan) chan.close();
-        };
-    }, []);
-
-    return cfg;
-};
+        }
+        return null;
+    },
+});
 
 const DEFAULT_MASCOT_CONFIG = {
     collapsed: { size: 36, top: -26, right: -6, visible: true },
@@ -936,7 +937,7 @@ const NavItem = ({ icon: Icon, label, path, active, isCollapsed, onClick, liteTh
                 className={cn(
                     "group relative flex items-center transition-all duration-200 select-none outline-none focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 active:outline-none",
                     isCollapsed
-                        ? "w-11 h-11 rounded-full justify-center mx-auto"
+                        ? "w-9 h-9 rounded-full justify-center mx-auto"
                         : (isFlyout ? "w-full gap-3 px-3 py-2 rounded-xl" : "w-full gap-3.5 px-3.5 py-2.5 rounded-2xl"),
                     active
                         ? (isFlyout
@@ -947,10 +948,10 @@ const NavItem = ({ icon: Icon, label, path, active, isCollapsed, onClick, liteTh
                                 ? "font-black shadow-md border border-white/20 dark:border-white/10 ring-2 ring-white/10"
                                 : "bg-gradient-to-br from-primary to-[var(--primary-hover)] dark:from-emerald-600 dark:to-teal-600 text-white font-black shadow-[0_4px_16px_rgba(var(--primary-rgb,31,77,46),0.32)] dark:shadow-[0_4px_16px_rgba(16,185,129,0.28)] border border-white/20 dark:border-emerald-400/30 ring-2 ring-primary/20 dark:ring-emerald-400/20"))
                         : (isFlyout
-                            ? "text-slate-600 hover:text-primary dark:text-slate-300 dark:hover:text-white hover:bg-primary/10 dark:hover:bg-white/10 font-bold"
+                            ? "text-slate-700 hover:text-primary dark:text-slate-200 dark:hover:text-white hover:bg-primary/10 dark:hover:bg-white/10 font-bold"
                             : (isCustomSidebar
-                                ? (isSidebarLightText ? "text-white/70 hover:text-white hover:bg-white/10" : "text-slate-700 hover:text-black hover:bg-black/10")
-                                : "text-slate-500 hover:text-primary dark:text-slate-400 dark:hover:text-emerald-400 hover:bg-primary/8 dark:hover:bg-white/5"))
+                                ? (isSidebarLightText ? "text-white/85 hover:text-white hover:bg-white/15" : "text-slate-800 hover:text-black hover:bg-black/10")
+                                : "text-slate-700 hover:text-primary dark:text-slate-200 dark:hover:text-emerald-400 hover:bg-primary/10 dark:hover:bg-white/10"))
                 )}
             >
                 <div className="relative z-10 shrink-0 flex items-center justify-center transition-transform duration-200 group-hover:scale-110 w-6 h-6">
@@ -959,12 +960,14 @@ const NavItem = ({ icon: Icon, label, path, active, isCollapsed, onClick, liteTh
                         defaultIcon={Icon}
                         label={label}
                         size={isFlyout ? 17 : (active ? 20 : 19)}
-                        strokeWidth={active ? 2.5 : 2}
+                        strokeWidth={active ? 2.5 : 2.2}
                         className={cn(
                             "transition-all duration-200",
                             active
                                 ? "text-white"
-                                : "text-slate-400 dark:text-slate-500 group-hover:text-primary dark:group-hover:text-emerald-400"
+                                : (isCustomSidebar
+                                    ? (isSidebarLightText ? "text-white/85 group-hover:text-white" : "text-slate-800 group-hover:text-black")
+                                    : "text-slate-700 dark:text-slate-200 group-hover:text-primary dark:group-hover:text-emerald-400")
                         )}
                     />
                 </div>
@@ -1151,14 +1154,14 @@ const NavGroup = memo(({ item, isActive, isCollapsed, liteTheme, customSidebarSt
                 title={isCollapsed && !isFlyoutOpen ? item.label : undefined}
                 className={cn(
                     "group relative flex items-center transition-all duration-200 cursor-pointer select-none outline-none focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 active:outline-none",
-                    isCollapsed ? "w-11 h-11 rounded-full justify-center mx-auto" : "gap-3.5 px-3.5 py-2.5 mx-2 rounded-2xl",
+                    isCollapsed ? "w-9 h-9 rounded-full justify-center mx-auto" : "gap-3.5 px-3.5 py-2.5 mx-2 rounded-2xl",
                     isGroupActive
                         ? (hasCustomAccent || isLite || isCustomSidebar
                             ? "font-black shadow-md border border-white/20 dark:border-white/10 ring-2 ring-white/10"
                             : "bg-gradient-to-br from-primary to-[var(--primary-hover)] dark:from-emerald-600 dark:to-teal-600 text-white font-black shadow-[0_4px_16px_rgba(var(--primary-rgb,31,77,46),0.32)] dark:shadow-[0_4px_16px_rgba(16,185,129,0.28)] border border-white/20 dark:border-emerald-400/30 ring-2 ring-primary/20 dark:ring-emerald-400/20")
                         : (isCustomSidebar
-                            ? (isSidebarLightText ? "text-white/70 hover:text-white hover:bg-white/10" : "text-slate-700 hover:text-black hover:bg-black/10")
-                            : "text-slate-500 hover:text-primary dark:text-slate-400 dark:hover:text-emerald-400 hover:bg-primary/8 dark:hover:bg-white/5")
+                            ? (isSidebarLightText ? "text-white/85 hover:text-white hover:bg-white/15" : "text-slate-800 hover:text-black hover:bg-black/10")
+                            : "text-slate-700 hover:text-primary dark:text-slate-200 dark:hover:text-emerald-400 hover:bg-primary/10 dark:hover:bg-white/10")
                 )}
             >
                 <div className="relative shrink-0 w-6 h-6 flex items-center justify-center">
@@ -1167,12 +1170,14 @@ const NavGroup = memo(({ item, isActive, isCollapsed, liteTheme, customSidebarSt
                         defaultIcon={item.icon}
                         label={`Nhóm: ${item.label}`}
                         size={isGroupActive ? 20 : 19}
-                        strokeWidth={isGroupActive ? 2.5 : 2}
+                        strokeWidth={isGroupActive ? 2.5 : 2.2}
                         className={cn(
                             "transition-transform duration-200",
                             isGroupActive
                                 ? "text-white"
-                                : "text-slate-400 dark:text-slate-500 group-hover:text-primary dark:group-hover:text-emerald-400 group-hover:scale-105"
+                                : (isCustomSidebar
+                                    ? (isSidebarLightText ? "text-white/85 group-hover:text-white group-hover:scale-105" : "text-slate-800 group-hover:text-black group-hover:scale-105")
+                                    : "text-slate-700 dark:text-slate-200 group-hover:text-primary dark:group-hover:text-emerald-400 group-hover:scale-105")
                         )}
                     />
                 </div>
@@ -1183,7 +1188,7 @@ const NavGroup = memo(({ item, isActive, isCollapsed, liteTheme, customSidebarSt
                                 {item.label}
                             </span>
                         </div>
-                        <ChevronRight size={14} className={cn("transition-transform duration-300 opacity-60 shrink-0", isOpen ? "rotate-90 opacity-100 text-white" : "text-slate-400")} />
+                        <ChevronRight size={14} className={cn("transition-transform duration-300 opacity-75 shrink-0", isOpen ? "rotate-90 opacity-100 text-white" : "text-slate-600 dark:text-slate-300")} />
                     </>
                 )}
 
@@ -2580,10 +2585,11 @@ export default function Layout({ children }) {
                     // Call backend clean ram
                     await axios.post('/api/clean-ram');
 
-                    // Call Tauri clean ram
-                    if (window.__TAURI__ && window.__TAURI__.core) {
+                    // Call Tauri clean ram (Tauri v2 uses __TAURI_INTERNALS__ + @tauri-apps/api/core)
+                    if (window.__TAURI_INTERNALS__ || (window.__TAURI__ && window.__TAURI__.core)) {
                         try {
-                            await window.__TAURI__.core.invoke('clean_app_ram');
+                            const { invoke } = await import('@tauri-apps/api/core');
+                            await invoke('clean_app_ram');
                         } catch (tErr) {
                             console.error("[Memory Cleanup] Tauri RAM clean failed:", tErr);
                         }
@@ -2654,7 +2660,7 @@ export default function Layout({ children }) {
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
                         onClick={() => setIsSidebarCollapsed(true)}
-                        className="fixed inset-0 bg-black/5 dark:bg-black/40 backdrop-blur-md z-[990] print:hidden cursor-pointer"
+                        className="fixed inset-0 bg-black/15 dark:bg-black/45 z-[990] print:hidden cursor-pointer"
                     />
                 )}
             </AnimatePresence>
@@ -2664,7 +2670,7 @@ export default function Layout({ children }) {
                 <m.aside
                     initial={false}
                     animate={{
-                        width: isSidebarHidden ? 0 : (isSidebarCollapsed ? 80 : 280),
+                        width: isSidebarHidden ? 0 : (isSidebarCollapsed ? 70 : 280),
                         x: isSidebarHidden ? -280 : 0,
                         opacity: isSidebarHidden ? 0 : 1
                     }}
@@ -2676,13 +2682,17 @@ export default function Layout({ children }) {
                         backdropFilter: 'blur(20px)'
                     } : undefined}
                     className={cn(
-                        "manga-left-sidebar absolute top-0 left-0 bottom-0 h-full max-h-screen flex flex-col z-[10050] print:hidden overflow-visible shrink-0 pt-4",
-                        customSidebarStyle?.enabled ? "" : "bg-transparent"
+                        "manga-left-sidebar absolute top-0 left-0 bottom-0 h-full max-h-screen flex flex-col z-[10050] print:hidden overflow-visible shrink-0 pt-4 transition-[background-color,box-shadow,border-color] duration-200",
+                        customSidebarStyle?.enabled
+                            ? ""
+                            : (isSidebarCollapsed
+                                ? "bg-transparent"
+                                : "bg-[#faf8f3]/88 dark:bg-[#0d140f]/88 backdrop-blur-2xl border-r border-[#2d5016]/15 dark:border-white/10 shadow-[8px_0_32px_rgba(45,80,22,0.12)] dark:shadow-[8px_0_32px_rgba(0,0,0,0.5)]")
                     )}
                 >
 
                     {/* Active Tab Mascot Logo Container */}
-                    <div className="h-16 flex items-center justify-center shrink-0 px-4 mb-2 relative">
+                    <div className={cn("h-16 flex items-center justify-center shrink-0 mb-2 relative", isSidebarCollapsed ? "px-1.5" : "px-4")}>
                         <SidebarMascotLogo className="manga-mascot-logo" onClick={() => setShowUserMenu(!showUserMenu)} />
 
                         {/* User Dropdown positioning relative to top logo container */}
@@ -2776,8 +2786,10 @@ export default function Layout({ children }) {
                         <button
                             onClick={() => setShowQuickSearch(true)}
                             className={cn(
-                                "w-full flex items-center gap-3 transition-all sidebar-search-btn hover:bg-primary/5 dark:hover:bg-primary/10 border border-transparent hover:border-primary/20 dark:hover:border-primary/30",
-                                isSidebarCollapsed ? "h-12 justify-center p-0 rounded-xl mx-auto" : "px-4 py-3 rounded-2xl bg-transparent"
+                                "w-full flex items-center gap-3 transition-all sidebar-search-btn border",
+                                isSidebarCollapsed
+                                    ? "h-12 justify-center p-0 rounded-xl mx-auto border-transparent hover:bg-primary/5 dark:hover:bg-primary/10 hover:border-primary/20 dark:hover:border-primary/30"
+                                    : "px-4 py-3 rounded-2xl bg-white/70 dark:bg-white/[0.06] border-[#2d5016]/15 dark:border-white/15 hover:bg-white/90 dark:hover:bg-white/10 hover:border-primary/30 dark:hover:border-emerald-400/30 shadow-xs"
                             )}
                         >
                             <Search size={18} className={cn("shrink-0", customSidebarStyle?.enabled ? (customSidebarStyle.isLightText !== false ? "text-white/80" : "text-slate-700") : "text-primary dark:text-emerald-400")} />
@@ -2791,38 +2803,52 @@ export default function Layout({ children }) {
                     </div>
 
                     {/* Navigation Scroll Area */}
-                    <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar pt-3 pb-2 space-y-1 relative z-10">
-                        {MENU_ITEMS.map((item) => (
-                            item.children ? (
-                                <NavGroup
-                                    key={item.label}
-                                    item={item}
-                                    isActive={isActive}
-                                    isCollapsed={isSidebarCollapsed}
-                                    liteTheme={isLiteMode ? liteTheme : null}
-                                    customSidebarStyle={customSidebarStyle}
-                                />
-                            ) : (
-                                <NavItemMemo
-                                    key={item.path}
-                                    icon={item.icon}
-                                    label={item.label}
-                                    path={item.path}
-                                    active={isActive(item.path)}
-                                    isCollapsed={isSidebarCollapsed}
-                                    liteTheme={isLiteMode ? liteTheme : null}
-                                    customSidebarStyle={customSidebarStyle}
-                                />
-                            )
-                        ))}
+                    <div className="flex-1 min-h-0 flex flex-col pt-2 pb-3 relative z-10">
+                        <div
+                            className={cn(
+                                "sidebar-nav-dock max-h-full overflow-y-auto no-scrollbar space-y-1 transition-all duration-200 border",
+                                isSidebarCollapsed
+                                    ? "w-[44px] mx-auto rounded-[22px] py-1.5 px-1"
+                                    : "mx-2.5 rounded-3xl py-2 px-0.5",
+                                customSidebarStyle?.enabled
+                                    ? (customSidebarStyle.isLightText !== false
+                                        ? "border-white/25 bg-white/10"
+                                        : "border-black/15 bg-black/5")
+                                    : "border-white/65 dark:border-white/18 ring-1 ring-[#2d5016]/15 dark:ring-white/10 bg-white/60 dark:bg-slate-900/55 backdrop-blur-md shadow-[inset_0_1px_1px_rgba(255,255,255,0.75),0_6px_20px_rgba(45,80,22,0.10)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_6px_20px_rgba(0,0,0,0.36)]"
+                            )}
+                        >
+                            {MENU_ITEMS.map((item) => (
+                                item.children ? (
+                                    <NavGroup
+                                        key={item.label}
+                                        item={item}
+                                        isActive={isActive}
+                                        isCollapsed={isSidebarCollapsed}
+                                        liteTheme={isLiteMode ? liteTheme : null}
+                                        customSidebarStyle={customSidebarStyle}
+                                    />
+                                ) : (
+                                    <NavItemMemo
+                                        key={item.path}
+                                        icon={item.icon}
+                                        label={item.label}
+                                        path={item.path}
+                                        active={isActive(item.path)}
+                                        isCollapsed={isSidebarCollapsed}
+                                        liteTheme={isLiteMode ? liteTheme : null}
+                                        customSidebarStyle={customSidebarStyle}
+                                    />
+                                )
+                            ))}
+                        </div>
                     </div>
 
                     {/* Bottom Actions Cluster */}
                     <div className={cn("w-full mb-3 shrink-0 flex justify-center relative z-20", isSidebarCollapsed ? "px-0" : "px-3")}>
                         <div
                             className={cn(
-                                "manga-sidebar-cluster backdrop-blur-2xl border border-white/20 dark:border-white/15 shadow-[inset_0_1px_1px_rgba(255,255,255,0.3),0_12px_32px_rgba(0,0,0,0.35),0_2px_8px_rgba(0,0,0,0.2)] text-white overflow-hidden",
-                                isSidebarCollapsed ? "w-[48px] rounded-2xl p-1.5 flex flex-col items-center" : "w-full space-y-2 rounded-3xl p-2.5"
+                                "manga-sidebar-cluster backdrop-blur-md border border-white/20 dark:border-white/15 shadow-[inset_0_1px_1px_rgba(255,255,255,0.3),0_12px_32px_rgba(0,0,0,0.35),0_2px_8px_rgba(0,0,0,0.2)] text-white overflow-hidden",
+                                isSidebarCollapsed ? "w-[44px] rounded-[22px] p-1 flex flex-col items-center" : "w-full space-y-2 rounded-3xl p-2.5"
                             )}
                             style={hasCustomAccent ? {
                                 background: accentCol.includes('gradient') ? accentCol : `linear-gradient(to bottom, ${accentCol}, ${accentCol}dd)`,
@@ -3165,7 +3191,7 @@ export default function Layout({ children }) {
 
             {/* Content Area - Fixed Flex for Sidebar */}
             <div
-                style={isLiteMode ? {} : { paddingLeft: isSidebarHidden ? 0 : 80 }}
+                style={isLiteMode ? {} : { paddingLeft: isSidebarHidden ? 0 : 70 }}
                 className="flex-1 flex flex-col min-h-0 overflow-hidden relative transition-[padding-left] duration-300"
             >
                 {/* Grab Handle for Hidden Sidebar */}
@@ -3218,7 +3244,7 @@ export default function Layout({ children }) {
                                     setShowQuickSearch(false);
                                 }
                             }}
-                            className="fixed inset-0 bg-black/60 backdrop-blur-md z-[99999] flex items-start justify-center pt-[15vh] px-4 select-none cursor-pointer"
+                            className="fixed inset-0 bg-black/55 z-[99999] flex items-start justify-center pt-[15vh] px-4 select-none cursor-pointer"
                         >
                             <m.div
                                 initial={{ opacity: 0, scale: 0.95, y: -20 }}

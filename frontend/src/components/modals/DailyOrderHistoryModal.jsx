@@ -15,6 +15,7 @@ import { formatCurrency, formatNumber, formatDate, getLocalDateString, cn, remov
 import { checkIsAdmin } from '../../lib/auth';
 import { copyOrderImageToClipboard } from '../../lib/copyOrderImage';
 import { BACKDROP_MOTION, MODAL_CARD_MOTION, BACKDROP_STYLE, MODAL_CARD_STYLE } from '../../lib/modalMotion';
+import { useCardGlassStyle, useGlassTheme } from '../../utils/cardGlassStyle';
 
 // Custom sleek tooltip component replacing native browser titles
 const ActionTooltip = ({ text, children, position = "top", className = "" }) => (
@@ -59,6 +60,21 @@ export default function DailyOrderHistoryModal({
     type = 'Sale',
     settings: propSettings
 }) {
+    const isGlassTheme = useGlassTheme();
+    const rawModalGlassStyle = useCardGlassStyle({ opacityScale: 1.55, includeGlow: false });
+    const modalGlassStyle = isGlassTheme
+        ? {
+            ...rawModalGlassStyle,
+            backgroundColor: rawModalGlassStyle.backdropFilter
+                ? rawModalGlassStyle.backgroundColor
+                : (document.documentElement.classList.contains('dark')
+                    ? 'rgba(14, 22, 16, 0.80)'
+                    : 'rgba(255, 255, 255, 0.78)'),
+            backdropFilter: rawModalGlassStyle.backdropFilter || 'blur(20px)',
+            WebkitBackdropFilter: rawModalGlassStyle.WebkitBackdropFilter || 'blur(20px)',
+        }
+        : {};
+
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
@@ -182,16 +198,22 @@ export default function DailyOrderHistoryModal({
         return () => channel.close();
     }, [isOpen, selectedDate]);
 
-    // Keyboard ESC to close
+    // Keyboard ESC to close: close nested order detail view first, then daily modal
     useEffect(() => {
+        if (!isOpen) return;
         const handleKeyDown = (e) => {
-            if (e.key === 'Escape' && isOpen) {
-                onClose();
+            if (e.key === 'Escape') {
+                e.stopPropagation();
+                if (selectedDetailOrder) {
+                    setSelectedDetailOrder(null);
+                } else {
+                    onClose();
+                }
             }
         };
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [isOpen, onClose]);
+        window.addEventListener('keydown', handleKeyDown, true);
+        return () => window.removeEventListener('keydown', handleKeyDown, true);
+    }, [isOpen, selectedDetailOrder, onClose]);
 
     // Reset to page 1 whenever filters change
     useEffect(() => {
@@ -383,12 +405,13 @@ export default function DailyOrderHistoryModal({
                         <m.div
                             {...MODAL_CARD_MOTION}
                             className={cn(
-                                "bg-[#fbf9f4] dark:bg-[#1a1c1e] rounded-[2rem] border border-[#8b6f47]/30 dark:border-white/10 flex flex-col relative z-10 overflow-hidden shadow-[0_24px_70px_-16px_rgba(0,0,0,0.45)] text-slate-900 dark:text-slate-100 transition-[width,max-width,height,max-height] duration-200 ease-out transform-gpu",
+                                "rounded-[2rem] border flex flex-col relative z-10 overflow-hidden shadow-[0_24px_70px_-16px_rgba(0,0,0,0.45)] text-slate-900 dark:text-slate-100 transition-[width,max-width,height,max-height] duration-200 ease-out transform-gpu",
+                                !isGlassTheme && "bg-[#fbf9f4] dark:bg-[#1a1c1e] border-[#8b6f47]/30 dark:border-white/10",
                                 isMaximized
                                     ? "w-[98vw] max-w-[98vw] h-[95vh] max-h-[95vh]"
                                     : "w-full max-w-4xl max-h-[92vh]"
                             )}
-                            style={MODAL_CARD_STYLE}
+                            style={{ ...MODAL_CARD_STYLE, ...modalGlassStyle }}
                         >
                             {/* Header */}
                             <div className="p-5 flex items-center justify-between border-b border-[#8b6f47]/15 dark:border-white/10 bg-transparent shrink-0">
@@ -927,8 +950,11 @@ export default function DailyOrderHistoryModal({
                                 mass: 0.72,
                                 opacity: { duration: 0.18, ease: [0.22, 1, 0.36, 1] }
                             }}
-                            className="manga-modal bg-[#fbf9f4] dark:bg-[#1a1c1e] w-full max-w-3xl rounded-[2rem] border border-[#8b6f47]/30 dark:border-white/10 flex flex-col relative z-10 overflow-hidden shadow-[0_24px_70px_-16px_rgba(0,0,0,0.45)] text-slate-900 dark:text-slate-100 my-auto transform-gpu"
-                            style={{ willChange: 'transform, opacity', contain: 'layout paint style' }}
+                            className={cn(
+                                "manga-modal w-full max-w-3xl rounded-[2rem] border flex flex-col relative z-10 overflow-hidden shadow-[0_24px_70px_-16px_rgba(0,0,0,0.45)] text-slate-900 dark:text-slate-100 my-auto transform-gpu",
+                                !isGlassTheme && "bg-[#fbf9f4] dark:bg-[#1a1c1e] border-[#8b6f47]/30 dark:border-white/10"
+                            )}
+                            style={{ willChange: 'transform, opacity', contain: 'layout paint style', ...modalGlassStyle }}
                         >
                             {/* Modal Header */}
                             <div className="p-4 px-6 flex items-center justify-between border-b border-[#8b6f47]/15 dark:border-white/10 bg-transparent shrink-0">

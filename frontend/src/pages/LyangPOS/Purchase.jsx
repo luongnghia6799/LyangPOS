@@ -29,7 +29,6 @@ import CustomSelect from '../../components/forms/CustomSelect';
 import CustomDatePicker from '../../components/forms/CustomDatePicker';
 import OrderDatePickerModal from '../../components/modals/OrderDatePickerModal';
 import PriceRaiseModal from '../../components/modals/PriceRaiseModal';
-import DropdownMascot from '../../components/widgets/DropdownMascot';
 import PurchaseOrderExportModal from '../../components/modals/PurchaseOrderExportModal';
 import CartColorCustomizerModal, {
     DEFAULT_CART_COLOR_CONFIG,
@@ -50,6 +49,7 @@ import { useProductData, usePartnerData } from '../../queries/useProductData';
 import { useQueryClient } from '@tanstack/react-query';
 import ActiveIngredientTooltip, { ActiveIngredientTooltipBody as ActiveIngredientTooltipContent } from '../../components/widgets/ActiveIngredientTooltipContent';
 import DynamicIcon from '../../components/widgets/DynamicIcon';
+import { useCardGlassStyle, useGlassTheme } from '../../utils/cardGlassStyle';
 
 
 
@@ -935,6 +935,9 @@ export default function Purchase() {
         }
     };
 
+    const isGlassTheme = useGlassTheme();
+    const dashboardGlassStyle = useCardGlassStyle();
+    const buttonGlassStyle = useCardGlassStyle({ opacityScale: 1.15, includeGlow: false });
     const [heldPurchases, setHeldPurchases] = useState(() => {
         const saved = localStorage.getItem('held_purchases');
         return saved ? JSON.parse(saved) : [];
@@ -2197,6 +2200,32 @@ export default function Purchase() {
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, [handleSave, resetForm]);
 
+    const [measuredBubbleHeight, setMeasuredBubbleHeight] = useState(86);
+    useEffect(() => {
+        const active = summaryLayoutMode === 'sidebar' && !isSidebarExpanded && Boolean(cartColorConfig?.splitFrameAboveBubbles);
+        if (!active) return;
+        const measure = () => {
+            const sEl = document.getElementById("supplier-card-bubble");
+            const tEl = document.getElementById("total-amount-bubble");
+            const sH = sEl ? sEl.offsetHeight : 0;
+            const tH = tEl ? tEl.offsetHeight : 0;
+            const next = Math.max(sH, tH, 74) + 12;
+            setMeasuredBubbleHeight(prev => (prev === next ? prev : next));
+        };
+        measure();
+        const rafId = requestAnimationFrame(measure);
+        if (typeof ResizeObserver === "undefined") return () => cancelAnimationFrame(rafId);
+        const ro = new ResizeObserver(measure);
+        const sEl = document.getElementById("supplier-card-bubble");
+        const tEl = document.getElementById("total-amount-bubble");
+        if (sEl) ro.observe(sEl);
+        if (tEl) ro.observe(tEl);
+        return () => {
+            cancelAnimationFrame(rafId);
+            ro.disconnect();
+        };
+    }, [summaryLayoutMode, isSidebarExpanded, cartColorConfig?.splitFrameAboveBubbles, selectedPartner?.id]);
+
     return (
         <MotionConfig
             reducedMotion={gpuDisabled ? "always" : "no-preference"}
@@ -2494,19 +2523,9 @@ export default function Purchase() {
                                             } else if (e.key === 'Enter') {
                                                 e.preventDefault();
                                                 setIsPartnerHovered(false);
-                                                if (!partnerSearch) {
-                                                    if (activeIndex === 0) {
-                                                        setSelectedPartner(null);
-                                                        setPartnerSearch('');
-                                                    } else if (filteredPartners[activeIndex - 1]) {
-                                                        setSelectedPartner(filteredPartners[activeIndex - 1]);
-                                                        setPartnerSearch('');
-                                                    }
-                                                } else {
-                                                    if (filteredPartners[activeIndex]) {
-                                                        setSelectedPartner(filteredPartners[activeIndex]);
-                                                        setPartnerSearch('');
-                                                    }
+                                                if (partnerSearch && partnerSearch.trim().length > 0 && filteredPartners[activeIndex]) {
+                                                    setSelectedPartner(filteredPartners[activeIndex]);
+                                                    setPartnerSearch('');
                                                 }
                                                 setIsPartnerDropdownOpen(false);
                                                 setTimeout(() => searchInputRef.current?.focus(), 50);
@@ -2570,15 +2589,26 @@ export default function Purchase() {
 
                                 {/* Dropdown list */}
                                 <AnimatePresence>
-                                    {isPartnerDropdownOpen && (
+                                    {isPartnerDropdownOpen && Boolean(partnerSearch && partnerSearch.trim().length > 0) && (
                                         <m.div
-                                            initial={{ opacity: 0, y: 8, scale: 0.96 }}
-                                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                                            exit={{ opacity: 0, y: 8, scale: 0.96 }}
-                                            transition={{
-                                                duration: 0.15
+                                            key="purchase-partner-dropdown"
+                                            initial={{ opacity: 0, y: -14 }}
+                                            animate={{
+                                                opacity: 1,
+                                                y: 0,
+                                                transition: { duration: 0.22, ease: [0.16, 1, 0.3, 1] }
                                             }}
-                                            className="dropdown-premium dropdown-app-bg absolute top-full left-0 mt-2 w-[560px] md:w-[600px] max-w-[95vw] shadow-2xl !z-[3000] rounded-2xl border border-[#8b6f47]/30 dark:border-white/10 overflow-hidden flex flex-col max-h-[500px]"
+                                            exit={{
+                                                opacity: 0,
+                                                y: -10,
+                                                transition: { duration: 0.13, ease: [0.4, 0, 1, 1] }
+                                            }}
+                                            style={{
+                                                transformOrigin: 'top center',
+                                                willChange: 'transform, opacity',
+                                                backfaceVisibility: 'hidden'
+                                            }}
+                                            className="dropdown-premium dropdown-app-bg transform-gpu absolute top-full left-0 mt-2 w-[560px] md:w-[600px] max-w-[95vw] shadow-2xl !z-[3000] rounded-2xl border border-[#8b6f47]/30 dark:border-white/10 overflow-hidden flex flex-col max-h-[500px]"
                                             ref={partnerDropdownRef}
                                         >
                                             <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-0">
@@ -3030,22 +3060,28 @@ export default function Purchase() {
 
                     <div className="flex-1 flex gap-3 p-4 pt-0 pb-4 print:hidden min-h-0 relative">
                         {/* Left: Product Cart Section */}
-                        <m.div
-                            initial={false}
-                            animate={{
-                                width: summaryLayoutMode === 'bottom' ? "100%" : isSidebarExpanded ? "calc(100% - 370px)" : "calc(100% - 100px)"
-                            }}
-                            transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                            className="flex flex-col min-h-0 flex-1 relative"
-                        >
+                        <div className="flex flex-col min-h-0 flex-1 min-w-0 relative" style={{ contain: "layout style" }}>
                             <div
-                                className={cn("flex-1 overflow-hidden relative transition-[background-color,border-color,box-shadow] duration-200 rounded-3xl", cartColorConfig.enableBorder !== false ? "border" : "border-0", transparentCartTable && (!cartColorConfig?.overlayColor || cartColorConfig.overlayColor === 'default') ? "bg-card/30 dark:bg-card/25 shadow-[0_0_25px_rgba(139,111,71,0.15),0_8px_32px_rgba(139,111,71,0.1)] dark:shadow-[0_0_30px_rgba(212,165,116,0.18)]" : (!transparentCartTable ? "bg-transparent shadow-[0_0_25px_rgba(139,111,71,0.12),0_4px_20px_rgba(139,111,71,0.06)] dark:shadow-[0_0_28px_rgba(212,165,116,0.15)]" : "shadow-[0_0_25px_rgba(139,111,71,0.15),0_8px_32px_rgba(139,111,71,0.1)] dark:shadow-[0_0_30px_rgba(212,165,116,0.18)]"))}
+                                data-cart-frame="true"
+                                className={cn(
+                                    "flex-1 overflow-hidden relative transition-[background-color,border-color,box-shadow] duration-200",
+                                    isGlassTheme ? "rounded-[2rem]" : "rounded-3xl",
+                                    cartColorConfig.enableBorder !== false ? "border" : "border-0",
+                                    !isGlassTheme && (transparentCartTable && (!cartColorConfig?.overlayColor || cartColorConfig.overlayColor === 'default') ? "bg-card/30 dark:bg-card/25 shadow-[0_0_25px_rgba(139,111,71,0.15),0_8px_32px_rgba(139,111,71,0.1)] dark:shadow-[0_0_30px_rgba(212,165,116,0.18)]" : (!transparentCartTable ? "bg-transparent shadow-[0_0_25px_rgba(139,111,71,0.12),0_4px_20px_rgba(139,111,71,0.06)] dark:shadow-[0_0_28px_rgba(212,165,116,0.15)]" : "shadow-[0_0_25px_rgba(139,111,71,0.15),0_8px_32px_rgba(139,111,71,0.1)] dark:shadow-[0_0_30px_rgba(212,165,116,0.18)]"))
+                                )}
                                 style={{
-                                    ...getCartOverlayStyle(cartColorConfig, transparentCartTable),
+                                    ...(isGlassTheme
+                                        ? (cartColorConfig?.overlayColor && cartColorConfig.overlayColor !== 'default'
+                                            ? getCartOverlayStyle(cartColorConfig, transparentCartTable)
+                                            : dashboardGlassStyle)
+                                        : getCartOverlayStyle(cartColorConfig, transparentCartTable)),
+                                    marginBottom: (summaryLayoutMode === 'sidebar' && !isSidebarExpanded && cartColorConfig?.splitFrameAboveBubbles)
+                                        ? `${measuredBubbleHeight}px`
+                                        : 0,
                                     border: cartColorConfig.enableBorder === false ? 'none' : undefined,
-                                    borderColor: cartColorConfig.enableBorder === false ? 'transparent' : (cartColorConfig.borderColor !== 'default' ? cartColorConfig.borderColor : undefined),
+                                    borderColor: cartColorConfig.enableBorder === false ? 'transparent' : (cartColorConfig.borderColor !== 'default' ? cartColorConfig.borderColor : (isGlassTheme ? dashboardGlassStyle.borderColor : undefined)),
                                     borderWidth: cartColorConfig.enableBorder === false ? 0 : (cartColorConfig.borderWidth ? `${cartColorConfig.borderWidth}px` : undefined),
-                                    boxShadow: getCartBoxShadow(cartColorConfig)
+                                    boxShadow: getCartBoxShadow(cartColorConfig) || (isGlassTheme ? dashboardGlassStyle.boxShadow : undefined)
                                 }}
                             >
                                 <OrderSwitchOverlay
@@ -3056,7 +3092,7 @@ export default function Purchase() {
                                     message="Đang đồng bộ dữ liệu..."
                                 />
                                 <div className="w-full h-full relative bg-transparent">
-                                    <div ref={cartScrollContainerRef} className="absolute top-0 left-0 right-0 overflow-y-scroll no-scrollbar-on-empty z-10 [scrollbar-gutter:stable] transition-[bottom] duration-250 ease-[cubic-bezier(0.16,1,0.3,1)]" style={{ bottom: (summaryLayoutMode === 'sidebar' && !isSidebarExpanded) ? (cartColorConfig?.bubbleLayoutStyle === 'classic' ? "128px" : "98px") : 0 }}>
+                                    <div ref={cartScrollContainerRef} className="absolute top-0 left-0 right-0 overflow-y-scroll no-scrollbar-on-empty z-10 [scrollbar-gutter:stable] transition-[bottom] duration-250 ease-[cubic-bezier(0.16,1,0.3,1)]" style={{ bottom: (summaryLayoutMode === 'sidebar' && !isSidebarExpanded && !cartColorConfig?.splitFrameAboveBubbles) ? (cartColorConfig?.bubbleLayoutStyle === 'classic' ? "128px" : "98px") : 0 }}>
                                         <div className={cn("w-full transition-colors relative group/decoration", (summaryLayoutMode === 'sidebar' && !isSidebarExpanded) ? "pb-4" : "pb-6")}>
                                             {/* Background Decoration Layer */}
                                             <div className="absolute inset-0 overflow-hidden rounded-2xl pointer-events-none">
@@ -3278,25 +3314,31 @@ export default function Purchase() {
                                                                     <AnimatePresence>
                                                                         {searchTerm && !workingItem.product && workingSearchCoords.top > 0 && (
                                                                             <m.div
-                                                                                initial={{ opacity: 0, y: 8, scale: 0.96 }}
-                                                                                animate={{ opacity: 1, y: 0, scale: 1 }}
-                                                                                exit={{ opacity: 0, y: 8, scale: 0.96 }}
-                                                                                transition={{
-                                                                                    duration: 0.15
+                                                                                key="purchase-working-product-dropdown"
+                                                                                initial={{ opacity: 0, y: -14 }}
+                                                                                animate={{
+                                                                                    opacity: 1,
+                                                                                    y: 0,
+                                                                                    transition: { duration: 0.22, ease: [0.16, 1, 0.3, 1] }
                                                                                 }}
-                                                                                className="frosted-glass backdrop-blur-2xl fixed !z-[999999] shadow-2xl rounded-2xl border border-[#8b6f47]/30 dark:border-white/10 !overflow-visible"
+                                                                                exit={{
+                                                                                    opacity: 0,
+                                                                                    y: -10,
+                                                                                    transition: { duration: 0.13, ease: [0.4, 0, 1, 1] }
+                                                                                }}
+                                                                                className="frosted-glass transform-gpu fixed !z-[999999] shadow-2xl rounded-2xl border border-[#8b6f47]/30 dark:border-white/10 !overflow-visible"
                                                                                 style={{
                                                                                     top: workingSearchCoords.top,
                                                                                     left: workingSearchCoords.left,
                                                                                     width: Math.min(workingSearchCoords.width || 600, typeof window !== 'undefined' ? window.innerWidth - (workingSearchCoords.left || 0) - 16 : 600),
                                                                                     maxHeight: Math.min(480, typeof window !== 'undefined' ? window.innerHeight - (workingSearchCoords.top || 0) - 16 : 480),
                                                                                     zIndex: 999999,
-                                                                                    overflow: 'visible'
+                                                                                    overflow: 'visible',
+                                                                                    transformOrigin: 'top center',
+                                                                                    willChange: 'transform, opacity',
+                                                                                    backfaceVisibility: 'hidden'
                                                                                 }}
                                                                             >
-                                                                                {/* Bé Lyang Mascot - Có hỗ trợ kéo chuột (Drag) & cuộn chuột đổi size (Wheel Resize) */}
-                                                                                <DropdownMascot title="Lí An - Trợ lý nhập hàng thông minh" />
-
                                                                                 <div
                                                                                     className="rounded-2xl overflow-hidden w-full flex flex-col divide-y divide-[#8b6f47]/10 dark:divide-white/5"
                                                                                     style={{
@@ -4007,13 +4049,24 @@ export default function Purchase() {
                                                                         <AnimatePresence>
                                                                             {rowSearchIdx === idx && rowSearchTerm && (
                                                                                 <m.div
-                                                                                    initial={{ opacity: 0, y: 8, scale: 0.96 }}
-                                                                                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                                                                                    exit={{ opacity: 0, y: 8, scale: 0.96 }}
-                                                                                    transition={{
-                                                                                        duration: 0.15
+                                                                                    key={`purchase-row-product-dropdown-${idx}`}
+                                                                                    initial={{ opacity: 0, y: -14 }}
+                                                                                    animate={{
+                                                                                        opacity: 1,
+                                                                                        y: 0,
+                                                                                        transition: { duration: 0.22, ease: [0.16, 1, 0.3, 1] }
                                                                                     }}
-                                                                                    className="dropdown-premium backdrop-blur-2xl absolute top-full left-0 mt-2 !z-[3000] w-[560px] md:w-[600px] max-w-[95vw] shadow-2xl rounded-2xl border border-[#8b6f47]/30 dark:border-white/10 overflow-hidden flex flex-col max-h-[440px]"
+                                                                                    exit={{
+                                                                                        opacity: 0,
+                                                                                        y: -10,
+                                                                                        transition: { duration: 0.13, ease: [0.4, 0, 1, 1] }
+                                                                                    }}
+                                                                                    style={{
+                                                                                        transformOrigin: 'top center',
+                                                                                        willChange: 'transform, opacity',
+                                                                                        backfaceVisibility: 'hidden'
+                                                                                    }}
+                                                                                    className="dropdown-premium transform-gpu absolute top-full left-0 mt-2 !z-[3000] w-[560px] md:w-[600px] max-w-[95vw] shadow-2xl rounded-2xl border border-[#8b6f47]/30 dark:border-white/10 overflow-hidden flex flex-col max-h-[440px]"
                                                                                 >
                                                                                     <div ref={rowSearchDropdownRef} className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-0">
                                                                                         {rowFilteredProducts.map((p, pIdx) => (
@@ -4140,23 +4193,21 @@ export default function Purchase() {
                                                                         <input
                                                                             type="number"
                                                                             style={{
-                                                                                color: (Number(item.quantity) >= 2 || Number(item.quantity) < 0)
+                                                                                color: Number(item.quantity) < 0
                                                                                     ? undefined
                                                                                     : (cartColorConfig?.cartValuesColor && cartColorConfig.cartValuesColor !== 'default')
                                                                                         ? cartColorConfig.cartValuesColor
                                                                                         : undefined,
-                                                                                ...(cartColorConfig?.enableTextPills && Number(item.quantity) === 1 ? getCartTextPillStyle(cartColorConfig, 'qty') : {}),
+                                                                                ...(cartColorConfig?.enableTextPills ? getCartTextPillStyle(cartColorConfig, 'qty') : {}),
                                                                                 ...getCartTextShadowStyle(cartColorConfig, cartColorConfig?.cartValuesColor)
                                                                             }}
                                                                             className={cn(
-                                                                                "flex-1 min-w-0 h-10 text-center outline-none font-black transition-all placeholder:text-gray-300 px-1 rounded-2xl border tabular-nums",
+                                                                                "cart-qty-input flex-1 min-w-0 h-10 text-center outline-none font-black transition-all placeholder:text-gray-300 px-1 rounded-2xl border tabular-nums bg-transparent shadow-none",
                                                                                 Number(item.quantity) < 0
-                                                                                    ? "text-lg bg-rose-500/12 dark:bg-rose-500/20 border-rose-500/45 dark:border-rose-400/50 text-rose-700 dark:text-rose-300 focus:border-rose-500 focus:ring-4 focus:ring-rose-500/15 shadow-[0_2px_10px_-4px_rgba(244,63,94,0.28)]"
+                                                                                    ? "text-lg text-rose-600 dark:text-rose-400 border-rose-500/40 focus:border-rose-500 focus:ring-3 focus:ring-rose-500/15"
                                                                                     : Number(item.quantity) >= 2
-                                                                                        ? "text-xl bg-amber-500/15 dark:bg-amber-500/20 border-amber-500/50 dark:border-amber-400/50 text-amber-900 dark:text-amber-300 focus:border-amber-500 focus:ring-4 focus:ring-amber-500/15 shadow-[0_2px_10px_-4px_rgba(245,158,11,0.3)]"
-                                                                                        : cartColorConfig?.enableTextPills
-                                                                                            ? "text-lg text-primary dark:text-emerald-400 shadow-xs"
-                                                                                            : "text-lg text-primary dark:text-emerald-400 bg-black/[0.025] dark:bg-white/[0.04] border-[#2d5016]/15 dark:border-white/12 focus:bg-transparent focus:border-primary/50 focus:ring-4 focus:ring-primary/10 shadow-none"
+                                                                                        ? "text-xl text-primary dark:text-emerald-400 border-[#2d5016]/25 dark:border-white/20 focus:border-primary/55 focus:ring-3 focus:ring-primary/12"
+                                                                                        : "text-lg text-primary dark:text-emerald-400 border-[#2d5016]/15 dark:border-white/12 focus:border-primary/50 focus:ring-3 focus:ring-primary/10"
                                                                             )}
                                                                             value={item.quantity}
                                                                             onFocus={(e) => {
@@ -4411,36 +4462,37 @@ export default function Purchase() {
                                         )}
                                     </AnimatePresence>
 
-                                    {/* Floating Bubbles - Only visible when sidebar is collapsed and in sidebar mode */}
-                                    <AnimatePresence initial={false}>
-                                        {!isSidebarExpanded && summaryLayoutMode === 'sidebar' && (
-                                            <PurchaseFloatingBubbles
-                                                selectedPartner={selectedPartner}
-                                                oldDebt={oldDebt}
-                                                remainingDebt={remainingDebt}
-                                                cartColorConfig={cartColorConfig}
-                                                onOpenPartnerHistory={() => setIsHistoryPanelOpen(true)}
-                                                onOpenDailyHistory={() => setIsDailyHistoryOpen(true)}
-                                                note={note}
-                                                isNoteOpen={isNoteModalOpen}
-                                                onToggleNote={() => setIsNoteModalOpen(true)}
-                                                paymentMethod={paymentMethod}
-                                                onSelectPaymentMethod={(method) => {
-                                                    setPaymentMethod(method);
-                                                    if (method === 'Cash') setAmountPaid(totalAmount);
-                                                    else setAmountPaid(0);
-                                                }}
-                                                amountPaid={amountPaid}
-                                                onChangeAmountPaid={setAmountPaid}
-                                                totalAmount={totalAmount}
-                                                canScrollDown={canScrollDown}
-                                                onScrollDownCart={handleScrollDownCart}
-                                                cartScrollContainerRef={cartScrollContainerRef}
-                                            />
-                                        )}
-                                    </AnimatePresence>
                                 </div>
                             </div>
+
+                            {/* Floating Bubbles - Positioned cleanly below the cart frame when sidebar is collapsed */}
+                            <AnimatePresence initial={false}>
+                                {!isSidebarExpanded && summaryLayoutMode === 'sidebar' && (
+                                    <PurchaseFloatingBubbles
+                                        selectedPartner={selectedPartner}
+                                        oldDebt={oldDebt}
+                                        remainingDebt={remainingDebt}
+                                        cartColorConfig={cartColorConfig}
+                                        onOpenPartnerHistory={() => setIsHistoryPanelOpen(true)}
+                                        onOpenDailyHistory={() => setIsDailyHistoryOpen(true)}
+                                        note={note}
+                                        isNoteOpen={isNoteModalOpen}
+                                        onToggleNote={() => setIsNoteModalOpen(true)}
+                                        paymentMethod={paymentMethod}
+                                        onSelectPaymentMethod={(method) => {
+                                            setPaymentMethod(method);
+                                            if (method === 'Cash') setAmountPaid(totalAmount);
+                                            else setAmountPaid(0);
+                                        }}
+                                        amountPaid={amountPaid}
+                                        onChangeAmountPaid={setAmountPaid}
+                                        totalAmount={totalAmount}
+                                        canScrollDown={canScrollDown}
+                                        onScrollDownCart={handleScrollDownCart}
+                                        cartScrollContainerRef={cartScrollContainerRef}
+                                    />
+                                )}
+                            </AnimatePresence>
 
                             {/* Bottom Summary Panel when in 'bottom' mode */}
                             {summaryLayoutMode === 'bottom' && (
@@ -4887,28 +4939,49 @@ export default function Purchase() {
                                     </div>
                                 </div>
                             )}
-                        </m.div>
+                        </div>
 
                         {/* Right: Summary & Actions Sidebar */}
                         {summaryLayoutMode === 'sidebar' && (
-                            <m.div
-                                initial={false}
-                                animate={{ width: isSidebarExpanded ? "360px" : "90px" }}
-                                transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                                className="flex flex-col bg-transparent min-h-0 relative z-[3000] shrink-0"
+                            <div
+                                className={cn(
+                                    "flex flex-col bg-transparent min-h-0 relative z-[3000] shrink-0",
+                                    isSidebarExpanded ? "w-[360px]" : "w-[64px]"
+                                )}
+                                style={{
+                                    contain: "layout style",
+                                    transition: isSidebarExpanded
+                                        ? "width 260ms cubic-bezier(0.22, 1, 0.36, 1)"
+                                        : "width 200ms cubic-bezier(0.32, 0.72, 0, 1)",
+                                }}
                             >
-                                <div className="p-1 transition-colors relative flex-1 flex flex-col min-h-0">
-
-                                    <AnimatePresence mode="wait">
-                                        {isSidebarExpanded ? (
-                                            <m.div
-                                                key="expanded-sidebar"
-                                                initial={{ opacity: 0, x: 20 }}
-                                                animate={{ opacity: 1, x: 0 }}
-                                                exit={{ opacity: 0, x: 20 }}
-                                                transition={{ type: "tween", duration: 0.2 }}
-                                                className="h-full flex flex-col relative bg-transparent border-2 border-[#8b6f47]/30 dark:border-[#d4a574]/20 rounded-3xl p-3.5 shadow-2xl shadow-[#8b6f47]/10 dark:shadow-black/50"
-                                            >
+                                <div className="p-1 relative flex-1 flex flex-col min-h-0">
+                                    {/* EXPANDED SIDEBAR — always mounted, 100% pure GPU transform + opacity */}
+                                    <div
+                                        aria-hidden={!isSidebarExpanded}
+                                        style={{
+                                            ...dashboardGlassStyle,
+                                            willChange: "transform, opacity",
+                                            transformOrigin: "right center",
+                                            backfaceVisibility: "hidden",
+                                            contain: "layout style",
+                                            transition: isSidebarExpanded
+                                                ? "transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0ms linear 0ms"
+                                                : "transform 190ms cubic-bezier(0.32, 0.72, 0, 1), opacity 150ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0ms linear 190ms",
+                                            transform: isSidebarExpanded
+                                                ? "translate3d(0, 0, 0) scale(1)"
+                                                : "translate3d(24px, 0, 0) scale(0.96)",
+                                            opacity: isSidebarExpanded ? 1 : 0,
+                                            visibility: isSidebarExpanded ? "visible" : "hidden",
+                                            pointerEvents: isSidebarExpanded ? "auto" : "none",
+                                        }}
+                                        className={cn(
+                                            "transform-gpu absolute inset-y-1 right-1 w-[352px] flex flex-col p-3.5 z-20",
+                                            isGlassTheme
+                                                ? "border rounded-[2rem]"
+                                                : "bg-transparent border-2 border-[#8b6f47]/30 dark:border-[#d4a574]/20 rounded-3xl shadow-2xl shadow-[#8b6f47]/10 dark:shadow-black/50"
+                                        )}
+                                    >
                                                 {/* Close Button */}
                                                 <m.button
                                                     onClick={() => setIsSidebarExpanded(false)}
@@ -5209,16 +5282,26 @@ export default function Purchase() {
                                                         </div>
                                                     </div>
                                                 </div>
-                                            </m.div>
-                                        ) : (
-                                            <m.div
-                                                key="mini-sidebar"
-                                                initial={{ opacity: 0, x: -20 }}
-                                                animate={{ opacity: 1, x: 0 }}
-                                                exit={{ opacity: 0, x: -20 }}
-                                                transition={{ type: "tween", duration: 0.2 }}
-                                                className="flex flex-col items-center py-6 gap-5 h-full relative z-10 no-print bg-transparent"
-                                            >
+                                    </div>
+
+                                    {/* MINI COLLAPSED SIDEBAR — always mounted, 100% GPU fluid bloom */}
+                                    <div
+                                        aria-hidden={isSidebarExpanded}
+                                        style={{
+                                            willChange: "transform, opacity",
+                                            backfaceVisibility: "hidden",
+                                            transition: !isSidebarExpanded
+                                                ? "transform 240ms cubic-bezier(0.22, 1, 0.36, 1) 30ms, opacity 180ms cubic-bezier(0.22, 1, 0.36, 1) 30ms, visibility 0ms linear 0ms"
+                                                : "transform 140ms cubic-bezier(0.32, 0.72, 0, 1), opacity 110ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0ms linear 140ms",
+                                            transform: !isSidebarExpanded
+                                                ? "translate3d(0, 0, 0) scale(1)"
+                                                : "translate3d(-10px, 0, 0) scale(0.93)",
+                                            opacity: !isSidebarExpanded ? 1 : 0,
+                                            visibility: !isSidebarExpanded ? "visible" : "hidden",
+                                            pointerEvents: !isSidebarExpanded ? "auto" : "none",
+                                        }}
+                                        className="transform-gpu absolute inset-y-1 right-1 w-[56px] flex flex-col items-center py-5 gap-4 z-10 no-print bg-transparent"
+                                    >
                                                 {/* Supplier Status Mini */}
                                                 <div
                                                     onClick={() => {
@@ -5229,15 +5312,21 @@ export default function Purchase() {
                                                             partnerInputRef.current?.focus();
                                                         }
                                                     }}
+                                                    style={buttonGlassStyle}
                                                     className={cn(
-                                                        "w-14 h-14 rounded-2xl flex items-center justify-center border-2 transition-colors relative cursor-pointer shadow-md shadow-[#8b6f47]/5",
-                                                        selectedPartner
-                                                            ? "bg-transparent text-[#2d5016] dark:text-emerald-400 border-[#8b6f47]/35 dark:border-[#d4a574]/35 hover:border-[#2d5016] dark:hover:border-emerald-400 hover:bg-[#8b6f47]/10"
-                                                            : "bg-transparent text-[#8b6f47]/70 dark:text-[#d4a574]/70 border-[#8b6f47]/25 dark:border-[#d4a574]/25 hover:bg-black/5 dark:hover:bg-white/10"
+                                                        "w-12 h-12 rounded-2xl flex items-center justify-center transition-all relative cursor-pointer",
+                                                        isGlassTheme
+                                                            ? "border hover:border-primary/45 hover:brightness-105 text-[#2d5016] dark:text-emerald-400"
+                                                            : cn(
+                                                                "border-2 shadow-md shadow-[#8b6f47]/5",
+                                                                selectedPartner
+                                                                    ? "bg-transparent text-[#2d5016] dark:text-emerald-400 border-[#8b6f47]/35 dark:border-[#d4a574]/35 hover:border-[#2d5016] dark:hover:border-emerald-400 hover:bg-[#8b6f47]/10"
+                                                                    : "bg-transparent text-[#8b6f47]/70 dark:text-[#d4a574]/70 border-[#8b6f47]/25 dark:border-[#d4a574]/25 hover:bg-black/5 dark:hover:bg-white/10"
+                                                            )
                                                     )}
                                                     title={selectedPartner ? `NCC: ${selectedPartner.name}` : "Chưa chọn NCC"}
                                                 >
-                                                    <Sprout size={24} />
+                                                    <Sprout size={21} />
                                                     {selectedPartner && (
                                                         <div className="absolute -top-1.5 -right-2 bg-gradient-to-tr from-[#2d5016] to-emerald-600 text-white text-[9px] font-black tracking-wider px-2 py-0.5 rounded-full border border-white/40 shadow-xs z-20">
                                                             #{selectedPartner.id}
@@ -5249,53 +5338,69 @@ export default function Purchase() {
                                                 <div className="flex-1 flex items-center justify-center w-full min-h-[60px] relative">
                                                     <button
                                                         onClick={() => setIsSidebarExpanded(true)}
-                                                        className="w-14 h-14 bg-transparent text-[#8b6f47] dark:text-[#d4a574] hover:text-[#2d5016] dark:hover:text-emerald-400 border-2 border-[#8b6f47]/30 dark:border-[#d4a574]/30 hover:border-[#2d5016] dark:hover:border-emerald-400 rounded-2xl flex items-center justify-center transition-colors shadow-md shadow-[#8b6f47]/5 cursor-pointer hover:bg-black/5 dark:hover:bg-white/10"
+                                                        style={buttonGlassStyle}
+                                                        className={cn(
+                                                            "w-12 h-12 rounded-2xl flex items-center justify-center transition-all cursor-pointer",
+                                                            isGlassTheme
+                                                                ? "border text-[#2d5016] dark:text-emerald-400 hover:border-primary/45 hover:brightness-105"
+                                                                : "bg-transparent text-[#8b6f47] dark:text-[#d4a574] hover:text-[#2d5016] dark:hover:text-emerald-400 border-2 border-[#8b6f47]/30 dark:border-[#d4a574]/30 hover:border-[#2d5016] dark:hover:border-emerald-400 shadow-md shadow-[#8b6f47]/5 hover:bg-black/5 dark:hover:bg-white/10"
+                                                        )}
                                                         title="Mở rộng bảng thanh toán"
                                                     >
-                                                        <ChevronLeft size={28} strokeWidth={3.5} />
+                                                        <ChevronLeft size={24} strokeWidth={3.5} />
                                                     </button>
                                                 </div>
 
                                                 {/* Actions Mini */}
-                                                <div className="flex flex-col gap-3 pb-4">
+                                                <div className="flex flex-col items-center gap-2.5 pb-4">
                                                     <button
                                                         onClick={handleHold}
                                                         disabled={cart.length === 0}
-                                                        className="w-14 h-14 bg-transparent text-[#8b6f47] dark:text-[#d4a574] rounded-2xl flex items-center justify-center border-2 border-[#8b6f47]/30 dark:border-[#d4a574]/30 hover:border-[#2d5016] dark:hover:border-emerald-400 hover:text-[#2d5016] transition-colors shadow-md shadow-[#8b6f47]/5 disabled:opacity-40 cursor-pointer hover:bg-black/5 dark:hover:bg-white/10"
+                                                        style={buttonGlassStyle}
+                                                        className={cn(
+                                                            "w-12 h-12 rounded-2xl flex items-center justify-center transition-all disabled:opacity-40 cursor-pointer",
+                                                            isGlassTheme
+                                                                ? "border text-foreground hover:text-primary hover:border-primary/40 hover:brightness-105"
+                                                                : "bg-transparent text-[#8b6f47] dark:text-[#d4a574] border-2 border-[#8b6f47]/30 dark:border-[#d4a574]/30 hover:border-[#2d5016] dark:hover:border-emerald-400 hover:text-[#2d5016] shadow-md shadow-[#8b6f47]/5 hover:bg-black/5 dark:hover:bg-white/10"
+                                                        )}
                                                         title="Tạm đơn [F4]"
                                                     >
-                                                        <Pause size={22} strokeWidth={2.5} />
+                                                        <Pause size={18} strokeWidth={2.5} />
                                                     </button>
                                                     <button
                                                         onClick={() => handleSave(false)}
                                                         disabled={cart.length === 0 || loading}
-                                                        className="w-14 h-14 bg-transparent text-[#2d5016] dark:text-emerald-400 rounded-2xl flex items-center justify-center border-2 border-[#8b6f47]/30 dark:border-[#d4a574]/30 hover:border-[#2d5016] dark:hover:border-emerald-400 hover:bg-emerald-500/10 transition-colors shadow-md shadow-[#8b6f47]/5 disabled:opacity-40 cursor-pointer hover:bg-black/5 dark:hover:bg-white/10"
+                                                        style={buttonGlassStyle}
+                                                        className={cn(
+                                                            "w-12 h-12 rounded-2xl flex items-center justify-center transition-all disabled:opacity-40 cursor-pointer",
+                                                            isGlassTheme
+                                                                ? "border text-[#2d5016] dark:text-emerald-400 hover:border-primary/45 hover:brightness-105"
+                                                                : "bg-transparent text-[#2d5016] dark:text-emerald-400 border-2 border-[#8b6f47]/30 dark:border-[#d4a574]/30 hover:border-[#2d5016] dark:hover:border-emerald-400 hover:bg-emerald-500/10 shadow-md shadow-[#8b6f47]/5 hover:bg-black/5 dark:hover:bg-white/10"
+                                                        )}
                                                         title="Lưu đơn [Ctrl+S]"
                                                     >
-                                                        {loading ? <div className="w-5 h-5 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" /> : <Save size={22} strokeWidth={2.5} />}
+                                                        {loading ? <div className="w-5 h-5 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" /> : <Save size={20} strokeWidth={2.5} />}
                                                     </button>
                                                     <button
                                                         onClick={() => setIsPOExportModalOpen(true)}
                                                         disabled={cart.length === 0}
-                                                        className="w-14 h-14 bg-gradient-to-tr from-amber-600 to-amber-700 text-white rounded-2xl flex items-center justify-center shadow-lg shadow-amber-600/25 hover:brightness-110 border-2 border-amber-400/50 transition-colors disabled:opacity-40 cursor-pointer"
+                                                        className="w-12 h-12 bg-gradient-to-tr from-amber-600 to-amber-700 text-white rounded-2xl flex items-center justify-center shadow-lg shadow-amber-600/25 hover:brightness-110 border-2 border-amber-400/50 transition-colors disabled:opacity-40 cursor-pointer"
                                                         title="Xuất phiếu đặt hàng gửi NCC qua Zalo/PDF (không lưu đơn)"
                                                     >
-                                                        <FileText size={22} strokeWidth={2.5} />
+                                                        <FileText size={20} strokeWidth={2.5} />
                                                     </button>
                                                     <button
                                                         onClick={() => handleSave(true)}
                                                         disabled={cart.length === 0 || loading}
-                                                        className="w-14 h-14 bg-gradient-to-tr from-[#2d5016] to-emerald-600 text-white rounded-2xl flex items-center justify-center shadow-lg shadow-[#2d5016]/25 hover:brightness-110 border-2 border-emerald-500/50 dark:border-emerald-400/50 transition-colors disabled:opacity-40 cursor-pointer"
+                                                        className="w-12 h-12 bg-gradient-to-tr from-[#2d5016] to-emerald-600 text-white rounded-2xl flex items-center justify-center shadow-lg shadow-[#2d5016]/25 hover:brightness-110 border-2 border-emerald-500/50 dark:border-emerald-400/50 transition-colors disabled:opacity-40 cursor-pointer"
                                                         title="Lưu và In [F9]"
                                                     >
-                                                        {loading ? <div className="w-5 h-5 border-2 border-white/40 border-t-white rounded-full animate-spin" /> : <Printer size={24} strokeWidth={2.5} />}
+                                                        {loading ? <div className="w-5 h-5 border-2 border-white/40 border-t-white rounded-full animate-spin" /> : <Printer size={21} strokeWidth={2.5} />}
                                                     </button>
                                                 </div>
-                                            </m.div>
-                                        )}
-                                    </AnimatePresence>
+                                    </div>
                                 </div>
-                            </m.div>
+                            </div>
                         )}
                     </div>
 
@@ -5304,20 +5409,38 @@ export default function Purchase() {
                     <AnimatePresence>
                         {isHeldSidebarOpen && (
                             <Portal>
-                                <div className="fixed inset-0 z-[3000] flex justify-end font-sans">
+                                <div className="fixed inset-0 z-[3000] flex justify-end items-stretch p-2.5 sm:p-3.5 font-sans" style={{ contain: 'layout style' }}>
                                     <m.div
                                         initial={{ opacity: 0 }}
-                                        animate={{ opacity: 1 }}
-                                        exit={{ opacity: 0 }}
-                                        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+                                        animate={{ opacity: 1, transition: { duration: 0.2, ease: [0.16, 1, 0.3, 1] } }}
+                                        exit={{ opacity: 0, transition: { duration: 0.16, ease: [0.4, 0, 1, 1] } }}
+                                        className="fixed inset-0 bg-slate-950/45 dark:bg-black/70 transform-gpu"
+                                        style={{ willChange: 'opacity' }}
                                         onClick={() => setIsHeldSidebarOpen(false)}
                                     />
                                     <m.div
-                                        initial={{ x: '100%', opacity: 0.5 }}
-                                        animate={{ x: 0, opacity: 1 }}
-                                        exit={{ x: '100%', opacity: 0.5 }}
-                                        transition={{ type: "spring", damping: 30, stiffness: 300, mass: 0.8 }}
-                                        className="relative w-[360px] md:w-[440px] bg-[#f8f4e8] dark:bg-[#1a1714] border-l border-[#8b6f47]/30 dark:border-white/10 shadow-2xl h-full flex flex-col p-6 z-10"
+                                        initial={{ opacity: 0, x: 44, y: -10, scale: 0.94 }}
+                                        animate={{
+                                            opacity: 1,
+                                            x: 0,
+                                            y: 0,
+                                            scale: 1,
+                                            transition: { type: "spring", stiffness: 420, damping: 32, mass: 0.85 }
+                                        }}
+                                        exit={{
+                                            opacity: 0,
+                                            x: 32,
+                                            y: -6,
+                                            scale: 0.955,
+                                            transition: { duration: 0.16, ease: [0.4, 0, 1, 1] }
+                                        }}
+                                        style={{
+                                            transformOrigin: 'top right',
+                                            willChange: 'transform, opacity',
+                                            backfaceVisibility: 'hidden',
+                                            contain: 'layout paint style'
+                                        }}
+                                        className="relative w-full max-w-[440px] bg-[#f8f4e8] dark:bg-[#1a1714] rounded-[26px] border border-[#8b6f47]/30 dark:border-white/10 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.32)] h-full flex flex-col p-6 z-10 overflow-hidden transform-gpu"
                                     >
                                         <div className="flex justify-between items-center mb-6 pb-4 border-b border-[#8b6f47]/20">
                                             <div className="flex items-center gap-3">

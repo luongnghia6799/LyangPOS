@@ -95,16 +95,16 @@ export default function PurchaseHistoryPanel({ partner, isOpen, onClose, onAddTo
     return (
         <AnimatePresence>
             {isOpen && (
-                <div className="fixed inset-0 z-[5000] flex justify-end font-sans" style={{ contain: 'layout style' }}>
+                <div className="fixed inset-0 z-[5000] flex justify-end items-stretch p-2.5 sm:p-3.5 font-sans" style={{ contain: 'layout style' }}>
                     <m.div
                         {...BACKDROP_MOTION}
                         onClick={onClose}
-                        className="absolute inset-0 bg-black/35 backdrop-blur-[2px] transform-gpu"
+                        className="fixed inset-0 bg-slate-950/40 dark:bg-black/65 transform-gpu"
                         style={BACKDROP_STYLE}
                     />
                     <m.div
                         {...DRAWER_RIGHT_MOTION}
-                        className="relative w-[400px] h-full bg-white dark:bg-slate-950 shadow-2xl flex flex-col border-l border-[#d4a574]/30 transform-gpu"
+                        className="relative w-full max-w-[420px] h-full bg-white dark:bg-slate-950 rounded-[26px] shadow-[0_24px_64px_-16px_rgba(0,0,0,0.32)] flex flex-col border border-[#d4a574]/30 overflow-hidden transform-gpu"
                         style={DRAWER_STYLE}
                     >
                         {/* Header */}

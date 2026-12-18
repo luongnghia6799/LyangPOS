@@ -21,8 +21,6 @@ const POSPartnerDropdown = memo(function POSPartnerDropdown({
   onCreateQuickPartner,
   onContextMenu
 }) {
-  if (!isOpen) return null;
-
   const hasSearch = Boolean(searchQuery);
   const itemCount = filteredPartners.length + (hasSearch ? 1 : 0);
 

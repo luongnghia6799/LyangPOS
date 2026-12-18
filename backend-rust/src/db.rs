@@ -470,6 +470,18 @@ pub async fn ensure_schema(pool: &SqlitePool) -> anyhow::Result<()> {
         }
     }
 
+    // 4.5 Auto-migrate event table columns (gift_rules JSON for profit-tier gift suggestions)
+    let event_col_rows = sqlx::query("PRAGMA table_info(event)").fetch_all(pool).await?;
+    let existing_event_cols: Vec<String> = event_col_rows.iter()
+        .filter_map(|r| r.try_get::<String, _>("name").ok())
+        .map(|s| s.to_lowercase())
+        .collect();
+    if !existing_event_cols.is_empty() && !existing_event_cols.contains(&"gift_rules".to_string()) {
+        let sql = "ALTER TABLE event ADD COLUMN gift_rules TEXT";
+        tracing::info!("Auto-migrating DB: {}", sql);
+        let _ = sqlx::query(sql).execute(pool).await;
+    }
+
     // 5. Inventory Audit tables
     sqlx::query(
         "CREATE TABLE IF NOT EXISTS inventory_audit (

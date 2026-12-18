@@ -182,7 +182,7 @@ export default function GlobalReminderAlert({ onOpenManager }) {
               >
                 {/* Glowing Aura Accent */}
                 <div
-                  className="absolute -top-12 -right-12 w-32 h-32 rounded-full blur-2xl pointer-events-none opacity-40 animate-pulse"
+                  className="absolute -top-12 -right-12 w-32 h-32 rounded-full blur-2xl pointer-events-none opacity-40"
                   style={{ backgroundColor: reminder.color || '#f59e0b' }}
                 />
 
@@ -190,7 +190,7 @@ export default function GlobalReminderAlert({ onOpenManager }) {
                 <div className="flex items-start justify-between gap-2.5 relative z-10">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div
-                      className="w-9 h-9 rounded-2xl flex items-center justify-center text-white shrink-0 shadow-md animate-bounce"
+                      className="w-9 h-9 rounded-2xl flex items-center justify-center text-white shrink-0 shadow-md"
                       style={{ backgroundColor: reminder.color || '#f59e0b' }}
                     >
                       <Bell size={18} />

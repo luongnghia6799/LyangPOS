@@ -9,6 +9,8 @@ import {
   getButtonComputedStyle, 
   getBubbleBadgeStyle 
 } from '@/components/modals/CartColorCustomizerModal';
+import { useCardGlassStyle, useGlassTheme } from '@/utils/cardGlassStyle';
+import AnimatedNumber from '@/components/widgets/AnimatedNumber';
 
 /**
  * PurchaseFloatingBubbles - High-performance isolated component for floating summary bubbles in Purchase page
@@ -41,6 +43,8 @@ function PurchaseFloatingBubbles({
 }) {
 
 
+  const isGlassTheme = useGlassTheme();
+  const bubbleGlassStyle = useCardGlassStyle({ opacityScale: 1.15, includeGlow: false });
   const partnerStyle = useMemo(() => getBubbleComputedStyle(cartColorConfig, 'partner'), [cartColorConfig]);
   const cashStyle = useMemo(() => getBubbleComputedStyle(cartColorConfig, 'cash'), [cartColorConfig]);
   const totalStyle = useMemo(() => getBubbleComputedStyle(cartColorConfig, 'total'), [cartColorConfig]);
@@ -64,7 +68,7 @@ function PurchaseFloatingBubbles({
           stiffness: 380,
           damping: 28
         }}
-        className="absolute bottom-3 left-3 z-[110] pointer-events-none flex flex-col items-start gap-2.5"
+        className={cn("absolute z-[110] pointer-events-none flex flex-col items-start gap-2.5", cartColorConfig?.splitFrameAboveBubbles ? "bottom-0 left-0" : "bottom-2.5 left-2.5")}
       >
         <div className="flex items-center gap-2.5 pointer-events-auto">
           <m.div
@@ -96,8 +100,13 @@ function PurchaseFloatingBubbles({
                 onOpenDailyHistory?.();
               }
             }}
-            style={partnerStyle}
-            className="flex items-start group/partner-bubble cursor-pointer transition-[border-color,background-color,box-shadow] duration-200 p-3 px-5 rounded-2xl border-2 border-[#8b6f47]/40 dark:border-[#d4a574]/35 bg-[#fbf9f4] dark:bg-[#1a1e17] hover:border-[#2d5016] dark:hover:border-emerald-400 shadow-[0_10px_22px_-2px_rgba(139,111,71,0.24)] dark:shadow-[0_12px_24px_-2px_rgba(0,0,0,0.7)] hover:shadow-[0_14px_28px_-2px_rgba(139,111,71,0.3)] relative overflow-hidden"
+            style={{ ...bubbleGlassStyle, ...partnerStyle }}
+            className={cn(
+              "flex items-start group/partner-bubble cursor-pointer transition-all duration-200 p-3 px-5 relative overflow-hidden",
+              isGlassTheme
+                ? "rounded-[1.375rem] border hover:border-[#2d5016]/50 hover:brightness-105"
+                : "rounded-2xl border-2 border-[#8b6f47]/40 dark:border-[#d4a574]/35 bg-[#fbf9f4] dark:bg-[#1a1e17] hover:border-[#2d5016] dark:hover:border-emerald-400 shadow-[0_10px_22px_-2px_rgba(139,111,71,0.24)] dark:shadow-[0_12px_24px_-2px_rgba(0,0,0,0.7)] hover:shadow-[0_14px_28px_-2px_rgba(139,111,71,0.3)]"
+            )}
           >
             <Truck 
               className="absolute -right-4 -bottom-4 w-28 h-28 text-[#8b6f47]/10 dark:text-[#d4a574]/10 -rotate-12 transition-transform group-hover/partner-bubble:scale-110 group-hover/partner-bubble:-rotate-6 pointer-events-none select-none" 
@@ -333,7 +342,7 @@ function PurchaseFloatingBubbles({
           stiffness: 350,
           damping: 22
         }}
-        className="absolute bottom-3 right-3 z-[110] pointer-events-none flex items-center gap-2.5"
+        className={cn("absolute z-[110] pointer-events-none flex items-center gap-2.5", cartColorConfig?.splitFrameAboveBubbles ? "bottom-0 right-0" : "bottom-2.5 right-2.5")}
       >
         {/* Cash Bubble (Tiền trả NCC) */}
         <AnimatePresence initial={false}>
@@ -353,8 +362,13 @@ function PurchaseFloatingBubbles({
                 stiffness: 420,
                 damping: 28
               }}
-              style={cashStyle}
-              className="pointer-events-auto flex items-center bg-[#fbf9f4] dark:bg-[#1a1e17] p-3 pr-5 rounded-2xl border-2 border-[#8b6f47]/40 dark:border-[#d4a574]/35 shadow-[0_10px_22px_-2px_rgba(139,111,71,0.24)] dark:shadow-[0_12px_24px_-2px_rgba(0,0,0,0.7)] hover:shadow-[0_14px_28px_-2px_rgba(139,111,71,0.3)] hover:border-[#2d5016] dark:hover:border-emerald-400 group/cash-calculator relative min-w-[200px] transition-[border-color,background-color,box-shadow] duration-200"
+              style={{ ...bubbleGlassStyle, ...cashStyle }}
+              className={cn(
+                "pointer-events-auto flex items-center p-3 pr-5 group/cash-calculator relative min-w-[200px] transition-[border-color,background-color,box-shadow] duration-200",
+                isGlassTheme
+                  ? "rounded-[1.375rem] border hover:border-[#2d5016]/50 dark:hover:border-emerald-400/50"
+                  : "bg-[#fbf9f4] dark:bg-[#1a1e17] rounded-2xl border-2 border-[#8b6f47]/40 dark:border-[#d4a574]/35 shadow-[0_10px_22px_-2px_rgba(139,111,71,0.24)] dark:shadow-[0_12px_24px_-2px_rgba(0,0,0,0.7)] hover:shadow-[0_14px_28px_-2px_rgba(139,111,71,0.3)] hover:border-[#2d5016] dark:hover:border-emerald-400"
+              )}
             >
               <div 
                 style={getBubbleBadgeStyle(cartColorConfig, 'cash')} 
@@ -410,11 +424,19 @@ function PurchaseFloatingBubbles({
                 y: { type: "spring", stiffness: 480, damping: 25 },
                 opacity: { duration: 0.18 }
               }}
-              style={paymentStyle}
-              className="w-[155px] pointer-events-auto flex items-center bg-[#fbf9f4] dark:bg-[#1a1e17] backdrop-blur-xl p-1 rounded-2xl border-2 border-[#8b6f47]/40 dark:border-[#d4a574]/35 shadow-[0_10px_22px_-2px_rgba(139,111,71,0.24)] dark:shadow-[0_12px_24px_-2px_rgba(0,0,0,0.7)] hover:shadow-[0_14px_28px_-2px_rgba(139,111,71,0.3)] hover:border-[#2d5016] dark:hover:border-emerald-400 group/payment-toggle relative h-[56px] transition-[border-color,background-color,box-shadow] duration-200"
+              style={{ ...bubbleGlassStyle, ...paymentStyle }}
+              className={cn(
+                "w-[155px] pointer-events-auto flex items-center p-1 group/payment-toggle relative h-[56px] transition-[border-color,background-color,box-shadow] duration-200",
+                isGlassTheme
+                  ? "rounded-[1.375rem] border hover:border-[#2d5016]/50 dark:hover:border-emerald-400/50"
+                  : "bg-[#fbf9f4] dark:bg-[#1a1e17] backdrop-blur-xl rounded-2xl border-2 border-[#8b6f47]/40 dark:border-[#d4a574]/35 shadow-[0_10px_22px_-2px_rgba(139,111,71,0.24)] dark:shadow-[0_12px_24px_-2px_rgba(0,0,0,0.7)] hover:shadow-[0_14px_28px_-2px_rgba(139,111,71,0.3)] hover:border-[#2d5016] dark:hover:border-emerald-400"
+              )}
             >
               <m.div 
-                className="absolute inset-y-1 w-[calc(50%-4px)] rounded-xl shadow-md z-0 pointer-events-none"
+                className={cn(
+                  "absolute inset-y-1 w-[calc(50%-4px)] shadow-md z-0 pointer-events-none",
+                  isGlassTheme ? "rounded-[1.125rem]" : "rounded-xl"
+                )}
                 initial={false}
                 animate={{
                   left: isCash ? "4px" : "calc(50%)"
@@ -481,8 +503,13 @@ function PurchaseFloatingBubbles({
             y: { type: "spring", stiffness: 480, damping: 25 },
             opacity: { duration: 0.2 }
           }}
-          style={totalStyle}
-          className="px-6 py-3 rounded-2xl border-2 border-[#8b6f47]/40 dark:border-[#d4a574]/35 bg-[#fbf9f4] dark:bg-[#1a1e17] shadow-[0_10px_22px_-2px_rgba(139,111,71,0.24)] dark:shadow-[0_12px_24px_-2px_rgba(0,0,0,0.7)] hover:shadow-[0_14px_28px_-2px_rgba(139,111,71,0.3)] hover:border-[#2d5016] dark:hover:border-emerald-400 flex flex-col items-end group/total pointer-events-auto relative overflow-hidden transition-[border-color,background-color,box-shadow] duration-200"
+          style={{ ...bubbleGlassStyle, ...totalStyle }}
+          className={cn(
+            "px-6 py-3 flex flex-col items-end group/total pointer-events-auto relative overflow-hidden transition-all duration-200",
+            isGlassTheme
+              ? "rounded-[1.375rem] border hover:border-[#2d5016]/50 hover:brightness-105"
+              : "rounded-2xl border-2 border-[#8b6f47]/40 dark:border-[#d4a574]/35 bg-[#fbf9f4] dark:bg-[#1a1e17] shadow-[0_10px_22px_-2px_rgba(139,111,71,0.24)] dark:shadow-[0_12px_24px_-2px_rgba(0,0,0,0.7)] hover:shadow-[0_14px_28px_-2px_rgba(139,111,71,0.3)] hover:border-[#2d5016] dark:hover:border-emerald-400"
+          )}
         >
           <Wallet className="absolute -left-8 -bottom-8 w-36 h-36 text-[#2d5016]/5 dark:text-emerald-500/5 -rotate-12 transition-transform group-hover/total:scale-110 group-hover/total:-rotate-6 pointer-events-none select-none" />
           <div className="flex items-center gap-1.5 mb-0.5 z-10 relative">
@@ -507,7 +534,7 @@ function PurchaseFloatingBubbles({
             className="text-2xl sm:text-3xl font-black tracking-tighter tabular-nums text-[#2d5016] dark:text-emerald-400 flex items-baseline gap-1 z-10 relative" 
             style={totalStyle?.color ? { color: totalStyle.color } : undefined}
           >
-            {formatNumber(totalAmount)}
+            <AnimatedNumber value={totalAmount} duration={280} />
             <span 
               className="text-sm text-emerald-600 dark:text-emerald-400 font-bold ml-0.5" 
               style={totalStyle?.color ? { color: totalStyle.color } : undefined}
@@ -530,7 +557,7 @@ function PurchaseFloatingBubbles({
             whileHover={{ scale: 1.1, y: -2 }}
             whileTap={{ scale: 0.95 }}
             onClick={onScrollDownCart}
-            className="absolute bottom-3 left-1/2 -translate-x-1/2 z-[115] cursor-pointer flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#fbf9f4]/95 dark:bg-[#1a1e17]/95 backdrop-blur-md border border-[#8b6f47]/40 dark:border-[#d4a574]/40 shadow-[0_4px_14px_rgba(0,0,0,0.12)] text-[#2d5016] dark:text-emerald-400 hover:border-[#2d5016] dark:hover:border-emerald-400 transition-colors select-none group pointer-events-auto"
+            className={cn("absolute left-1/2 -translate-x-1/2 z-[115] cursor-pointer flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#fbf9f4]/95 dark:bg-[#1a1e17]/95 backdrop-blur-md border border-[#8b6f47]/40 dark:border-[#d4a574]/40 shadow-[0_4px_14px_rgba(0,0,0,0.12)] text-[#2d5016] dark:text-emerald-400 hover:border-[#2d5016] dark:hover:border-emerald-400 transition-colors select-none group pointer-events-auto", cartColorConfig?.splitFrameAboveBubbles ? "bottom-2" : "bottom-3")}
             title="Còn sản phẩm bên dưới - Bấm để cuộn xuống"
           >
             <span className="relative flex h-2 w-2 shrink-0">

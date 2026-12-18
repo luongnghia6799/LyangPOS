@@ -235,6 +235,7 @@ export const DEFAULT_CART_COLOR_CONFIG = {
     overlayOpacity: 30,
     overlayBlur: 12,
     enableBorder: true,
+    splitFrameAboveBubbles: false,
     enableGlow: true,
     enableShadow: true,
     // Bubble & Button customizations
@@ -1760,6 +1761,33 @@ export default function CartColorCustomizerModal({
                                                         className={cn(
                                                             "w-11 h-6 rounded-full p-0.5 transition-colors duration-300 flex items-center shrink-0 border cursor-pointer",
                                                             currentConfig.enableBorder !== false
+                                                                ? "bg-blue-600 border-blue-600 justify-end"
+                                                                : "bg-slate-300 dark:bg-slate-700 border-slate-300 dark:border-slate-600 justify-start"
+                                                        )}
+                                                    >
+                                                        <div className="w-5 h-5 rounded-full bg-white shadow-xs" />
+                                                    </div>
+                                                </div>
+
+                                                {/* Split Cart Frame Above Floating Bubbles Toggle */}
+                                                <div className="flex items-center justify-between pt-2.5 border-t border-black/5 dark:border-white/5">
+                                                    <div>
+                                                        <span className="font-black text-xs uppercase tracking-tight text-slate-800 dark:text-slate-100 block">
+                                                            Tách Viền Trước Bubble
+                                                        </span>
+                                                        <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                                                            Khung bảng dừng phía trên cụm bubble thay vì tràn xuống dưới
+                                                        </span>
+                                                    </div>
+                                                    <div
+                                                        onClick={() => {
+                                                            const newCfg = { ...currentConfig, splitFrameAboveBubbles: !currentConfig.splitFrameAboveBubbles };
+                                                            onChangeConfig(newCfg);
+                                                            applyCartThemeToDom(newCfg);
+                                                        }}
+                                                        className={cn(
+                                                            "w-11 h-6 rounded-full p-0.5 transition-colors duration-300 flex items-center shrink-0 border cursor-pointer",
+                                                            currentConfig.splitFrameAboveBubbles
                                                                 ? "bg-blue-600 border-blue-600 justify-end"
                                                                 : "bg-slate-300 dark:bg-slate-700 border-slate-300 dark:border-slate-600 justify-start"
                                                         )}

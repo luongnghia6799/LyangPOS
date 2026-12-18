@@ -13,7 +13,7 @@ use crate::models::event::{CreateEventDto, Event, EventLog, EventLogQueryDto, To
 
 pub async fn get_events(State(pool): State<SqlitePool>) -> Result<impl IntoResponse, AppError> {
     let events = sqlx::query_as::<_, Event>(
-        "SELECT id, name, date, is_active, gift_types, icon FROM event WHERE is_active = 1 ORDER BY date DESC"
+        "SELECT id, name, date, is_active, gift_types, icon, gift_rules FROM event WHERE is_active = 1 ORDER BY date DESC"
     )
     .fetch_all(&pool)
     .await?;
@@ -31,18 +31,19 @@ pub async fn create_event(
 
     let now = crate::utils::vn_now();
     let result = sqlx::query(
-        "INSERT INTO event (name, date, is_active, gift_types, icon) VALUES (?, ?, 1, ?, ?)"
+        "INSERT INTO event (name, date, is_active, gift_types, icon, gift_rules) VALUES (?, ?, 1, ?, ?, ?)"
     )
     .bind(&payload.name)
     .bind(now)
     .bind(&payload.gift_types)
     .bind(&payload.icon)
+    .bind(&payload.gift_rules)
     .execute(&pool)
     .await?;
 
     let event_id = result.last_insert_rowid();
     let event = sqlx::query_as::<_, Event>(
-        "SELECT id, name, date, is_active, gift_types, icon FROM event WHERE id = ?"
+        "SELECT id, name, date, is_active, gift_types, icon, gift_rules FROM event WHERE id = ?"
     )
     .bind(event_id)
     .fetch_one(&pool)
@@ -57,7 +58,7 @@ pub async fn update_event(
     Json(payload): Json<UpdateEventDto>,
 ) -> Result<impl IntoResponse, AppError> {
     let existing = sqlx::query_as::<_, Event>(
-        "SELECT id, name, date, is_active, gift_types, icon FROM event WHERE id = ?"
+        "SELECT id, name, date, is_active, gift_types, icon, gift_rules FROM event WHERE id = ?"
     )
     .bind(id)
     .fetch_optional(&pool)
@@ -69,20 +70,22 @@ pub async fn update_event(
     let is_active = payload.is_active.unwrap_or(existing.is_active.unwrap_or(true));
     let gift_types = payload.gift_types.or(existing.gift_types);
     let icon = payload.icon.or(existing.icon);
+    let gift_rules = payload.gift_rules.or(existing.gift_rules);
 
     sqlx::query(
-        "UPDATE event SET name = ?, is_active = ?, gift_types = ?, icon = ? WHERE id = ?"
+        "UPDATE event SET name = ?, is_active = ?, gift_types = ?, icon = ?, gift_rules = ? WHERE id = ?"
     )
     .bind(&name)
     .bind(is_active)
     .bind(&gift_types)
     .bind(&icon)
+    .bind(&gift_rules)
     .bind(id)
     .execute(&pool)
     .await?;
 
     let updated = sqlx::query_as::<_, Event>(
-        "SELECT id, name, date, is_active, gift_types, icon FROM event WHERE id = ?"
+        "SELECT id, name, date, is_active, gift_types, icon, gift_rules FROM event WHERE id = ?"
     )
     .bind(id)
     .fetch_one(&pool)

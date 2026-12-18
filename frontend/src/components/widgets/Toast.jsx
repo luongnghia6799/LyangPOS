@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { m, AnimatePresence } from 'framer-motion';
 import { CheckCircle2, AlertCircle, Info, AlertTriangle, X } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { useCardGlassStyle, useGlassTheme } from '../../utils/cardGlassStyle';
 
 import Portal from './Portal';
 
@@ -9,11 +10,11 @@ const toastConfig = {
     success: {
         Icon: CheckCircle2,
         title: 'Thành công',
-        iconGrad: 'from-emerald-600 via-emerald-700 to-teal-800 text-white shadow-emerald-700/25 border-emerald-400/30',
+        iconGrad: 'from-[#2d5016] via-[#254412] to-[#1a320c] dark:from-emerald-600 dark:via-emerald-700 dark:to-teal-800 text-white shadow-[#2d5016]/25 dark:shadow-emerald-700/25 border-white/25 dark:border-emerald-400/30',
         badgeColor: 'text-[#2d5016] dark:text-emerald-400',
         borderColor: 'border-[#8b6f47]/25 dark:border-white/15',
-        progressBg: 'bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-500',
-        glowBg: 'bg-emerald-500/15 dark:bg-emerald-400/10'
+        progressBg: 'bg-gradient-to-r from-[#2d5016] via-emerald-700 to-[#4a7c29] dark:from-emerald-600 dark:via-teal-600 dark:to-emerald-500',
+        glowBg: 'bg-[#2d5016]/15 dark:bg-emerald-400/10'
     },
     error: {
         Icon: AlertCircle,
@@ -60,6 +61,8 @@ const Toast = ({ message, type = 'success', onClose, duration = 3000 }) => {
 
     const cfg = toastConfig[type] || toastConfig.info;
     const Icon = cfg.Icon;
+    const isGlassTheme = useGlassTheme();
+    const glassStyle = useCardGlassStyle({ opacityScale: 1.35, includeGlow: false });
 
     return (
         <Portal>
@@ -69,12 +72,21 @@ const Toast = ({ message, type = 'success', onClose, duration = 3000 }) => {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -16, scale: 0.95 }}
                 transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                style={isGlassTheme ? {
+                    ...glassStyle,
+                    backdropFilter: glassStyle.backdropFilter || 'blur(20px)',
+                    WebkitBackdropFilter: glassStyle.WebkitBackdropFilter || 'blur(20px)',
+                } : undefined}
                 className={cn(
-                    "pos-manga-toast fixed top-6 right-6 z-[2000000] flex items-center gap-3.5 px-5 py-3.5 rounded-2xl border backdrop-blur-2xl no-print overflow-hidden select-none",
-                    "bg-[#fbf9f4]/95 dark:bg-[#1a1c1e]/95 text-slate-800 dark:text-slate-100",
-                    "shadow-[0_16px_36px_-6px_rgba(45,80,22,0.16),0_4px_12px_rgba(139,111,71,0.08)] dark:shadow-[0_20px_45px_rgba(0,0,0,0.7)]",
-                    "ring-1 ring-black/[0.04] dark:ring-white/[0.08]",
-                    cfg.borderColor
+                    "pos-manga-toast fixed top-6 right-6 z-[2000000] flex items-center gap-3.5 px-5 py-3.5 border backdrop-blur-2xl no-print overflow-hidden select-none",
+                    isGlassTheme
+                        ? "rounded-[1.375rem] text-slate-900 dark:text-slate-100"
+                        : cn(
+                            "rounded-2xl bg-[#fbf9f4]/95 dark:bg-[#1a1c1e]/95 text-slate-800 dark:text-slate-100",
+                            "shadow-[0_16px_36px_-6px_rgba(45,80,22,0.16),0_4px_12px_rgba(139,111,71,0.08)] dark:shadow-[0_20px_45px_rgba(0,0,0,0.7)]",
+                            "ring-1 ring-black/[0.04] dark:ring-white/[0.08]",
+                            cfg.borderColor
+                        )
                 )}
             >
                 {/* Subtle Ambient Radial Glow */}

@@ -36,6 +36,10 @@ pub struct PartnerResponse {
     pub opening_balance: f64,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub yearly_revenue: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub yearly_profit: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub yearly_profit_margin: Option<f64>,
 }
 
 #[derive(Debug, Deserialize)]

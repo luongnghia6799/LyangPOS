@@ -1506,6 +1506,12 @@ pub async fn get_report_partner_sales(
             }
         }
 
+        let profit_margin = if total_revenue > 0.0 {
+            ((total_profit / total_revenue) * 1000.0).round() / 10.0
+        } else {
+            0.0
+        };
+
         results.push(json!({
             "id": pid,
             "name": name,
@@ -1515,6 +1521,7 @@ pub async fn get_report_partner_sales(
             "totalRevenue": total_revenue,
             "total_revenue": total_revenue,
             "totalProfit": total_profit,
+            "profitMargin": profit_margin,
             "debtIncrease": debt_increase,
             "debt_increase": debt_increase,
             "totalDebt": debt_bal
@@ -1640,6 +1647,111 @@ pub async fn get_report_inventory_flow(
     });
 
     Ok(Json(results))
+}
+
+// --- 12b. Inventory Import/Export Trend Chart (/api/reports/inventory-chart) ---
+#[derive(Debug, serde::Deserialize)]
+pub struct InventoryChartQueryDto {
+    pub start_date: Option<String>,
+    pub end_date: Option<String>,
+    pub brand: Option<String>,
+    pub product_id: Option<i64>,
+    pub product_ids: Option<String>,
+    pub group_by: Option<String>,
+}
+
+pub async fn get_report_inventory_chart(
+    State(pool): State<SqlitePool>,
+    Query(params): Query<InventoryChartQueryDto>,
+) -> Result<impl IntoResponse, AppError> {
+    let fmt = match params.group_by.as_deref() {
+        Some("month") => "%Y-%m",
+        _ => "%Y-%m-%d",
+    };
+
+    let mut qb: sqlx::QueryBuilder<sqlx::Sqlite> = sqlx::QueryBuilder::new(
+        "SELECT strftime(",
+    );
+    qb.push_bind(fmt);
+    qb.push(
+        ", o.date) as period, \
+         CAST(SUM(CASE WHEN o.type = 'Purchase' THEN od.quantity ELSE 0 END) AS REAL) as import_qty, \
+         CAST(SUM(CASE WHEN o.type = 'Sale' THEN od.quantity ELSE 0 END) AS REAL) as export_qty, \
+         CAST(SUM(CASE WHEN o.type = 'Purchase' THEN od.quantity * od.price ELSE 0 END) AS REAL) as import_val, \
+         CAST(SUM(CASE WHEN o.type = 'Sale' THEN od.quantity * od.price ELSE 0 END) AS REAL) as export_val \
+         FROM order_detail od \
+         JOIN \"order\" o ON o.id = od.order_id \
+         LEFT JOIN product p ON p.id = od.product_id \
+         WHERE o.type IN ('Purchase', 'Sale') \
+           AND o.display_id NOT IN ('NODAU', '#NODAU') \
+           AND od.product_id IS NOT NULL",
+    );
+
+    if let Some(ref s) = params.start_date {
+        if !s.trim().is_empty() {
+            qb.push(" AND o.date >= ");
+            qb.push_bind(s.trim().to_string());
+        }
+    }
+    if let Some(ref e) = params.end_date {
+        if !e.trim().is_empty() {
+            let e_trim = e.trim();
+            let e_clean = if e_trim.len() <= 10 {
+                format!("{} 23:59:59", e_trim)
+            } else {
+                e_trim.to_string()
+            };
+            qb.push(" AND o.date <= ");
+            qb.push_bind(e_clean);
+        }
+    }
+    if let Some(ref b) = params.brand {
+        if !b.trim().is_empty() && b != "All" {
+            qb.push(" AND p.brand = ");
+            qb.push_bind(b.trim().to_string());
+        }
+    }
+    if let Some(pid) = params.product_id {
+        qb.push(" AND od.product_id = ");
+        qb.push_bind(pid);
+    } else if let Some(ref pids) = params.product_ids {
+        let clean_ids: Vec<i64> = pids
+            .split(',')
+            .filter_map(|x| x.trim().parse::<i64>().ok())
+            .collect();
+        if !clean_ids.is_empty() {
+            qb.push(" AND od.product_id IN (");
+            let mut separated = qb.separated(", ");
+            for id in clean_ids {
+                separated.push_bind(id);
+            }
+            separated.push_unseparated(")");
+        }
+    }
+
+    qb.push(" GROUP BY period ORDER BY period ASC");
+
+    let rows = qb.build().fetch_all(&pool).await?;
+    let mut result = Vec::with_capacity(rows.len());
+    for r in rows {
+        let period: String = r.try_get("period").unwrap_or_default();
+        if period.is_empty() {
+            continue;
+        }
+        let import_qty: f64 = r.try_get("import_qty").unwrap_or(0.0);
+        let export_qty: f64 = r.try_get("export_qty").unwrap_or(0.0);
+        let import_val: f64 = r.try_get("import_val").unwrap_or(0.0);
+        let export_val: f64 = r.try_get("export_val").unwrap_or(0.0);
+        result.push(json!({
+            "date": period,
+            "importQty": import_qty,
+            "exportQty": export_qty,
+            "importVal": import_val,
+            "exportVal": export_val
+        }));
+    }
+
+    Ok(Json(result))
 }
 
 // --- 13. Brand Sales Breakdown (/api/reports/brands) ---

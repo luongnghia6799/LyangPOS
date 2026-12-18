@@ -371,29 +371,44 @@ const CalendarModal = ({ isOpen, onClose, initialDate, cartColorConfig: propConf
         <motion.div
           key="calendar-drawer-root"
           initial={{ opacity: 0 }}
-          animate={{ opacity: 1, transition: { duration: 0.22, ease: 'easeOut' } }}
-          exit={{ opacity: 0, transition: { duration: 0.2, ease: 'easeIn' } }}
-          className="fixed inset-0 z-[500000] flex justify-end font-sans"
+          animate={{ opacity: 1, transition: { duration: 0.2, ease: [0.16, 1, 0.3, 1] } }}
+          exit={{ opacity: 0, transition: { duration: 0.16, ease: [0.4, 0, 1, 1] } }}
+          className="fixed inset-0 z-[500000] flex justify-end items-stretch p-2.5 sm:p-3.5 font-sans"
         >
-          {/* Pure-opacity scrim (60fps, zero blur jank) */}
+          {/* Pure-opacity scrim (locked 60/120fps, zero full-screen blur jank) */}
           <div
-            className="fixed inset-0 bg-slate-950/55 dark:bg-black/75"
+            className="fixed inset-0 bg-slate-950/45 dark:bg-black/70"
             onClick={onClose}
           />
 
-          {/* Modern Minimal Botanical Calendar Drawer */}
+          {/* Floating Botanical Calendar Sheet — GPU-composited spring pop-in */}
           <motion.div
-            initial={{ x: "100%" }}
-            animate={{ x: 0, transition: { duration: 0.3, ease: [0.32, 0.72, 0, 1] } }}
-            exit={{ x: "100%", transition: { duration: 0.22, ease: [0.32, 0.72, 0, 1] } }}
+            initial={{ opacity: 0, x: 44, y: -10, scale: 0.94 }}
+            animate={{
+              opacity: 1,
+              x: 0,
+              y: 0,
+              scale: 1,
+              transition: { type: "spring", stiffness: 420, damping: 32, mass: 0.85 },
+            }}
+            exit={{
+              opacity: 0,
+              x: 32,
+              y: -6,
+              scale: 0.955,
+              transition: { duration: 0.16, ease: [0.4, 0, 1, 1] },
+            }}
             onClick={(e) => e.stopPropagation()}
             style={{
               backgroundImage: botanicalDrawerBg,
-              borderLeftColor: hexToRgba(theme.primary, isDark ? 0.22 : 0.16),
-              transform: 'translateZ(0)',
+              borderColor: hexToRgba(theme.primary, isDark ? 0.24 : 0.18),
+              transformOrigin: "top right",
+              willChange: "transform, opacity",
+              backfaceVisibility: "hidden",
+              contain: "layout paint style",
             }}
             className={cn(
-              "manga-calendar-drawer relative z-10 w-full max-w-[460px] sm:max-w-[500px] h-full border-l shadow-[-16px_0_48px_-12px_rgba(0,0,0,0.22)] flex flex-col justify-between overflow-hidden will-change-transform",
+              "manga-calendar-drawer relative z-10 w-full max-w-[460px] sm:max-w-[500px] h-full rounded-[26px] border shadow-[0_24px_64px_-16px_rgba(0,0,0,0.32)] flex flex-col justify-between overflow-hidden transform-gpu",
               isDark ? "bg-[#0a0f0a] text-slate-100" : "bg-[#f6f7f5] text-slate-900"
             )}
           >

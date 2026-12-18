@@ -151,19 +151,19 @@ export default function ShippingPanel({ isOpen, onClose, onViewOrder }) {
         <Portal>
             <AnimatePresence>
                 {isOpen && (
-                    <div className="fixed inset-0 z-[500000] flex justify-end font-sans" style={{ contain: 'layout style' }}>
+                    <div className="fixed inset-0 z-[500000] flex justify-end items-stretch p-2.5 sm:p-3.5 font-sans" style={{ contain: 'layout style' }}>
                         {/* Backdrop */}
                         <m.div
                             {...BACKDROP_MOTION}
                             onClick={onClose}
-                            className="absolute inset-0 bg-black/45 dark:bg-black/60 backdrop-blur-[3px] transform-gpu"
+                            className="fixed inset-0 bg-slate-950/45 dark:bg-black/65 transform-gpu"
                             style={BACKDROP_STYLE}
                         />
 
-                        {/* Slide-out Drawer */}
+                        {/* Floating Shipping Sheet */}
                         <m.div
                             {...DRAWER_RIGHT_MOTION}
-                            className="manga-drawer relative w-full max-w-[620px] h-full bg-[#fbfbf9] dark:bg-[#151914] flex flex-col border-l border-black/10 dark:border-white/10 shadow-2xl text-slate-800 dark:text-slate-100 select-none transform-gpu"
+                            className="manga-drawer relative w-full max-w-[620px] h-full bg-[#fbfbf9] dark:bg-[#151914] rounded-[26px] flex flex-col border border-black/10 dark:border-white/10 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.32)] overflow-hidden text-slate-800 dark:text-slate-100 select-none transform-gpu"
                             style={DRAWER_STYLE}
                         >
                             {/* Header */}

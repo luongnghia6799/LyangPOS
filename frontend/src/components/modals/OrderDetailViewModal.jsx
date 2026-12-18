@@ -9,6 +9,7 @@ import Portal from '../widgets/Portal';
 import { formatCurrency, formatDate, cn } from '../../lib/utils';
 import { checkIsAdmin } from '../../lib/auth';
 import { copyOrderImageToClipboard } from '../../lib/copyOrderImage';
+import { useCardGlassStyle, useGlassTheme } from '../../utils/cardGlassStyle';
 
 const ActionTooltip = ({ text, children, position = "top", className = "" }) => (
     <div className={cn("relative group/tip flex items-center justify-center", className)}>
@@ -51,6 +52,21 @@ export default function OrderDetailViewModal({
     onEditOrder,
     onPrintOrder,
 }) {
+    const isGlassTheme = useGlassTheme();
+    const rawModalGlassStyle = useCardGlassStyle({ opacityScale: 1.55, includeGlow: false });
+    const modalGlassStyle = isGlassTheme
+        ? {
+            ...rawModalGlassStyle,
+            backgroundColor: rawModalGlassStyle.backdropFilter
+                ? rawModalGlassStyle.backgroundColor
+                : (document.documentElement.classList.contains('dark')
+                    ? 'rgba(14, 22, 16, 0.80)'
+                    : 'rgba(255, 255, 255, 0.78)'),
+            backdropFilter: rawModalGlassStyle.backdropFilter || 'blur(20px)',
+            WebkitBackdropFilter: rawModalGlassStyle.WebkitBackdropFilter || 'blur(20px)',
+        }
+        : {};
+
     const [detailOrder, setDetailOrder] = useState(order);
     const [showDetailProfit, setShowDetailProfit] = useState(true);
     const [copyState, setCopyState] = useState('idle'); // 'idle' | 'copying' | 'copied' | 'downloaded' | 'error'
@@ -158,8 +174,11 @@ export default function OrderDetailViewModal({
                                 mass: 0.72,
                                 opacity: { duration: 0.18, ease: [0.22, 1, 0.36, 1] }
                             }}
-                            className="manga-modal bg-[#fbf9f4] dark:bg-[#1a1c1e] w-full max-w-3xl rounded-[2rem] border border-[#8b6f47]/30 dark:border-white/10 flex flex-col relative z-10 overflow-hidden shadow-[0_24px_70px_-16px_rgba(0,0,0,0.45)] text-slate-900 dark:text-slate-100 my-auto transform-gpu"
-                            style={{ willChange: 'transform, opacity', contain: 'layout paint style' }}
+                            className={cn(
+                                "manga-modal w-full max-w-3xl rounded-[2rem] border flex flex-col relative z-10 overflow-hidden shadow-[0_24px_70px_-16px_rgba(0,0,0,0.45)] text-slate-900 dark:text-slate-100 my-auto transform-gpu",
+                                !isGlassTheme && "bg-[#fbf9f4] dark:bg-[#1a1c1e] border-[#8b6f47]/30 dark:border-white/10"
+                            )}
+                            style={{ willChange: 'transform, opacity', contain: 'layout paint style', ...modalGlassStyle }}
                         >
                             {/* Modal Header */}
                             <div className="p-4 px-6 flex items-center justify-between border-b border-[#8b6f47]/15 dark:border-white/10 bg-transparent shrink-0">

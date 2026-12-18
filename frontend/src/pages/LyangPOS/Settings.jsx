@@ -7,7 +7,7 @@ import {
     Database, Keyboard, Monitor, Layout, Tractor, Wheat, Droplets, Leaf, Bot,
     Sparkles, Trash2, CreditCard, ArrowRight, Activity, Calculator as CalculatorIcon,
     Copy, ShieldAlert, Shield, Wifi, Laptop, Key, CheckCircle, Smartphone, Layers, Volume2, Type, Edit3,
-    Loader2, Zap, Eye, RotateCw, RotateCcw, ChevronLeft, ChevronRight, Archive
+    Loader2, Zap, Eye, RotateCw, RotateCcw, ChevronLeft, ChevronRight, Archive, Printer
 } from 'lucide-react';
 import YearEndArchiveModal from '../../components/modals/YearEndArchiveModal';
 import LoadingOverlay from '../../components/layout/LoadingOverlay';
@@ -26,10 +26,12 @@ import { applyGlobalAppFont } from '../../lib/googleFonts';
 import { DEFAULT_SETTINGS } from '../../lib/settings';
 import { queryClient } from '../../lib/queryClient';
 import { enable, disable, isEnabled } from '@tauri-apps/plugin-autostart';
+import { getPrintDialogMode, setPrintDialogMode } from '../../lib/nativePrint';
 
 
 export default function Settings() {
     const { customIcons, editMode, toggleEditMode, resetIcons, updateIcon } = useIconContext();
+    const [printDialogMode, setPrintDialogModeState] = useState(() => getPrintDialogMode());
     const [settings, setSettings] = useState({
         shop_name: 'Lyang Nghĩa',
         shop_address: '',
@@ -281,6 +283,21 @@ export default function Settings() {
     const [activeDevices, setActiveDevices] = useState([]);
     const [unlockingFirewall, setUnlockingFirewall] = useState(false);
     const [isAutostart, setIsAutostart] = useState(false);
+    const [terminalInspectEnabled, setTerminalInspectEnabled] = useState(
+        () => localStorage.getItem('pos_terminal_inspect_enabled') === 'true'
+    );
+
+    const toggleTerminalInspect = () => {
+        const next = !terminalInspectEnabled;
+        setTerminalInspectEnabled(next);
+        localStorage.setItem('pos_terminal_inspect_enabled', String(next));
+        window.dispatchEvent(new CustomEvent('pos_terminal_inspect_changed', { detail: next }));
+        window.dispatchEvent(new Event('storage'));
+        setToast({
+            message: next ? 'Đã bật tính năng Soi máy trạm trên POS' : 'Đã tắt tính năng Soi máy trạm trên POS',
+            type: 'success'
+        });
+    };
 
     // UI Navigation Tab & SubTab
     const [activeTab, setActiveTab] = useState('general');
@@ -420,10 +437,11 @@ export default function Settings() {
             // 1. Call backend to clean RAM and shrink DB cache
             await axios.post('/api/clean-ram');
 
-            // 2. Call Tauri to clean working set of main process
-            if (window.__TAURI__ && window.__TAURI__.core) {
+            // 2. Call Tauri to clean working set of main & WebView2 child processes (Tauri v2)
+            if (window.__TAURI_INTERNALS__ || (window.__TAURI__ && window.__TAURI__.core)) {
                 try {
-                    await window.__TAURI__.core.invoke('clean_app_ram');
+                    const { invoke } = await import('@tauri-apps/api/core');
+                    await invoke('clean_app_ram');
                 } catch (tErr) {
                     console.error("Tauri RAM clean failed:", tErr);
                 }
@@ -546,7 +564,7 @@ export default function Settings() {
                     // 1. Xóa toàn bộ React Query cache & LocalStorage state cũ để nạp mới 100%
                     queryClient.clear();
                     try {
-                        const keysToKeep = ['server_ip', 'user', 'theme', 'app_font_family', 'ui_show_doraemon', 'pos_cursor_disabled', 'pos_cursor_color', 'pos_cursor_icon', 'pos_cursor_icon_size', 'pos_cursor_ring_disabled', 'pos_cursor_glow_disabled', 'pos_default_landing_page', 'pos_typing_sound_enabled', 'ui_loading_style', 'pos_order_switch_animation'];
+                        const keysToKeep = ['server_ip', 'user', 'theme', 'app_font_family', 'ui_show_doraemon', 'pos_cursor_disabled', 'pos_cursor_color', 'pos_cursor_icon', 'pos_cursor_icon_size', 'pos_cursor_ring_disabled', 'pos_cursor_glow_disabled', 'pos_default_landing_page', 'pos_typing_sound_enabled', 'ui_loading_style', 'pos_order_switch_animation', 'pos_terminal_inspect_enabled'];
                         Object.keys(localStorage).forEach(k => {
                             if (!keysToKeep.includes(k) && !k.startsWith('tauri')) {
                                 localStorage.removeItem(k);
@@ -1201,6 +1219,92 @@ export default function Settings() {
                                                 </div>
                                             </div>
                                         </div>
+
+                                        {/* Print Dialog Mode Selector */}
+                                        <div className="p-5 bg-white/80 dark:bg-slate-900/70 rounded-2xl border border-stone-200/80 dark:border-slate-800 shadow-xs space-y-4">
+                                            <div className="flex items-center justify-between gap-3">
+                                                <div className="flex items-center gap-3">
+                                                    <div className="w-9 h-9 rounded-xl bg-[#2d5016]/10 dark:bg-emerald-500/15 text-[#2d5016] dark:text-emerald-400 flex items-center justify-center border border-[#2d5016]/15 dark:border-emerald-500/25 shrink-0">
+                                                        <Printer size={18} strokeWidth={2.4} />
+                                                    </div>
+                                                    <div>
+                                                        <h4 className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-white">
+                                                            Chế độ hộp thoại in (Desktop)
+                                                        </h4>
+                                                        <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+                                                            Chọn giữa trình in tùy chỉnh của LyangPOS hoặc hộp thoại in gốc của Windows / WebView2
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setPrintDialogMode('custom');
+                                                        setPrintDialogModeState('custom');
+                                                        setToast({ message: 'Đã bật Trình in LyangPOS tùy chỉnh', type: 'success' });
+                                                    }}
+                                                    className={cn(
+                                                        'p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex items-start gap-3',
+                                                        printDialogMode === 'custom'
+                                                            ? 'bg-emerald-500/10 border-[#2d5016] dark:border-emerald-400 ring-1 ring-[#2d5016]/20 dark:ring-emerald-400/20'
+                                                            : 'bg-white/60 dark:bg-slate-950/40 border-stone-200/80 dark:border-slate-800 hover:border-[#2d5016]/40 dark:hover:border-emerald-500/40'
+                                                    )}
+                                                >
+                                                    <div className={cn(
+                                                        'w-5 h-5 mt-0.5 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors',
+                                                        printDialogMode === 'custom'
+                                                            ? 'border-[#2d5016] bg-[#2d5016] dark:border-emerald-400 dark:bg-emerald-500 text-white'
+                                                            : 'border-slate-300 dark:border-slate-600'
+                                                    )}>
+                                                        {printDialogMode === 'custom' && <Check size={11} strokeWidth={3} />}
+                                                    </div>
+                                                    <div className="min-w-0">
+                                                        <div className="text-xs font-black text-slate-800 dark:text-white flex items-center gap-1.5">
+                                                            <span>Trình in LyangPOS (Custom)</span>
+                                                            <span className="text-[9px] font-black px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">Khuyên dùng</span>
+                                                        </div>
+                                                        <p className="text-[10.5px] font-medium text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                                                            Giao diện kính mờ, tự lấy khổ giấy máy in, ghim mặc định và hỗ trợ in nhanh không cần xem trước.
+                                                        </p>
+                                                    </div>
+                                                </button>
+
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setPrintDialogMode('system');
+                                                        setPrintDialogModeState('system');
+                                                        setToast({ message: 'Đã chuyển sang Hộp thoại in gốc (WebView2)', type: 'success' });
+                                                    }}
+                                                    className={cn(
+                                                        'p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex items-start gap-3',
+                                                        printDialogMode === 'system'
+                                                            ? 'bg-emerald-500/10 border-[#2d5016] dark:border-emerald-400 ring-1 ring-[#2d5016]/20 dark:ring-emerald-400/20'
+                                                            : 'bg-white/60 dark:bg-slate-950/40 border-stone-200/80 dark:border-slate-800 hover:border-[#2d5016]/40 dark:hover:border-emerald-500/40'
+                                                    )}
+                                                >
+                                                    <div className={cn(
+                                                        'w-5 h-5 mt-0.5 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors',
+                                                        printDialogMode === 'system'
+                                                            ? 'border-[#2d5016] bg-[#2d5016] dark:border-emerald-400 dark:bg-emerald-500 text-white'
+                                                            : 'border-slate-300 dark:border-slate-600'
+                                                    )}>
+                                                        {printDialogMode === 'system' && <Check size={11} strokeWidth={3} />}
+                                                    </div>
+                                                    <div className="min-w-0">
+                                                        <div className="text-xs font-black text-slate-800 dark:text-white">
+                                                            Hộp thoại in gốc (Windows / Edge)
+                                                        </div>
+                                                        <p className="text-[10.5px] font-medium text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                                                            Mở trực tiếp trình in mặc định của hệ thống WebView2 mỗi khi bấm nút In.
+                                                        </p>
+                                                    </div>
+                                                </button>
+                                            </div>
+                                        </div>
                                     </div>
                                 )}
 
@@ -1391,6 +1495,34 @@ export default function Settings() {
                                                     </div>
                                                 )}
                                             </div>
+                                        </div>
+
+                                        {/* Workstation Inspect (Soi máy trạm) Toggle Card */}
+                                        <div className="p-5 px-6 bg-[#fbf9f5] dark:bg-stone-900/60 rounded-3xl border border-stone-200/80 dark:border-stone-800 shadow-xs flex items-center justify-between gap-4 text-left">
+                                            <div className="flex items-center gap-3 min-w-0">
+                                                <div className="w-10 h-10 rounded-2xl bg-[#2d5016]/10 dark:bg-emerald-500/15 text-[#2d5016] dark:text-emerald-400 flex items-center justify-center shrink-0">
+                                                    <Monitor size={18} />
+                                                </div>
+                                                <div className="min-w-0">
+                                                    <h3 className="text-xs font-black uppercase tracking-wider text-stone-800 dark:text-stone-100">
+                                                        Soi máy trạm (Giám sát POS LAN)
+                                                    </h3>
+                                                    <p className="text-[11px] font-medium text-stone-500 dark:text-stone-400 mt-0.5">
+                                                        Hiện nút TV trên thanh tab POS để xem giỏ hàng trực tiếp của các máy trạm khác trong mạng LAN (mặc định tắt)
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={toggleTerminalInspect}
+                                                className={cn(
+                                                    "w-12 h-6 rounded-full transition-all relative shrink-0 cursor-pointer after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:bg-white after:rounded-full after:h-[18px] after:w-[18px] after:shadow-xs after:transition-all",
+                                                    terminalInspectEnabled
+                                                        ? "bg-[#2d5016] dark:bg-emerald-500 after:translate-x-6"
+                                                        : "bg-stone-300 dark:bg-stone-700"
+                                                )}
+                                                title={terminalInspectEnabled ? 'Tắt soi máy trạm' : 'Bật soi máy trạm'}
+                                            />
                                         </div>
 
                                         {/* Connected Devices LAN Table - Full Width Card */}

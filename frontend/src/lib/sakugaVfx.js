@@ -52,6 +52,18 @@ export function setMangaTheme(enabled) {
     // ignore storage errors
   }
   applyMangaThemeClass(val);
+  if (val) {
+    try {
+      localStorage.setItem('lyang_glass_theme', 'false');
+    } catch {}
+    if (typeof document !== 'undefined') {
+      document.documentElement.classList.remove('theme-glass');
+    }
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('glass_theme_changed', { detail: { enabled: false } }));
+      window.dispatchEvent(new Event('lyang-card-glass-changed'));
+    }
+  }
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('manga_theme_changed', { detail: { enabled: val } }));
   }

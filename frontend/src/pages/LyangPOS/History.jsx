@@ -10,7 +10,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { DEFAULT_SETTINGS } from '../../lib/settings';
 import Toast from '../../components/widgets/Toast';
 import ConfirmModal from '../../components/modals/ConfirmModal';
-import Portal from '../../components/widgets/Portal';
+import OrderDetailViewModal from '../../components/modals/OrderDetailViewModal';
 import ComboSearch from '../../components/forms/ComboSearch';
 
 export default function History() {
@@ -72,7 +72,6 @@ export default function History() {
     const [totalPages, setTotalPages] = useState(1);
     const [totalItems, setTotalItems] = useState(0);
     const [limit, setLimit] = useState(() => Number(localStorage.getItem('history_limit')) || 30);
-    const [scale, setScale] = useState(1);
     const [toast, setToast] = useState(null);
     const [confirm, setConfirm] = useState(null);
 
@@ -819,166 +818,17 @@ export default function History() {
                 </div>
 
                 {/* Modal Chi tiết đơn hàng */}
-                <AnimatePresence>
-                    {selectedOrder && (
-                        <Portal>
-                            <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 no-print overflow-y-auto" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 99999 }}>
-                                <m.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSelectedOrder(null)} className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" />
-                                <m.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} className="relative bg-card w-full max-w-4xl max-h-[90vh] overflow-hidden rounded-2xl border border-border flex flex-col my-auto z-10">
-                                    <div className="flex justify-between items-center p-6 border-b border-border bg-card transition-colors">
-                                        <div className="flex flex-col">
-                                            <h3 className="text-xl font-black text-[#2d5016] dark:text-[#d4a574] uppercase tracking-tighter">Chi tiết giao dịch</h3>
-                                            <div className="flex items-center gap-3 mt-2">
-                                                <span className="text-[10px] font-black text-[#8b6f47] uppercase tracking-widest">Phóng to:</span>
-                                                <input
-                                                    type="range"
-                                                    min="0.5"
-                                                    max="1.5"
-                                                    step="0.1"
-                                                    value={scale}
-                                                    onChange={(e) => setScale(parseFloat(e.target.value))}
-                                                    className="w-32 h-1.5 bg-[#d4a574]/20 rounded-lg appearance-none cursor-pointer accent-[#2d5016]"
-                                                />
-                                                <span className="text-[10px] font-black text-[#4a7c59]">{Math.round(scale * 100)}%</span>
-                                            </div>
-                                        </div>
-                                        <button onClick={() => setSelectedOrder(null)} className="p-2 hover:bg-rose-50 dark:hover:bg-rose-900/20 text-gray-400 hover:text-rose-500 rounded-xl transition-all"><X size={24} /></button>
-                                    </div>
-                                    <div className="flex-1 overflow-auto p-8 bg-card/60 dark:bg-slate-950/40 no-scrollbar transition-colors">
-                                        <div className={cn(
-                                            "flex justify-center transition-all duration-500 origin-top gap-8 items-start",
-                                            (() => {
-                                                const group = Array.isArray(duplicates) ? duplicates.find(g => Array.isArray(g) && g.some(do_item => do_item.id === selectedOrder.id)) : null;
-                                                return group ? "flex-row flex-wrap lg:flex-nowrap" : "flex-col";
-                                            })()
-                                        )} style={{ transform: `scale(${scale})` }}>
-                                            {/* Đơn hiện tại */}
-                                            <div className={cn(
-                                                "pos-card p-8 rounded-2xl transition-all shadow-none",
-                                                (Array.isArray(duplicates) && duplicates.some(g => Array.isArray(g) && g.some(o => o.id === selectedOrder.id))) ? "w-full lg:w-1/2 border-emerald-500/30" : "w-full max-w-2xl mx-auto"
-                                            )}>
-                                                <div className="flex justify-between items-center mb-6">
-                                                    <h4 className="text-lg font-black uppercase text-[#2d5016] dark:text-[#d4a574]">Chi tiết đơn hàng #{selectedOrder.display_id || selectedOrder.id}</h4>
-                                                    <div className="text-[10px] font-black px-2 py-1 bg-emerald-500/10 text-emerald-600 rounded uppercase tracking-widest border border-emerald-500/20">ĐANG XEM</div>
-                                                </div>
-
-                                                <div className="grid grid-cols-2 gap-4 mb-6 p-4 bg-background/50 rounded-xl border border-border">
-                                                    <div>
-                                                        <div className="text-[10px] font-black text-slate-400 uppercase">Đối tác</div>
-                                                        <div className="text-sm font-bold text-slate-800 dark:text-white uppercase">{selectedOrder.partner_name}</div>
-                                                    </div>
-                                                    <div>
-                                                        <div className="text-[10px] font-black text-slate-400 uppercase">Thời gian</div>
-                                                        <div className="text-sm font-bold text-slate-800 dark:text-white tabular-nums">{formatDate(selectedOrder.date)}</div>
-                                                    </div>
-                                                    <div>
-                                                        <div className="text-[10px] font-black text-slate-400 uppercase">Người lập</div>
-                                                        <div className="text-sm font-bold text-emerald-600 uppercase flex items-center gap-1"><User size={12} /> {selectedOrder.created_by || 'Khác'}</div>
-                                                    </div>
-                                                </div>
-
-                                                <table className="w-full border-collapse">
-                                                    <thead>
-                                                        <tr className="border-b-2 border-[#d4a574]/30 text-left text-xs uppercase text-[#8b6f47]">
-                                                            <th className="py-2">Sản phẩm</th>
-                                                            <th className="py-2 text-right">SL</th>
-                                                            <th className="py-2 text-right">Giá</th>
-                                                            <th className="py-2 text-right">T.Tiền</th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody>
-                                                        {selectedOrder.details.map((d, i) => (
-                                                            <tr key={i} className="border-b border-[#d4a574]/10 text-sm">
-                                                                <td className="py-2 font-bold text-foreground" style={{ color: 'var(--product-text-color, inherit)' }}>{d.product_name}</td>
-                                                                <td className="py-2 text-right text-[#8b6f47] font-black">{d.quantity}</td>
-                                                                <td className="py-2 text-right text-[#8b6f47]">{formatNumber(d.price)}</td>
-                                                                <td className="py-2 text-right font-bold text-primary dark:text-[#4a7c59]">{formatNumber(d.quantity * d.price)}</td>
-                                                            </tr>
-                                                        ))}
-                                                    </tbody>
-                                                </table>
-                                                <div className="mt-6 flex flex-col gap-2 pt-4 border-t-2 border-[#d4a574]/40">
-                                                    <div className="flex justify-between items-center">
-                                                        <span className="font-black uppercase text-sm text-[#2d5016] dark:text-[#d4a574]">Tổng cộng:</span>
-                                                        <span className="font-black text-2xl text-[#2d5016] dark:text-[#4a7c59]">{formatNumber(selectedOrder.total_amount)}</span>
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            {/* Đơn đối xứng (Nếu có trùng) */}
-                                            {(() => {
-                                                const group = Array.isArray(duplicates) ? duplicates.find(g => Array.isArray(g) && g.some(o => o.id === selectedOrder.id)) : null;
-                                                if (!group) return null;
-                                                const other = group.find(o => o.id !== selectedOrder.id);
-                                                if (!other) return null;
-
-                                                return (
-                                                    <div className="w-full lg:w-1/2 bg-transparent p-8 rounded-2xl shadow-sm border-2 border-amber-500/30 ring-4 ring-amber-500/5 transition-all">
-                                                        <div className="flex justify-between items-center mb-6">
-                                                            <h4 className="text-lg font-black uppercase text-amber-700 dark:text-amber-500">Đơn hàng nghi trùng #{other.display_id || other.id}</h4>
-                                                            <div className="text-[10px] font-black px-2 py-1 bg-amber-500/10 text-amber-600 rounded uppercase tracking-widest border border-amber-500/20">NGHI TRÙNG</div>
-                                                        </div>
-
-                                                        <div className="grid grid-cols-2 gap-4 mb-6 p-4 bg-amber-50/50 dark:bg-amber-900/10 rounded-xl border border-amber-200/50">
-                                                            <div>
-                                                                <div className="text-[10px] font-black text-amber-500 uppercase">Đối tác</div>
-                                                                <div className="text-sm font-bold text-slate-800 dark:text-white uppercase">{other.partner_name}</div>
-                                                            </div>
-                                                            <div>
-                                                                <div className="text-[10px] font-black text-amber-500 uppercase">Thời gian</div>
-                                                                <div className="text-sm font-bold text-slate-800 dark:text-white tabular-nums">{formatDate(other.date)}</div>
-                                                            </div>
-                                                            <div>
-                                                                <div className="text-[10px] font-black text-amber-500 uppercase">Người lập</div>
-                                                                <div className="text-sm font-bold text-amber-600 uppercase flex items-center gap-1"><User size={12} /> {other.created_by || 'Khác'}</div>
-                                                            </div>
-                                                        </div>
-
-                                                        <table className="w-full border-collapse">
-                                                            <thead>
-                                                                <tr className="border-b-2 border-amber-500/30 text-left text-xs uppercase text-amber-600">
-                                                                    <th className="py-2">Sản phẩm</th>
-                                                                    <th className="py-2 text-right">SL</th>
-                                                                    <th className="py-2 text-right">Giá</th>
-                                                                    <th className="py-2 text-right">T.Tiền</th>
-                                                                </tr>
-                                                            </thead>
-                                                            <tbody>
-                                                                {other.details.map((d, i) => (
-                                                                    <tr key={i} className="border-b border-amber-500/10 text-sm">
-                                                                        <td className="py-2 font-bold text-slate-700 dark:text-white">{d.product_name}</td>
-                                                                        <td className="py-2 text-right text-amber-600 font-black">{d.quantity}</td>
-                                                                        <td className="py-2 text-right text-slate-500">{formatNumber(d.price)}</td>
-                                                                        <td className="py-2 text-right font-bold text-amber-700 dark:text-amber-500">{formatNumber(d.quantity * d.price)}</td>
-                                                                    </tr>
-                                                                ))}
-                                                            </tbody>
-                                                        </table>
-
-                                                        <div className="mt-6 flex flex-col gap-2 pt-4 border-t-2 border-amber-500/40">
-                                                            <div className="flex justify-between items-center text-amber-700">
-                                                                <span className="font-black uppercase text-sm">Tổng cộng:</span>
-                                                                <span className="font-black text-2xl">{formatNumber(other.total_amount)}</span>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                );
-                                            })()}
-                                        </div>
-                                    </div>
-                                    <div className="p-6 bg-card flex justify-end gap-3 transition-colors border-t border-border">
-                                        <button onClick={() => {
-                                            navigate(activeTab === 'Sale' ? '/pos' : '/purchase', { state: { editOrder: selectedOrder } });
-                                        }} className="px-6 py-2.5 rounded-xl font-black text-[#f4c430] hover:bg-[#f4c430]/10 uppercase text-xs transition-all border-2 border-[#f4c430]/30">
-                                            CHỈNH SỬA
-                                        </button>
-                                        <button onClick={() => setSelectedOrder(null)} className="px-6 py-2.5 rounded-xl font-black text-[#8b6f47] uppercase text-xs hover:bg-[#d4a574]/10 transition-all border-2 border-[#d4a574]/20">Đóng</button>
-                                    </div>
-                                </m.div>
-                            </div>
-                        </Portal>
-                    )}
-                </AnimatePresence>
+                <OrderDetailViewModal
+                    isOpen={Boolean(selectedOrder)}
+                    order={selectedOrder}
+                    type={selectedOrder?.type || activeTab}
+                    onClose={() => setSelectedOrder(null)}
+                    onEditOrder={(ord) => {
+                        const targetOrder = ord || selectedOrder;
+                        setSelectedOrder(null);
+                        navigate((targetOrder?.type || activeTab) === 'Sale' ? '/pos' : '/purchase', { state: { editOrder: targetOrder } });
+                    }}
+                />
 
 
 

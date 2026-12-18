@@ -10,6 +10,7 @@ import {
     CheckCircle2
 } from 'lucide-react';
 import Toast from '../../components/widgets/Toast';
+import ConfirmModal from '../../components/modals/ConfirmModal';
 
 export default function Calculator() {
     const [inputValue, setInputValue] = useState('');
@@ -19,6 +20,7 @@ export default function Calculator() {
     });
     const [note, setNote] = useState('');
     const [toast, setToast] = useState(null);
+    const [showClearConfirm, setShowClearConfirm] = useState(false);
     const inputRef = useRef(null);
     const scrollRef = useRef(null);
 
@@ -68,9 +70,14 @@ export default function Calculator() {
     };
 
     const clearAll = () => {
-        if (window.confirm('Xóa toàn bộ lịch sử tính toán?')) {
-            setTape([]);
-        }
+        setShowClearConfirm(true);
+    };
+
+    const confirmClearAll = () => {
+        setTape([]);
+        setShowClearConfirm(false);
+        setToast({ message: 'Đã xóa toàn bộ lịch sử tính toán!', type: 'success' });
+        inputRef.current?.focus();
     };
 
     const total = tape.reduce((sum, item) => sum + item.value, 0);
@@ -292,6 +299,16 @@ export default function Calculator() {
                     </div>
                 </div>
             </div>
+            <ConfirmModal
+                isOpen={showClearConfirm}
+                title="Xóa toàn bộ lịch sử"
+                message="Bạn có chắc chắn muốn xóa toàn bộ lịch sử tính toán sổ nợ không? Hành động này không thể hoàn tác."
+                confirmText="Xóa toàn bộ"
+                cancelText="Hủy bỏ"
+                type="danger"
+                onConfirm={confirmClearAll}
+                onCancel={() => setShowClearConfirm(false)}
+            />
             <AnimatePresence>
                 {toast && (
                     <Toast

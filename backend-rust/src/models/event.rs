@@ -10,6 +10,7 @@ pub struct Event {
     pub is_active: Option<bool>,
     pub gift_types: Option<String>,
     pub icon: Option<String>,
+    pub gift_rules: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -17,6 +18,7 @@ pub struct CreateEventDto {
     pub name: String,
     pub gift_types: Option<String>,
     pub icon: Option<String>,
+    pub gift_rules: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -25,6 +27,7 @@ pub struct UpdateEventDto {
     pub is_active: Option<bool>,
     pub gift_types: Option<String>,
     pub icon: Option<String>,
+    pub gift_rules: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, FromRow)]

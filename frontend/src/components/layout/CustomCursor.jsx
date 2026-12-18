@@ -116,8 +116,22 @@ const CustomCursor = () => {
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
-  const isLite = typeof window !== 'undefined' && window.location.pathname.includes('lite');
-  const isPosOrPurchaseRoute = typeof window !== 'undefined' && /\/(pos|purchase)(-lite)?(\/|$)/i.test(window.location.pathname);
+  const [routeStr, setRouteStr] = useState(() =>
+    typeof window !== 'undefined' ? `${window.location.pathname}${window.location.hash}` : ''
+  );
+
+  useEffect(() => {
+    const syncRoute = () => setRouteStr(`${window.location.pathname}${window.location.hash}`);
+    window.addEventListener('hashchange', syncRoute);
+    window.addEventListener('popstate', syncRoute);
+    return () => {
+      window.removeEventListener('hashchange', syncRoute);
+      window.removeEventListener('popstate', syncRoute);
+    };
+  }, []);
+
+  const isLite = routeStr.includes('lite');
+  const isPosOrPurchaseRoute = /\/(pos|purchase)(-lite)?(\/|$|\?)/i.test(routeStr);
   const shouldDisable = isMobile || gpuDisabled || cursorDisabled || isLite || isPosOrPurchaseRoute;
 
   // Toggle global class on <html> ONCE per setting change (prevents flickering native cursor)

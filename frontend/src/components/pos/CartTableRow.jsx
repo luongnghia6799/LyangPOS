@@ -22,6 +22,7 @@ import {
   AlertTriangle
 } from 'lucide-react';
 import Portal from '@/components/widgets/Portal';
+import { useGlassTheme } from '@/utils/cardGlassStyle';
 import { cn, formatNumber, formatCurrency, normalizeUOM, speakAudioSequence, formatRelativePurchaseDate } from '@/lib/utils';
 import MarqueeText from '@/components/widgets/MarqueeText';
 import ActiveIngredientTooltip from '@/components/widgets/ActiveIngredientTooltipContent';
@@ -72,6 +73,7 @@ const CartTableRow = React.memo(function CartTableRow({
   const stableKey = item.cartId || `prod-${item.product_id || index}`;
 
   const isComboProduct = Boolean(item.is_combo || product?.is_combo);
+  const isGlassTheme = useGlassTheme();
   const [showComboDetails, setShowComboDetails] = React.useState(false);
   const qtySelectRafRef = React.useRef(null);
   const [popoutCoords, setPopoutCoords] = React.useState(null);
@@ -513,8 +515,8 @@ const CartTableRow = React.memo(function CartTableRow({
                         comboDetails?.shortageItems?.length > 0
                           ? "bg-rose-500/25 text-rose-950 dark:text-rose-200 border-rose-500/50 hover:bg-rose-500/35"
                           : (comboDetails?.outOfStockItems?.length > 0 || comboDetails?.lowStockItems?.length > 0)
-                            ? "bg-amber-500/25 text-amber-950 dark:text-amber-200 border-amber-500/50 hover:bg-amber-500/35"
-                            : "bg-[#8b6f47]/20 text-[#4e391e] dark:bg-[#d4a574]/25 dark:text-[#f7e6d0] border-[#8b6f47]/45 dark:border-[#d4a574]/50 hover:bg-[#8b6f47]/30 dark:hover:bg-[#d4a574]/35"
+                            ? "bg-gradient-to-b from-[#fffbf0]/90 to-[#fdecc8]/85 text-[#92400e] dark:from-amber-950/75 dark:to-amber-900/60 dark:text-amber-200 border border-amber-500/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] hover:brightness-105"
+                            : "bg-gradient-to-b from-white/85 to-[#f5ede0]/85 text-[#6b5231] dark:from-[#3d3020]/80 dark:to-[#2b2116]/75 dark:text-[#e6c596] border border-[#8b6f47]/25 dark:border-[#d4a574]/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] hover:brightness-105"
                       )}
                       title="Bấm để mở popout xem chi tiết tồn kho các món trong Combo"
                     >
@@ -530,12 +532,24 @@ const CartTableRow = React.memo(function CartTableRow({
                     onClick={handleStockClick}
                     style={getBadgeComputedStyle(cartColorConfig, 'stock')}
                     className={cn(
-                      "relative cursor-pointer px-2.5 py-0.5 rounded-full text-[11px] font-black border-2 transition-all flex items-center gap-1.5 group/stock whitespace-nowrap shadow-xs select-none",
-                      (product?.stock !== undefined ? product.stock : item.stock) <= 0
-                        ? "bg-rose-500/25 text-rose-950 dark:text-rose-200 border-rose-500/50 dark:border-rose-400/60 hover:bg-rose-500/35"
-                        : (product?.stock !== undefined ? product.stock : item.stock) < 10
-                          ? "bg-amber-500/25 text-amber-950 dark:text-amber-200 border-amber-500/50 dark:border-amber-400/60 hover:bg-amber-500/35"
-                          : "bg-[#2d5016]/20 text-[#1b340d] dark:bg-emerald-500/25 dark:text-emerald-200 border-[#2d5016]/45 dark:border-emerald-400/50 hover:bg-[#2d5016]/30 dark:hover:bg-emerald-500/35"
+                      "relative cursor-pointer px-2.5 py-0.5 rounded-full text-[11px] font-black transition-all flex items-center gap-1.5 group/stock whitespace-nowrap select-none",
+                      isGlassTheme
+                        ? cn(
+                            "border shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] hover:brightness-105",
+                            (product?.stock !== undefined ? product.stock : item.stock) <= 0
+                              ? "bg-gradient-to-b from-[#fff5f6]/90 to-[#ffe1e6]/85 dark:from-rose-950/75 dark:to-rose-900/60 text-rose-700 dark:text-rose-200 border-rose-500/30 dark:border-rose-400/30"
+                              : (product?.stock !== undefined ? product.stock : item.stock) < 10
+                                ? "bg-gradient-to-b from-[#fffbf0]/90 to-[#fdecc8]/85 dark:from-amber-950/75 dark:to-amber-900/60 text-[#92400e] dark:text-amber-200 border-amber-500/30 dark:border-amber-400/30"
+                                : "bg-gradient-to-b from-white/85 to-[#eef3e8]/85 dark:from-emerald-950/75 dark:to-emerald-900/60 text-[#2d5016] dark:text-emerald-300 border-[#2d5016]/20 dark:border-emerald-400/25"
+                          )
+                        : cn(
+                            "border-2 shadow-xs",
+                            (product?.stock !== undefined ? product.stock : item.stock) <= 0
+                              ? "bg-rose-500/25 text-rose-950 dark:text-rose-200 border-rose-500/50 hover:bg-rose-500/35"
+                              : (product?.stock !== undefined ? product.stock : item.stock) < 10
+                                ? "bg-amber-500/25 text-amber-950 dark:text-amber-200 border-amber-500/50 hover:bg-amber-500/35"
+                                : "bg-[#2d5016]/20 text-[#1b340d] dark:bg-emerald-500/25 dark:text-emerald-200 border-[#2d5016]/45 hover:bg-[#2d5016]/30"
+                          )
                     )}
                     title="Kiểm tồn nhanh"
                   >
@@ -566,7 +580,7 @@ const CartTableRow = React.memo(function CartTableRow({
                 {showLastPurchaseBadge && partnerLastPurchases && partnerLastPurchases[item.product_id] && (
                   <div
                     style={getBadgeComputedStyle(cartColorConfig, 'last_purchase')}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#8b6f47]/20 text-[#4e391e] dark:bg-[#d4a574]/25 dark:text-[#f7e6d0] border-2 border-[#8b6f47]/45 dark:border-[#d4a574]/50 text-[10px] font-black shadow-xs tracking-tight select-none whitespace-nowrap transition-colors hover:bg-[#8b6f47]/30 dark:hover:bg-[#d4a574]/35"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-gradient-to-b from-white/85 to-[#f5ede0]/85 text-[#6b5231] dark:from-[#3d3020]/80 dark:to-[#2b2116]/75 dark:text-[#e6c596] border border-[#8b6f47]/25 dark:border-[#d4a574]/25 text-[10px] font-black shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] tracking-tight select-none whitespace-nowrap transition-all hover:brightness-105"
                     title={`Lần mua gần nhất: ${formatRelativePurchaseDate(partnerLastPurchases[item.product_id].last_date)} | Giá: ${formatNumber(partnerLastPurchases[item.product_id].last_price)}đ | SL: ${formatNumber(partnerLastPurchases[item.product_id].last_quantity)}`}
                   >
                     <Clock size={11} strokeWidth={2.6} className="text-[#8b6f47] dark:text-[#d4a574] shrink-0" style={getBadgeComputedStyle(cartColorConfig, 'last_purchase')?.color ? { color: getBadgeComputedStyle(cartColorConfig, 'last_purchase').color } : undefined} />
@@ -652,23 +666,21 @@ const CartTableRow = React.memo(function CartTableRow({
           <input
             type="number"
             style={{
-              color: (Number(item.quantity) >= 2 || Number(item.quantity) < 0)
+              color: Number(item.quantity) < 0
                 ? undefined
                 : (cartColorConfig?.cartValuesColor && cartColorConfig.cartValuesColor !== 'default')
                   ? cartColorConfig.cartValuesColor
                   : undefined,
-              ...(cartColorConfig?.enableTextPills && Number(item.quantity) === 1 ? getCartTextPillStyle(cartColorConfig, 'qty') : {}),
+              ...(cartColorConfig?.enableTextPills ? getCartTextPillStyle(cartColorConfig, 'qty') : {}),
               ...getCartTextShadowStyle(cartColorConfig, cartColorConfig?.cartValuesColor)
             }}
             className={cn(
-              "flex-1 min-w-0 h-10 text-center outline-none font-black transition-all px-1 rounded-2xl border tabular-nums",
+              "cart-qty-input flex-1 min-w-0 h-10 text-center outline-none font-black transition-all px-1 rounded-2xl border tabular-nums bg-transparent",
               Number(item.quantity) < 0
-                ? "text-lg bg-rose-500/12 dark:bg-rose-500/20 border-rose-500/45 dark:border-rose-400/50 text-rose-700 dark:text-rose-300 focus:border-rose-500 focus:ring-4 focus:ring-rose-500/15 shadow-[0_2px_10px_-4px_rgba(244,63,94,0.28)]"
+                ? "text-lg text-rose-600 dark:text-rose-400 border-rose-500/40 focus:border-rose-500 focus:ring-3 focus:ring-rose-500/15"
                 : Number(item.quantity) >= 2
-                  ? "text-xl bg-amber-500/15 dark:bg-amber-500/20 border-amber-500/50 dark:border-amber-400/50 text-amber-900 dark:text-amber-300 focus:border-amber-500 focus:ring-4 focus:ring-amber-500/15 shadow-[0_2px_10px_-4px_rgba(245,158,11,0.3)]"
-                  : cartColorConfig?.enableTextPills
-                    ? "text-lg text-primary dark:text-[#d4a574] shadow-xs"
-                    : "text-lg text-primary dark:text-[#d4a574] bg-black/[0.025] dark:bg-white/[0.04] border-[#2d5016]/15 dark:border-white/12 focus:bg-transparent focus:border-primary/50 focus:ring-4 focus:ring-primary/10 shadow-none"
+                  ? "text-xl text-[#2d5016] dark:text-[#d4a574] border-[#2d5016]/25 dark:border-white/20 focus:border-[#2d5016]/55 dark:focus:border-emerald-400/50 focus:ring-3 focus:ring-[#2d5016]/12"
+                  : "text-lg text-[#2d5016] dark:text-[#d4a574] border-[#2d5016]/15 dark:border-white/15 focus:border-[#2d5016]/45 dark:focus:border-emerald-400/40 focus:ring-3 focus:ring-[#2d5016]/12"
             )}
             value={item.quantity}
             onFocus={(e) => {
@@ -852,7 +864,7 @@ const CartTableRow = React.memo(function CartTableRow({
             />
             {item.price === 0 && (
               <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                <span className="bg-[#2d5016]/20 text-[#1b340d] dark:bg-emerald-500/25 dark:text-emerald-200 font-black text-[10px] px-2.5 py-0.5 rounded-full uppercase tracking-wider border-2 border-[#2d5016]/45 dark:border-emerald-400/50 shadow-xs">
+                <span className="bg-gradient-to-b from-white/85 to-[#eef3e8]/85 text-[#2d5016] dark:from-emerald-950/75 dark:to-emerald-900/60 dark:text-emerald-300 font-black text-[10px] px-2.5 py-0.5 rounded-full uppercase tracking-wider border border-[#2d5016]/20 dark:border-emerald-400/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]">
                   HÀNG TẶNG 0đ
                 </span>
               </div>
@@ -864,7 +876,7 @@ const CartTableRow = React.memo(function CartTableRow({
             <div className="mt-1">
               <div
                 style={getBadgeComputedStyle(cartColorConfig, 'loss')}
-                className="bg-rose-500/25 dark:bg-rose-500/30 text-rose-950 dark:text-rose-200 text-[9.5px] px-2.5 py-0.5 rounded-full font-black whitespace-nowrap z-10 flex items-center gap-1.5 pointer-events-none border-2 border-rose-500/50 dark:border-rose-400/60 shadow-xs"
+                className="bg-gradient-to-b from-[#fff5f6]/90 to-[#ffe1e6]/85 dark:from-rose-950/75 dark:to-rose-900/60 text-rose-700 dark:text-rose-200 text-[9.5px] px-2.5 py-0.5 rounded-full font-black whitespace-nowrap z-10 flex items-center gap-1.5 pointer-events-none border border-rose-500/30 dark:border-rose-400/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]"
               >
                 <CircleAlert size={11} strokeWidth={2.8} className="text-rose-700 dark:text-rose-400 shrink-0" style={getBadgeComputedStyle(cartColorConfig, 'loss')?.color ? { color: getBadgeComputedStyle(cartColorConfig, 'loss').color } : undefined} />
                 <span>LỖ VỐN (VỐN: {formatNumber(item.cost_price)}đ)</span>
@@ -875,7 +887,7 @@ const CartTableRow = React.memo(function CartTableRow({
             <div className="mt-1">
               <div
                 style={getBadgeComputedStyle(cartColorConfig, 'loss')}
-                className="bg-orange-500/25 dark:bg-orange-500/30 text-orange-950 dark:text-orange-200 text-[9.5px] px-2.5 py-0.5 rounded-full font-black whitespace-nowrap z-10 flex items-center gap-1.5 pointer-events-none border-2 border-orange-500/50 dark:border-orange-400/60 shadow-xs"
+                className="bg-gradient-to-b from-[#fff7ed]/90 to-[#ffedd5]/85 dark:from-orange-950/75 dark:to-orange-900/60 text-orange-800 dark:text-orange-200 text-[9.5px] px-2.5 py-0.5 rounded-full font-black whitespace-nowrap z-10 flex items-center gap-1.5 pointer-events-none border border-orange-500/30 dark:border-orange-400/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]"
               >
                 <TrendingDown size={11} strokeWidth={2.8} className="text-orange-700 dark:text-orange-400 shrink-0" style={getBadgeComputedStyle(cartColorConfig, 'loss')?.color ? { color: getBadgeComputedStyle(cartColorConfig, 'loss').color } : undefined} />
                 <span>DƯỚI VỐN MỚI ({formatNumber(item.latest_cost_price)}đ)</span>
@@ -886,7 +898,7 @@ const CartTableRow = React.memo(function CartTableRow({
             <div className="mt-1">
               <div
                 style={getBadgeComputedStyle(cartColorConfig, 'low_price')}
-                className="bg-[#d97706]/20 dark:bg-amber-500/25 text-[#78350f] dark:text-amber-200 text-[9.5px] px-2.5 py-0.5 rounded-full font-black whitespace-nowrap z-10 flex items-center gap-1.5 border-2 border-[#b45309]/50 dark:border-amber-400/50 shadow-xs"
+                className="bg-gradient-to-b from-[#fffaf0]/90 to-[#fce8c3]/85 dark:from-amber-950/75 dark:to-amber-900/60 text-[#92400e] dark:text-amber-200 text-[9.5px] px-2.5 py-0.5 rounded-full font-black whitespace-nowrap z-10 flex items-center gap-1.5 border border-amber-500/30 dark:border-amber-400/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]"
               >
                 <BadgePercent size={11} strokeWidth={2.8} className="text-[#b45309] dark:text-amber-400 shrink-0" style={getBadgeComputedStyle(cartColorConfig, 'low_price')?.color ? { color: getBadgeComputedStyle(cartColorConfig, 'low_price').color } : undefined} />
                 <span>GIÁ THẤP ({formatNumber((posMode === 'Wholesale' && product?.bulk_price) || product?.sale_price || item.sale_price)}đ)</span>
@@ -897,7 +909,7 @@ const CartTableRow = React.memo(function CartTableRow({
             <div className="mt-1">
               <div
                 style={getBadgeComputedStyle(cartColorConfig, 'stock')}
-                className="bg-[#2d5016]/20 dark:bg-emerald-500/25 text-[#1b340d] dark:text-emerald-200 text-[9.5px] px-2.5 py-0.5 rounded-full font-black whitespace-nowrap z-10 flex items-center gap-1.5 border-2 border-[#2d5016]/45 dark:border-emerald-400/50 shadow-xs"
+                className="bg-gradient-to-b from-white/85 to-[#eef3e8]/85 dark:from-emerald-950/75 dark:to-emerald-900/60 text-[#2d5016] dark:text-emerald-300 text-[9.5px] px-2.5 py-0.5 rounded-full font-black whitespace-nowrap z-10 flex items-center gap-1.5 border border-[#2d5016]/20 dark:border-emerald-400/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]"
               >
                 <ArrowLeftRight size={11} strokeWidth={2.8} className="text-[#2d5016] dark:text-emerald-400 shrink-0" style={getBadgeComputedStyle(cartColorConfig, 'stock')?.color ? { color: getBadgeComputedStyle(cartColorConfig, 'stock').color } : undefined} />
                 <span>ĐỒNG BỘ GIÁ</span>
@@ -926,7 +938,7 @@ const CartTableRow = React.memo(function CartTableRow({
           {formatNumber(item.price * item.quantity)}
         </div>
         {item.quantity < 0 && (
-          <span className="inline-block px-2.5 py-0.5 bg-rose-500/25 text-rose-950 dark:text-rose-200 rounded-full text-[9px] font-black uppercase tracking-widest border-2 border-rose-500/50 dark:border-rose-400/60 shadow-xs mt-1">
+          <span className="inline-block px-2.5 py-0.5 bg-gradient-to-b from-[#fff5f6]/90 to-[#ffe1e6]/85 dark:from-rose-950/75 dark:to-rose-900/60 text-rose-700 dark:text-rose-200 rounded-full text-[9px] font-black uppercase tracking-widest border border-rose-500/30 dark:border-rose-400/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] mt-1">
             Hàng trả
           </span>
         )}

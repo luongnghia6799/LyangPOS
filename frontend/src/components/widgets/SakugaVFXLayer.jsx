@@ -187,6 +187,7 @@ export default function SakugaVFXLayer() {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
+      style={{ display: 'none' }}
       className="sakuga-vfx-canvas fixed inset-0 w-screen h-screen pointer-events-none z-[99999] print:hidden no-print"
     />
   );

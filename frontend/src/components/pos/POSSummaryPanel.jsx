@@ -33,6 +33,8 @@ import DynamicIcon from '@/components/widgets/DynamicIcon';
 import CustomSelect from '@/components/forms/CustomSelect';
 import { getBubbleComputedStyle, getButtonComputedStyle, getBubbleBadgeStyle, getBadgeComputedStyle } from '@/components/modals/CartColorCustomizerModal';
 import { checkIsAdmin } from '../../lib/auth';
+import { useCardGlassStyle, useGlassTheme } from '../../utils/cardGlassStyle';
+import AnimatedNumber from '@/components/widgets/AnimatedNumber';
 
 /**
  * POSSummaryPanel - Standalone High-Performance Summary & Payment Sidebar / Bottom Panel
@@ -127,6 +129,9 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
   onSelectHistoryTx
 }) {
   const isBottom = mode === 'bottom';
+  const isGlassTheme = useGlassTheme();
+  const panelGlassStyle = useCardGlassStyle();
+  const buttonGlassStyle = useCardGlassStyle({ opacityScale: 1.15, includeGlow: false });
 
   // Derived variables for display
   const effectiveTotal = isRemoteInspect
@@ -202,33 +207,20 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                 effectivePartner ? onOpenPartnerHistory?.(effectivePartner) : onFocusPartnerSearch?.();
               }}
               className={cn(
-                "flex-1 min-h-[34px] relative overflow-hidden p-1 px-2.5 rounded-xl border cursor-pointer transition-all duration-300 hover:scale-[1.01] active:scale-[0.99] min-w-0 flex flex-col justify-between group/debt-card select-none",
+                "flex-1 min-h-[34px] relative overflow-hidden p-1.5 px-3 rounded-2xl border cursor-pointer transition-all duration-200 active:scale-[0.99] min-w-0 flex flex-col justify-between group/debt-card select-none",
                 effectiveDebt > 0
-                  ? "bg-gradient-to-br from-[#7f1d1d] via-[#991b1b] to-[#881337] dark:from-[#4c0519] dark:via-[#881337] dark:to-[#4c0519] text-white border-rose-400/50 shadow-[0_0_18px_rgba(244,63,94,0.35)] hover:shadow-[0_0_25px_rgba(244,63,94,0.55)]"
-                  : effectiveDebt < 0
-                    ? "bg-gradient-to-br from-[#14532d] via-[#166534] to-[#14532d] text-white border-emerald-400/50 shadow-[0_0_18px_rgba(16,185,129,0.35)] hover:shadow-[0_0_25px_rgba(16,185,129,0.55)]"
-                    : "bg-gradient-to-br from-[#1b4332] via-[#2d6a4f] to-[#1b4332] dark:from-[#0d281e] dark:via-[#164230] dark:to-[#0d281e] text-white border-emerald-400/40 shadow-[0_0_18px_rgba(16,185,129,0.3)] hover:shadow-[0_0_25px_rgba(16,185,129,0.45)]"
+                  ? "bg-gradient-to-br from-white via-[#fff8f8] to-[#fdecec] dark:from-rose-950/50 dark:to-slate-900 border-rose-300/60 dark:border-rose-500/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_6px_16px_-4px_rgba(225,29,72,0.12)]"
+                  : "bg-gradient-to-br from-white via-[#fdfcf9] to-[#f3eee2] dark:from-slate-800/90 dark:to-slate-900/95 border-[#d4a574]/30 dark:border-[#d4a574]/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_6px_16px_-4px_rgba(139,111,71,0.14)] hover:border-primary/40"
               )}
               style={{
                 ...getBubbleComputedStyle(cartColorConfig, 'partner'),
-                ...(effectiveDebt <= 0 && cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default'
-                  ? {
-                    background: `linear-gradient(135deg, ${cartColorConfig.accentColor}, ${cartColorConfig.borderColor !== 'default' ? cartColorConfig.borderColor : cartColorConfig.accentColor}dd)`,
-                    borderColor: cartColorConfig.borderColor !== 'default' ? cartColorConfig.borderColor : `${cartColorConfig.accentColor}80`,
-                    boxShadow: cartColorConfig.enableGlow !== false ? `0 0 20px ${cartColorConfig.accentColor}35` : undefined
-                  }
-                  : {})
               }}
               title={effectivePartner ? `Xem lịch sử nợ của ${effectivePartnerName}` : "Chưa chọn đối tác"}
             >
-              <div className="absolute inset-0 bg-gradient-to-b from-white/15 via-transparent to-transparent pointer-events-none" />
-              <div className="absolute -right-1.5 -bottom-2 opacity-15 text-white pointer-events-none -rotate-6 transition-transform group-hover/debt-card:scale-110 select-none">
-                <Wallet size={42} strokeWidth={1.5} />
-              </div>
               <div className="flex items-center justify-between w-full relative z-10 pt-0.5">
                 <div className="flex items-center gap-1">
                   <span
-                    className={cn("text-[9px] font-black uppercase tracking-wider leading-normal", effectiveDebt > 0 ? "text-rose-200" : "text-emerald-200")}
+                    className="text-[9px] font-black uppercase tracking-wider leading-normal text-[var(--text-muted)]"
                     style={getBubbleComputedStyle(cartColorConfig, "partner")?.color ? { color: getBubbleComputedStyle(cartColorConfig, "partner").color } : undefined}
                   >
                     DƯ NỢ
@@ -244,7 +236,7 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                           onOpenDeliveryReminder?.();
                         }}
                         style={deliverySt}
-                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-white text-[8px] font-black uppercase tracking-wider shadow-sm transition-[background-color,border-color,box-shadow,transform] duration-150 hover:scale-105 active:scale-95 border border-emerald-300/40 cursor-pointer"
+                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-primary hover:bg-primary/90 text-white text-[8px] font-black uppercase tracking-wider shadow-xs transition-all duration-150 hover:scale-105 active:scale-95 cursor-pointer"
                         title={`Có mua phân bón (${fertilizerItems.length} loại)! Bấm để tạo nhắc chở phân`}
                       >
                         <Truck size={10} strokeWidth={2.6} style={deliverySt?.color ? { color: deliverySt.color } : undefined} />
@@ -258,8 +250,8 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                     initial={{ opacity: 0, scale: 0.8 }}
                     animate={{ opacity: 1, scale: 1 }}
                     className={cn(
-                      "text-[8px] font-black uppercase px-1.5 py-0.5 rounded-full shrink-0 transition-all leading-normal border shadow-xs",
-                      effectiveDebt > 0 ? "bg-white/20 text-rose-100 border-white/30" : "bg-white/20 text-emerald-100 border-white/30"
+                      "text-[8px] font-black uppercase px-1.5 py-0.5 rounded-full shrink-0 transition-all leading-normal",
+                      effectiveDebt > 0 ? "bg-rose-500/12 text-rose-600 dark:text-rose-400" : "bg-primary/12 text-primary"
                     )}
                   >
                     {effectiveDebt > 0 ? "Khách nợ" : "Mình nợ"}
@@ -272,10 +264,13 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.25 }}
                 style={getBubbleComputedStyle(cartColorConfig, "partner")?.color ? { color: getBubbleComputedStyle(cartColorConfig, "partner").color } : undefined}
-                className="text-sm lg:text-base font-black tracking-tight tabular-nums truncate leading-tight mt-auto text-right pb-0.5 text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.4)] relative z-10"
+                className={cn(
+                  "text-sm lg:text-base font-black tracking-tight tabular-nums truncate leading-tight mt-auto text-right pb-0.5 relative z-10",
+                  effectiveDebt > 0 ? "text-rose-600 dark:text-rose-400" : "text-primary dark:text-foreground"
+                )}
               >
                 {formatNumber(Math.abs(effectiveDebt || 0))}
-                <span className="text-[10px] font-normal ml-0.5 opacity-85">đ</span>
+                <span className="text-[10px] font-normal ml-0.5 opacity-80">đ</span>
               </m.div>
             </div>
 
@@ -284,24 +279,18 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                 type="button"
                 onClick={onOpenQuickDebt}
                 style={getButtonComputedStyle(cartColorConfig, 'buttons')}
-                className="relative overflow-hidden flex-1 h-full flex items-center justify-center rounded-xl border border-primary/25 dark:border-primary/30 bg-card/40 text-foreground text-[9px] font-black hover:bg-primary/10 hover:border-primary/50 hover:text-primary hover:shadow-[0_0_12px_var(--primary-color)]/25 transition-all text-center tracking-wider shadow-xs hover:scale-[1.02] active:scale-[0.98] group/sno backdrop-blur-sm cursor-pointer"
+                className="relative overflow-hidden flex-1 h-full flex items-center justify-center rounded-xl border border-[#d4a574]/30 dark:border-white/10 bg-gradient-to-b from-white via-[#fdfcf9] to-[#f2ece0] dark:from-slate-800/90 dark:to-slate-900 text-foreground text-[9.5px] font-black hover:from-[#f6f8f2] hover:via-[#f1f5ec] hover:to-[#e9f0e2] hover:border-primary/40 hover:text-primary transition-all text-center tracking-wider shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_4px_10px_-3px_rgba(139,111,71,0.16)] active:scale-[0.98] cursor-pointer"
                 title="Sổ ghi nợ"
               >
-                <div className="absolute -right-1 -bottom-2 opacity-[0.09] dark:opacity-[0.13] text-current pointer-events-none -rotate-6 transition-transform group-hover/sno:scale-115 select-none">
-                  <History size={30} strokeWidth={1.8} />
-                </div>
                 <span className="relative z-10">SỔ NỢ</span>
               </button>
               <button
                 type="button"
                 onClick={onOpenQuickVoucher}
                 style={getButtonComputedStyle(cartColorConfig, 'buttons')}
-                className="relative overflow-hidden flex-1 h-full flex items-center justify-center rounded-xl border border-primary/25 dark:border-primary/30 bg-card/40 text-foreground text-[9px] font-black hover:bg-primary/10 hover:border-primary/50 hover:text-primary hover:shadow-[0_0_12px_var(--primary-color)]/25 transition-all text-center tracking-wider shadow-xs hover:scale-[1.02] active:scale-[0.98] group/thuchi backdrop-blur-sm cursor-pointer"
+                className="relative overflow-hidden flex-1 h-full flex items-center justify-center rounded-xl border border-[#d4a574]/30 dark:border-white/10 bg-gradient-to-b from-white via-[#fdfcf9] to-[#f2ece0] dark:from-slate-800/90 dark:to-slate-900 text-foreground text-[9.5px] font-black hover:from-[#f6f8f2] hover:via-[#f1f5ec] hover:to-[#e9f0e2] hover:border-primary/40 hover:text-primary transition-all text-center tracking-wider shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_4px_10px_-3px_rgba(139,111,71,0.16)] active:scale-[0.98] cursor-pointer"
                 title="Thu / Chi"
               >
-                <div className="absolute -right-1 -bottom-2 opacity-[0.09] dark:opacity-[0.13] text-current pointer-events-none -rotate-6 transition-transform group-hover/thuchi:scale-115 select-none">
-                  <Coins size={30} strokeWidth={1.8} />
-                </div>
                 <span className="relative z-10">THU/CHI</span>
               </button>
             </div>
@@ -326,23 +315,19 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                   }
                 }}
                 className={cn(
-                  "relative overflow-hidden flex-1 h-full rounded-xl flex items-center justify-center text-[9px] font-black tracking-wider transition-all active:scale-95 cursor-pointer group/cash backdrop-blur-sm",
+                  "flex-1 h-full rounded-xl flex items-center justify-center text-[9.5px] font-black tracking-wider transition-all active:scale-95 cursor-pointer border",
                   effectivePayMethod === "Cash"
-                    ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-[0_0_18px_rgba(16,185,129,0.45)] border border-emerald-400/60"
-                    : "bg-card/40 text-foreground border border-primary/25 dark:border-primary/30 hover:bg-primary/10 hover:border-primary/50 hover:text-primary hover:shadow-[0_0_12px_var(--primary-color)]/20"
+                    ? "bg-gradient-to-br from-[#2d5016] via-[#3b6a1e] to-[#1e3a0f] text-white border-[#4a7c2c]/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_16px_-4px_rgba(45,80,22,0.45)]"
+                    : "bg-gradient-to-b from-white via-[#fdfcf9] to-[#f2ece0] dark:from-slate-800/90 dark:to-slate-900 text-foreground border-[#d4a574]/30 dark:border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_4px_10px_-3px_rgba(139,111,71,0.14)] hover:border-primary/40 hover:text-primary"
                 )}
                 style={effectivePayMethod === 'Cash' && cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default'
                   ? {
-                    background: `linear-gradient(90deg, ${cartColorConfig.accentColor}, ${cartColorConfig.borderColor !== 'default' ? cartColorConfig.borderColor : cartColorConfig.accentColor})`,
-                    borderColor: cartColorConfig.borderColor !== 'default' ? cartColorConfig.borderColor : `${cartColorConfig.accentColor}80`,
-                    boxShadow: cartColorConfig.enableGlow !== false ? `0 0 18px ${cartColorConfig.accentColor}50` : undefined
+                    backgroundColor: cartColorConfig.accentColor,
+                    borderColor: cartColorConfig.accentColor,
                   }
                   : undefined}
               >
-                <div className={cn("absolute -right-1 -bottom-2 pointer-events-none -rotate-6 transition-transform group-hover/cash:scale-110 select-none", effectivePayMethod === "Cash" ? "opacity-25 text-white" : "opacity-[0.09] dark:opacity-[0.13] text-current")}>
-                  <Banknote size={34} strokeWidth={1.8} />
-                </div>
-                <span className="relative z-10">TIỀN MẶT</span>
+                <span>TIỀN MẶT</span>
               </button>
 
               <button
@@ -356,38 +341,32 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                   }
                 }}
                 className={cn(
-                  "relative overflow-hidden flex-1 h-full rounded-xl flex items-center justify-center text-[9px] font-black tracking-wider transition-all active:scale-95 cursor-pointer group/debt backdrop-blur-sm",
+                  "flex-1 h-full rounded-xl flex items-center justify-center text-[9.5px] font-black tracking-wider transition-all active:scale-95 cursor-pointer border",
                   effectivePayMethod === "Debt"
-                    ? "bg-gradient-to-r from-rose-600 to-pink-600 text-white shadow-[0_0_18px_rgba(244,63,94,0.45)] border border-rose-400/60"
-                    : "bg-card/40 text-foreground border border-primary/25 dark:border-primary/30 hover:bg-primary/10 hover:border-primary/50 hover:text-primary hover:shadow-[0_0_12px_var(--primary-color)]/20"
+                    ? "bg-gradient-to-br from-rose-500 via-rose-600 to-rose-700 text-white border-rose-400/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_16px_-4px_rgba(225,29,72,0.45)]"
+                    : "bg-gradient-to-b from-white via-[#fdfcf9] to-[#f2ece0] dark:from-slate-800/90 dark:to-slate-900 text-foreground border-[#d4a574]/30 dark:border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_4px_10px_-3px_rgba(139,111,71,0.14)] hover:border-rose-500/40 hover:text-rose-600"
                 )}
               >
-                <div className={cn("absolute -right-1 -bottom-2 pointer-events-none -rotate-6 transition-transform group-hover/debt:scale-110 select-none", effectivePayMethod === "Debt" ? "opacity-25 text-white" : "opacity-[0.09] dark:opacity-[0.13] text-current")}>
-                  <CreditCard size={34} strokeWidth={1.8} />
-                </div>
-                <span className="relative z-10">CÔNG NỢ</span>
+                <span>CÔNG NỢ</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => onSelectPaymentMethod('Transfer')}
                 className={cn(
-                  "relative overflow-hidden flex-1 h-full rounded-xl flex items-center justify-center text-[9px] font-black tracking-wider transition-all active:scale-95 cursor-pointer group/ck backdrop-blur-sm",
+                  "flex-1 h-full rounded-xl flex items-center justify-center text-[9.5px] font-black tracking-wider transition-all active:scale-95 cursor-pointer border",
                   effectivePayMethod === "Transfer"
-                    ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-[0_0_18px_rgba(59,130,246,0.45)] border border-blue-400/60"
-                    : "bg-card/40 text-foreground border border-primary/25 dark:border-primary/30 hover:bg-primary/10 hover:border-primary/50 hover:text-primary hover:shadow-[0_0_12px_var(--primary-color)]/20"
+                    ? "bg-gradient-to-br from-blue-500 via-blue-600 to-indigo-700 text-white border-blue-400/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_16px_-4px_rgba(37,99,235,0.45)]"
+                    : "bg-gradient-to-b from-white via-[#fdfcf9] to-[#f2ece0] dark:from-slate-800/90 dark:to-slate-900 text-foreground border-[#d4a574]/30 dark:border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_4px_10px_-3px_rgba(139,111,71,0.14)] hover:border-blue-500/40 hover:text-blue-600"
                 )}
               >
-                <div className={cn("absolute -right-1 -bottom-2 pointer-events-none -rotate-6 transition-transform group-hover/ck:scale-110 select-none", effectivePayMethod === "Transfer" ? "opacity-25 text-white" : "opacity-[0.09] dark:opacity-[0.13] text-current")}>
-                  <Sparkles size={34} strokeWidth={1.8} />
-                </div>
-                <span className="relative z-10">C/K</span>
+                <span>C/K</span>
               </button>
             </div>
 
             {effectivePayMethod === "Transfer" ? (
               <CustomSelect
-                className="flex-1 min-h-[30px] max-h-10 w-full p-1 bg-card/40 border border-primary/25 dark:border-primary/30 rounded-xl font-bold text-xs outline-none text-foreground flex items-center shadow-xs focus-within:border-primary focus-within:shadow-[0_0_15px_var(--primary-color)]/25 backdrop-blur-sm"
+                className="flex-1 min-h-[30px] max-h-10 w-full p-1 bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl font-bold text-xs outline-none text-foreground flex items-center shadow-[var(--shadow-card)] focus-within:border-primary"
                 value={selectedBankId}
                 onChange={val => onChangeBankId(val)}
                 options={bankList.map(b => ({
@@ -396,10 +375,7 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                 }))}
               />
             ) : (
-              <div className="flex-1 min-h-[30px] max-h-10 relative overflow-hidden flex items-center bg-card/40 rounded-xl border border-primary/25 dark:border-primary/30 shadow-xs focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 focus-within:shadow-[0_0_16px_var(--primary-color)]/30 group/pay-input transition-all duration-300 backdrop-blur-sm">
-                <div className="absolute right-16 -bottom-3 opacity-[0.06] dark:opacity-[0.08] text-foreground pointer-events-none -rotate-6 select-none">
-                  <Package size={42} strokeWidth={1.5} />
-                </div>
+              <div className="flex-1 min-h-[30px] max-h-10 relative overflow-hidden flex items-center bg-[var(--card-bg)] rounded-xl border border-[var(--border-color)] shadow-[var(--shadow-card)] focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15 group/pay-input transition-all duration-200">
                 <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[9px] font-black text-muted-foreground uppercase tracking-widest pointer-events-none z-10">
                   Thanh toán:
                 </span>
@@ -434,11 +410,8 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3, delay: 0.1 }}
-            className="md:col-span-3 h-full p-1.5 px-3 rounded-2xl bg-card/40 border border-primary/25 dark:border-primary/30 flex flex-col justify-between shadow-[0_4px_16px_rgba(0,0,0,0.04)] hover:shadow-[0_0_18px_var(--primary-color)]/20 hover:border-primary/50 transition-all duration-300 relative overflow-hidden group/debt-change backdrop-blur-md"
+            className="md:col-span-3 h-full p-1.5 px-3 rounded-2xl bg-gradient-to-br from-white via-[#fdfcf9] to-[#f3eee2] dark:from-slate-800/90 dark:to-slate-900/95 border border-[#d4a574]/30 dark:border-[#d4a574]/20 flex flex-col justify-between shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_6px_16px_-4px_rgba(139,111,71,0.14)] hover:border-primary/40 transition-all duration-200 relative overflow-hidden group/debt-change"
           >
-            <div className="absolute -right-2 -bottom-2 opacity-[0.06] dark:opacity-[0.09] text-current pointer-events-none -rotate-6 transition-transform group-hover/debt-change:scale-105 select-none">
-              <ArrowLeftRight size={48} strokeWidth={1.5} />
-            </div>
             <div className="flex items-center justify-between relative z-10 pt-0.5">
               <span className="text-[9px] font-black text-muted-foreground uppercase tracking-wider leading-normal">
                 {effectiveCashGiven > effectiveTotal ? "Tiền thừa" : "Biến động nợ"}
@@ -557,7 +530,7 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
             transition={{ duration: 0.3, delay: 0.15 }}
             className="md:col-span-4 flex items-stretch gap-1.5 h-full"
           >
-            {/* Main Total Bubble */}
+            {/* Main Total Card */}
             <div
               onMouseDown={isAdmin ? onMouseDownProfit : undefined}
               onMouseUp={onMouseUpProfit}
@@ -565,26 +538,21 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
               onTouchStart={isAdmin ? onMouseDownProfit : undefined}
               onTouchEnd={onMouseUpProfit}
               onClick={() => effectivePartner ? onOpenPartnerHistory?.(effectivePartner) : null}
-              className="flex-1 h-full p-1.5 px-3.5 rounded-2xl bg-gradient-to-br from-[#1b4332] via-[#2d6a4f] to-[#1b4332] text-white flex flex-col justify-between relative overflow-hidden select-none active:scale-[0.98] transition-all cursor-pointer min-h-0 border border-emerald-400/50 shadow-[0_0_20px_rgba(16,185,129,0.35)] hover:shadow-[0_0_30px_rgba(16,185,129,0.55)] group/total-main"
+              className="flex-1 h-full p-1.5 px-3.5 rounded-2xl bg-gradient-to-br from-[#2d5016] via-[#3a681d] to-[#1a350c] text-white flex flex-col justify-between relative overflow-hidden select-none active:scale-[0.98] transition-all cursor-pointer min-h-0 border border-[#5a8f36]/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_10px_24px_-6px_rgba(45,80,22,0.45)] hover:brightness-105 group/total-main"
               style={{
                 ...getBubbleComputedStyle(cartColorConfig, 'total'),
                 ...(cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default'
                   ? {
-                    background: `linear-gradient(135deg, ${cartColorConfig.accentColor}, ${cartColorConfig.borderColor !== 'default' ? cartColorConfig.borderColor : cartColorConfig.accentColor}dd)`,
-                    borderColor: cartColorConfig.borderColor !== 'default' ? cartColorConfig.borderColor : `${cartColorConfig.accentColor}80`,
-                    boxShadow: cartColorConfig.enableGlow !== false ? `0 0 25px ${cartColorConfig.accentColor}40` : undefined
+                    backgroundColor: cartColorConfig.accentColor,
+                    borderColor: cartColorConfig.accentColor,
                   }
                   : {})
               }}
               title={isAdmin ? "Bấm để xem lịch sử, bấm giữ để xem lợi nhuận đơn" : "Bấm để xem lịch sử đơn hàng"}
             >
-              <div className="absolute inset-0 bg-gradient-to-b from-white/20 via-transparent to-transparent pointer-events-none" />
-              <div className="absolute -right-3 -bottom-4 text-white/15 opacity-15 grayscale brightness-200 pointer-events-none -rotate-12 transition-transform group-hover/total-main:scale-110 group-hover/total-main:-rotate-6 select-none">
-                <Wallet size={76} strokeWidth={1.2} />
-              </div>
               <div className="flex items-center justify-between relative z-10">
                 <span
-                  className="text-[8px] font-black uppercase tracking-[0.2em] text-emerald-200"
+                  className="text-[8px] font-black uppercase tracking-[0.2em] text-white/75"
                   style={getBubbleComputedStyle(cartColorConfig, "total")?.color ? { color: getBubbleComputedStyle(cartColorConfig, "total").color } : undefined}
                 >
                   {(isAdmin && isProfitRevealed) ? "LỢI NHUẬN ĐƠN" : "TỔNG CỘNG ĐƠN HÀNG"}
@@ -597,7 +565,7 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                     initial={{ opacity: 0, scale: 0.8 }}
                     animate={{ opacity: 1, scale: 1 }}
                     transition={{ duration: 0.2 }}
-                    className="text-[8px] font-bold px-1.5 py-0.5 rounded-lg bg-white/20 text-emerald-100 backdrop-blur-md shadow-[0_0_8px_rgba(255,255,255,0.2)]"
+                    className="text-[8px] font-bold px-1.5 py-0.5 rounded-full bg-white/15 text-white/95"
                   >
                     {effectiveCartLength} món
                   </m.span>
@@ -609,10 +577,10 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 transition={{ type: "spring", stiffness: 450, damping: 25 }}
                 style={getBubbleComputedStyle(cartColorConfig, "total")?.color ? { color: getBubbleComputedStyle(cartColorConfig, "total").color } : undefined}
-                className="text-2xl md:text-3xl font-black tracking-tight truncate leading-tight tabular-nums mt-auto relative z-10 drop-shadow-[0_2px_8px_rgba(0,0,0,0.4)]"
+                className="text-2xl md:text-3xl font-black tracking-tight truncate leading-tight tabular-nums mt-auto relative z-10"
               >
-                {formatNumber((isAdmin && isProfitRevealed) ? orderProfit : effectiveTotal)}
-                <span className="text-xs font-normal ml-0.5 opacity-90">đ</span>
+                <AnimatedNumber value={(isAdmin && isProfitRevealed) ? orderProfit : effectiveTotal} duration={280} />
+                <span className="text-xs font-normal ml-0.5 opacity-85">đ</span>
               </m.div>
             </div>
 
@@ -624,13 +592,10 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                   disabled={effectiveCartLength === 0 || isRemoteInspect}
                   onClick={onHoldOrder}
                   style={getButtonComputedStyle(cartColorConfig, 'hold')}
-                  className="relative overflow-hidden flex-1 h-full bg-card/40 text-foreground rounded-xl flex items-center justify-center border border-primary/25 dark:border-primary/30 hover:bg-primary/10 hover:border-primary/50 hover:text-primary hover:shadow-[0_0_14px_var(--primary-color)]/30 transition-all shadow-xs disabled:opacity-30 disabled:cursor-not-allowed group/btn-pause backdrop-blur-sm cursor-pointer"
+                  className="flex-1 h-full bg-gradient-to-b from-white via-[#fdfcf9] to-[#f2ece0] dark:from-slate-800/90 dark:to-slate-900 text-foreground rounded-xl flex items-center justify-center border border-[#d4a574]/30 dark:border-white/10 hover:border-primary/40 hover:text-primary transition-all shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_4px_10px_-3px_rgba(139,111,71,0.16)] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
                   title="Tạm đơn [F4]"
                 >
-                  <div className="absolute -right-1 -bottom-2 opacity-[0.08] dark:opacity-[0.12] text-current pointer-events-none -rotate-6 transition-transform group-hover/btn-pause:scale-115 select-none">
-                    <Pause size={28} strokeWidth={1.8} />
-                  </div>
-                  <DynamicIcon id="pos.hold_btn" defaultIcon={Pause} label="Nút Tạm Đơn POS" size={16} strokeWidth={2.5} className="relative z-10" />
+                  <DynamicIcon id="pos.hold_btn" defaultIcon={Pause} label="Nút Tạm Đơn POS" size={16} strokeWidth={2.5} />
                 </m.button>
 
                 <m.button
@@ -638,36 +603,29 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                   disabled={effectiveCartLength === 0 || isSaving}
                   onClick={() => onSaveOrder(false)}
                   style={getButtonComputedStyle(cartColorConfig, 'save')}
-                  className="relative overflow-hidden flex-1 h-full bg-card/40 text-emerald-700 dark:text-emerald-300 rounded-xl flex items-center justify-center border border-emerald-600/30 dark:border-emerald-400/30 hover:bg-emerald-500/15 hover:border-emerald-500/50 hover:shadow-[0_0_14px_rgba(16,185,129,0.3)] transition-all shadow-xs group/btn-save backdrop-blur-sm cursor-pointer"
+                  className="flex-1 h-full bg-gradient-to-b from-white via-[#fdfcf9] to-[#f2ece0] dark:from-slate-800/90 dark:to-slate-900 text-primary dark:text-emerald-300 rounded-xl flex items-center justify-center border border-[#d4a574]/30 dark:border-white/10 hover:border-primary/40 hover:from-[#f6f8f2] hover:via-[#f1f5ec] hover:to-[#e9f0e2] transition-all shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_4px_10px_-3px_rgba(139,111,71,0.16)] disabled:opacity-35 cursor-pointer"
                   title="Lưu đơn [Ctrl+S]"
                 >
-                  <div className="absolute -right-1 -bottom-2 opacity-[0.08] dark:opacity-[0.12] text-current pointer-events-none -rotate-6 transition-transform group-hover/btn-save:scale-115 select-none">
-                    <Save size={28} strokeWidth={1.8} />
-                  </div>
                   {isSaving ? (
-                    <div className="w-3.5 h-3.5 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin relative z-10" />
+                    <div className="w-3.5 h-3.5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
                   ) : (
-                    <DynamicIcon id="pos.save_btn" defaultIcon={Save} label="Nút Lưu Đơn POS" size={16} strokeWidth={2.5} className="relative z-10" />
+                    <DynamicIcon id="pos.save_btn" defaultIcon={Save} label="Nút Lưu Đơn POS" size={16} strokeWidth={2.5} />
                   )}
                 </m.button>
 
                 <m.button
-                  whileHover={{ scale: 1.03 }}
+                  whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.95 }}
-                  transition={{ type: "spring", stiffness: 480, damping: 24 }}
                   disabled={effectiveCartLength === 0 || isSaving}
                   onClick={() => onSaveAndPrintOrder(true)}
                   style={getButtonComputedStyle(cartColorConfig, 'save_print')}
-                  className="relative overflow-hidden flex-1 h-full bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-600 text-white rounded-xl flex items-center justify-center shadow-[0_0_20px_rgba(16,185,129,0.4)] hover:shadow-[0_0_28px_rgba(16,185,129,0.65)] border border-emerald-400/50 group/btn-print cursor-pointer"
+                  className="flex-1 h-full bg-gradient-to-br from-[#2d5016] via-[#3c6c1e] to-[#1a350c] hover:brightness-110 text-white rounded-xl flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_8px_20px_-4px_rgba(45,80,22,0.48)] border border-[#5a8f36]/50 transition-all disabled:opacity-35 cursor-pointer"
                   title="Lưu và In hóa đơn [F9]"
                 >
-                  <div className="absolute -right-1 -bottom-2 text-white/15 opacity-15 grayscale brightness-200 pointer-events-none -rotate-6 transition-transform group-hover/btn-print:scale-115 select-none">
-                    <Printer size={28} strokeWidth={1.8} />
-                  </div>
                   {isSaving ? (
-                    <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin relative z-10" />
+                    <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                   ) : (
-                    <DynamicIcon id="pos.print_btn" defaultIcon={Printer} label="Nút Lưu & In Đơn POS" size={17} strokeWidth={2.5} className="relative z-10" />
+                    <DynamicIcon id="pos.print_btn" defaultIcon={Printer} label="Nút Lưu & In Đơn POS" size={17} strokeWidth={2.5} />
                   )}
                 </m.button>
               </div>
@@ -676,27 +634,25 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
               <div className="flex-1 min-h-[26px] max-h-8 flex items-stretch gap-1.5 w-full">
                 <m.button
                   onClick={() => onNavigateOrder('prev')}
-                  whileHover={{ scale: 1.03 }}
                   whileTap={{ scale: 0.95 }}
-                  className="flex-1 h-full rounded-xl bg-emerald-500/10 dark:bg-emerald-500/15 hover:bg-emerald-600 hover:text-white dark:hover:bg-emerald-500 dark:hover:text-slate-900 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 dark:border-emerald-400/25 flex items-center justify-center shadow-xs hover:shadow-[0_0_12px_rgba(16,185,129,0.35)] transition-all cursor-pointer"
+                  className="flex-1 h-full rounded-xl bg-[var(--card-bg)] hover:bg-primary hover:text-white text-primary dark:text-foreground border border-[var(--border-color)] hover:border-primary flex items-center justify-center shadow-[var(--shadow-card)] transition-all cursor-pointer"
                   title="Xem đơn trước"
                 >
-                  <ChevronLeft size={18} strokeWidth={2.8} />
+                  <ChevronLeft size={17} strokeWidth={2.6} />
                 </m.button>
                 <m.button
                   onClick={() => onNavigateOrder('next')}
                   disabled={historyOrderIndex === 0}
-                  whileHover={historyOrderIndex === 0 ? {} : { scale: 1.03 }}
                   whileTap={historyOrderIndex === 0 ? {} : { scale: 0.95 }}
                   className={cn(
-                    "flex-1 h-full rounded-xl border flex items-center justify-center shadow-xs transition-all",
+                    "flex-1 h-full rounded-xl border flex items-center justify-center shadow-[var(--shadow-card)] transition-all",
                     historyOrderIndex === 0
-                      ? "bg-black/[0.03] dark:bg-white/[0.03] text-emerald-700/30 dark:text-emerald-400/30 border-black/5 dark:border-white/5 cursor-not-allowed"
-                      : "bg-emerald-500/10 dark:bg-emerald-500/15 hover:bg-emerald-600 hover:text-white dark:hover:bg-emerald-500 dark:hover:text-slate-900 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 dark:border-emerald-400/25 hover:shadow-[0_0_12px_rgba(16,185,129,0.35)] cursor-pointer"
+                      ? "bg-[var(--card-bg)]/50 text-slate-300 dark:text-slate-600 border-[var(--border-color)] cursor-not-allowed"
+                      : "bg-[var(--card-bg)] hover:bg-primary hover:text-white text-primary dark:text-foreground border-[var(--border-color)] hover:border-primary cursor-pointer"
                   )}
                   title="Xem đơn kế tiếp"
                 >
-                  <ChevronRight size={18} strokeWidth={2.8} />
+                  <ChevronRight size={17} strokeWidth={2.6} />
                 </m.button>
               </div>
             </div>
@@ -710,534 +666,464 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
   // RENDER RIGHT SIDEBAR MODE
   // ==========================================
   return (
-    <m.div
-      initial={false}
-      animate={{
-        width: isSidebarExpanded ? "360px" : "90px"
+    <div
+      className={cn(
+        "manga-pos-right-rail flex flex-col bg-transparent min-h-0 relative z-[3000] shrink-0",
+        isSidebarExpanded ? "w-[360px]" : "w-[64px]"
+      )}
+      style={{
+        contain: "layout style",
+        transition: isSidebarExpanded
+          ? "width 260ms cubic-bezier(0.22, 1, 0.36, 1)"
+          : "width 200ms cubic-bezier(0.32, 0.72, 0, 1)",
       }}
-      transition={{
-        type: "spring",
-        stiffness: 300,
-        damping: 30
-      }}
-      className="manga-pos-right-rail flex flex-col bg-transparent min-h-0 relative z-[3000] shrink-0"
     >
-      <div className="p-1 transition-colors relative flex-1 flex flex-col min-h-0">
-        <AnimatePresence mode="wait">
-          {isSidebarExpanded ? (
-            /* EXPANDED SIDEBAR */
-            <m.div
-              key="expanded-sidebar"
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 20 }}
-              transition={{ type: "tween", duration: 0.2 }}
-              className="manga-pos-expanded-panel h-full flex flex-col relative bg-transparent border-2 border-[#8b6f47]/30 dark:border-[#d4a574]/20 rounded-3xl p-3.5 shadow-2xl shadow-[#8b6f47]/10 dark:shadow-black/50 text-slate-800 dark:text-white"
-            >
+      <div className="p-1 relative flex-1 flex flex-col min-h-0">
+        {/* EXPANDED SIDEBAR — always mounted, 100% pure GPU transform + opacity (zero clip-path repaint) */}
+        <div
+          aria-hidden={!isSidebarExpanded}
+          style={{
+            ...panelGlassStyle,
+            willChange: "transform, opacity",
+            transformOrigin: "right center",
+            backfaceVisibility: "hidden",
+            contain: "layout style",
+            transition: isSidebarExpanded
+              ? "transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0ms linear 0ms"
+              : "transform 190ms cubic-bezier(0.32, 0.72, 0, 1), opacity 150ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0ms linear 190ms",
+            transform: isSidebarExpanded
+              ? "translate3d(0, 0, 0) scale(1)"
+              : "translate3d(24px, 0, 0) scale(0.96)",
+            opacity: isSidebarExpanded ? 1 : 0,
+            visibility: isSidebarExpanded ? "visible" : "hidden",
+            pointerEvents: isSidebarExpanded ? "auto" : "none",
+          }}
+          className={cn(
+            "manga-pos-expanded-panel transform-gpu absolute inset-y-1 right-1 w-[352px] flex flex-col border rounded-[2rem] p-3.5 text-slate-800 dark:text-white z-20",
+            !isGlassTheme && "bg-white/45 dark:bg-slate-900/45 backdrop-blur-md border-[#8b6f47]/25 dark:border-white/15 shadow-xl"
+          )}
+        >
               {/* Collapse Button */}
               <m.button
-                whileHover={{ scale: 1.15, x: 2 }}
-                whileTap={{ scale: 0.9 }}
+                whileHover={{ scale: 1.1, x: 2 }}
+                whileTap={{ scale: 0.92 }}
                 onClick={() => onToggleSidebar(false)}
                 style={getButtonComputedStyle(cartColorConfig, 'toggle')}
-                className="absolute -left-5 top-7 w-9 h-9 bg-[#f6f2ea] dark:bg-[#151311] hover:bg-[#8b6f47] hover:text-white dark:hover:bg-[#d4a574] dark:hover:text-slate-900 rounded-full flex items-center justify-center text-[#8b6f47] dark:text-[#d4a574] border-2 border-[#8b6f47]/40 dark:border-[#d4a574]/40 z-[60] shadow-md hover:border-[#8b6f47] dark:hover:border-[#d4a574] transition-all cursor-pointer"
+                className="absolute -left-4.5 top-7 w-8 h-8 bg-gradient-to-b from-white via-[#fdfcf9] to-[#f2ece0] dark:from-slate-800 dark:via-slate-800 dark:to-slate-900 hover:from-[#2d5016] hover:via-[#3c6c1e] hover:to-[#1a350c] hover:border-[#5a8f36]/60 hover:text-white rounded-full flex items-center justify-center text-primary dark:text-[#d4a574] border border-[#d4a574]/35 dark:border-[#d4a574]/30 z-[60] shadow-md transition-all cursor-pointer"
                 title="Thu gọn bảng thanh toán"
               >
-                <ChevronRight size={18} strokeWidth={3.5} />
+                <ChevronRight size={16} strokeWidth={3} />
               </m.button>
 
-              <div className="flex flex-col gap-3 relative z-10 flex-1 overflow-y-auto pr-1 pb-1 scroll-smooth custom-scrollbar">
-                {/* 1. Customer Info Card & Popout */}
-                <div className="space-y-2.5">
+              <div className="flex flex-col gap-2.5 relative z-10 flex-1 overflow-y-auto pr-0.5 pb-1 scroll-smooth custom-scrollbar">
+                {/* 1. Compact Customer Header & Note */}
+                <div
+                  style={{ ...getBubbleComputedStyle(cartColorConfig, 'partner'), boxShadow: 'none' }}
+                  className="shrink-0 rounded-[1.375rem] bg-white/55 dark:bg-white/[0.06] border border-[#2d5016]/12 dark:border-white/10 p-3.5 space-y-2 shadow-none"
+                >
                   <div
                     onClick={() => {
                       partner ? onOpenPartnerHistory?.(partner) : onFocusPartnerSearch?.();
                     }}
-                    style={{
-                      ...getBubbleComputedStyle(cartColorConfig, 'partner'),
-                      ...(partner?.debt_balance <= 0 && cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default' ? {
-                        borderColor: cartColorConfig.borderColor !== 'default' ? cartColorConfig.borderColor : cartColorConfig.accentColor,
-                        boxShadow: cartColorConfig.enableGlow !== false ? `0 0 20px ${cartColorConfig.accentColor}30` : undefined
-                      } : {})
-                    }}
-                    className="bg-transparent p-3 rounded-2xl border border-[#8b6f47]/25 dark:border-[#d4a574]/20 shadow-sm hover:border-[#2d5016]/40 dark:hover:border-emerald-500/40 transition-colors group/partner-sidebar cursor-pointer relative overflow-hidden"
+                    className="cursor-pointer group/partner-sidebar"
                   >
-                    <Users className="absolute -right-3 -bottom-3 w-20 h-20 text-[#8b6f47]/10 dark:text-[#d4a574]/10 opacity-[0.12] grayscale -rotate-12 pointer-events-none select-none" />
-                    <div className="flex-1 min-w-0 relative z-10">
-                      <div className="flex items-center justify-between gap-2 mb-1">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-[10px] font-black text-[#8b6f47] dark:text-[#d4a574] uppercase tracking-[0.15em] whitespace-nowrap">
-                            KHÁCH HÀNG
-                          </span>
-                          {partner && (
-                            <span className="bg-[#8b6f47]/15 dark:bg-[#d4a574]/20 text-[#8b6f47] dark:text-[#d4a574] border border-[#8b6f47]/30 dark:border-[#d4a574]/30 text-[10px] font-black px-2 py-0.5 rounded-full">
-                              #{partner.id}
-                            </span>
-                          )}
-                        </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="text-[9.5px] font-black text-[#8b6f47] dark:text-[#d4a574] uppercase tracking-[0.15em]">
+                          KHÁCH HÀNG
+                        </span>
                         {partner && (
-                          <button
-                            type="button"
-                            onClick={e => {
-                              e.stopPropagation();
-                              onOpenPartnerHistory?.(partner);
-                            }}
-                            className="w-7 h-7 rounded-full bg-[#8b6f47]/15 hover:bg-[#2d5016] hover:text-white text-[#8b6f47] dark:text-[#d4a574] flex items-center justify-center border border-[#8b6f47]/30 dark:border-[#d4a574]/30 transition-all cursor-pointer shrink-0 z-20 partner-popout-trigger shadow-xs"
-                            title="Xem lịch sử giao dịch"
-                          >
-                            <History size={13} strokeWidth={2.8} />
-                          </button>
+                          <span className="bg-primary/10 text-primary dark:text-[#a3c293] text-[9.5px] font-black px-1.5 py-0.5 rounded-full">
+                            #{partner.id}
+                          </span>
                         )}
                       </div>
-
-                      <div className="font-black text-[#2d5016] dark:text-emerald-400 text-lg uppercase leading-normal">
-                        <MarqueeText text={partner ? partner.name : "KHÁCH BÁN LẺ"} isActive={true} className="font-black text-[#2d5016] dark:text-emerald-400 text-lg uppercase leading-normal" />
-                      </div>
-
                       {partner && (
-                        <div className="flex flex-col gap-1.5 mt-2">
-                          {partner.phone && (
-                            <div className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200 bg-black/[0.03] dark:bg-white/5 border border-[#8b6f47]/15 dark:border-white/10 px-2.5 py-1 rounded-xl w-full max-w-full overflow-hidden">
-                              <Phone size={11} strokeWidth={3} className="shrink-0 text-[#8b6f47] dark:text-[#d4a574]" />
-                              <div className="min-w-0 flex-1 overflow-hidden">
-                                <MarqueeText text={partner.phone} isActive={true} className="text-xs font-bold text-slate-700 dark:text-slate-200" />
-                              </div>
-                            </div>
-                          )}
-                          {partner.address && (
-                            <div className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200 bg-black/[0.03] dark:bg-white/5 border border-[#8b6f47]/15 dark:border-white/10 px-2.5 py-1 rounded-xl w-full max-w-full overflow-hidden">
-                              <MapPin size={11} strokeWidth={3} className="shrink-0 text-[#8b6f47] dark:text-[#d4a574]" />
-                              <div className="min-w-0 flex-1 overflow-hidden">
-                                <MarqueeText text={partner.address} isActive={true} className="text-xs font-bold text-slate-700 dark:text-slate-200" />
-                              </div>
-                            </div>
-                          )}
-                          {partner.cccd && (
-                            <div className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200 bg-black/[0.03] dark:bg-white/5 border border-[#8b6f47]/15 dark:border-white/10 px-2.5 py-1 rounded-xl w-full max-w-full overflow-hidden">
-                              <Package size={11} strokeWidth={3} className="shrink-0 text-indigo-500" />
-                              <div className="min-w-0 flex-1 overflow-hidden">
-                                <MarqueeText text={`CCCD: ${partner.cccd}`} isActive={true} className="text-xs font-bold text-slate-700 dark:text-slate-200" />
-                              </div>
-                            </div>
-                          )}
-                        </div>
+                        <button
+                          type="button"
+                          onClick={e => {
+                            e.stopPropagation();
+                            onOpenPartnerHistory?.(partner);
+                          }}
+                          className="w-6 h-6 rounded-full bg-primary/10 hover:bg-primary hover:text-white text-primary dark:text-[#d4a574] flex items-center justify-center transition-all cursor-pointer shrink-0 partner-popout-trigger"
+                          title="Xem lịch sử giao dịch"
+                        >
+                          <History size={12} strokeWidth={2.6} />
+                        </button>
                       )}
                     </div>
+
+                    <div className="font-black text-primary dark:text-emerald-400 text-base uppercase leading-snug mt-0.5">
+                      <MarqueeText text={partner ? partner.name : "KHÁCH BÁN LẺ"} isActive={true} className="font-black text-primary dark:text-emerald-400 text-base uppercase leading-snug" />
+                    </div>
+
+                    {partner && (partner.phone || partner.address || partner.cccd) && (
+                      <div className="flex flex-wrap gap-1.5 mt-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                        {partner.phone && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#f6f1e6] dark:bg-white/5">
+                            <Phone size={10} className="text-[#8b6f47] shrink-0" /> {partner.phone}
+                          </span>
+                        )}
+                        {partner.cccd && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#f6f1e6] dark:bg-white/5 tabular-nums" title="CCCD / Định danh">
+                            <CreditCard size={10} className="text-[#8b6f47] shrink-0" /> {partner.cccd}
+                          </span>
+                        )}
+                        {partner.address && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#f6f1e6] dark:bg-white/5 max-w-full truncate">
+                            <MapPin size={10} className="text-[#8b6f47] shrink-0" />
+                            <span className="truncate">{partner.address}</span>
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
 
-                  {/* Order Note Textarea */}
-                  <div className="relative bg-transparent rounded-xl border border-[#8b6f47]/20 dark:border-[#d4a574]/20 focus-within:border-[#2d5016] dark:focus-within:border-emerald-400/50 focus-within:ring-2 focus-within:ring-[#2d5016]/10 transition-colors shadow-2xs">
-                    <div className="absolute left-3 top-3 text-[#8b6f47] dark:text-[#d4a574] z-10">
-                      <Leaf size={16} />
-                    </div>
+                  {/* Inline Note */}
+                  <div className="pt-2 border-t border-[#d4a574]/15 dark:border-white/10 flex items-start gap-2">
+                    <Leaf size={13} className="text-[#8b6f47] dark:text-[#d4a574] shrink-0 mt-1" />
                     <textarea
                       placeholder="Ghi chú đơn bán..."
-                      className="w-full pl-9 pr-3 py-2.5 bg-transparent outline-none resize-none h-14 text-xs font-medium text-slate-800 dark:text-white placeholder:text-slate-400 italic"
+                      className="w-full bg-transparent outline-none resize-none h-9 text-xs font-medium text-slate-700 dark:text-slate-200 placeholder:text-slate-400 italic leading-snug"
                       value={orderNote}
                       onChange={e => onChangeOrderNote(e.target.value)}
                     />
                   </div>
                 </div>
 
-                {/* 2. Total Amount Card */}
-                <div className="space-y-2.5 pt-0.5">
-                  <div
-                    onClick={() => partner ? onOpenPartnerHistory?.(partner) : null}
-                    style={{
-                      ...getBubbleComputedStyle(cartColorConfig, 'total'),
-                      ...(cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default' ? {
-                        background: `linear-gradient(135deg, ${cartColorConfig.accentColor}, ${cartColorConfig.borderColor !== 'default' ? cartColorConfig.borderColor : cartColorConfig.accentColor}dd)`,
-                        borderColor: cartColorConfig.borderColor !== 'default' ? cartColorConfig.borderColor : cartColorConfig.accentColor,
-                        boxShadow: cartColorConfig.enableGlow !== false ? `0 0 25px ${cartColorConfig.accentColor}45` : undefined
-                      } : {})
-                    }}
-                    className="bg-gradient-to-br from-[#1a3812] via-[#2d5016] to-[#1e3a10] text-white p-4.5 rounded-2xl border-2 border-emerald-400/50 relative overflow-hidden group/total-card flex flex-col justify-between cursor-pointer shadow-xl shadow-[#2d5016]/20"
-                    title={partner ? "Xem lịch sử giao dịch khách hàng" : "Xem lịch sử đơn hàng"}
-                  >
-                    <div className="absolute inset-0 bg-gradient-to-tr from-white/10 via-transparent to-transparent pointer-events-none" />
-                    <ShoppingBag size={84} strokeWidth={1} className="absolute -right-3 -bottom-4 text-white/[0.08] opacity-[0.12] grayscale brightness-200 pointer-events-none -rotate-12 select-none" />
-                    <div className="w-full flex items-center justify-start relative z-10 mb-1">
-                      <div className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-200/90 flex items-center gap-1.5">
-                        <Sparkles size={12} className="text-emerald-300" />
-                        TỔNG CỘNG ĐƠN HÀNG
+                {/* 2. Hero Total Amount Card */}
+                <div
+                  onMouseDown={isAdmin ? onMouseDownProfit : undefined}
+                  onMouseUp={onMouseUpProfit}
+                  onMouseLeave={onMouseUpProfit}
+                  onClick={() => partner ? onOpenPartnerHistory?.(partner) : null}
+                  style={{
+                    ...getBubbleComputedStyle(cartColorConfig, 'total'),
+                    ...(cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default' ? {
+                      background: `linear-gradient(135deg, ${cartColorConfig.accentColor}, ${cartColorConfig.borderColor !== 'default' ? cartColorConfig.borderColor : cartColorConfig.accentColor}dd)`,
+                      borderColor: cartColorConfig.borderColor !== 'default' ? cartColorConfig.borderColor : cartColorConfig.accentColor,
+                    } : {}),
+                    boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.22)'
+                  }}
+                  className="shrink-0 bg-gradient-to-br from-[#2d5016] via-[#3c6c1e] to-[#1a350c] text-white py-3 px-4 rounded-2xl border border-[#5a8f36]/45 relative overflow-hidden flex flex-col gap-1 cursor-pointer hover:brightness-105 transition-all select-none"
+                  title={isAdmin ? "Bấm để xem lịch sử, bấm giữ để xem lợi nhuận đơn" : "Xem lịch sử đơn hàng"}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-[9.5px] font-black uppercase tracking-[0.18em] text-white/80 flex items-center gap-1.5">
+                      <Sparkles size={11} className="text-[#e8c68e]" />
+                      {(isAdmin && isProfitRevealed) ? "LỢI NHUẬN ĐƠN" : "TỔNG CỘNG ĐƠN HÀNG"}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-white/15 text-[9.5px] font-black text-white/95">
+                      {cart.length} món
+                    </span>
+                  </div>
+                  <div className="text-[28px] font-black text-right text-white tracking-tight tabular-nums leading-none pb-0.5">
+                    <AnimatedNumber value={(isAdmin && isProfitRevealed) ? orderProfit : totalAmount} duration={280} />
+                    <span className="text-sm font-bold opacity-80 ml-1">đ</span>
+                  </div>
+                </div>
+
+                {/* 3. Compact Debt Delta Strip */}
+                <div className="shrink-0 p-2.5 px-3.5 rounded-2xl bg-white/55 dark:bg-white/[0.06] border border-[#2d5016]/12 dark:border-white/10 space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[9.5px] font-black text-[#8b6f47] dark:text-[#d4a574] uppercase tracking-wider flex items-center gap-1.5">
+                      <Wallet size={12} />
+                      <span>{effectiveCashGiven > effectiveTotal ? "Tiền thừa" : "Biến động nợ"}</span>
+                    </span>
+                    {effectiveCashGiven > effectiveTotal ? (
+                      <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300">
+                        Thối lại
+                      </span>
+                    ) : (
+                      <span className={cn(
+                        "text-[9px] font-black uppercase px-2 py-0.5 rounded-full",
+                        effectiveDebtAfter > effectiveDebtBefore
+                          ? "bg-rose-500/12 text-rose-600 dark:text-rose-400"
+                          : effectiveDebtAfter < effectiveDebtBefore
+                            ? "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400"
+                            : "bg-slate-200/60 dark:bg-white/10 text-slate-500"
+                      )}>
+                        {effectiveDebtAfter > effectiveDebtBefore ? "+ Tăng nợ" : effectiveDebtAfter < effectiveDebtBefore ? "- Giảm nợ" : "Không đổi"}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <div className="min-w-0">
+                      <div className="text-[9px] font-bold text-slate-400 uppercase">Trước</div>
+                      <div className={cn("font-black tabular-nums", effectiveDebtBefore > 0 ? "text-rose-600" : "text-slate-700 dark:text-slate-200")}>
+                        {formatNumber(Math.abs(effectiveDebtBefore))}đ
                       </div>
                     </div>
-                    <div className="text-3xl lg:text-4xl font-black text-center text-white tracking-tight drop-shadow-md whitespace-nowrap overflow-hidden relative z-10">
-                      {formatNumber(totalAmount)}
-                      <span className="text-base font-bold opacity-80 ml-1">đ</span>
+                    <ArrowRight size={12} className="text-slate-400 shrink-0" />
+                    <div className="min-w-0 text-right">
+                      <div className="text-[9px] font-bold text-slate-400 uppercase">
+                        {effectiveCashGiven > effectiveTotal ? "Thối lại" : "Sau đơn"}
+                      </div>
+                      <div className={cn(
+                        "font-black text-sm tabular-nums",
+                        effectiveCashGiven > effectiveTotal
+                          ? "text-amber-600 dark:text-amber-400"
+                          : effectiveDebtAfter > 0
+                            ? "text-rose-600 dark:text-rose-400"
+                            : "text-primary dark:text-emerald-400"
+                      )}>
+                        {formatNumber(effectiveCashGiven > effectiveTotal ? Math.max(0, effectiveCashGiven - effectiveTotal) : Math.abs(effectiveDebtAfter))}đ
+                      </div>
                     </div>
                   </div>
+                </div>
 
-                  {/* Debt Delta / Change Bubble in Sidebar */}
-                  <div className="space-y-2">
-                    <m.div
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.3, delay: 0.1 }}
-                      className="p-2.5 px-3.5 rounded-2xl bg-card/40 border border-[#8b6f47]/25 dark:border-[#d4a574]/25 hover:border-[#2d5016]/40 dark:hover:border-emerald-500/40 flex flex-col justify-between shadow-[0_4px_16px_rgba(0,0,0,0.04)] hover:shadow-[0_0_18px_rgba(45,80,22,0.15)] transition-all duration-300 relative overflow-hidden group/debt-change backdrop-blur-md"
-                    >
-                      <div className="absolute -right-2 -bottom-2 opacity-[0.06] dark:opacity-[0.09] text-current pointer-events-none -rotate-6 transition-transform group-hover/debt-change:scale-105 select-none">
-                        <ArrowLeftRight size={44} strokeWidth={1.5} />
-                      </div>
-                      <div className="flex items-center justify-between relative z-10 pt-0.5 mb-2">
-                        <span className="text-[9.5px] font-black text-[#8b6f47] dark:text-[#d4a574] uppercase tracking-wider leading-normal flex items-center gap-1.5">
-                          <Wallet size={12} className="shrink-0 text-[#8b6f47] dark:text-[#d4a574]" />
-                          <span>{effectiveCashGiven > effectiveTotal ? "Tiền thừa" : "Biến động nợ"}</span>
-                        </span>
-                        {effectiveCashGiven > effectiveTotal ? (
-                          <m.span
-                            initial={{ opacity: 0, scale: 0.85 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            className="text-[8.5px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 shadow-[0_0_10px_rgba(245,158,11,0.2)] leading-normal"
-                          >
-                            Thối lại
-                          </m.span>
-                        ) : (
-                          <m.span
-                            key={effectiveDebtAfter > effectiveDebtBefore ? "up" : effectiveDebtAfter < effectiveDebtBefore ? "down" : "same"}
-                            initial={{ opacity: 0, scale: 0.85 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            className={cn(
-                              "text-[8.5px] font-black uppercase px-2 py-0.5 rounded-full transition-all duration-300 leading-normal",
-                              effectiveDebtAfter > effectiveDebtBefore
-                                ? "bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30 shadow-[0_0_10px_rgba(244,63,94,0.2)]"
-                                : effectiveDebtAfter < effectiveDebtBefore
-                                  ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 shadow-[0_0_10px_rgba(16,185,129,0.2)]"
-                                  : "bg-black/[0.05] dark:bg-white/[0.05] text-muted-foreground"
-                            )}
-                          >
-                            {effectiveDebtAfter > effectiveDebtBefore ? "+ Tăng nợ" : effectiveDebtAfter < effectiveDebtBefore ? "- Giảm nợ" : "Không đổi"}
-                          </m.span>
-                        )}
-                      </div>
-
-                      <div className="flex items-center justify-between gap-1.5 mt-auto relative z-10">
-                        {/* Before */}
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-1 leading-normal mb-0.5">
-                            <span className="text-[8.5px] font-bold text-muted-foreground uppercase leading-normal">Trước</span>
-                            {effectiveDebtBefore !== 0 ? (
-                              <span className={cn(
-                                "text-[8px] font-black uppercase px-1.5 py-0.5 rounded-full border leading-normal shrink-0",
-                                effectiveDebtBefore > 0 ? "text-rose-600 bg-rose-500/10 border-rose-500/25 dark:text-rose-400" : "text-emerald-600 bg-emerald-500/10 border-emerald-500/25 dark:text-emerald-400"
-                              )}>
-                                {effectiveDebtBefore > 0 ? "Khách nợ" : "Mình nợ"}
-                              </span>
-                            ) : (
-                              <span className="text-[8px] font-bold text-muted-foreground uppercase shrink-0 leading-normal">Hết nợ</span>
-                            )}
-                          </div>
-                          <m.div
-                            key={Math.abs(effectiveDebtBefore)}
-                            initial={{ opacity: 0, scale: 0.95 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={{ duration: 0.25 }}
-                            className={cn(
-                              "text-xs lg:text-sm font-black tracking-tight tabular-nums truncate leading-tight transition-colors duration-300",
-                              effectiveDebtBefore > 0 ? "text-rose-500" : effectiveDebtBefore < 0 ? "text-emerald-500" : "text-muted-foreground"
-                            )}
-                          >
-                            {formatNumber(Math.abs(effectiveDebtBefore))}
-                            <span className="text-[9px] font-normal ml-0.5">đ</span>
-                          </m.div>
-                        </div>
-
-                        {/* Arrow */}
-                        <div className="flex items-center justify-center w-5 h-5 rounded-full bg-black/[0.04] dark:bg-white/[0.06] text-muted-foreground shrink-0">
-                          <ArrowRight size={11} strokeWidth={2.5} />
-                        </div>
-
-                        {/* After */}
-                        <div className="flex-1 min-w-0 text-right">
-                          <div className="flex items-center justify-end gap-1 leading-normal mb-0.5">
-                            {effectiveCashGiven > effectiveTotal ? (
-                              <span className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded-full border bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-300 leading-normal shrink-0">
-                                Thối lại
-                              </span>
-                            ) : effectiveDebtAfter !== 0 ? (
-                              <span className={cn(
-                                "text-[8px] font-black uppercase px-1.5 py-0.5 rounded-full border leading-normal shrink-0",
-                                effectiveDebtAfter > 0 ? "text-rose-600 bg-rose-500/10 border-rose-500/25 dark:text-rose-400" : "text-emerald-600 bg-emerald-500/10 border-emerald-500/25 dark:text-emerald-400"
-                              )}>
-                                {effectiveDebtAfter > 0 ? "Khách nợ" : "Mình nợ"}
-                              </span>
-                            ) : (
-                              <span className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded-full border bg-emerald-500/10 border-emerald-500/25 text-emerald-600 dark:text-emerald-400 leading-normal shrink-0">
-                                Hết nợ
-                              </span>
-                            )}
-                            <span className="text-[8.5px] font-bold text-muted-foreground uppercase leading-normal">Sau đơn</span>
-                          </div>
-                          <m.div
-                            key={effectiveCashGiven > effectiveTotal ? Math.max(0, effectiveCashGiven - effectiveTotal) : Math.abs(effectiveDebtAfter)}
-                            initial={{ opacity: 0, scale: 0.95 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={{ duration: 0.25 }}
-                            className={cn(
-                              "text-sm lg:text-base font-black tracking-tight tabular-nums truncate leading-tight transition-colors duration-300",
-                              effectiveCashGiven > effectiveTotal
-                                ? "text-amber-700 dark:text-amber-400"
-                                : effectiveDebtAfter > 0
-                                  ? "text-rose-600 dark:text-rose-400"
-                                  : effectiveDebtAfter < 0
-                                    ? "text-emerald-600 dark:text-emerald-400"
-                                    : "text-foreground"
-                            )}
-                          >
-                            {formatNumber(effectiveCashGiven > effectiveTotal ? Math.max(0, effectiveCashGiven - effectiveTotal) : Math.abs(effectiveDebtAfter))}
-                            <span className="text-[9px] font-normal ml-0.5">đ</span>
-                          </m.div>
-                        </div>
-                      </div>
-                    </m.div>
-
-                    {/* Shipping Row */}
-                    <div className="flex justify-between items-center bg-transparent border border-[#8b6f47]/20 dark:border-[#d4a574]/20 p-2.5 px-3.5 rounded-xl shadow-2xs hover:border-[#8b6f47]/35 transition-colors">
-                      <div className="flex items-center gap-2">
-                        <Truck size={16} className="text-[#2d5016] dark:text-emerald-400" />
-                        <span className="text-[10px] font-black text-[#8b6f47] dark:text-[#d4a574] uppercase tracking-wider">
-                          GIAO HÀNG TẬN NƠI:
-                        </span>
-                      </div>
-                      <label
-                        onClick={e => {
-                          e.preventDefault();
-                          onToggleShipping();
-                        }}
-                        className="relative inline-flex items-center cursor-pointer"
-                      >
-                        <input type="checkbox" checked={!!shippingActive} readOnly={true} className="sr-only" />
-                        <div className={cn(
-                          "w-10 h-5.5 rounded-full transition-colors duration-200 relative border",
-                          shippingActive ? "bg-[#2d5016] border-[#2d5016]" : "bg-slate-200 dark:bg-slate-700 border-slate-300 dark:border-slate-600"
-                        )}>
-                          <div className={cn(
-                            "absolute top-[2px] left-[2px] w-4 h-4 bg-white rounded-full transition-transform duration-200 shadow-md",
-                            shippingActive ? "translate-x-[18px]" : "translate-x-0"
-                          )} />
-                        </div>
-                      </label>
+                {/* 4. Shipping Toggle + Quick Partner Actions */}
+                <div className="shrink-0 space-y-2">
+                  <div className="flex justify-between items-center bg-white/50 dark:bg-white/[0.06] border border-[#2d5016]/10 dark:border-white/10 py-2 px-3 rounded-xl">
+                    <div className="flex items-center gap-2">
+                      <Truck size={14} className="text-primary dark:text-emerald-400" />
+                      <span className="text-[10px] font-black text-slate-600 dark:text-slate-300 uppercase tracking-wider">
+                        Giao hàng tận nơi
+                      </span>
                     </div>
-
-                    {shippingActive && (
-                      <div className="overflow-hidden space-y-2 bg-black/[0.03] dark:bg-white/[0.04] rounded-xl border border-[#8b6f47]/20 dark:border-emerald-500/30 p-3 mt-2 shadow-xs">
-                        <input
-                          type="text"
-                          placeholder="Địa chỉ giao hàng..."
-                          className="w-full p-2.5 bg-transparent border border-[#8b6f47]/20 dark:border-white/10 rounded-xl text-xs font-semibold text-slate-800 dark:text-white placeholder-slate-400 focus:border-[#2d5016] dark:focus:border-emerald-400 outline-none"
-                          value={shippingAddress}
-                          onChange={e => onChangeShippingAddress(e.target.value)}
-                        />
-                        <input
-                          type="text"
-                          placeholder="Số điện thoại nhận hàng..."
-                          className="w-full p-2.5 bg-transparent border border-[#8b6f47]/20 dark:border-white/10 rounded-xl text-xs font-semibold text-slate-800 dark:text-white placeholder-slate-400 focus:border-[#2d5016] dark:focus:border-emerald-400 outline-none"
-                          value={shippingPhone}
-                          onChange={e => onChangeShippingPhone(e.target.value)}
-                        />
+                    <label
+                      onClick={e => {
+                        e.preventDefault();
+                        onToggleShipping();
+                      }}
+                      className="relative inline-flex items-center cursor-pointer"
+                    >
+                      <input type="checkbox" checked={!!shippingActive} readOnly={true} className="sr-only" />
+                      <div className={cn(
+                        "w-9 h-5 rounded-full transition-colors duration-200 relative",
+                        shippingActive ? "bg-primary" : "bg-slate-200 dark:bg-slate-700"
+                      )}>
+                        <div className={cn(
+                          "absolute top-[2px] left-[2px] w-4 h-4 bg-white rounded-full transition-transform duration-200 shadow-xs",
+                          shippingActive ? "translate-x-4" : "translate-x-0"
+                        )} />
                       </div>
-                    )}
+                    </label>
+                  </div>
 
-                    {/* Quick Action Buttons for Partner */}
-                    {partner && (
-                      <div className="grid grid-cols-2 gap-2 mt-1.5">
-                        <m.button
-                          whileHover={{ y: -2, scale: 1.02 }}
-                          whileTap={{ scale: 0.96 }}
-                          onClick={onOpenQuickDebt}
-                          style={getButtonComputedStyle(cartColorConfig, 'buttons')}
-                          className="flex items-center justify-center gap-1.5 py-2 px-3 bg-black/[0.03] dark:bg-white/[0.04] text-[#2d5016] dark:text-emerald-300 border border-[#8b6f47]/30 dark:border-emerald-500/50 hover:bg-[#2d5016] hover:text-white dark:hover:bg-emerald-600 rounded-xl font-black text-xs uppercase tracking-wider transition-colors shadow-xs cursor-pointer"
-                        >
-                          <BookOpen size={14} strokeWidth={2.5} />
-                          <span>Ghi nợ</span>
-                        </m.button>
-                        <m.button
-                          whileHover={{ y: -2, scale: 1.02 }}
-                          whileTap={{ scale: 0.96 }}
-                          onClick={onOpenQuickVoucher}
-                          style={getButtonComputedStyle(cartColorConfig, 'buttons')}
-                          className="flex items-center justify-center gap-1.5 py-2 px-3 bg-black/[0.03] dark:bg-white/[0.04] text-[#2d5016] dark:text-emerald-300 border border-[#8b6f47]/30 dark:border-emerald-500/50 hover:bg-[#2d5016] hover:text-white dark:hover:bg-emerald-600 rounded-xl font-black text-xs uppercase tracking-wider transition-colors shadow-xs cursor-pointer"
-                        >
-                          <ReceiptText size={14} strokeWidth={2.5} />
-                          <span>Thu/Chi</span>
-                        </m.button>
-                      </div>
-                    )}
+                  {shippingActive && (
+                    <div className="space-y-1.5 bg-white/80 dark:bg-white/[0.04] rounded-xl border border-[#d4a574]/20 p-2.5">
+                      <input
+                        type="text"
+                        placeholder="Địa chỉ giao hàng..."
+                        className="w-full px-2.5 py-1.5 bg-[#f6f1e6]/60 dark:bg-slate-900 rounded-lg text-xs font-semibold text-slate-800 dark:text-white placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-primary/20"
+                        value={shippingAddress}
+                        onChange={e => onChangeShippingAddress(e.target.value)}
+                      />
+                      <input
+                        type="text"
+                        placeholder="Số điện thoại nhận hàng..."
+                        className="w-full px-2.5 py-1.5 bg-[#f6f1e6]/60 dark:bg-slate-900 rounded-lg text-xs font-semibold text-slate-800 dark:text-white placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-primary/20"
+                        value={shippingPhone}
+                        onChange={e => onChangeShippingPhone(e.target.value)}
+                      />
+                    </div>
+                  )}
 
-                    {/* Payment Mode Selector */}
-                    <div className="flex flex-col gap-2.5 pt-1">
-                      <div className="flex bg-black/[0.03] dark:bg-white/[0.04] p-1.5 rounded-xl border border-[#8b6f47]/25 dark:border-[#d4a574]/20 gap-1.5 shadow-inner">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            onSelectPaymentMethod("Cash");
-                            onChangeAmountPaid(totalAmount);
-                          }}
-                          className={cn(
-                            "flex-1 py-1.5 rounded-lg text-[10px] font-black cursor-pointer",
-                            paymentMethod === "Cash"
-                              ? "bg-gradient-to-r from-[#2d5016] to-[#4a7c59] text-white shadow-md shadow-[#2d5016]/25 border border-emerald-400/30"
-                              : "text-[#8b6f47] dark:text-white/60 hover:text-slate-900 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5"
-                          )}
-                        >
-                          TIỀN MẶT
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            onSelectPaymentMethod("Debt");
-                            onChangeAmountPaid(0);
-                          }}
-                          className={cn(
-                            "flex-1 py-1.5 rounded-lg text-[10px] font-black cursor-pointer",
-                            paymentMethod === "Debt"
-                              ? "bg-gradient-to-r from-[#8b6f47] to-[#b38f5d] dark:from-[#b38f5d] dark:to-[#d4a574] text-white shadow-md shadow-[#8b6f47]/25 border border-amber-300/30"
-                              : "text-[#8b6f47] dark:text-white/60 hover:text-slate-900 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5"
-                          )}
-                        >
-                          CÔNG NỢ
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onSelectPaymentMethod("Transfer")}
-                          className={cn(
-                            "flex-1 py-1.5 rounded-lg text-[10px] font-black cursor-pointer",
-                            paymentMethod === "Transfer"
-                              ? "bg-gradient-to-r from-blue-700 to-indigo-600 text-white shadow-md shadow-blue-600/25 border border-blue-400/30"
-                              : "text-[#8b6f47] dark:text-white/60 hover:text-slate-900 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5"
-                          )}
-                        >
-                          C/K
-                        </button>
-                      </div>
+                  {partner && (
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <button
+                        type="button"
+                        onClick={onOpenQuickDebt}
+                        style={{ ...getButtonComputedStyle(cartColorConfig, 'buttons'), boxShadow: 'none' }}
+                        className="flex items-center justify-center gap-1.5 py-1.5 px-2.5 bg-white/60 hover:bg-white/85 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] text-primary dark:text-emerald-300 border border-[#2d5016]/12 hover:border-primary/40 rounded-xl font-black text-[10.5px] uppercase tracking-wider transition-all active:scale-95 cursor-pointer"
+                      >
+                        <BookOpen size={13} strokeWidth={2.5} />
+                        <span>Ghi nợ</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={onOpenQuickVoucher}
+                        style={{ ...getButtonComputedStyle(cartColorConfig, 'buttons'), boxShadow: 'none' }}
+                        className="flex items-center justify-center gap-1.5 py-1.5 px-2.5 bg-white/60 hover:bg-white/85 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] text-primary dark:text-emerald-300 border border-[#2d5016]/12 hover:border-primary/40 rounded-xl font-black text-[10.5px] uppercase tracking-wider transition-all active:scale-95 cursor-pointer"
+                      >
+                        <ReceiptText size={13} strokeWidth={2.5} />
+                        <span>Thu/Chi</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
 
-                      {/* Bank Select if Transfer */}
-                      {paymentMethod === "Transfer" && (
-                        <div className="relative overflow-hidden flex items-center justify-between p-2.5 pl-3.5 bg-transparent border-2 border-blue-400/30 dark:border-blue-500/30 rounded-xl shadow-2xs">
-                          <div className="text-[9px] font-black text-blue-600 dark:text-blue-400 uppercase whitespace-nowrap">
-                            TK Nhận:
-                          </div>
-                          <CustomSelect
-                            className="w-full min-w-0 border-none shadow-none text-right justify-end font-bold text-xs bg-transparent text-slate-800 dark:text-white outline-none"
-                            value={selectedBankId}
-                            onChange={val => onChangeBankId(val)}
-                            options={bankList.map(t => ({
-                              value: t.id,
-                              label: `${t.bank_name} - ${t.account_number}`
-                            }))}
-                          />
-                        </div>
+                {/* 5. Payment Method Pill + Compact Inputs */}
+                <div className="shrink-0 space-y-2">
+                  <div className="flex bg-[#ede7da]/80 dark:bg-slate-800/80 p-1 rounded-full gap-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onSelectPaymentMethod("Cash");
+                        onChangeAmountPaid(totalAmount);
+                      }}
+                      className={cn(
+                        "flex-1 py-1.5 rounded-full text-[10px] font-black transition-all cursor-pointer",
+                        paymentMethod === "Cash"
+                          ? "bg-gradient-to-br from-[#2d5016] via-[#3c6c1e] to-[#1a350c] text-white shadow-sm"
+                          : "text-[#8b6f47] dark:text-slate-400 hover:text-primary"
                       )}
+                    >
+                      TIỀN MẶT
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onSelectPaymentMethod("Debt");
+                        onChangeAmountPaid(0);
+                      }}
+                      className={cn(
+                        "flex-1 py-1.5 rounded-full text-[10px] font-black transition-all cursor-pointer",
+                        paymentMethod === "Debt"
+                          ? "bg-gradient-to-br from-rose-500 via-rose-600 to-rose-700 text-white shadow-sm"
+                          : "text-[#8b6f47] dark:text-slate-400 hover:text-rose-600"
+                      )}
+                    >
+                      CÔNG NỢ
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onSelectPaymentMethod("Transfer")}
+                      className={cn(
+                        "flex-1 py-1.5 rounded-full text-[10px] font-black transition-all cursor-pointer",
+                        paymentMethod === "Transfer"
+                          ? "bg-gradient-to-br from-blue-500 via-blue-600 to-indigo-700 text-white shadow-sm"
+                          : "text-[#8b6f47] dark:text-slate-400 hover:text-blue-600"
+                      )}
+                    >
+                      C/K
+                    </button>
+                  </div>
 
-                      {/* Cash Given Input */}
-                      <div className="relative bg-transparent border-2 border-[#8b6f47]/25 dark:border-[#d4a574]/25 focus-within:border-[#2d5016] dark:focus-within:border-emerald-400 focus-within:ring-2 focus-within:ring-[#2d5016]/15 rounded-xl shadow-2xs">
-                        <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[10px] font-black text-[#8b6f47] dark:text-emerald-300 uppercase z-10">
-                          KHÁCH ĐƯA (F1):
-                        </div>
+                  {paymentMethod === "Transfer" && (
+                    <div className="flex items-center justify-between px-3 py-1.5 bg-white/80 dark:bg-white/[0.04] border border-blue-400/30 rounded-xl">
+                      <span className="text-[9.5px] font-black text-blue-600 dark:text-blue-400 uppercase whitespace-nowrap">
+                        TK Nhận:
+                      </span>
+                      <CustomSelect
+                        className="w-full min-w-0 border-none shadow-none text-right justify-end font-bold text-xs bg-transparent text-slate-800 dark:text-white outline-none"
+                        value={selectedBankId}
+                        onChange={val => onChangeBankId(val)}
+                        options={bankList.map(t => ({
+                          value: t.id,
+                          label: `${t.bank_name} - ${t.account_number}`
+                        }))}
+                      />
+                    </div>
+                  )}
+
+                  {/* Unified Payment Input Card */}
+                  <div className="rounded-2xl bg-white/55 dark:bg-white/[0.06] border border-[#2d5016]/12 dark:border-white/10 p-3 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-black text-[#8b6f47] dark:text-[#d4a574] uppercase shrink-0">
+                        Khách đưa (F1)
+                      </span>
+                      <div className="flex items-center gap-1 flex-1 justify-end">
                         <input
                           ref={cashGivenInputRef}
-                          type="number"
-                          className="w-full p-2.5 pl-36 text-right rounded-xl font-black text-xl outline-none bg-transparent text-[#2d5016] dark:text-white tabular-nums"
-                          value={cashGiven === 0 ? "" : cashGiven}
+                          type="text"
+                          inputMode="numeric"
+                          className="w-full max-w-[145px] py-1 px-2 bg-[#f6f1e6]/70 dark:bg-slate-900 rounded-lg font-black text-sm text-center outline-none focus:ring-2 focus:ring-primary/25 text-primary dark:text-white tabular-nums"
+                          value={cashGiven ? formatNumber(Math.round(cashGiven)) : ""}
                           placeholder="0"
                           id="cash-given-sidebar"
                           autoComplete="off"
-                          onChange={e => onChangeCashGiven(parseFloat(e.target.value) || 0)}
+                          onChange={e => {
+                            const digits = e.target.value.replace(/[^\d]/g, "");
+                            onChangeCashGiven(digits ? parseInt(digits, 10) : 0);
+                          }}
                           onFocus={e => e.target.select()}
                         />
+                        <span className="text-xs font-bold text-slate-400">đ</span>
                       </div>
+                    </div>
 
-                      {/* Amount Paid Input */}
-                      <div className="relative group/pay-sidebar bg-transparent border-2 border-[#8b6f47]/25 dark:border-[#d4a574]/25 focus-within:border-[#2d5016] dark:focus-within:border-emerald-400 focus-within:ring-2 focus-within:ring-[#2d5016]/15 rounded-xl shadow-2xs">
-                        <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[10px] font-black text-[#8b6f47] dark:text-emerald-300 uppercase z-10">
-                          THANH TOÁN:
-                        </div>
+                    <div className="h-px bg-[#d4a574]/15 dark:bg-white/5" />
+
+                    <div className="flex items-center justify-between gap-2 relative group/pay-sidebar">
+                      <span className="text-[10px] font-black text-[#8b6f47] dark:text-[#d4a574] uppercase shrink-0">
+                        Thanh toán
+                      </span>
+                      <div className="flex items-center gap-1 flex-1 justify-end">
                         <input
                           type="text"
+                          inputMode="numeric"
                           readOnly={paymentMethod === "Cash" || paymentMethod === "Pending"}
                           className={cn(
-                            "w-full p-2.5 pl-28 pr-4 text-right rounded-xl font-black text-xl outline-none bg-transparent tabular-nums",
+                            "w-full max-w-[145px] py-1 px-2 bg-[#f6f1e6]/70 dark:bg-slate-900 rounded-lg font-black text-sm text-center outline-none focus:ring-2 focus:ring-primary/25 tabular-nums",
                             paymentMethod === "Cash" || paymentMethod === "Pending"
-                              ? "text-slate-400 dark:text-emerald-400/50 cursor-not-allowed"
-                              : "text-[#2d5016] dark:text-white"
+                              ? "text-slate-400 cursor-not-allowed"
+                              : "text-slate-900 dark:text-white"
                           )}
-                          value={formatNumber(amountPaid)}
+                          value={formatNumber(Math.round(amountPaid || 0))}
                           autoComplete="off"
-                          onChange={e => onChangeAmountPaid(parseFloat(e.target.value.replace(/,/g, "")) || 0)}
+                          onChange={e => {
+                            const digits = e.target.value.replace(/[^\d]/g, "");
+                            onChangeAmountPaid(digits ? parseInt(digits, 10) : 0);
+                          }}
                         />
-                        {(paymentMethod === "Debt" || paymentMethod === "Transfer") && (
-                          <button
-                            type="button"
-                            onClick={() => onChangeAmountPaid(totalAmount + (debtBeforeOrder > 0 ? debtBeforeOrder : 0))}
-                            className="absolute right-3 -top-2.5 opacity-0 group-hover/pay-sidebar:opacity-100 focus-within:opacity-100 px-2.5 py-0.5 bg-emerald-600 hover:bg-emerald-500 text-white text-[9px] font-black rounded-full border border-emerald-400/40 shadow-md hover:scale-105 active:scale-95 z-30 uppercase cursor-pointer"
-                            title="Thanh toán toàn bộ đơn hàng và nợ cũ"
-                          >
-                            Trả hết
-                          </button>
-                        )}
+                        <span className="text-xs font-bold text-slate-400">đ</span>
                       </div>
+                      {(paymentMethod === "Debt" || paymentMethod === "Transfer") && (
+                        <button
+                          type="button"
+                          onClick={() => onChangeAmountPaid(totalAmount + (debtBeforeOrder > 0 ? debtBeforeOrder : 0))}
+                          className="absolute right-4 -top-4 opacity-0 group-hover/pay-sidebar:opacity-100 focus-within:opacity-100 px-2 py-0.5 bg-primary text-white text-[9px] font-black rounded-full shadow-sm transition-all z-30 uppercase cursor-pointer"
+                          title="Thanh toán toàn bộ đơn hàng và nợ cũ"
+                        >
+                          Trả hết
+                        </button>
+                      )}
+                    </div>
 
-                      {/* Change Returned Bubble */}
-                      {cashGiven > totalAmount && (
-                        <div className="flex justify-between items-center bg-gradient-to-r from-emerald-100 via-teal-50 to-emerald-100 dark:from-emerald-900/60 dark:via-teal-900/40 dark:to-emerald-900/60 border-2 border-emerald-500/50 text-emerald-800 dark:text-emerald-300 p-3 px-4 rounded-xl shadow-xs overflow-hidden">
-                          <span className="text-[10px] font-black uppercase tracking-wider">TIỀN THỐI LẠI:</span>
-                          <span className="font-black text-base text-emerald-800 dark:text-emerald-300 tabular-nums">
+                    {cashGiven > totalAmount && (
+                      <>
+                        <div className="h-px bg-[#d4a574]/15 dark:bg-white/5" />
+                        <div className="flex justify-between items-center text-emerald-700 dark:text-emerald-400">
+                          <span className="text-[10px] font-black uppercase">Tiền thối lại</span>
+                          <span className="font-black text-sm tabular-nums">
                             {formatNumber(Math.max(0, cashGiven - totalAmount))}đ
                           </span>
                         </div>
-                      )}
-                    </div>
+                      </>
+                    )}
                   </div>
                 </div>
               </div>
 
-              {/* 3. Bottom Action Buttons in Sidebar */}
-              <div className="pt-2 space-y-2 border-t border-[#8b6f47]/20 dark:border-white/10 shrink-0">
-                {/* Debt After Order Display Card */}
-                <div className={cn(
-                  "py-3.5 px-4.5 rounded-2xl flex items-center justify-between shadow-xl relative overflow-hidden group/debt-card transition-all",
-                  debtAfterOrder > 0
-                    ? "bg-gradient-to-br from-rose-600 via-rose-700 to-rose-800 text-white border-2 border-rose-400/50 shadow-rose-600/30"
-                    : "bg-gradient-to-br from-[#1a3812] via-[#2d5016] to-[#1e3a10] text-white border-2 border-emerald-400/50 shadow-[#2d5016]/20"
-                )}>
-                  <div className="absolute inset-0 bg-gradient-to-tr from-white/10 via-transparent to-transparent pointer-events-none" />
-                  <div className="min-w-0 flex flex-col justify-center relative z-10">
-                    <span className={cn(
-                      "text-[10px] font-black uppercase tracking-[0.2em] block mb-0.5 leading-tight",
-                      debtAfterOrder > 0 ? "text-rose-200/90" : "text-emerald-200/90"
-                    )}>
-                      NỢ SAU ĐƠN:
-                    </span>
-                    <span className="text-3xl font-black tracking-tight block leading-tight tabular-nums text-white drop-shadow-md">
-                      {formatNumber(Math.abs(debtAfterOrder))}
-                      <span className="text-base font-bold opacity-80 ml-1">đ</span>
-                    </span>
-                  </div>
-                  <Coins className="text-white/20 opacity-20 grayscale brightness-200 shrink-0 ml-2 select-none relative z-10" size={36} />
+              {/* 3. Bottom Action Dock in Sidebar */}
+              <div className="pt-2.5 space-y-2 border-t border-[#d4a574]/20 dark:border-white/10 shrink-0">
+                <div className="flex items-center justify-between px-1">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-[#8b6f47] dark:text-[#d4a574]">
+                    Nợ sau đơn
+                  </span>
+                  <span className={cn(
+                    "text-base font-black tabular-nums",
+                    debtAfterOrder > 0 ? "text-rose-600 dark:text-rose-400" : "text-primary dark:text-emerald-400"
+                  )}>
+                    <AnimatedNumber value={Math.abs(debtAfterOrder)} duration={240} />đ
+                  </span>
                 </div>
 
                 <div className="flex flex-col gap-2">
                   <div className="flex gap-2">
                     <m.button
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.95 }}
+                      whileHover={{ scale: 1.01 }}
+                      whileTap={{ scale: 0.96 }}
                       disabled={cart.length === 0}
                       onClick={onHoldOrder}
-                      style={getButtonComputedStyle(cartColorConfig, 'hold')}
-                      className="flex-1 bg-transparent text-[#8b6f47] dark:text-[#d4a574] border-2 border-[#8b6f47]/35 dark:border-[#d4a574]/35 hover:bg-[#8b6f47] hover:text-white rounded-xl font-black py-2.5 text-sm uppercase tracking-widest flex items-center justify-center gap-1.5 transition-colors shadow-xs disabled:opacity-40 cursor-pointer"
+                      style={{ ...getButtonComputedStyle(cartColorConfig, 'hold'), boxShadow: 'none' }}
+                      className="flex-1 bg-white/60 hover:bg-white/85 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] text-foreground border border-[#2d5016]/12 dark:border-white/10 hover:border-primary/40 hover:text-primary rounded-xl font-black py-2.5 text-xs uppercase tracking-widest flex items-center justify-center gap-1.5 transition-all disabled:opacity-40 cursor-pointer"
                     >
-                      <Pause size={18} strokeWidth={2.5} />
+                      <Pause size={15} strokeWidth={2.5} />
                       <span>TẠM</span>
                     </m.button>
                     <m.button
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.95 }}
+                      whileHover={{ scale: 1.01 }}
+                      whileTap={{ scale: 0.96 }}
                       disabled={cart.length === 0 || isSaving}
                       onClick={() => onSaveOrder(false)}
-                      style={getButtonComputedStyle(cartColorConfig, 'save')}
-                      className="flex-1 bg-transparent text-[#2d5016] dark:text-emerald-400 border-2 border-[#2d5016]/40 dark:border-emerald-500/40 hover:bg-[#2d5016] hover:text-white dark:hover:bg-emerald-600 rounded-xl font-black py-2.5 text-sm uppercase tracking-widest flex items-center justify-center gap-1.5 transition-colors shadow-xs disabled:opacity-40 cursor-pointer"
+                      style={{ ...getButtonComputedStyle(cartColorConfig, 'save'), boxShadow: 'none' }}
+                      className="flex-1 bg-white/60 hover:bg-white/85 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] text-primary dark:text-emerald-300 border border-[#2d5016]/12 dark:border-white/10 hover:border-primary/45 rounded-xl font-black py-2.5 text-xs uppercase tracking-widest flex items-center justify-center gap-1.5 transition-all disabled:opacity-40 cursor-pointer"
                     >
-                      <Save size={18} strokeWidth={2.5} />
+                      <Save size={15} strokeWidth={2.5} />
                       <span>LƯU</span>
                     </m.button>
                   </div>
@@ -1247,8 +1133,8 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                     whileTap={{ scale: 0.98 }}
                     disabled={cart.length === 0 || isSaving}
                     onClick={() => onSaveAndPrintOrder(true)}
-                    style={getButtonComputedStyle(cartColorConfig, 'save_print')}
-                    className="w-full bg-gradient-to-r from-[#2d5016] via-emerald-600 to-[#1e3a10] hover:brightness-110 text-white rounded-2xl flex items-center justify-center py-3.5 h-14 text-2xl font-black uppercase tracking-widest gap-2.5 shadow-xl shadow-[#2d5016]/25 border-2 border-emerald-400/40 transition-all disabled:opacity-40 cursor-pointer"
+                    style={{ ...getButtonComputedStyle(cartColorConfig, 'save_print'), boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.22)' }}
+                    className="w-full bg-gradient-to-br from-[#2d5016] via-[#3c6c1e] to-[#1a350c] hover:brightness-110 text-white rounded-[1.375rem] flex items-center justify-center py-3 h-12 text-lg font-black uppercase tracking-widest gap-2 border border-[#5a8f36]/45 transition-all disabled:opacity-40 cursor-pointer"
                   >
                     {isSaving ? (
                       <div className="w-6 h-6 border-3 border-white/30 border-t-white rounded-full animate-spin" />
@@ -1261,33 +1147,43 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                   </m.button>
                 </div>
               </div>
-            </m.div>
-          ) : (
-            /* MINI COLLAPSED SIDEBAR */
-            <m.div
-              key="mini-sidebar"
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -20 }}
-              transition={{ type: "tween", duration: 0.2 }}
-              className="flex flex-col items-center py-6 gap-5 h-full relative z-10 no-print bg-transparent"
-            >
+        </div>
+
+        {/* MINI COLLAPSED SIDEBAR — stays mounted, pure GPU fluid bloom */}
+        <div
+          aria-hidden={isSidebarExpanded}
+          style={{
+            willChange: "transform, opacity",
+            backfaceVisibility: "hidden",
+            transition: !isSidebarExpanded
+              ? "transform 240ms cubic-bezier(0.22, 1, 0.36, 1) 30ms, opacity 180ms cubic-bezier(0.22, 1, 0.36, 1) 30ms, visibility 0ms linear 0ms"
+              : "transform 140ms cubic-bezier(0.32, 0.72, 0, 1), opacity 110ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0ms linear 140ms",
+            transform: !isSidebarExpanded
+              ? "translate3d(0, 0, 0) scale(1)"
+              : "translate3d(-10px, 0, 0) scale(0.93)",
+            opacity: !isSidebarExpanded ? 1 : 0,
+            visibility: !isSidebarExpanded ? "visible" : "hidden",
+            pointerEvents: !isSidebarExpanded ? "auto" : "none",
+          }}
+          className="transform-gpu absolute inset-y-1 right-1 w-[56px] flex flex-col items-center py-5 gap-4 z-10 no-print bg-transparent"
+        >
               {/* Partner Icon & Popout */}
               <m.div
                 whileHover={{ scale: 1.08, y: -2 }}
                 whileTap={{ scale: 0.92 }}
                 transition={{ type: "spring", stiffness: 480, damping: 25 }}
                 onClick={onTogglePartnerPopout}
-                style={getButtonComputedStyle(cartColorConfig, 'partner')}
+                style={{ ...buttonGlassStyle, ...getButtonComputedStyle(cartColorConfig, 'partner') }}
                 className={cn(
-                  "w-14 h-14 rounded-2xl flex items-center justify-center border-2 transition-colors relative cursor-pointer partner-popout-trigger shadow-md shadow-[#8b6f47]/5",
+                  "w-12 h-12 rounded-2xl flex items-center justify-center border transition-all relative cursor-pointer partner-popout-trigger hover:brightness-105",
+                  !isGlassTheme && "bg-white/45 dark:bg-slate-900/45 backdrop-blur-sm border-[#8b6f47]/25 dark:border-white/15 shadow-xs",
                   partner
-                    ? "bg-transparent text-[#2d5016] dark:text-emerald-400 border-[#8b6f47]/35 dark:border-[#d4a574]/35 hover:border-[#2d5016] dark:hover:border-emerald-400 hover:bg-[#8b6f47]/10"
-                    : "bg-transparent text-[#8b6f47]/70 dark:text-[#d4a574]/70 border-[#8b6f47]/25 dark:border-[#d4a574]/25 hover:bg-black/5 dark:hover:bg-white/10"
+                    ? "text-primary dark:text-emerald-400 hover:border-primary/50"
+                    : "text-[#8b6f47] dark:text-[#d4a574] hover:border-primary/40 hover:text-primary"
                 )}
                 title={partner ? `Khách: ${partner.name}` : "Chưa chọn khách"}
               >
-                <Activity size={24} />
+                <Activity size={21} />
                 <AnimatePresence>
                   {partner && (
                     <m.div
@@ -1305,7 +1201,7 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
               </m.div>
 
               {/* Action Buttons in Mini Sidebar */}
-              <div className="flex flex-col items-center gap-3.5 shrink-0 relative z-[50]">
+              <div className="flex flex-col items-center gap-3 shrink-0 relative z-[50]">
                 <AnimatePresence mode="popLayout">
                   {partner && (
                     <m.button
@@ -1317,11 +1213,11 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                       whileTap={{ scale: 0.92 }}
                       transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
                       onClick={onOpenQuickDebt}
-                      style={getButtonComputedStyle(cartColorConfig, 'quick_debt')}
-                      className="w-14 h-14 bg-transparent text-[#8b6f47] dark:text-[#d4a574] rounded-2xl flex items-center justify-center border-2 border-[#8b6f47]/30 dark:border-[#d4a574]/30 hover:border-[#2d5016] dark:hover:border-emerald-400 hover:text-[#2d5016] dark:hover:text-emerald-400 hover:bg-black/5 dark:hover:bg-white/10 transition-colors group/qd relative overflow-hidden shadow-md shadow-[#8b6f47]/5 cursor-pointer"
+                      style={{ ...buttonGlassStyle, ...getButtonComputedStyle(cartColorConfig, 'quick_debt') }}
+                      className={cn("w-12 h-12 text-primary dark:text-foreground rounded-2xl flex items-center justify-center border hover:border-primary/40 hover:brightness-105 transition-all group/qd relative overflow-hidden cursor-pointer", !isGlassTheme && "bg-white/45 dark:bg-slate-900/45 backdrop-blur-sm border-[#8b6f47]/25 dark:border-white/15 shadow-xs")}
                       title="Ghi nợ nhanh"
                     >
-                      <BookOpen size={22} strokeWidth={2.5} className="relative z-20" />
+                      <BookOpen size={20} strokeWidth={2.5} className="relative z-20" />
                     </m.button>
                   )}
 
@@ -1335,11 +1231,11 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                       whileTap={{ scale: 0.92 }}
                       transition={{ duration: 0.22, delay: 0.04, ease: [0.22, 1, 0.36, 1] }}
                       onClick={onOpenQuickVoucher}
-                      style={getButtonComputedStyle(cartColorConfig, 'quick_voucher')}
-                      className="w-14 h-14 bg-transparent text-[#8b6f47] dark:text-[#d4a574] rounded-2xl flex items-center justify-center border-2 border-[#8b6f47]/30 dark:border-[#d4a574]/30 hover:border-[#2d5016] dark:hover:border-emerald-400 hover:text-[#2d5016] dark:hover:text-emerald-400 hover:bg-black/5 dark:hover:bg-white/10 transition-colors group/qv relative overflow-hidden shadow-md shadow-[#8b6f47]/5 cursor-pointer"
+                      style={{ ...buttonGlassStyle, ...getButtonComputedStyle(cartColorConfig, 'quick_voucher') }}
+                      className={cn("w-12 h-12 text-primary dark:text-foreground rounded-2xl flex items-center justify-center border hover:border-primary/40 hover:brightness-105 transition-all group/qv relative overflow-hidden cursor-pointer", !isGlassTheme && "bg-white/45 dark:bg-slate-900/45 backdrop-blur-sm border-[#8b6f47]/25 dark:border-white/15 shadow-xs")}
                       title="Lập phiếu nhanh"
                     >
-                      <ReceiptText size={22} strokeWidth={2.5} className="relative z-20" />
+                      <ReceiptText size={20} strokeWidth={2.5} className="relative z-20" />
                     </m.button>
                   )}
                 </AnimatePresence>
@@ -1350,11 +1246,11 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                     whileTap={{ scale: 0.92 }}
                     transition={{ type: "spring", stiffness: 480, damping: 25 }}
                     onClick={onOpenShippingPanel}
-                    style={getButtonComputedStyle(cartColorConfig, 'shipping')}
-                    className="w-14 h-14 bg-transparent text-[#2d5016] dark:text-emerald-400 rounded-2xl flex items-center justify-center border-2 border-[#8b6f47]/30 dark:border-[#d4a574]/30 hover:border-[#2d5016] dark:hover:border-emerald-400 hover:bg-emerald-500/10 hover:text-[#2d5016] transition-colors group/ship relative overflow-hidden shadow-md shadow-[#8b6f47]/5 cursor-pointer"
+                    style={{ ...buttonGlassStyle, ...getButtonComputedStyle(cartColorConfig, 'shipping') }}
+                    className={cn("w-12 h-12 text-primary dark:text-emerald-400 rounded-2xl flex items-center justify-center border hover:border-primary/40 hover:brightness-105 transition-all group/ship relative overflow-hidden cursor-pointer", !isGlassTheme && "bg-white/45 dark:bg-slate-900/45 backdrop-blur-sm border-[#8b6f47]/25 dark:border-white/15 shadow-xs")}
                     title="Quản lý giao hàng"
                   >
-                    <Truck size={22} strokeWidth={2.5} className="relative z-20" />
+                    <Truck size={20} strokeWidth={2.5} className="relative z-20" />
                   </m.button>
                   {shippingCount > 0 && (
                     <div className="absolute -top-1.5 -right-2 min-w-[20px] h-[20px] bg-gradient-to-tr from-[#2d5016] to-emerald-600 text-white text-[9px] font-black tracking-wider rounded-full border border-white/40 shadow-xs flex items-center justify-center px-1.5 z-20">
@@ -1374,27 +1270,27 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                   whileTap={{ scale: 0.92 }}
                   transition={{ type: "spring", stiffness: 480, damping: 25 }}
                   onClick={() => onToggleSidebar(true)}
-                  style={getButtonComputedStyle(cartColorConfig, 'toggle')}
-                  className="w-14 h-14 bg-transparent text-[#8b6f47] dark:text-[#d4a574] hover:text-[#2d5016] dark:hover:text-emerald-400 border-2 border-[#8b6f47]/30 dark:border-[#d4a574]/30 hover:border-[#2d5016] dark:hover:border-emerald-400 rounded-2xl flex items-center justify-center transition-colors shadow-md shadow-[#8b6f47]/5 cursor-pointer hover:bg-black/5 dark:hover:bg-white/10"
+                  style={{ ...buttonGlassStyle, ...getButtonComputedStyle(cartColorConfig, 'toggle') }}
+                  className={cn("w-12 h-12 text-primary dark:text-foreground border hover:border-primary/40 hover:brightness-105 rounded-2xl flex items-center justify-center transition-all cursor-pointer", !isGlassTheme && "bg-white/45 dark:bg-slate-900/45 backdrop-blur-sm border-[#8b6f47]/25 dark:border-white/15 shadow-xs")}
                   title="Mở rộng bảng thanh toán"
                 >
-                  <ChevronLeft size={28} strokeWidth={3.5} />
+                  <ChevronLeft size={24} strokeWidth={3.5} />
                 </m.button>
               </div>
 
               {/* Hold, Save, Print Icons */}
-              <div className="flex flex-col gap-3 pb-4 px-3">
+              <div className="flex flex-col items-center gap-2.5 pb-4 px-1">
                 <m.button
                   whileHover={{ scale: 1.08, y: -2 }}
                   whileTap={{ scale: 0.92 }}
                   transition={{ type: "spring", stiffness: 480, damping: 25 }}
                   onClick={onHoldOrder}
                   disabled={cart.length === 0}
-                  style={getButtonComputedStyle(cartColorConfig, 'hold')}
-                  className="w-14 h-14 bg-transparent text-[#8b6f47] dark:text-[#d4a574] rounded-2xl flex items-center justify-center border-2 border-[#8b6f47]/30 dark:border-[#d4a574]/30 hover:border-[#2d5016] dark:hover:border-emerald-400 hover:text-[#2d5016] transition-colors shadow-md shadow-[#8b6f47]/5 disabled:opacity-40 cursor-pointer hover:bg-black/5 dark:hover:bg-white/10"
+                  style={{ ...buttonGlassStyle, ...getButtonComputedStyle(cartColorConfig, 'hold') }}
+                  className={cn("w-12 h-12 text-foreground rounded-2xl flex items-center justify-center border hover:border-primary/40 hover:text-primary hover:brightness-105 transition-all disabled:opacity-40 cursor-pointer", !isGlassTheme && "bg-white/45 dark:bg-slate-900/45 backdrop-blur-sm border-[#8b6f47]/25 dark:border-white/15 shadow-xs")}
                   title="Treo đơn"
                 >
-                  <Pause size={20} strokeWidth={2.5} />
+                  <Pause size={18} strokeWidth={2.5} />
                 </m.button>
 
                 <m.button
@@ -1403,14 +1299,14 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                   transition={{ type: "spring", stiffness: 480, damping: 25 }}
                   onClick={() => onSaveOrder(false)}
                   disabled={cart.length === 0 || isSaving}
-                  style={getButtonComputedStyle(cartColorConfig, 'save')}
-                  className="w-14 h-14 bg-transparent text-[#2d5016] dark:text-emerald-400 rounded-2xl flex items-center justify-center border-2 border-[#8b6f47]/30 dark:border-[#d4a574]/30 hover:border-[#2d5016] dark:hover:border-emerald-400 hover:bg-emerald-500/10 transition-colors shadow-md shadow-[#8b6f47]/5 disabled:opacity-40 cursor-pointer hover:bg-black/5 dark:hover:bg-white/10"
+                  style={{ ...buttonGlassStyle, ...getButtonComputedStyle(cartColorConfig, 'save') }}
+                  className={cn("w-12 h-12 text-primary dark:text-emerald-400 rounded-2xl flex items-center justify-center border hover:border-primary/40 hover:brightness-105 transition-all disabled:opacity-40 cursor-pointer", !isGlassTheme && "bg-white/45 dark:bg-slate-900/45 backdrop-blur-sm border-[#8b6f47]/25 dark:border-white/15 shadow-xs")}
                   title="Lưu đơn"
                 >
                   {isSaving ? (
                     <div className="w-5 h-5 border-2 border-[#2d5016]/20 border-t-[#2d5016] dark:border-emerald-400/20 dark:border-t-emerald-400 rounded-full animate-spin" />
                   ) : (
-                    <Save size={22} strokeWidth={2.5} />
+                    <Save size={20} strokeWidth={2.5} />
                   )}
                 </m.button>
 
@@ -1421,13 +1317,13 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                   onClick={() => onSaveAndPrintOrder(true)}
                   disabled={cart.length === 0 || isSaving}
                   style={getButtonComputedStyle(cartColorConfig, 'save_print')}
-                  className="w-14 h-14 bg-gradient-to-tr from-[#2d5016] to-emerald-600 dark:from-emerald-700 dark:to-teal-600 text-white rounded-2xl flex items-center justify-center shadow-[0_10px_22px_rgba(45,80,22,0.35)] dark:shadow-[0_10px_22px_rgba(16,185,129,0.35)] hover:shadow-[0_14px_28px_rgba(45,80,22,0.45)] hover:from-emerald-700 hover:to-emerald-500 disabled:opacity-30 disabled:pointer-events-none transition-all relative overflow-hidden group/print-mini border-2 border-emerald-500/50 dark:border-emerald-400/50 cursor-pointer"
+                  className="w-12 h-12 bg-gradient-to-br from-[#2d5016] via-[#3c6c1e] to-[#1a350c] hover:brightness-110 text-white rounded-2xl flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_10px_24px_-4px_rgba(45,80,22,0.5)] disabled:opacity-30 disabled:pointer-events-none transition-all relative overflow-hidden group/print-mini border border-[#5a8f36]/55 cursor-pointer"
                   title="Lưu & In đơn"
                 >
                   {isSaving ? (
-                    <div className="w-6 h-6 border-2 border-white/20 border-t-white rounded-full animate-spin" />
+                    <div className="w-5 h-5 border-2 border-white/20 border-t-white rounded-full animate-spin" />
                   ) : (
-                    <Printer size={24} strokeWidth={2.5} className="relative z-10" />
+                    <Printer size={21} strokeWidth={2.5} className="relative z-10" />
                   )}
                 </m.button>
 
@@ -1437,19 +1333,17 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                     whileTap={{ scale: 0.92 }}
                     transition={{ type: "spring", stiffness: 480, damping: 25 }}
                     onClick={onToggleTheme}
-                    style={getButtonComputedStyle(cartColorConfig, 'theme')}
-                    className="w-14 h-14 bg-transparent text-[#8b6f47] dark:text-[#d4a574] border-2 border-[#8b6f47]/30 dark:border-[#d4a574]/30 hover:border-[#2d5016] dark:hover:border-emerald-400 hover:text-[#2d5016] transition-colors shadow-md shadow-[#8b6f47]/5 cursor-pointer hover:bg-black/5 dark:hover:bg-white/10 rounded-2xl flex items-center justify-center"
+                    style={{ ...buttonGlassStyle, ...getButtonComputedStyle(cartColorConfig, 'theme') }}
+                    className={cn("w-12 h-12 text-primary dark:text-foreground border hover:border-primary/40 hover:brightness-105 transition-all cursor-pointer rounded-2xl flex items-center justify-center", !isGlassTheme && "bg-white/45 dark:bg-slate-900/45 backdrop-blur-sm border-[#8b6f47]/25 dark:border-white/15 shadow-xs")}
                     title="Chuyển đổi giao diện Sáng / Tối"
                   >
-                    <ArrowLeftRight size={20} strokeWidth={2.5} />
+                    <ArrowLeftRight size={18} strokeWidth={2.5} />
                   </m.button>
                 )}
               </div>
-            </m.div>
-          )}
-        </AnimatePresence>
+        </div>
       </div>
-    </m.div>
+    </div>
   );
 });
 

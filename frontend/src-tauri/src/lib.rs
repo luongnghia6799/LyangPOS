@@ -1,7 +1,368 @@
 use tauri_plugin_shell::ShellExt;
 use std::sync::Mutex;
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 use serde::{Deserialize, Serialize};
+
+const GITHUB_UPDATE_OWNER: &str = "luongnghia6799";
+const GITHUB_UPDATE_REPO: &str = "lyangpos_thi";
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct UpdateCheckResult {
+  current_version: String,
+  latest_version: String,
+  has_update: bool,
+  release_name: String,
+  release_notes: String,
+  published_at: String,
+  download_url: String,
+  asset_name: String,
+  asset_size: u64,
+  release_url: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct UpdateProgressPayload {
+  stage: String, // "downloading" | "installing" | "error"
+  downloaded: u64,
+  total: u64,
+  percent: f64,
+  message: String,
+}
+
+fn parse_semver_tuple(v: &str) -> (u64, u64, u64) {
+  let clean = v.trim().trim_start_matches(['v', 'V']);
+  let core = clean.split(['-', '+']).next().unwrap_or(clean);
+  let mut parts = core.split('.');
+  let major = parts.next().and_then(|s| s.parse::<u64>().ok()).unwrap_or(0);
+  let minor = parts.next().and_then(|s| s.parse::<u64>().ok()).unwrap_or(0);
+  let patch = parts.next().and_then(|s| s.parse::<u64>().ok()).unwrap_or(0);
+  (major, minor, patch)
+}
+
+fn is_newer_version(latest: &str, current: &str) -> bool {
+  parse_semver_tuple(latest) > parse_semver_tuple(current)
+}
+
+#[tauri::command]
+fn get_app_version(app: tauri::AppHandle) -> String {
+  app.package_info().version.to_string()
+}
+
+#[tauri::command]
+async fn check_app_update(app: tauri::AppHandle) -> Result<UpdateCheckResult, String> {
+  let current_version = app.package_info().version.to_string();
+  let api_url = format!(
+    "https://api.github.com/repos/{}/{}/releases/latest",
+    GITHUB_UPDATE_OWNER, GITHUB_UPDATE_REPO
+  );
+
+  let client = tauri_plugin_http::reqwest::Client::builder()
+    .timeout(std::time::Duration::from_secs(20))
+    .build()
+    .map_err(|e| format!("Không thể khởi tạo kết nối mạng: {}", e))?;
+
+  let response = client
+    .get(&api_url)
+    .header("User-Agent", format!("LyangPOS/{}", current_version))
+    .header("Accept", "application/vnd.github+json")
+    .send()
+    .await
+    .map_err(|e| format!("Không thể kết nối máy chủ cập nhật: {}", e))?;
+
+  if response.status().as_u16() == 404 {
+    return Ok(UpdateCheckResult {
+      current_version: current_version.clone(),
+      latest_version: current_version,
+      has_update: false,
+      release_name: String::new(),
+      release_notes: String::new(),
+      published_at: String::new(),
+      download_url: String::new(),
+      asset_name: String::new(),
+      asset_size: 0,
+      release_url: format!(
+        "https://github.com/{}/{}/releases",
+        GITHUB_UPDATE_OWNER, GITHUB_UPDATE_REPO
+      ),
+    });
+  }
+
+  if !response.status().is_success() {
+    return Err(format!(
+      "Máy chủ GitHub trả về mã lỗi {}",
+      response.status().as_u16()
+    ));
+  }
+
+  let raw_body = response
+    .text()
+    .await
+    .map_err(|e| format!("Không thể đọc dữ liệu bản phát hành: {}", e))?;
+
+  let json: serde_json::Value = serde_json::from_str(&raw_body)
+    .map_err(|e| format!("Không thể phân tích thông tin bản phát hành: {}", e))?;
+
+  let raw_tag = json
+    .get("tag_name")
+    .and_then(|v| v.as_str())
+    .unwrap_or("")
+    .trim();
+  let latest_version = raw_tag.trim_start_matches(['v', 'V']).to_string();
+
+  let release_name = json
+    .get("name")
+    .and_then(|v| v.as_str())
+    .unwrap_or(raw_tag)
+    .to_string();
+  let release_notes = json
+    .get("body")
+    .and_then(|v| v.as_str())
+    .unwrap_or("")
+    .to_string();
+  let published_at = json
+    .get("published_at")
+    .and_then(|v| v.as_str())
+    .unwrap_or("")
+    .to_string();
+  let release_url = json
+    .get("html_url")
+    .and_then(|v| v.as_str())
+    .unwrap_or("")
+    .to_string();
+
+  let mut download_url = String::new();
+  let mut asset_name = String::new();
+  let mut asset_size: u64 = 0;
+
+  if let Some(assets) = json.get("assets").and_then(|v| v.as_array()) {
+    let chosen = assets
+      .iter()
+      .find(|a| {
+        a.get("name")
+          .and_then(|n| n.as_str())
+          .map(|n| n.eq_ignore_ascii_case("LyangPOS_byLyang.exe"))
+          .unwrap_or(false)
+      })
+      .or_else(|| {
+        assets.iter().find(|a| {
+          a.get("name")
+            .and_then(|n| n.as_str())
+            .map(|n| n.to_lowercase().ends_with(".exe"))
+            .unwrap_or(false)
+        })
+      });
+
+    if let Some(asset) = chosen {
+      asset_name = asset
+        .get("name")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
+      download_url = asset
+        .get("browser_download_url")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
+      asset_size = asset.get("size").and_then(|v| v.as_u64()).unwrap_or(0);
+    }
+  }
+
+  let has_update = !latest_version.is_empty()
+    && !download_url.is_empty()
+    && is_newer_version(&latest_version, &current_version);
+
+  Ok(UpdateCheckResult {
+    current_version,
+    latest_version,
+    has_update,
+    release_name,
+    release_notes,
+    published_at,
+    download_url,
+    asset_name,
+    asset_size,
+    release_url,
+  })
+}
+
+#[tauri::command]
+async fn download_and_install_update(
+  app: tauri::AppHandle,
+  download_url: String,
+  latest_version: String,
+) -> Result<(), String> {
+  let allowed_prefix = format!(
+    "https://github.com/{}/{}/",
+    GITHUB_UPDATE_OWNER, GITHUB_UPDATE_REPO
+  );
+  if !download_url.starts_with(&allowed_prefix)
+    && !download_url.starts_with("https://objects.githubusercontent.com/")
+    && !download_url.starts_with("https://release-assets.githubusercontent.com/")
+  {
+    return Err("Đường dẫn tải bản cập nhật không hợp lệ.".to_string());
+  }
+
+  let _ = app.emit(
+    "app-update-progress",
+    UpdateProgressPayload {
+      stage: "downloading".to_string(),
+      downloaded: 0,
+      total: 0,
+      percent: 0.0,
+      message: "Đang kết nối máy chủ tải xuống...".to_string(),
+    },
+  );
+
+  let client = tauri_plugin_http::reqwest::Client::builder()
+    .timeout(std::time::Duration::from_secs(600))
+    .build()
+    .map_err(|e| format!("Lỗi khởi tạo tải xuống: {}", e))?;
+
+  let mut response = client
+    .get(&download_url)
+    .header("User-Agent", "LyangPOS-Updater")
+    .send()
+    .await
+    .map_err(|e| format!("Không thể tải bản cài đặt: {}", e))?;
+
+  if !response.status().is_success() {
+    return Err(format!(
+      "Tải bản cài đặt thất bại (HTTP {})",
+      response.status().as_u16()
+    ));
+  }
+
+  let total = response.content_length().unwrap_or(0);
+  let safe_ver: String = latest_version
+    .chars()
+    .filter(|c| c.is_ascii_alphanumeric() || *c == '.' || *c == '-' || *c == '_')
+    .collect();
+  let file_name = if safe_ver.is_empty() {
+    "LyangPOS_Update.exe".to_string()
+  } else {
+    format!("LyangPOS_Update_{}.exe", safe_ver)
+  };
+  let installer_path = std::env::temp_dir().join(&file_name);
+
+  {
+    use std::io::Write;
+    let mut file = std::fs::File::create(&installer_path)
+      .map_err(|e| format!("Không thể tạo tệp cài đặt tạm: {}", e))?;
+
+    let mut downloaded: u64 = 0;
+    let mut last_emit = std::time::Instant::now();
+
+    while let Some(chunk) = response
+      .chunk()
+      .await
+      .map_err(|e| format!("Lỗi trong quá trình tải tệp: {}", e))?
+    {
+      file
+        .write_all(&chunk)
+        .map_err(|e| format!("Lỗi ghi tệp cài đặt: {}", e))?;
+      downloaded += chunk.len() as u64;
+
+      if last_emit.elapsed().as_millis() >= 100 || (total > 0 && downloaded >= total) {
+        let percent = if total > 0 {
+          ((downloaded as f64 / total as f64) * 100.0).min(100.0)
+        } else {
+          0.0
+        };
+        let _ = app.emit(
+          "app-update-progress",
+          UpdateProgressPayload {
+            stage: "downloading".to_string(),
+            downloaded,
+            total,
+            percent,
+            message: format!("Đang tải xuống ({:.0}%)...", percent),
+          },
+        );
+        last_emit = std::time::Instant::now();
+      }
+    }
+
+    file
+      .flush()
+      .map_err(|e| format!("Lỗi hoàn tất tệp cài đặt: {}", e))?;
+  }
+
+  let _ = app.emit(
+    "app-update-progress",
+    UpdateProgressPayload {
+      stage: "installing".to_string(),
+      downloaded: total,
+      total,
+      percent: 100.0,
+      message: "Đang khởi chạy trình cài đặt và tự động cập nhật...".to_string(),
+    },
+  );
+
+  // Cleanly stop sidecar backend before running installer
+  if let Some(state) = app.try_state::<SidecarState>() {
+    if let Ok(mut guard) = state.0.lock() {
+      if let Some(child) = guard.take() {
+        let _ = child.kill();
+      }
+    }
+  }
+
+  #[cfg(target_os = "windows")]
+  {
+    use std::os::windows::process::CommandExt;
+    use std::process::Command;
+    const CREATE_NO_WINDOW: u32 = 0x08000000;
+    const DETACHED_PROCESS: u32 = 0x00000008;
+
+    let current_exe = std::env::current_exe()
+      .map(|p| p.to_string_lossy().to_string())
+      .unwrap_or_default();
+    let installer_str = installer_path.to_string_lossy().to_string();
+    let bat_path = std::env::temp_dir().join("lyangpos_apply_update.bat");
+
+    let bat_content = format!(
+      "@echo off\r\n\
+       timeout /t 2 /nobreak >nul\r\n\
+       \"{installer}\" /S\r\n\
+       timeout /t 1 /nobreak >nul\r\n\
+       if exist \"{exe}\" (\r\n\
+         start \"\" \"{exe}\"\r\n\
+       ) else if exist \"%LOCALAPPDATA%\\LyangPOS\\LyangPOS.exe\" (\r\n\
+         start \"\" \"%LOCALAPPDATA%\\LyangPOS\\LyangPOS.exe\"\r\n\
+       )\r\n\
+       del /f /q \"{installer}\" >nul 2>&1\r\n\
+       del /f /q \"%~f0\" >nul 2>&1\r\n",
+      installer = installer_str,
+      exe = current_exe
+    );
+
+    std::fs::write(&bat_path, bat_content)
+      .map_err(|e| format!("Không thể tạo kịch bản cài đặt: {}", e))?;
+
+    Command::new("cmd")
+      .args(["/c", &bat_path.to_string_lossy()])
+      .creation_flags(CREATE_NO_WINDOW | DETACHED_PROCESS)
+      .spawn()
+      .map_err(|e| format!("Không thể khởi chạy trình cài đặt: {}", e))?;
+
+    // Give frontend a brief moment to show the installing state, then exit so NSIS can replace files
+    let app_clone = app.clone();
+    std::thread::spawn(move || {
+      std::thread::sleep(std::time::Duration::from_millis(600));
+      app_clone.exit(0);
+    });
+
+    Ok(())
+  }
+
+  #[cfg(not(target_os = "windows"))]
+  {
+    let _ = installer_path;
+    Err("Tính năng tự động cài đặt chỉ hỗ trợ trên Windows.".to_string())
+  }
+}
 
 #[derive(Debug, Serialize)]
 struct PrinterInfo {
@@ -702,7 +1063,10 @@ pub fn run() {
       get_windows_printers,
       get_printer_paper_sizes,
       render_webview_print_preview_pdf,
-      print_webview_silent
+      print_webview_silent,
+      get_app_version,
+      check_app_update,
+      download_and_install_update
     ])
     .setup(|app| {
       // Manage state for sidecar process

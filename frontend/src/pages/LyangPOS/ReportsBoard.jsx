@@ -15,6 +15,11 @@ import CustomDatePicker from '../../components/forms/CustomDatePicker';
 import CustomSelect from '../../components/forms/CustomSelect';
 import { formatCurrency, formatNumber, cn, removeAccents } from '../../lib/utils';
 import { createGlassTooltip } from '../../utils/chartGlassTooltip';
+import {
+    useChartTheme,
+    colorToRgba,
+    createVerticalGradient,
+} from '../../utils/chartTheme';
 import * as XLSX from 'xlsx';
 import {
     Chart as ChartJS,
@@ -187,9 +192,11 @@ export default function ReportsBoard() {
     const [partners, setPartners] = useState([]);
     const [brands, setBrands] = useState([]);
 
+    const chartTheme = useChartTheme();
+
     // Aggregated Report States
     const [reportKpis, setReportKpis] = useState(null);
-    const [salesChart, setSalesChart] = useState(null);
+    const [salesChartRaw, setSalesChartRaw] = useState(null);
     const [productReport, setProductReport] = useState([]);
     const [partnerReportData, setPartnerReportData] = useState([]);
     const [purchaseReportData, setPurchaseReportData] = useState([]);
@@ -322,37 +329,11 @@ export default function ReportsBoard() {
             setPurchaseReportData(purchaseRes.data);
             setPurchaseChartData(purchaseChartRes.data);
 
-            // Format Sales Chart Data
+            // Store raw sales chart series so colors react live to theme changes
             if (chartRes.data && chartRes.data.length > 0) {
-                setSalesChart({
-                    labels: chartRes.data.map(d => d.date.split('-').slice(1).join('/')),
-                    datasets: [
-                        {
-                            label: 'Doanh Thu',
-                            data: chartRes.data.map(d => d.revenue),
-                            borderColor: '#2d5016',
-                            backgroundColor: 'rgba(45, 80, 22, 0.03)',
-                            fill: true,
-                            tension: 0.4,
-                            borderWidth: 3,
-                            pointRadius: 2,
-                            pointHoverRadius: 5
-                        },
-                        {
-                            label: 'Lợi Nhuận',
-                            data: chartRes.data.map(d => d.profit),
-                            borderColor: '#d4a574',
-                            backgroundColor: 'rgba(212, 165, 116, 0.03)',
-                            fill: true,
-                            tension: 0.4,
-                            borderWidth: 3,
-                            pointRadius: 2,
-                            pointHoverRadius: 5
-                        }
-                    ]
-                });
+                setSalesChartRaw(chartRes.data);
             } else {
-                setSalesChart(null);
+                setSalesChartRaw(null);
             }
         } catch (err) {
             console.error("Error fetching optimized reports", err);
@@ -441,6 +422,47 @@ export default function ReportsBoard() {
         })).sort((a, b) => b.value - a.value);
     }, [products, productReport, activeTab, selectedBrand, searchTerm]);
 
+    const salesChart = useMemo(() => {
+        if (!salesChartRaw || salesChartRaw.length === 0) return null;
+        return {
+            labels: salesChartRaw.map(d => d.date.split('-').slice(1).join('/')),
+            datasets: [
+                {
+                    label: 'Doanh Thu',
+                    data: salesChartRaw.map(d => d.revenue),
+                    borderColor: chartTheme.revenueColor,
+                    backgroundColor: (ctx) =>
+                        createVerticalGradient(ctx, chartTheme.revenueColor, chartTheme.isDark ? 0.22 : 0.16, 0.01),
+                    fill: true,
+                    tension: 0.38,
+                    borderWidth: 2.2,
+                    pointRadius: (ctx) => (ctx?.parsed?.y === 0 ? 1.5 : 2.6),
+                    pointHoverRadius: 5,
+                    pointHitRadius: 12,
+                    pointBackgroundColor: chartTheme.revenueColor,
+                    pointBorderColor: chartTheme.pointBorder,
+                    pointBorderWidth: 1.5,
+                },
+                {
+                    label: 'Lợi Nhuận',
+                    data: salesChartRaw.map(d => d.profit),
+                    borderColor: chartTheme.profitColor,
+                    backgroundColor: (ctx) =>
+                        createVerticalGradient(ctx, chartTheme.profitColor, chartTheme.isDark ? 0.20 : 0.14, 0.01),
+                    fill: true,
+                    tension: 0.38,
+                    borderWidth: 2.2,
+                    pointRadius: (ctx) => (ctx?.parsed?.y === 0 ? 1.5 : 2.6),
+                    pointHoverRadius: 5,
+                    pointHitRadius: 12,
+                    pointBackgroundColor: chartTheme.profitColor,
+                    pointBorderColor: chartTheme.pointBorder,
+                    pointBorderWidth: 1.5,
+                }
+            ]
+        };
+    }, [salesChartRaw, chartTheme]);
+
     const brandChartData = useMemo(() => {
         if (activeTab !== 'brands' || !brandReport.length) return null;
         const topBrands = brandReport.slice(0, 6);
@@ -453,11 +475,11 @@ export default function ReportsBoard() {
             labels,
             datasets: [{
                 data,
-                backgroundColor: ['#10b981', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#94a3b8'],
+                backgroundColor: chartTheme.brandPalette,
                 borderWidth: 0
             }]
         };
-    }, [brandReport, activeTab]);
+    }, [brandReport, activeTab, chartTheme]);
 
     const handleExport = async () => {
         let title = "";
@@ -846,15 +868,18 @@ export default function ReportsBoard() {
                                             {salesChart && <Line data={salesChart} options={{
                                                 responsive: true,
                                                 maintainAspectRatio: false,
+                                                interaction: { mode: 'index', intersect: false },
                                                 plugins: {
                                                     legend: {
                                                         display: true,
                                                         labels: {
-                                                            font: { family: getAppFontFamily(), size: 11, weight: 'bold' },
-                                                            color: '#8b6f47',
+                                                            font: { family: chartTheme.fontFamily, size: 11, weight: 'bold' },
+                                                            color: chartTheme.legendColor,
                                                             usePointStyle: true,
                                                             pointStyle: 'circle',
-                                                            padding: 15
+                                                            boxWidth: 6,
+                                                            boxHeight: 6,
+                                                            padding: 16
                                                         }
                                                     },
                                                     tooltip: {
@@ -877,12 +902,29 @@ export default function ReportsBoard() {
                                                 },
                                                 scales: {
                                                     y: {
-                                                        grid: { color: 'rgba(212, 165, 116, 0.08)', borderDash: [5, 5] },
-                                                        ticks: { font: { family: getAppFontFamily(), size: 10, weight: 'bold' }, color: '#8b6f47' }
+                                                        beginAtZero: true,
+                                                        border: { display: false },
+                                                        grid: { color: chartTheme.gridColor, borderDash: [4, 4] },
+                                                        ticks: {
+                                                            font: { family: chartTheme.fontFamily, size: 10.5, weight: 'bold' },
+                                                            color: chartTheme.tickColor,
+                                                            padding: 6,
+                                                            callback: (val) => {
+                                                                if (val >= 1e9) return `${(val / 1e9).toFixed(1)}B`;
+                                                                if (val >= 1e6) return `${(val / 1e6).toFixed(1)}M`;
+                                                                if (val >= 1e3) return `${(val / 1e3).toFixed(0)}K`;
+                                                                return formatNumber(val);
+                                                            }
+                                                        }
                                                     },
                                                     x: {
+                                                        border: { display: false },
                                                         grid: { display: false },
-                                                        ticks: { font: { family: getAppFontFamily(), size: 10, weight: 'bold' }, color: '#8b6f47' }
+                                                        ticks: {
+                                                            font: { family: chartTheme.fontFamily, size: 10.5, weight: 'bold' },
+                                                            color: chartTheme.tickColor,
+                                                            padding: 4
+                                                        }
                                                     }
                                                 }
                                             }} />}
@@ -900,7 +942,7 @@ export default function ReportsBoard() {
                                 const topSuppliers = sortedSuppliers.slice(0, 5);
                                 const totalSupplierSpend = sortedSuppliers.reduce((s, p) => s + (p.totalImport || 0), 0);
                                 const otherSupplierSpend = sortedSuppliers.slice(5).reduce((s, p) => s + (p.totalImport || 0), 0);
-                                const palette = ['#2d5016', '#4a7c59', '#b8864b', '#d4a574', '#8b6f47'];
+                                const palette = chartTheme.rankPalette;
 
                                 const formatCompactVnd = (val) => {
                                     if (val >= 1e9) return `${(val / 1e9).toFixed(1)}B`;
@@ -935,13 +977,13 @@ export default function ReportsBoard() {
                                                         {
                                                             label: 'Chi nhập hàng',
                                                             value: `${formatNumber(Math.round(val))} ₫`,
-                                                            color: '#2d5016',
+                                                            color: chartTheme.primary,
                                                             highlight: true,
                                                         },
                                                         {
                                                             label: 'Tỷ trọng kỳ lọc',
                                                             value: `${pct}%`,
-                                                            color: '#d4a574',
+                                                            color: chartTheme.gold,
                                                         },
                                                     ];
                                                 },
@@ -952,11 +994,12 @@ export default function ReportsBoard() {
                                         y: {
                                             beginAtZero: true,
                                             border: { display: false },
-                                            grid: { color: 'rgba(139, 111, 71, 0.08)', borderDash: [4, 4] },
+                                            grid: { color: chartTheme.gridColor, borderDash: [4, 4] },
                                             ticks: {
-                                                font: { family: getAppFontFamily(), size: 10, weight: 'bold' },
-                                                color: '#8b6f47',
+                                                font: { family: chartTheme.fontFamily, size: 10.5, weight: 'bold' },
+                                                color: chartTheme.tickColor,
                                                 maxTicksLimit: 6,
+                                                padding: 6,
                                                 callback: (val) => formatCompactVnd(val),
                                             },
                                         },
@@ -964,11 +1007,12 @@ export default function ReportsBoard() {
                                             border: { display: false },
                                             grid: { display: false },
                                             ticks: {
-                                                font: { family: getAppFontFamily(), size: 10, weight: 'bold' },
-                                                color: '#8b6f47',
+                                                font: { family: chartTheme.fontFamily, size: 10.5, weight: 'bold' },
+                                                color: chartTheme.tickColor,
                                                 maxRotation: 0,
                                                 autoSkip: true,
                                                 maxTicksLimit: 10,
+                                                padding: 4,
                                             },
                                         },
                                     },
@@ -1022,8 +1066,9 @@ export default function ReportsBoard() {
                                                                 datasets: [{
                                                                     label: 'Tiền nhập',
                                                                     data: purchaseChartData.map(d => d.spending),
-                                                                    backgroundColor: 'rgba(45, 80, 22, 0.78)',
-                                                                    hoverBackgroundColor: '#2d5016',
+                                                                    backgroundColor: (ctx) =>
+                                                                        createVerticalGradient(ctx, chartTheme.primary, 0.90, 0.42),
+                                                                    hoverBackgroundColor: chartTheme.primary,
                                                                     borderRadius: 8,
                                                                     borderSkipped: false,
                                                                     maxBarThickness: 28,
@@ -1038,15 +1083,17 @@ export default function ReportsBoard() {
                                                                 datasets: [{
                                                                     label: 'Tiền nhập',
                                                                     data: purchaseChartData.map(d => d.spending),
-                                                                    borderColor: '#2d5016',
-                                                                    backgroundColor: 'rgba(45, 80, 22, 0.08)',
+                                                                    borderColor: chartTheme.primary,
+                                                                    backgroundColor: (ctx) =>
+                                                                        createVerticalGradient(ctx, chartTheme.primary, chartTheme.isDark ? 0.22 : 0.16, 0.01),
                                                                     fill: true,
-                                                                    tension: 0.35,
-                                                                    borderWidth: 2.5,
-                                                                    pointRadius: 3,
-                                                                    pointHoverRadius: 6,
-                                                                    pointBackgroundColor: '#2d5016',
-                                                                    pointBorderColor: '#ffffff',
+                                                                    tension: 0.36,
+                                                                    borderWidth: 2.2,
+                                                                    pointRadius: (ctx) => (ctx?.parsed?.y === 0 ? 1.5 : 2.6),
+                                                                    pointHoverRadius: 5,
+                                                                    pointHitRadius: 12,
+                                                                    pointBackgroundColor: chartTheme.primary,
+                                                                    pointBorderColor: chartTheme.pointBorder,
                                                                     pointBorderWidth: 1.5,
                                                                 }],
                                                             }}
@@ -1170,7 +1217,7 @@ export default function ReportsBoard() {
                                 const totalSystemDebt = debtors.reduce((sum, p) => sum + (p.totalDebt || 0), 0);
                                 const top5Debtors = debtors.slice(0, 5);
                                 const otherDebt = debtors.slice(5).reduce((sum, p) => sum + (p.totalDebt || 0), 0);
-                                const palette = ['#2d5016', '#4a7c59', '#b8864b', '#d4a574', '#8b6f47'];
+                                const palette = chartTheme.rankPalette;
 
                                 const rankingSource = customerChartMetric === 'debt'
                                     ? debtors.slice(0, 10)
@@ -1320,12 +1367,12 @@ export default function ReportsBoard() {
                                                                 data: rankingSource.map(p => customerChartMetric === 'debt' ? (p.totalDebt || 0) : (p.totalRevenue || 0)),
                                                                 backgroundColor: rankingSource.map((_, idx) =>
                                                                     idx === 0
-                                                                        ? '#2d5016'
+                                                                        ? chartTheme.primary
                                                                         : idx < 3
-                                                                            ? 'rgba(45, 80, 22, 0.78)'
-                                                                            : 'rgba(139, 111, 71, 0.45)'
+                                                                            ? colorToRgba(chartTheme.primary, chartTheme.isDark ? 0.72 : 0.78)
+                                                                            : colorToRgba(chartTheme.earth, chartTheme.isDark ? 0.42 : 0.45)
                                                                 ),
-                                                                hoverBackgroundColor: '#2d5016',
+                                                                hoverBackgroundColor: chartTheme.primary,
                                                                 borderRadius: 6,
                                                                 borderSkipped: false,
                                                                 maxBarThickness: 18,
@@ -1372,23 +1419,23 @@ export default function ReportsBoard() {
                                                                                     {
                                                                                         label: 'Tổng nợ hiện tại',
                                                                                         value: `${formatNumber(Math.round(p.totalDebt || 0))} ₫`,
-                                                                                        color: '#2d5016',
+                                                                                        color: chartTheme.primary,
                                                                                         highlight: true,
                                                                                     },
                                                                                     {
                                                                                         label: 'Tỷ trọng hệ thống',
                                                                                         value: `${debtPct.toFixed(1)}%`,
-                                                                                        color: '#d4a574',
+                                                                                        color: chartTheme.gold,
                                                                                     },
                                                                                     {
                                                                                         label: 'Doanh số trong kỳ',
                                                                                         value: `${formatNumber(Math.round(p.totalRevenue || 0))} ₫ (${p.orderCount || 0} đơn)`,
-                                                                                        color: '#4a7c59',
+                                                                                        color: chartTheme.leafGreen,
                                                                                     },
                                                                                     {
                                                                                         label: 'Lợi nhuận (% LN)',
                                                                                         value: `${formatNumber(Math.round(p.totalProfit || 0))} ₫ (${(p.profitMargin !== undefined ? Number(p.profitMargin) : (p.totalRevenue > 0 ? ((p.totalProfit || 0) / p.totalRevenue) * 100 : 0)).toFixed(1)}%)`,
-                                                                                        color: '#059669',
+                                                                                        color: chartTheme.leafGreen,
                                                                                     },
                                                                                 ];
                                                                             }
@@ -1399,23 +1446,23 @@ export default function ReportsBoard() {
                                                                                 {
                                                                                     label: 'Doanh số trong kỳ',
                                                                                     value: `${formatNumber(Math.round(p.totalRevenue || 0))} ₫`,
-                                                                                    color: '#2d5016',
+                                                                                    color: chartTheme.primary,
                                                                                     highlight: true,
                                                                                 },
                                                                                 {
                                                                                     label: 'Lợi nhuận (% LN)',
                                                                                     value: `${formatNumber(Math.round(p.totalProfit || 0))} ₫ (${revMargin.toFixed(1)}%)`,
-                                                                                    color: revMargin >= 15 ? '#059669' : revMargin >= 5 ? '#d97706' : '#e11d48',
+                                                                                    color: revMargin >= 15 ? chartTheme.leafGreen : revMargin >= 5 ? chartTheme.gold : chartTheme.danger,
                                                                                 },
                                                                                 {
                                                                                     label: 'Số đơn hàng',
                                                                                     value: `${p.orderCount || 0} đơn`,
-                                                                                    color: '#4a7c59',
+                                                                                    color: chartTheme.leafGreen,
                                                                                 },
                                                                                 {
                                                                                     label: 'Tổng nợ hiện tại',
                                                                                     value: `${formatNumber(Math.round(p.totalDebt || 0))} ₫`,
-                                                                                    color: (p.totalDebt || 0) > 0 ? '#e11d48' : '#10b981',
+                                                                                    color: (p.totalDebt || 0) > 0 ? chartTheme.danger : chartTheme.leafGreen,
                                                                                 },
                                                                             ];
                                                                         },
@@ -1427,10 +1474,10 @@ export default function ReportsBoard() {
                                                                 x: {
                                                                     beginAtZero: true,
                                                                     border: { display: false },
-                                                                    grid: { color: 'rgba(139, 111, 71, 0.08)', borderDash: [4, 4] },
+                                                                    grid: { color: chartTheme.gridColor, borderDash: [4, 4] },
                                                                     ticks: {
-                                                                        font: { family: getAppFontFamily(), size: 10, weight: 'bold' },
-                                                                        color: '#8b6f47',
+                                                                        font: { family: chartTheme.fontFamily, size: 10.5, weight: 'bold' },
+                                                                        color: chartTheme.tickColor,
                                                                         maxTicksLimit: 6,
                                                                         callback: (val) => formatCompactVnd(val),
                                                                     },
@@ -1439,8 +1486,8 @@ export default function ReportsBoard() {
                                                                     border: { display: false },
                                                                     grid: { display: false },
                                                                     ticks: {
-                                                                        font: { family: getAppFontFamily(), size: 11, weight: 'bold' },
-                                                                        color: '#5c4b32',
+                                                                        font: { family: chartTheme.fontFamily, size: 11, weight: 'bold' },
+                                                                        color: chartTheme.tickStrongColor,
                                                                     },
                                                                 },
                                                             },

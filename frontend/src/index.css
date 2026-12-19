@@ -265,6 +265,26 @@ html:not(.dark):not(.has-wallpaper)[style*="--custom-page-bg"] .main-content-bg 
   transition: background-color 0.35s ease, background 0.35s ease;
 }
 
+/* Luxury Ambient Frosted-Glass Mesh Background (Theme Glass — Light Mode) */
+html.theme-glass:not(.dark):not(.has-wallpaper):not(.gpu-disabled):not(.gpu-disabled-mode) body,
+html.theme-glass:not(.dark):not(.has-wallpaper):not(.gpu-disabled):not(.gpu-disabled-mode) .main-content-bg,
+html.theme-glass:not(.dark):not(.has-wallpaper):not(.gpu-disabled):not(.gpu-disabled-mode)[style*="--custom-page-bg"] body,
+html.theme-glass:not(.dark):not(.has-wallpaper):not(.gpu-disabled):not(.gpu-disabled-mode)[style*="--custom-page-bg"] .main-content-bg {
+  background-color: var(--custom-page-bg, var(--bg-color, #faf8f3)) !important;
+  background-image:
+    radial-gradient(ellipse 68% 58% at 6% 4%, rgba(var(--primary-rgb, 45, 80, 22), 0.14) 0%, transparent 64%),
+    radial-gradient(ellipse 62% 54% at 94% 8%, color-mix(in srgb, var(--accent-color, #d4a574) 18%, transparent) 0%, transparent 62%),
+    radial-gradient(ellipse 74% 60% at 82% 96%, rgba(var(--primary-rgb, 45, 80, 22), 0.11) 0%, transparent 66%),
+    radial-gradient(ellipse 58% 52% at 14% 92%, rgba(255, 255, 255, 0.78) 0%, transparent 62%),
+    linear-gradient(145deg,
+      color-mix(in srgb, var(--custom-page-bg, var(--bg-color, #faf8f3)) 94%, #ffffff) 0%,
+      var(--custom-page-bg, var(--bg-color, #faf8f3)) 52%,
+      color-mix(in srgb, var(--custom-page-bg, var(--bg-color, #faf8f3)) 90%, rgba(var(--primary-rgb, 45, 80, 22), 1)) 100%
+    ) !important;
+  background-attachment: fixed !important;
+  transition: background-color 0.4s ease, background-image 0.4s ease;
+}
+
 /* In Dark Mode: strictly enforce pure dark background - NEVER allow light custom color to leak in */
 html.dark:not(.has-wallpaper) body,
 .dark:not(.has-wallpaper) body {
@@ -277,6 +297,17 @@ html.dark:not(.has-wallpaper) .main-content-bg,
   background: linear-gradient(180deg, #000000 0%, #080605 100%) !important;
   background-image: linear-gradient(180deg, #000000 0%, #080605 100%) !important;
   transition: background-color 0.35s ease, background 0.35s ease;
+}
+
+/* Luxury Smoked-Obsidian Ambient Mesh Background (Theme Glass — Dark Mode) */
+html.theme-glass.dark:not(.has-wallpaper):not(.gpu-disabled):not(.gpu-disabled-mode) .main-content-bg {
+  background-color: #050706 !important;
+  background-image:
+    radial-gradient(ellipse 64% 52% at 10% 6%, rgba(var(--primary-rgb, 74, 222, 128), 0.14) 0%, transparent 62%),
+    radial-gradient(ellipse 56% 48% at 92% 14%, color-mix(in srgb, var(--accent-color, #d4a574) 10%, transparent) 0%, transparent 60%),
+    radial-gradient(ellipse 68% 56% at 78% 96%, rgba(var(--primary-rgb, 74, 222, 128), 0.09) 0%, transparent 64%),
+    linear-gradient(165deg, #070a08 0%, #040605 55%, #020303 100%) !important;
+  background-attachment: fixed !important;
 }
 
 /* Glassmorphism Classes */
@@ -5123,14 +5154,17 @@ html.theme-glass .main-content-bg :is(
   .bg-white.rounded-\[1\.8rem\],
   .bg-white.rounded-\[1\.5rem\]
 ):not(#pos-root-container):not(#pos-root-container *):not(#dashboard-root-container):not(#dashboard-root-container *):not(#print-template):not(#print-template *):not(button):not(input):not(select):not(textarea) {
-  background-color: rgba(255, 255, 255, 0.86) !important;
+  background-color: rgba(255, 255, 255, 0.72) !important;
   background-image:
-    radial-gradient(circle at 0% 0%, rgba(45, 80, 22, 0.08) 0%, transparent 48%),
-    radial-gradient(circle at 100% 100%, rgba(212, 165, 116, 0.13) 0%, transparent 52%) !important;
-  border-color: rgba(45, 80, 22, 0.14) !important;
+    radial-gradient(circle at 0% 0%, rgba(var(--primary-rgb, 45, 80, 22), 0.08) 0%, transparent 48%),
+    radial-gradient(circle at 100% 100%, color-mix(in srgb, var(--accent-color, #d4a574) 13%, transparent) 0%, transparent 52%) !important;
+  backdrop-filter: blur(18px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
+  border-color: rgba(var(--primary-rgb, 45, 80, 22), 0.14) !important;
   box-shadow:
-    0 12px 30px -14px rgba(45, 80, 22, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+    0 14px 34px -14px rgba(var(--primary-rgb, 45, 80, 22), 0.15),
+    0 2px 8px -2px rgba(0, 0, 0, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
 }
 
 html.theme-glass.has-wallpaper .main-content-bg :is(
@@ -5144,8 +5178,8 @@ html.theme-glass.has-wallpaper .main-content-bg :is(
   .bg-white.rounded-\[1\.5rem\]
 ):not(#pos-root-container):not(#pos-root-container *):not(#dashboard-root-container):not(#dashboard-root-container *):not(#print-template):not(#print-template *):not(button):not(input):not(select):not(textarea) {
   background-color: rgba(255, 255, 255, var(--glass-opacity, 0.45)) !important;
-  backdrop-filter: blur(var(--glass-blur, 16px)) !important;
-  -webkit-backdrop-filter: blur(var(--glass-blur, 16px)) !important;
+  backdrop-filter: blur(var(--glass-blur, 16px)) saturate(155%) !important;
+  -webkit-backdrop-filter: blur(var(--glass-blur, 16px)) saturate(155%) !important;
 }
 
 html.theme-glass.dark .main-content-bg :is(
@@ -5158,14 +5192,16 @@ html.theme-glass.dark .main-content-bg :is(
   .dark\:bg-slate-950.rounded-2xl,
   .dark\:bg-slate-950.rounded-3xl
 ):not(#pos-root-container):not(#pos-root-container *):not(#dashboard-root-container):not(#dashboard-root-container *):not(#print-template):not(#print-template *):not(button):not(input):not(select):not(textarea) {
-  background-color: rgba(14, 20, 15, 0.88) !important;
+  background-color: rgba(14, 19, 16, 0.76) !important;
   background-image:
-    radial-gradient(circle at 0% 0%, rgba(74, 222, 128, 0.10) 0%, transparent 48%),
-    radial-gradient(circle at 100% 100%, rgba(212, 165, 116, 0.09) 0%, transparent 52%) !important;
-  border-color: rgba(74, 222, 128, 0.16) !important;
+    radial-gradient(circle at 0% 0%, rgba(var(--primary-rgb, 74, 222, 128), 0.11) 0%, transparent 48%),
+    radial-gradient(circle at 100% 100%, color-mix(in srgb, var(--accent-color, #d4a574) 9%, transparent) 0%, transparent 52%) !important;
+  backdrop-filter: blur(18px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(145%) !important;
+  border-color: rgba(var(--primary-rgb, 74, 222, 128), 0.18) !important;
   box-shadow:
-    0 16px 36px -16px rgba(0, 0, 0, 0.65),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+    0 18px 40px -16px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
 }
 
 html.theme-glass.dark.has-wallpaper .main-content-bg :is(
@@ -5178,16 +5214,16 @@ html.theme-glass.dark.has-wallpaper .main-content-bg :is(
   .dark\:bg-slate-950.rounded-2xl,
   .dark\:bg-slate-950.rounded-3xl
 ):not(#pos-root-container):not(#pos-root-container *):not(#dashboard-root-container):not(#dashboard-root-container *):not(#print-template):not(#print-template *):not(button):not(input):not(select):not(textarea) {
-  background-color: rgba(14, 20, 15, var(--glass-opacity, 0.50)) !important;
-  backdrop-filter: blur(var(--glass-blur, 16px)) !important;
-  -webkit-backdrop-filter: blur(var(--glass-blur, 16px)) !important;
+  background-color: rgba(14, 19, 16, var(--glass-opacity, 0.50)) !important;
+  backdrop-filter: blur(var(--glass-blur, 16px)) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(var(--glass-blur, 16px)) saturate(145%) !important;
 }
 
-/* 2. Primary Action Buttons across all tabs — Deep Botanical Forest Gradient */
+/* 2. Primary Action Buttons across all tabs — Dynamic Palette Glass Gradient */
 html.theme-glass .main-content-bg button:is(.bg-primary, .bg-\[\#2d5016\]):not(:disabled) {
-  background-image: linear-gradient(135deg, #2d5016 0%, #3c6c1e 50%, #1a350c 100%) !important;
-  border-color: rgba(90, 143, 54, 0.5) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 8px 18px -6px rgba(45, 80, 22, 0.42) !important;
+  background-image: var(--button-gradient, linear-gradient(135deg, #2d5016 0%, #3c6c1e 50%, #1a350c 100%)) !important;
+  border-color: rgba(var(--primary-rgb, 45, 80, 22), 0.45) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 8px 18px -6px rgba(var(--primary-rgb, 45, 80, 22), 0.42) !important;
 }
 
 html.theme-glass .main-content-bg .manga-tabs-strip button:is(.bg-primary, .bg-\[\#2d5016\]):not(:disabled) {
@@ -5979,4 +6015,158 @@ html.theme-manga .manga-pos-right-rail button[class*="rounded-"]:not(.w-12):not(
   border-radius: 10px !important;
   border: 1.5px solid var(--manga-ink) !important;
   box-shadow: var(--manga-shadow-sm) !important;
+}
+
+
+/* ============================================================================
+   3-THEME AI CONSULTANT STUDIO (AiConsultantModal / BacSiSauQuy)
+   1. Theme Gốc (Botanical Classic)
+   2. Theme Glass (Apple Liquid Glass)
+   3. Theme Ghibli/Manga (Watercolor Storybook)
+   ============================================================================ */
+
+/* --- 1. THEME GỐC (Classic Botanical) --- */
+html:not(.theme-glass):not(.theme-manga) .ai-mode-active-pill {
+  background: linear-gradient(135deg, var(--primary-color, #2d5016) 0%, var(--primary-hover, #3d6b1e) 100%);
+  box-shadow: 0 3px 10px -3px rgba(var(--primary-rgb, 45, 80, 22), 0.45);
+}
+html:not(.theme-glass):not(.theme-manga) .ai-mode-btn.is-active {
+  color: #ffffff !important;
+}
+html:not(.theme-glass):not(.theme-manga) .ai-spotlight-box,
+html:not(.theme-glass):not(.theme-manga) .ai-cockpit-panel,
+html:not(.theme-glass):not(.theme-manga) .ai-model-bubble {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(var(--primary-rgb, 45, 80, 22), 0.16);
+}
+html:not(.theme-glass):not(.theme-manga).dark .ai-spotlight-box,
+html:not(.theme-glass):not(.theme-manga).dark .ai-cockpit-panel,
+html:not(.theme-glass):not(.theme-manga).dark .ai-model-bubble {
+  background: rgba(15, 23, 20, 0.9);
+  border-color: rgba(52, 211, 153, 0.2);
+}
+html:not(.theme-glass):not(.theme-manga) .ai-user-bubble {
+  background: linear-gradient(135deg, var(--primary-color, #2d5016) 0%, var(--primary-hover, #3d6b1e) 100%);
+}
+
+/* --- 2. THEME GLASS (Apple Liquid Glass) --- */
+html.theme-glass .ai-mode-active-pill {
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(var(--primary-rgb, 45, 80, 22), 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 2px 10px -2px rgba(var(--primary-rgb, 45, 80, 22), 0.18);
+}
+html.theme-glass.dark .ai-mode-active-pill {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(52, 211, 153, 0.32);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 2px 10px -2px rgba(0, 0, 0, 0.4);
+}
+html.theme-glass .ai-spotlight-box,
+html.theme-glass .ai-cockpit-panel,
+html.theme-glass .ai-model-bubble,
+html.theme-glass .ai-settings-popover {
+  background: rgba(255, 255, 255, 0.62) !important;
+  backdrop-filter: blur(var(--glass-blur, 18px)) !important;
+  -webkit-backdrop-filter: blur(var(--glass-blur, 18px)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.72) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 14px 36px -14px rgba(var(--primary-rgb, 45, 80, 22), 0.18) !important;
+}
+html.theme-glass.dark .ai-spotlight-box,
+html.theme-glass.dark .ai-cockpit-panel,
+html.theme-glass.dark .ai-model-bubble,
+html.theme-glass.dark .ai-settings-popover {
+  background: rgba(14, 22, 18, 0.68) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 16px 40px -14px rgba(0, 0, 0, 0.55) !important;
+}
+html.theme-glass .ai-quick-card {
+  background: rgba(255, 255, 255, 0.56) !important;
+  border: 1px solid rgba(255, 255, 255, 0.68) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8) !important;
+}
+html.theme-glass .ai-quick-card:hover {
+  background: rgba(255, 255, 255, 0.82) !important;
+  border-color: rgba(var(--primary-rgb, 45, 80, 22), 0.28) !important;
+}
+html.theme-glass.dark .ai-quick-card {
+  background: rgba(18, 28, 22, 0.55) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+html.theme-glass.dark .ai-quick-card:hover {
+  background: rgba(24, 38, 30, 0.78) !important;
+  border-color: rgba(52, 211, 153, 0.3) !important;
+}
+html.theme-glass .ai-user-bubble {
+  background: rgba(var(--primary-rgb, 45, 80, 22), 0.88) !important;
+  backdrop-filter: blur(12px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 8px 22px -8px rgba(var(--primary-rgb, 45, 80, 22), 0.45) !important;
+}
+
+/* --- 3. THEME GHIBLI / MANGA (Watercolor Storybook) --- */
+html.theme-manga .ai-mode-bar,
+html.theme-manga .ai-action-cluster {
+  background: var(--manga-panel, #fffdf7) !important;
+  border: 1.5px solid var(--manga-ink) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--manga-shadow-sm) !important;
+}
+html.theme-manga .ai-mode-active-pill {
+  background-color: #f6eed4;
+  background-image: linear-gradient(120deg, rgba(116, 165, 127, 0.15) 0%, rgba(233, 196, 106, 0.26) 100%);
+  border: 1.25px solid rgba(92, 68, 51, 0.3);
+  border-radius: 9px !important;
+  box-shadow: 1.5px 1.5px 0px rgba(92, 68, 51, 0.12);
+}
+html.theme-manga.dark .ai-mode-active-pill {
+  background-color: #222e28;
+  border: 1.25px solid rgba(233, 196, 106, 0.36);
+  box-shadow: 1.5px 1.5px 0px rgba(0, 0, 0, 0.4);
+}
+html.theme-manga .ai-spotlight-box,
+html.theme-manga .ai-cockpit-panel,
+html.theme-manga .ai-model-bubble,
+html.theme-manga .ai-settings-popover {
+  background-color: var(--manga-panel, #fffdf7) !important;
+  border: 1.5px solid var(--manga-ink) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--manga-shadow) !important;
+  backdrop-filter: none !important;
+}
+html.theme-manga .ai-quick-card {
+  background-color: var(--manga-panel, #fffdf7) !important;
+  border: 1.5px solid var(--manga-ink) !important;
+  border-radius: 10px !important;
+  box-shadow: var(--manga-shadow-sm) !important;
+  backdrop-filter: none !important;
+}
+html.theme-manga .ai-quick-card:hover {
+  background-color: #f6eed4 !important;
+  border-color: rgba(92, 68, 51, 0.38) !important;
+}
+html.theme-manga.dark .ai-quick-card:hover {
+  background-color: #212c27 !important;
+  border-color: rgba(233, 196, 106, 0.42) !important;
+}
+html.theme-manga .ai-user-bubble {
+  background: #2d5016 !important;
+  border: 1.5px solid rgba(92, 68, 51, 0.35) !important;
+  border-radius: 12px 12px 4px 12px !important;
+  box-shadow: var(--manga-shadow-sm) !important;
+}
+html.theme-manga .ai-dock-input {
+  background-color: var(--manga-panel, #fffdf7) !important;
+  border: 1.5px solid var(--manga-ink) !important;
+  border-radius: 10px !important;
+  box-shadow: var(--manga-shadow-sm) !important;
+  backdrop-filter: none !important;
 }

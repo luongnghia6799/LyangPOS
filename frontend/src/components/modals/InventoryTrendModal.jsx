@@ -2,8 +2,8 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import axios from 'axios';
 import { m, AnimatePresence } from 'framer-motion';
 import {
-    Activity, BarChart3, Calendar, Layers,
-    Maximize2, Minimize2, Search, TrendingUp, X
+    Activity, ArrowDownLeft, ArrowUpRight, BarChart3, Calendar, Layers,
+    Maximize2, Minimize2, Package, Search, TrendingUp, X
 } from 'lucide-react';
 import { Bar, Line } from 'react-chartjs-2';
 import Portal from '../widgets/Portal';
@@ -14,11 +14,11 @@ import CustomSelect from '../forms/CustomSelect';
 import { formatNumber, cn, removeAccents } from '../../lib/utils';
 import { createGlassTooltip } from '../../utils/chartGlassTooltip';
 import { useCardGlassStyle, useGlassTheme } from '../../utils/cardGlassStyle';
-
-const getAppFontFamily = () => {
-    const saved = typeof window !== 'undefined' ? localStorage.getItem('app_font_family') : null;
-    return saved ? `"${saved}", "Be Vietnam Pro", sans-serif` : '"Be Vietnam Pro", sans-serif';
-};
+import {
+    useChartTheme,
+    colorToRgba,
+    createVerticalGradient,
+} from '../../utils/chartTheme';
 
 const formatLocal = (d) =>
     `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -47,17 +47,6 @@ const QUARTER_OPTIONS = [
     { value: '4', label: 'Quý 4 (T10 - T12)' },
 ];
 
-const SERIES_PALETTE = [
-    { hex: '#2d5016', bg: 'rgba(45, 80, 22, 0.12)', bar: 'rgba(45, 80, 22, 0.82)', barLight: 'rgba(45, 80, 22, 0.35)' },
-    { hex: '#2563eb', bg: 'rgba(37, 99, 235, 0.10)', bar: 'rgba(37, 99, 235, 0.82)', barLight: 'rgba(37, 99, 235, 0.35)' },
-    { hex: '#ea580c', bg: 'rgba(234, 88, 12, 0.10)', bar: 'rgba(234, 88, 12, 0.82)', barLight: 'rgba(234, 88, 12, 0.35)' },
-    { hex: '#9333ea', bg: 'rgba(147, 51, 234, 0.10)', bar: 'rgba(147, 51, 234, 0.82)', barLight: 'rgba(147, 51, 234, 0.35)' },
-    { hex: '#e11d48', bg: 'rgba(225, 29, 72, 0.10)', bar: 'rgba(225, 29, 72, 0.82)', barLight: 'rgba(225, 29, 72, 0.35)' },
-    { hex: '#0d9488', bg: 'rgba(13, 148, 136, 0.10)', bar: 'rgba(13, 148, 136, 0.82)', barLight: 'rgba(13, 148, 136, 0.35)' },
-    { hex: '#ca8a04', bg: 'rgba(202, 138, 4, 0.10)', bar: 'rgba(202, 138, 4, 0.82)', barLight: 'rgba(202, 138, 4, 0.35)' },
-    { hex: '#4f46e5', bg: 'rgba(79, 70, 229, 0.10)', bar: 'rgba(79, 70, 229, 0.82)', barLight: 'rgba(79, 70, 229, 0.35)' },
-];
-
 export default function InventoryTrendModal({
     isOpen,
     onClose,
@@ -77,6 +66,7 @@ export default function InventoryTrendModal({
     const [isMaximized, setIsMaximized] = useState(false);
     const isGlassTheme = useGlassTheme();
     const glassStyle = useCardGlassStyle({ opacityScale: 1.38, includeGlow: false });
+    const chartTheme = useChartTheme();
 
     // Local time filter states (synced from parent whenever modal opens)
     const [filterMode, setFilterMode] = useState(initialFilterMode || 'month');
@@ -385,7 +375,7 @@ export default function InventoryTrendModal({
 
         const labels = sortedDates.map(formatPeriodLabel);
 
-        // Single product or All products -> classic 2-series Import (blue) vs Export (orange)
+        // Single product or All products -> themed 2-series Import (Primary) vs Export (Warm Terracotta)
         if (!isMultiMode) {
             const key = singleProduct ? String(singleProduct.id) : 'all';
             const rows = seriesMap[key] || [];
@@ -402,6 +392,9 @@ export default function InventoryTrendModal({
                 ? (singleProduct?.unit ? ` (${singleProduct.unit})` : ' (SL)')
                 : ' (VNĐ)';
 
+            const importColor = chartTheme.importColor;
+            const exportColor = chartTheme.exportColor;
+
             if (chartType === 'bar') {
                 return {
                     labels,
@@ -409,21 +402,25 @@ export default function InventoryTrendModal({
                         {
                             label: `Nhập hàng${unitLabel}`,
                             data: importSeries,
-                            backgroundColor: 'rgba(37, 99, 235, 0.78)',
-                            borderColor: '#2563eb',
-                            borderWidth: 1.5,
-                            borderRadius: 6,
-                            maxBarThickness: 32,
+                            backgroundColor: (ctx) => createVerticalGradient(ctx, importColor, 0.92, 0.45),
+                            hoverBackgroundColor: importColor,
+                            borderColor: importColor,
+                            borderWidth: 0,
+                            borderRadius: 8,
+                            borderSkipped: false,
+                            maxBarThickness: 30,
                             unitText: singleProduct?.unit || '',
                         },
                         {
                             label: `Xuất hàng${unitLabel}`,
                             data: exportSeries,
-                            backgroundColor: 'rgba(234, 88, 12, 0.78)',
-                            borderColor: '#ea580c',
-                            borderWidth: 1.5,
-                            borderRadius: 6,
-                            maxBarThickness: 32,
+                            backgroundColor: (ctx) => createVerticalGradient(ctx, exportColor, 0.92, 0.45),
+                            hoverBackgroundColor: exportColor,
+                            borderColor: exportColor,
+                            borderWidth: 0,
+                            borderRadius: 8,
+                            borderSkipped: false,
+                            maxBarThickness: 30,
                             unitText: singleProduct?.unit || '',
                         },
                     ],
@@ -436,27 +433,35 @@ export default function InventoryTrendModal({
                     {
                         label: `Nhập hàng${unitLabel}`,
                         data: importSeries,
-                        borderColor: '#2563eb',
-                        backgroundColor: 'rgba(37, 99, 235, 0.08)',
+                        borderColor: importColor,
+                        backgroundColor: (ctx) => createVerticalGradient(ctx, importColor, chartTheme.isDark ? 0.22 : 0.16, 0.01),
                         fill: true,
-                        tension: 0.35,
-                        borderWidth: 3,
-                        pointRadius: 3.5,
-                        pointHoverRadius: 6,
-                        pointBackgroundColor: '#2563eb',
+                        tension: 0.36,
+                        borderWidth: 2.2,
+                        pointRadius: (ctx) => (ctx?.parsed?.y === 0 ? 1.5 : 2.6),
+                        pointHoverRadius: 5,
+                        pointHitRadius: 12,
+                        pointBackgroundColor: importColor,
+                        pointBorderColor: chartTheme.pointBorder,
+                        pointBorderWidth: 1.5,
+                        pointHoverBorderWidth: 2,
                         unitText: singleProduct?.unit || '',
                     },
                     {
                         label: `Xuất hàng${unitLabel}`,
                         data: exportSeries,
-                        borderColor: '#ea580c',
-                        backgroundColor: 'rgba(234, 88, 12, 0.08)',
+                        borderColor: exportColor,
+                        backgroundColor: (ctx) => createVerticalGradient(ctx, exportColor, chartTheme.isDark ? 0.20 : 0.14, 0.01),
                         fill: true,
-                        tension: 0.35,
-                        borderWidth: 3,
-                        pointRadius: 3.5,
-                        pointHoverRadius: 6,
-                        pointBackgroundColor: '#ea580c',
+                        tension: 0.36,
+                        borderWidth: 2.2,
+                        pointRadius: (ctx) => (ctx?.parsed?.y === 0 ? 1.5 : 2.6),
+                        pointHoverRadius: 5,
+                        pointHitRadius: 12,
+                        pointBackgroundColor: exportColor,
+                        pointBorderColor: chartTheme.pointBorder,
+                        pointBorderWidth: 1.5,
+                        pointHoverBorderWidth: 2,
                         unitText: singleProduct?.unit || '',
                     },
                 ],
@@ -466,7 +471,7 @@ export default function InventoryTrendModal({
         // Multi-product comparison (2+ products)
         const datasets = [];
         selectedProducts.forEach((prod, idx) => {
-            const palette = SERIES_PALETTE[idx % SERIES_PALETTE.length];
+            const palette = chartTheme.seriesPalette[idx % chartTheme.seriesPalette.length];
             const rows = seriesMap[String(prod.id)] || [];
             const byDate = new Map(rows.map(r => [r.date, r]));
             const shortName = prod.name.length > 26 ? `${prod.name.slice(0, 26)}…` : prod.name;
@@ -486,11 +491,13 @@ export default function InventoryTrendModal({
                     datasets.push({
                         label,
                         data: exportData,
-                        backgroundColor: palette.bar,
+                        backgroundColor: (ctx) => createVerticalGradient(ctx, palette.hex, 0.90, 0.45),
+                        hoverBackgroundColor: palette.hex,
                         borderColor: palette.hex,
-                        borderWidth: 1.5,
-                        borderRadius: 6,
-                        maxBarThickness: 28,
+                        borderWidth: 0,
+                        borderRadius: 7,
+                        borderSkipped: false,
+                        maxBarThickness: 26,
                         unitText: prod.unit || '',
                     });
                 } else {
@@ -500,11 +507,14 @@ export default function InventoryTrendModal({
                         borderColor: palette.hex,
                         backgroundColor: palette.bg,
                         fill: false,
-                        tension: 0.35,
-                        borderWidth: 3,
-                        pointRadius: 3.5,
-                        pointHoverRadius: 6,
+                        tension: 0.36,
+                        borderWidth: 2.2,
+                        pointRadius: (ctx) => (ctx?.parsed?.y === 0 ? 1.5 : 2.5),
+                        pointHoverRadius: 5,
+                        pointHitRadius: 12,
                         pointBackgroundColor: palette.hex,
+                        pointBorderColor: chartTheme.pointBorder,
+                        pointBorderWidth: 1.5,
                         unitText: prod.unit || '',
                     });
                 }
@@ -516,11 +526,13 @@ export default function InventoryTrendModal({
                     datasets.push({
                         label,
                         data: importData,
-                        backgroundColor: flowMode === 'both' ? palette.barLight : palette.bar,
+                        backgroundColor: flowMode === 'both' ? palette.barLight : (ctx) => createVerticalGradient(ctx, palette.hex, 0.90, 0.45),
+                        hoverBackgroundColor: palette.hex,
                         borderColor: palette.hex,
-                        borderWidth: 1.5,
-                        borderRadius: 6,
-                        maxBarThickness: 28,
+                        borderWidth: flowMode === 'both' ? 1.5 : 0,
+                        borderRadius: 7,
+                        borderSkipped: false,
+                        maxBarThickness: 26,
                         unitText: prod.unit || '',
                     });
                 } else {
@@ -530,14 +542,15 @@ export default function InventoryTrendModal({
                         borderColor: palette.hex,
                         backgroundColor: palette.bg,
                         fill: false,
-                        tension: 0.35,
-                        borderWidth: flowMode === 'both' ? 2.2 : 3,
-                        borderDash: flowMode === 'both' ? [6, 4] : [],
-                        pointRadius: flowMode === 'both' ? 2.5 : 3.5,
-                        pointHoverRadius: 6,
-                        pointBackgroundColor: '#ffffff',
+                        tension: 0.36,
+                        borderWidth: flowMode === 'both' ? 1.9 : 2.2,
+                        borderDash: flowMode === 'both' ? [5, 4] : [],
+                        pointRadius: (ctx) => (ctx?.parsed?.y === 0 ? 1.4 : (flowMode === 'both' ? 2.2 : 2.5)),
+                        pointHoverRadius: 5,
+                        pointHitRadius: 12,
+                        pointBackgroundColor: chartTheme.pointBorder,
                         pointBorderColor: palette.hex,
-                        pointBorderWidth: 2,
+                        pointBorderWidth: 1.6,
                         unitText: prod.unit || '',
                     });
                 }
@@ -545,7 +558,7 @@ export default function InventoryTrendModal({
         });
 
         return { labels, datasets };
-    }, [seriesMap, selectedProducts, isMultiMode, singleProduct, groupBy, metric, chartType, flowMode]);
+    }, [seriesMap, selectedProducts, isMultiMode, singleProduct, groupBy, metric, chartType, flowMode, chartTheme]);
 
     const chartOptions = useMemo(() => ({
         responsive: true,
@@ -558,10 +571,12 @@ export default function InventoryTrendModal({
             legend: {
                 display: true,
                 labels: {
-                    font: { family: getAppFontFamily(), size: 11, weight: 'bold' },
-                    color: '#8b6f47',
+                    font: { family: chartTheme.fontFamily, size: 11, weight: 'bold' },
+                    color: chartTheme.legendColor,
                     usePointStyle: true,
                     pointStyle: 'circle',
+                    boxWidth: 6,
+                    boxHeight: 6,
                     padding: 16,
                 },
             },
@@ -584,7 +599,7 @@ export default function InventoryTrendModal({
                             return {
                                 label: cleanLabel,
                                 value: `${formatNumber(Math.round(val * 100) / 100)}${suffix}`,
-                                color: dp.dataset.borderColor || '#2d5016',
+                                color: dp.dataset.borderColor || chartTheme.primary,
                                 highlight: dp.datasetIndex === 0,
                             };
                         }),
@@ -594,21 +609,28 @@ export default function InventoryTrendModal({
         scales: {
             y: {
                 beginAtZero: true,
-                grid: { color: 'rgba(212, 165, 116, 0.12)', borderDash: [5, 5] },
+                border: { display: false },
+                grid: { color: chartTheme.gridColor, borderDash: [4, 4] },
                 ticks: {
-                    font: { family: getAppFontFamily(), size: 10, weight: 'bold' },
-                    color: '#8b6f47',
+                    font: { family: chartTheme.fontFamily, size: 10.5, weight: 'bold' },
+                    color: chartTheme.tickColor,
+                    padding: 8,
                     callback: (val) => metric === 'val' && val >= 1e6
                         ? `${(val / 1e6).toFixed(1)}M`
                         : formatNumber(val),
                 },
             },
             x: {
+                border: { display: false },
                 grid: { display: false },
-                ticks: { font: { family: getAppFontFamily(), size: 10, weight: 'bold' }, color: '#8b6f47' },
+                ticks: {
+                    font: { family: chartTheme.fontFamily, size: 10.5, weight: 'bold' },
+                    color: chartTheme.tickColor,
+                    padding: 6,
+                },
             },
         },
-    }), [metric, isMultiMode]);
+    }), [metric, isMultiMode, groupBy, chartTheme]);
 
     const summaryStats = useMemo(() => {
         let totalImport = 0;
@@ -653,8 +675,20 @@ export default function InventoryTrendModal({
         }
 
         const unit = singleProduct?.unit || '';
-        return { totalImport, totalExport, currentStock, unit };
+        const netFlow = totalImport - totalExport;
+        return { totalImport, totalExport, currentStock, netFlow, unit };
     }, [seriesMap, isMultiMode, singleProduct, selectedProducts, products, inventoryReportData, selectedBrand, metric]);
+
+    const periodSubtitle = useMemo(() => {
+        if (filterMode === 'day') return `Ngày ${exactDate ? exactDate.split('-').reverse().join('/') : ''}`;
+        if (filterMode === 'month') return `Tháng ${selectedMonth}/${selectedYear}`;
+        if (filterMode === 'quarter') return `Quý ${selectedQuarter}/${selectedYear}`;
+        if (filterMode === 'year') return `Năm ${selectedYear}`;
+        if (filterMode === 'all') return 'Toàn bộ lịch sử';
+        const s = customRange?.startDate ? customRange.startDate.split('-').reverse().join('/') : '';
+        const e = customRange?.endDate ? customRange.endDate.split('-').reverse().join('/') : '';
+        return s && e ? `${s} → ${e}` : 'Khoảng ngày tùy chọn';
+    }, [filterMode, exactDate, selectedMonth, selectedQuarter, selectedYear, customRange]);
 
     return (
         <Portal>
@@ -673,207 +707,329 @@ export default function InventoryTrendModal({
                         />
                         <m.div
                             role="dialog"
-                            initial={{ opacity: 0, scale: 0.95, y: 12 }}
+                            initial={{ opacity: 0, scale: 0.96, y: 14 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.95, y: 12 }}
-                            transition={{ duration: 0.18 }}
+                            exit={{ opacity: 0, scale: 0.96, y: 14 }}
+                            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                             style={isGlassTheme ? {
                                 ...glassStyle,
-                                backdropFilter: glassStyle.backdropFilter || 'blur(22px)',
-                                WebkitBackdropFilter: glassStyle.WebkitBackdropFilter || 'blur(22px)',
+                                backdropFilter: glassStyle.backdropFilter || 'blur(24px)',
+                                WebkitBackdropFilter: glassStyle.WebkitBackdropFilter || 'blur(24px)',
                             } : undefined}
                             className={cn(
                                 'text-slate-900 dark:text-white flex flex-col relative z-20 border overflow-hidden transition-all duration-200',
                                 isGlassTheme
-                                    ? 'border-[#2d5016]/15 dark:border-emerald-400/20'
-                                    : 'bg-[var(--card-bg)] dark:bg-slate-900 border-[#8b6f47]/20 dark:border-slate-800 shadow-2xl',
+                                    ? 'border-[#2d5016]/15 dark:border-emerald-400/20 shadow-[0_28px_70px_-15px_rgba(45,80,22,0.28)]'
+                                    : 'bg-[#faf8f3] dark:bg-[#0d130e] border-[#8b6f47]/22 dark:border-white/10 shadow-[0_28px_70px_-15px_rgba(0,0,0,0.35)]',
                                 isMaximized
                                     ? 'w-[98vw] h-[96vh] max-w-none rounded-2xl'
-                                    : 'w-full max-w-6xl h-[86vh] rounded-[2rem]'
+                                    : 'w-full max-w-6xl h-[88vh] rounded-[1.75rem]'
                             )}
                         >
-                            {/* Unified Header */}
+                            {/* 1. Sleek Top Header Bar */}
                             <div className={cn(
-                                'p-4 px-5 border-b shrink-0 space-y-2.5',
+                                'px-5 sm:px-6 py-3.5 border-b shrink-0 flex flex-wrap items-center justify-between gap-3',
                                 isGlassTheme
-                                    ? 'border-[#2d5016]/12 dark:border-emerald-400/15 bg-white/35 dark:bg-white/[0.03]'
-                                    : 'border-[#8b6f47]/15 dark:border-slate-800 bg-[#faf6ee]/80 dark:bg-slate-800/80'
+                                    ? 'border-[#2d5016]/10 dark:border-white/10 bg-white/40 dark:bg-white/[0.03]'
+                                    : 'border-[#8b6f47]/14 dark:border-white/10 bg-white/75 dark:bg-white/[0.02]'
                             )}>
-                                {/* Row 1: Title + Nhập/Xuất/Tồn Badges, Time Filter, Maximize & Close */}
-                                <div className="flex flex-wrap items-center justify-between gap-3">
-                                    <div className="flex flex-wrap items-center gap-2.5 min-w-0">
-                                        <div className="p-2 rounded-xl bg-primary/10 text-primary shrink-0">
-                                            <Activity size={18} />
-                                        </div>
-                                        <h2 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-slate-100 uppercase tracking-tight whitespace-nowrap">
-                                            Biểu đồ Nhập - Xuất
-                                        </h2>
-
-                                        {/* Compact Nhập / Xuất / Tồn Badges */}
-                                        <div className="flex flex-wrap items-center gap-1.5 ml-0.5">
-                                            <span
-                                                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-black tabular-nums bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/20"
-                                                title="Tổng nhập trong kỳ đang xem"
-                                            >
-                                                <span className="w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0" />
-                                                <span className="opacity-75 font-bold">Nhập:</span>
-                                                <span>
-                                                    {formatNumber(summaryStats.totalImport)}
-                                                    {metric === 'val' ? 'đ' : (summaryStats.unit ? ` ${summaryStats.unit}` : '')}
-                                                </span>
-                                            </span>
-                                            <span
-                                                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-black tabular-nums bg-orange-500/10 text-orange-700 dark:text-orange-300 border border-orange-500/20"
-                                                title="Tổng xuất trong kỳ đang xem"
-                                            >
-                                                <span className="w-1.5 h-1.5 rounded-full bg-orange-500 shrink-0" />
-                                                <span className="opacity-75 font-bold">Xuất:</span>
-                                                <span>
-                                                    {formatNumber(summaryStats.totalExport)}
-                                                    {metric === 'val' ? 'đ' : (summaryStats.unit ? ` ${summaryStats.unit}` : '')}
-                                                </span>
-                                            </span>
-                                            <span
-                                                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-black tabular-nums bg-[#2d5016]/10 dark:bg-emerald-500/15 text-[#2d5016] dark:text-emerald-300 border border-[#2d5016]/20 dark:border-emerald-400/25"
-                                                title="Tồn kho hiện tại"
-                                            >
-                                                <span className="w-1.5 h-1.5 rounded-full bg-[#2d5016] dark:bg-emerald-400 shrink-0" />
-                                                <span className="opacity-75 font-bold">Tồn:</span>
-                                                <span>
-                                                    {formatNumber(summaryStats.currentStock)}
-                                                    {summaryStats.unit ? ` ${summaryStats.unit}` : ''}
-                                                </span>
-                                            </span>
-                                        </div>
+                                {/* Left: Title + Live Scope Subtitle */}
+                                <div className="flex items-center gap-3 min-w-0">
+                                    <div
+                                        className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border"
+                                        style={{
+                                            backgroundColor: colorToRgba(chartTheme.primary, chartTheme.isDark ? 0.16 : 0.10),
+                                            borderColor: colorToRgba(chartTheme.primary, chartTheme.isDark ? 0.28 : 0.18),
+                                            color: chartTheme.primary,
+                                        }}
+                                    >
+                                        <Activity size={19} strokeWidth={2.3} />
                                     </div>
+                                    <div className="min-w-0">
+                                        <div className="flex items-center gap-2">
+                                            <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-[#f5f1e8] uppercase tracking-tight truncate">
+                                                Biểu đồ Nhập - Xuất
+                                            </h2>
+                                            {isMultiMode && (
+                                                <span
+                                                    className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider shrink-0"
+                                                    style={{
+                                                        backgroundColor: colorToRgba(chartTheme.primary, chartTheme.isDark ? 0.2 : 0.12),
+                                                        color: chartTheme.primary,
+                                                    }}
+                                                >
+                                                    So sánh {selectedProducts.length} SP
+                                                </span>
+                                            )}
+                                        </div>
+                                        <p className="text-[11px] font-semibold text-[#8b6f47] dark:text-[#b8a993] truncate mt-0.5">
+                                            {periodSubtitle}
+                                            <span className="mx-1.5 opacity-45">•</span>
+                                            {singleProduct
+                                                ? singleProduct.name
+                                                : selectedProducts.length >= 2
+                                                    ? selectedProducts.map(p => p.name).join(', ')
+                                                    : (selectedBrand && selectedBrand !== 'All' ? `Hãng: ${selectedBrand}` : 'Tất cả sản phẩm')}
+                                        </p>
+                                    </div>
+                                </div>
 
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        {/* Time Filter Bar */}
-                                        <div className={cn(
-                                            'flex flex-wrap items-center gap-1.5 px-2 py-1 rounded-xl border',
-                                            isGlassTheme
-                                                ? 'bg-white/60 dark:bg-white/[0.06] border-[#2d5016]/12 dark:border-white/10'
-                                                : 'bg-white/85 dark:bg-slate-900/70 border-[#8b6f47]/15 dark:border-slate-700/60'
-                                        )}>
-                                            <div className="flex items-center gap-1 pl-1">
-                                                <Calendar size={14} className="text-primary shrink-0" />
+                                {/* Right: Time Filter Pill + Window Actions */}
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <div className={cn(
+                                        'flex flex-wrap items-center gap-1 px-2.5 py-1 rounded-2xl border transition-colors',
+                                        isGlassTheme
+                                            ? 'bg-white/65 dark:bg-white/[0.06] border-[#2d5016]/12 dark:border-white/10'
+                                            : 'bg-[#faf8f3] dark:bg-white/[0.05] border-[#8b6f47]/18 dark:border-white/10'
+                                    )}>
+                                        <div className="flex items-center gap-1.5 pl-0.5">
+                                            <Calendar size={14} className="text-primary shrink-0" />
+                                            <CustomSelect
+                                                value={filterMode}
+                                                onChange={(val) => setFilterMode(extractVal(val) || 'month')}
+                                                options={FILTER_MODE_OPTIONS}
+                                                className="min-w-[112px] bg-transparent border-none text-xs font-black text-primary"
+                                            />
+                                        </div>
+
+                                        <div className="w-px h-4 bg-[#8b6f47]/20 dark:bg-white/15" />
+
+                                        {filterMode === 'day' && (
+                                            <CustomDatePicker
+                                                value={exactDate}
+                                                onChange={(val) => setExactDate(extractVal(val) || '')}
+                                                className="w-[130px]"
+                                                inputClassName="bg-transparent border-none shadow-none text-xs font-bold text-primary dark:text-white px-1.5 py-1"
+                                            />
+                                        )}
+
+                                        {filterMode === 'month' && (
+                                            <div className="flex items-center gap-1">
                                                 <CustomSelect
-                                                    value={filterMode}
-                                                    onChange={(val) => setFilterMode(extractVal(val) || 'month')}
-                                                    options={FILTER_MODE_OPTIONS}
-                                                    className="min-w-[115px] bg-transparent border-none text-xs font-black text-primary"
+                                                    value={String(selectedMonth)}
+                                                    onChange={(val) => setSelectedMonth(String(extractVal(val)))}
+                                                    options={monthOptions}
+                                                    className="min-w-[92px] bg-transparent border-none text-xs font-bold"
                                                 />
-                                            </div>
-
-                                            <div className="w-px h-4 bg-slate-200 dark:bg-slate-700" />
-
-                                            {filterMode === 'day' && (
-                                                <CustomDatePicker
-                                                    value={exactDate}
-                                                    onChange={(val) => setExactDate(extractVal(val) || '')}
-                                                    className="w-[132px]"
-                                                    inputClassName="bg-transparent border-none shadow-none text-xs font-bold text-primary dark:text-white px-1.5 py-1"
-                                                />
-                                            )}
-
-                                            {filterMode === 'month' && (
-                                                <div className="flex items-center gap-1">
-                                                    <CustomSelect
-                                                        value={String(selectedMonth)}
-                                                        onChange={(val) => setSelectedMonth(String(extractVal(val)))}
-                                                        options={monthOptions}
-                                                        className="min-w-[95px] bg-transparent border-none text-xs font-bold"
-                                                    />
-                                                    <div className="w-px h-3.5 bg-slate-200 dark:bg-slate-700" />
-                                                    <CustomSelect
-                                                        value={String(selectedYear)}
-                                                        onChange={(val) => setSelectedYear(parseInt(extractVal(val), 10) || new Date().getFullYear())}
-                                                        options={yearOptions}
-                                                        className="min-w-[88px] bg-transparent border-none text-xs font-bold"
-                                                    />
-                                                </div>
-                                            )}
-
-                                            {filterMode === 'quarter' && (
-                                                <div className="flex items-center gap-1">
-                                                    <CustomSelect
-                                                        value={String(selectedQuarter)}
-                                                        onChange={(val) => setSelectedQuarter(String(extractVal(val)))}
-                                                        options={QUARTER_OPTIONS}
-                                                        className="min-w-[130px] bg-transparent border-none text-xs font-bold"
-                                                    />
-                                                    <div className="w-px h-3.5 bg-slate-200 dark:bg-slate-700" />
-                                                    <CustomSelect
-                                                        value={String(selectedYear)}
-                                                        onChange={(val) => setSelectedYear(parseInt(extractVal(val), 10) || new Date().getFullYear())}
-                                                        options={yearOptions}
-                                                        className="min-w-[88px] bg-transparent border-none text-xs font-bold"
-                                                    />
-                                                </div>
-                                            )}
-
-                                            {filterMode === 'year' && (
+                                                <div className="w-px h-3.5 bg-[#8b6f47]/20 dark:bg-white/15" />
                                                 <CustomSelect
                                                     value={String(selectedYear)}
                                                     onChange={(val) => setSelectedYear(parseInt(extractVal(val), 10) || new Date().getFullYear())}
                                                     options={yearOptions}
-                                                    className="min-w-[95px] bg-transparent border-none text-xs font-bold"
+                                                    className="min-w-[86px] bg-transparent border-none text-xs font-bold"
                                                 />
-                                            )}
+                                            </div>
+                                        )}
 
-                                            {filterMode === 'range' && (
-                                                <div className="flex items-center gap-1">
-                                                    <CustomDatePicker
-                                                        value={customRange.startDate}
-                                                        onChange={(val) => setCustomRange(prev => ({ ...prev, startDate: extractVal(val) || '' }))}
-                                                        className="w-[130px]"
-                                                        inputClassName="bg-transparent border-none shadow-none text-xs font-bold text-primary dark:text-white px-1.5 py-1"
-                                                    />
-                                                    <span className="text-primary/50 font-bold text-xs">→</span>
-                                                    <CustomDatePicker
-                                                        value={customRange.endDate}
-                                                        onChange={(val) => setCustomRange(prev => ({ ...prev, endDate: extractVal(val) || '' }))}
-                                                        className="w-[130px]"
-                                                        inputClassName="bg-transparent border-none shadow-none text-xs font-bold text-primary dark:text-white px-1.5 py-1"
-                                                    />
-                                                </div>
-                                            )}
+                                        {filterMode === 'quarter' && (
+                                            <div className="flex items-center gap-1">
+                                                <CustomSelect
+                                                    value={String(selectedQuarter)}
+                                                    onChange={(val) => setSelectedQuarter(String(extractVal(val)))}
+                                                    options={QUARTER_OPTIONS}
+                                                    className="min-w-[128px] bg-transparent border-none text-xs font-bold"
+                                                />
+                                                <div className="w-px h-3.5 bg-[#8b6f47]/20 dark:bg-white/15" />
+                                                <CustomSelect
+                                                    value={String(selectedYear)}
+                                                    onChange={(val) => setSelectedYear(parseInt(extractVal(val), 10) || new Date().getFullYear())}
+                                                    options={yearOptions}
+                                                    className="min-w-[86px] bg-transparent border-none text-xs font-bold"
+                                                />
+                                            </div>
+                                        )}
 
-                                            {filterMode === 'all' && (
-                                                <span className="px-2 py-1 text-xs font-black text-primary/80">
-                                                    Toàn bộ lịch sử
-                                                </span>
-                                            )}
-                                        </div>
+                                        {filterMode === 'year' && (
+                                            <CustomSelect
+                                                value={String(selectedYear)}
+                                                onChange={(val) => setSelectedYear(parseInt(extractVal(val), 10) || new Date().getFullYear())}
+                                                options={yearOptions}
+                                                className="min-w-[92px] bg-transparent border-none text-xs font-bold"
+                                            />
+                                        )}
 
-                                        {/* Maximize / Restore Button */}
+                                        {filterMode === 'range' && (
+                                            <div className="flex items-center gap-1">
+                                                <CustomDatePicker
+                                                    value={customRange.startDate}
+                                                    onChange={(val) => setCustomRange(prev => ({ ...prev, startDate: extractVal(val) || '' }))}
+                                                    className="w-[126px]"
+                                                    inputClassName="bg-transparent border-none shadow-none text-xs font-bold text-primary dark:text-white px-1.5 py-1"
+                                                />
+                                                <span className="text-primary/50 font-bold text-xs">→</span>
+                                                <CustomDatePicker
+                                                    value={customRange.endDate}
+                                                    onChange={(val) => setCustomRange(prev => ({ ...prev, endDate: extractVal(val) || '' }))}
+                                                    className="w-[126px]"
+                                                    inputClassName="bg-transparent border-none shadow-none text-xs font-bold text-primary dark:text-white px-1.5 py-1"
+                                                />
+                                            </div>
+                                        )}
+
+                                        {filterMode === 'all' && (
+                                            <span className="px-2 py-1 text-xs font-black text-primary/80">
+                                                Toàn bộ lịch sử
+                                            </span>
+                                        )}
+                                    </div>
+
+                                    {/* Grouped Window Action Controls */}
+                                    <div className={cn(
+                                        'inline-flex items-center gap-0.5 p-1 rounded-2xl border',
+                                        isGlassTheme
+                                            ? 'bg-white/60 dark:bg-white/[0.06] border-[#2d5016]/12 dark:border-white/10'
+                                            : 'bg-[#faf8f3] dark:bg-white/[0.05] border-[#8b6f47]/18 dark:border-white/10'
+                                    )}>
                                         <button
                                             type="button"
                                             onClick={() => setIsMaximized(v => !v)}
-                                            className="p-2 rounded-xl text-slate-500 hover:text-primary hover:bg-slate-200/70 dark:hover:bg-slate-700/70 transition-colors shrink-0"
+                                            className="p-1.5 rounded-xl text-[#7b6340] dark:text-[#b8a993] hover:text-primary hover:bg-primary/10 transition-colors cursor-pointer"
                                             title={isMaximized ? 'Thu nhỏ' : 'Phóng to toàn màn hình'}
                                         >
-                                            {isMaximized ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+                                            {isMaximized ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
                                         </button>
-
-                                        {/* Close Button */}
                                         <button
                                             type="button"
                                             onClick={onClose}
-                                            className="p-2 rounded-xl text-slate-400 hover:text-red-500 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 transition-colors shrink-0"
+                                            className="p-1.5 rounded-xl text-[#7b6340] dark:text-[#b8a993] hover:text-rose-600 hover:bg-rose-500/10 transition-colors cursor-pointer"
                                             title="Đóng (Esc)"
                                         >
-                                            <X size={19} />
+                                            <X size={16} />
                                         </button>
                                     </div>
                                 </div>
+                            </div>
 
-                                {/* Row 2: POS-style Multi-Product Search + Chart Toggles */}
-                                <div className="flex flex-wrap items-center justify-between gap-2.5">
-                                    {/* POS-style Searchable Product Input */}
-                                    <div ref={pickerRef} className="relative flex-1 min-w-[260px] max-w-lg flex items-center">
-                                        <div className="relative w-full group">
-                                            <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-primary/70 pointer-events-none" />
+                            {/* 2. Modal Body: Compact KPI Bento Strip + Unified Toolbar + Framed Chart Card */}
+                            <div className="flex-1 min-h-0 flex flex-col gap-3 p-4 sm:p-5 overflow-hidden">
+                                {/* Compact 3-Card KPI Strip */}
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 shrink-0">
+                                    {/* KPI 1: Nhập hàng */}
+                                    <div
+                                        className={cn(
+                                            'rounded-2xl px-4 py-2.5 border flex items-center justify-between gap-3 transition-colors',
+                                            isGlassTheme
+                                                ? 'bg-white/55 dark:bg-white/[0.04] border-[#2d5016]/12 dark:border-white/10'
+                                                : 'bg-white/85 dark:bg-white/[0.04] border-[#8b6f47]/15 dark:border-white/10'
+                                        )}
+                                    >
+                                        <div className="min-w-0">
+                                            <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#8b6f47] dark:text-[#b8a993]">
+                                                <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: chartTheme.importColor }} />
+                                                <span>Tổng nhập trong kỳ</span>
+                                            </div>
+                                            <div className="flex items-baseline gap-1.5 mt-0.5 tabular-nums">
+                                                <span className="text-lg sm:text-xl font-black tracking-tight" style={{ color: chartTheme.importColor }}>
+                                                    {formatNumber(Math.round(summaryStats.totalImport * 100) / 100)}
+                                                </span>
+                                                <span className="text-[11px] font-bold text-[#8b6f47] dark:text-[#b8a993]">
+                                                    {metric === 'val' ? '₫' : (summaryStats.unit || 'SL')}
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <div
+                                            className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                                            style={{
+                                                backgroundColor: colorToRgba(chartTheme.importColor, chartTheme.isDark ? 0.16 : 0.10),
+                                                color: chartTheme.importColor,
+                                            }}
+                                        >
+                                            <ArrowDownLeft size={17} strokeWidth={2.4} />
+                                        </div>
+                                    </div>
+
+                                    {/* KPI 2: Xuất hàng */}
+                                    <div
+                                        className={cn(
+                                            'rounded-2xl px-4 py-2.5 border flex items-center justify-between gap-3 transition-colors',
+                                            isGlassTheme
+                                                ? 'bg-white/55 dark:bg-white/[0.04] border-[#2d5016]/12 dark:border-white/10'
+                                                : 'bg-white/85 dark:bg-white/[0.04] border-[#8b6f47]/15 dark:border-white/10'
+                                        )}
+                                    >
+                                        <div className="min-w-0">
+                                            <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#8b6f47] dark:text-[#b8a993]">
+                                                <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: chartTheme.exportColor }} />
+                                                <span>Tổng xuất trong kỳ</span>
+                                            </div>
+                                            <div className="flex items-baseline gap-1.5 mt-0.5 tabular-nums">
+                                                <span className="text-lg sm:text-xl font-black tracking-tight" style={{ color: chartTheme.exportColor }}>
+                                                    {formatNumber(Math.round(summaryStats.totalExport * 100) / 100)}
+                                                </span>
+                                                <span className="text-[11px] font-bold text-[#8b6f47] dark:text-[#b8a993]">
+                                                    {metric === 'val' ? '₫' : (summaryStats.unit || 'SL')}
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <div
+                                            className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                                            style={{
+                                                backgroundColor: colorToRgba(chartTheme.exportColor, chartTheme.isDark ? 0.16 : 0.10),
+                                                color: chartTheme.exportColor,
+                                            }}
+                                        >
+                                            <ArrowUpRight size={17} strokeWidth={2.4} />
+                                        </div>
+                                    </div>
+
+                                    {/* KPI 3: Tồn kho hiện tại */}
+                                    <div
+                                        className={cn(
+                                            'rounded-2xl px-4 py-2.5 border flex items-center justify-between gap-3 transition-colors',
+                                            isGlassTheme
+                                                ? 'bg-white/55 dark:bg-white/[0.04] border-[#2d5016]/12 dark:border-white/10'
+                                                : 'bg-white/85 dark:bg-white/[0.04] border-[#8b6f47]/15 dark:border-white/10'
+                                        )}
+                                    >
+                                        <div className="min-w-0">
+                                            <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#8b6f47] dark:text-[#b8a993]">
+                                                <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: chartTheme.stockColor }} />
+                                                <span>Tồn kho hiện tại</span>
+                                            </div>
+                                            <div className="flex items-baseline gap-2 mt-0.5 tabular-nums">
+                                                <span className="text-lg sm:text-xl font-black tracking-tight text-slate-900 dark:text-[#f5f1e8]">
+                                                    {formatNumber(Math.round(summaryStats.currentStock * 100) / 100)}
+                                                </span>
+                                                <span className="text-[11px] font-bold text-[#8b6f47] dark:text-[#b8a993]">
+                                                    {summaryStats.unit || 'SL'}
+                                                </span>
+                                                {summaryStats.netFlow !== 0 && (
+                                                    <span
+                                                        className="text-[10px] font-black px-1.5 py-0.5 rounded-md ml-0.5"
+                                                        style={{
+                                                            backgroundColor: colorToRgba(
+                                                                summaryStats.netFlow > 0 ? chartTheme.importColor : chartTheme.exportColor,
+                                                                chartTheme.isDark ? 0.16 : 0.10
+                                                            ),
+                                                            color: summaryStats.netFlow > 0 ? chartTheme.importColor : chartTheme.exportColor,
+                                                        }}
+                                                        title="Chênh lệch Nhập - Xuất trong kỳ"
+                                                    >
+                                                        {summaryStats.netFlow > 0 ? '+' : ''}
+                                                        {formatNumber(Math.round(summaryStats.netFlow * 100) / 100)}
+                                                        {metric === 'val' ? '₫' : ''}
+                                                    </span>
+                                                )}
+                                            </div>
+                                        </div>
+                                        <div
+                                            className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                                            style={{
+                                                backgroundColor: colorToRgba(chartTheme.stockColor, chartTheme.isDark ? 0.16 : 0.11),
+                                                color: chartTheme.stockColor,
+                                            }}
+                                        >
+                                            <Package size={17} strokeWidth={2.2} />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Unified Search + Selected Chips + Segmented Controls Toolbar */}
+                                <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
+                                    {/* Left: Search Input + Inline Selected Product Chips */}
+                                    <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
+                                        <div ref={pickerRef} className="relative w-full sm:w-[290px] lg:w-[320px] shrink-0">
+                                            <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-primary/70 pointer-events-none" />
                                             <input
                                                 ref={inputRef}
                                                 type="text"
@@ -891,114 +1047,165 @@ export default function InventoryTrendModal({
                                                 onKeyDown={handleSearchKeyDown}
                                                 placeholder={
                                                     selectedProducts.length === 0
-                                                        ? 'Tìm & chọn 1 hoặc nhiều sản phẩm để so sánh...'
-                                                        : 'Thêm sản phẩm khác để so sánh trên cùng biểu đồ...'
+                                                        ? 'Chọn sản phẩm để xem hoặc so sánh...'
+                                                        : 'Thêm sản phẩm để so sánh...'
                                                 }
                                                 autoComplete="off"
                                                 className={cn(
-                                                    'w-full h-10 pl-9 pr-9 rounded-xl text-xs sm:text-sm font-black text-slate-800 dark:text-white placeholder:text-slate-400 placeholder:font-bold outline-none focus:ring-2 focus:ring-primary/20 transition-all border',
+                                                    'w-full h-9 pl-9 pr-8 rounded-xl text-xs font-bold text-slate-800 dark:text-white placeholder:text-[#8b6f47]/65 dark:placeholder:text-[#b8a993]/55 outline-none focus:ring-2 focus:ring-primary/20 transition-all border',
                                                     isGlassTheme
-                                                        ? 'bg-white/65 dark:bg-white/[0.07] border-[#2d5016]/14 dark:border-white/12 focus:bg-white/90 dark:focus:bg-white/[0.12]'
-                                                        : 'bg-white dark:bg-slate-900 border-[#8b6f47]/15 dark:border-slate-700/60'
+                                                        ? 'bg-white/65 dark:bg-white/[0.06] border-[#2d5016]/14 dark:border-white/12 focus:bg-white/90 dark:focus:bg-white/[0.12]'
+                                                        : 'bg-white dark:bg-white/[0.05] border-[#8b6f47]/18 dark:border-white/12'
                                                 )}
                                             />
                                             {productSearch && (
                                                 <button
                                                     type="button"
                                                     onClick={() => setProductSearch('')}
-                                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors"
+                                                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors"
                                                 >
-                                                    <X size={14} />
+                                                    <X size={13} />
                                                 </button>
                                             )}
-                                        </div>
 
-                                        {/* POS Resizable Frosted-Glass Dropdown */}
-                                        <Portal>
-                                            <AnimatePresence>
-                                                {dropdownOpen && dropdownCoords.top > 0 && (
-                                                    <ResizableDropdownContainer
-                                                        id="inv-trend-product-dropdown"
-                                                        dropdownKey="inv-trend-product-dropdown"
-                                                        storageKey="pos_product_dropdown_size"
-                                                        coords={dropdownCoords}
-                                                        defaultWidth={720}
-                                                        defaultMaxHeight={440}
-                                                        scrollRef={dropdownScrollRef}
-                                                        itemCount={pickerOptions.length + 1}
-                                                        style={{ zIndex: 250 }}
-                                                    >
-                                                        {/* Option 0: All Products */}
-                                                        <div
-                                                            onMouseEnter={() => setActiveIndex(0)}
-                                                            onMouseDown={(e) => {
-                                                                e.preventDefault();
-                                                                handleToggleProductFromDropdown(null);
-                                                            }}
-                                                            className={cn(
-                                                                'dropdown-item flex items-center justify-between gap-3 cursor-pointer border-b border-[#8b6f47]/15 dark:border-white/10',
-                                                                activeIndex === 0 && 'active'
-                                                            )}
+                                            {/* POS Resizable Frosted-Glass Dropdown */}
+                                            <Portal>
+                                                <AnimatePresence>
+                                                    {dropdownOpen && dropdownCoords.top > 0 && (
+                                                        <ResizableDropdownContainer
+                                                            id="inv-trend-product-dropdown"
+                                                            dropdownKey="inv-trend-product-dropdown"
+                                                            storageKey="pos_product_dropdown_size"
+                                                            coords={dropdownCoords}
+                                                            defaultWidth={720}
+                                                            defaultMaxHeight={440}
+                                                            scrollRef={dropdownScrollRef}
+                                                            itemCount={pickerOptions.length + 1}
+                                                            style={{ zIndex: 250 }}
                                                         >
-                                                            <div className="flex items-center gap-2.5 min-w-0">
-                                                                <Layers size={16} className={activeIndex === 0 ? 'text-white shrink-0' : 'text-primary shrink-0'} />
-                                                                <span className={cn('text-sm font-black tracking-tight', activeIndex === 0 ? 'text-white' : 'text-primary dark:text-[#d4a574]')}>
-                                                                    Tất cả sản phẩm (Tổng hợp)
+                                                            {/* Option 0: All Products */}
+                                                            <div
+                                                                onMouseEnter={() => setActiveIndex(0)}
+                                                                onMouseDown={(e) => {
+                                                                    e.preventDefault();
+                                                                    handleToggleProductFromDropdown(null);
+                                                                }}
+                                                                className={cn(
+                                                                    'dropdown-item flex items-center justify-between gap-3 cursor-pointer border-b border-[#8b6f47]/15 dark:border-white/10',
+                                                                    activeIndex === 0 && 'active'
+                                                                )}
+                                                            >
+                                                                <div className="flex items-center gap-2.5 min-w-0">
+                                                                    <Layers size={16} className={activeIndex === 0 ? 'text-white shrink-0' : 'text-primary shrink-0'} />
+                                                                    <span className={cn('text-sm font-black tracking-tight', activeIndex === 0 ? 'text-white' : 'text-primary dark:text-[#d4a574]')}>
+                                                                        Tất cả sản phẩm (Tổng hợp)
+                                                                    </span>
+                                                                </div>
+                                                                <span className={cn('text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md', activeIndex === 0 ? 'bg-white/20 text-white' : 'bg-primary/10 text-primary')}>
+                                                                    Tổng kho
                                                                 </span>
                                                             </div>
-                                                            <span className={cn('text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md', activeIndex === 0 ? 'bg-white/20 text-white' : 'bg-primary/10 text-primary')}>
-                                                                Tổng kho
-                                                            </span>
-                                                        </div>
 
-                                                        {pickerOptions.length === 0 ? (
-                                                            <div className="px-4 py-8 text-center text-xs font-bold text-slate-400">
-                                                                Không tìm thấy sản phẩm phù hợp
-                                                            </div>
-                                                        ) : (
-                                                            pickerOptions.map((prod, idx) => {
-                                                                const isPicked = selectedIdsSet.has(prod.id);
-                                                                return (
-                                                                    <div key={prod.id} className="relative">
-                                                                        <ProductSearchItem
-                                                                            product={prod}
-                                                                            isActive={activeIndex === idx + 1}
-                                                                            index={idx + 1}
-                                                                            accountingEnabled={false}
-                                                                            onHover={(i) => {
-                                                                                if (activeIndex !== i) setActiveIndex(i);
-                                                                            }}
-                                                                            onSelect={(selectedProd) => handleToggleProductFromDropdown(selectedProd)}
-                                                                        />
-                                                                        {isPicked && (
-                                                                            <span className="pointer-events-none absolute right-3 top-2 px-1.5 py-0.5 rounded-full bg-primary text-white text-[9px] font-black uppercase tracking-wider shadow-xs">
-                                                                                Đang chọn ✓
-                                                                            </span>
-                                                                        )}
-                                                                    </div>
-                                                                );
-                                                            })
-                                                        )}
-                                                    </ResizableDropdownContainer>
+                                                            {pickerOptions.length === 0 ? (
+                                                                <div className="px-4 py-8 text-center text-xs font-bold text-slate-400">
+                                                                    Không tìm thấy sản phẩm phù hợp
+                                                                </div>
+                                                            ) : (
+                                                                pickerOptions.map((prod, idx) => {
+                                                                    const isPicked = selectedIdsSet.has(prod.id);
+                                                                    return (
+                                                                        <div key={prod.id} className="relative">
+                                                                            <ProductSearchItem
+                                                                                product={prod}
+                                                                                isActive={activeIndex === idx + 1}
+                                                                                index={idx + 1}
+                                                                                accountingEnabled={false}
+                                                                                onHover={(i) => {
+                                                                                    if (activeIndex !== i) setActiveIndex(i);
+                                                                                }}
+                                                                                onSelect={(selectedProd) => handleToggleProductFromDropdown(selectedProd)}
+                                                                            />
+                                                                            {isPicked && (
+                                                                                <span className="pointer-events-none absolute right-3 top-2 px-1.5 py-0.5 rounded-full bg-primary text-white text-[9px] font-black uppercase tracking-wider shadow-xs">
+                                                                                    Đang chọn ✓
+                                                                                </span>
+                                                                            )}
+                                                                        </div>
+                                                                    );
+                                                                })
+                                                            )}
+                                                        </ResizableDropdownContainer>
+                                                    )}
+                                                </AnimatePresence>
+                                            </Portal>
+                                        </div>
+
+                                        {/* Inline Selected Product Chips */}
+                                        {selectedProducts.length > 0 && (
+                                            <div className="flex flex-wrap items-center gap-1.5">
+                                                {selectedProducts.map((prod, idx) => {
+                                                    const color = isMultiMode
+                                                        ? chartTheme.seriesPalette[idx % chartTheme.seriesPalette.length].hex
+                                                        : chartTheme.primary;
+                                                    return (
+                                                        <span
+                                                            key={prod.id}
+                                                            className={cn(
+                                                                'inline-flex items-center gap-1.5 pl-2.5 pr-1.5 h-8 rounded-xl text-[11px] font-black text-slate-700 dark:text-slate-200 border',
+                                                                isGlassTheme
+                                                                    ? 'bg-white/65 dark:bg-white/[0.07] border-[#2d5016]/14 dark:border-white/12'
+                                                                    : 'bg-white dark:bg-white/[0.06] border-[#8b6f47]/18 dark:border-white/12'
+                                                            )}
+                                                        >
+                                                            <span
+                                                                className="w-2 h-2 rounded-full shrink-0"
+                                                                style={{ backgroundColor: color }}
+                                                            />
+                                                            <span className="max-w-[175px] truncate" title={prod.name}>
+                                                                {prod.name}
+                                                            </span>
+                                                            {prod.unit && (
+                                                                <span className="text-[10px] font-bold text-[#8b6f47] dark:text-[#b8a993]">
+                                                                    ({prod.unit})
+                                                                </span>
+                                                            )}
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleRemoveProduct(prod.id)}
+                                                                className="p-0.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                                                                title="Bỏ sản phẩm này"
+                                                            >
+                                                                <X size={12} />
+                                                            </button>
+                                                        </span>
+                                                    );
+                                                })}
+                                                {selectedProducts.length >= 2 && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => onChangeSelectedProducts?.([])}
+                                                        className="px-2 h-8 rounded-xl text-[11px] font-bold text-[#8b6f47] hover:text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                                                    >
+                                                        Xóa hết
+                                                    </button>
                                                 )}
-                                            </AnimatePresence>
-                                        </Portal>
+                                            </div>
+                                        )}
                                     </div>
 
-                                    {/* Segmented Toggles (borderless) */}
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        {/* Flow Filter when comparing 2+ products */}
+                                    {/* Right: Segmented Toggles */}
+                                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                                         {isMultiMode && (
                                             <div className={cn(
-                                                'inline-flex rounded-full p-0.5 text-[11px] font-black border',
+                                                'inline-flex rounded-xl p-0.5 text-[11px] font-black border',
                                                 isGlassTheme
                                                     ? 'bg-white/55 dark:bg-white/[0.06] border-[#2d5016]/12 dark:border-white/10'
-                                                    : 'bg-[#8b6f47]/10 dark:bg-slate-800/80 border-transparent'
+                                                    : 'bg-[#ede6d8]/75 dark:bg-white/[0.06] border-[#8b6f47]/14 dark:border-white/10'
                                             )}>
                                                 <button
                                                     type="button"
                                                     onClick={() => setFlowMode('both')}
-                                                    className={cn('px-2.5 py-1.5 rounded-full transition-all', flowMode === 'both' ? 'bg-primary text-white shadow-sm' : 'text-slate-500 hover:text-primary')}
+                                                    className={cn('px-2.5 py-1.5 rounded-lg transition-all cursor-pointer', flowMode === 'both' ? 'bg-primary text-white shadow-xs' : 'text-[#7b6340] dark:text-[#b8a993] hover:text-primary')}
                                                     title="Nét liền = Xuất, Nét đứt = Nhập"
                                                 >
                                                     Nhập & Xuất
@@ -1006,14 +1213,16 @@ export default function InventoryTrendModal({
                                                 <button
                                                     type="button"
                                                     onClick={() => setFlowMode('export')}
-                                                    className={cn('px-2.5 py-1.5 rounded-full transition-all', flowMode === 'export' ? 'bg-orange-600 text-white shadow-sm' : 'text-slate-500 hover:text-orange-600')}
+                                                    style={flowMode === 'export' ? { backgroundColor: chartTheme.exportColor } : undefined}
+                                                    className={cn('px-2.5 py-1.5 rounded-lg transition-all cursor-pointer', flowMode === 'export' ? 'text-white shadow-xs' : 'text-[#7b6340] dark:text-[#b8a993] hover:text-primary')}
                                                 >
                                                     Chỉ Xuất
                                                 </button>
                                                 <button
                                                     type="button"
                                                     onClick={() => setFlowMode('import')}
-                                                    className={cn('px-2.5 py-1.5 rounded-full transition-all', flowMode === 'import' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-500 hover:text-blue-600')}
+                                                    style={flowMode === 'import' ? { backgroundColor: chartTheme.importColor } : undefined}
+                                                    className={cn('px-2.5 py-1.5 rounded-lg transition-all cursor-pointer', flowMode === 'import' ? 'text-white shadow-xs' : 'text-[#7b6f47] dark:text-[#b8a993] hover:text-primary')}
                                                 >
                                                     Chỉ Nhập
                                                 </button>
@@ -1021,37 +1230,37 @@ export default function InventoryTrendModal({
                                         )}
 
                                         <div className={cn(
-                                            'inline-flex rounded-full p-0.5 text-[11px] font-black border',
+                                            'inline-flex rounded-xl p-0.5 text-[11px] font-black border',
                                             isGlassTheme
                                                 ? 'bg-white/55 dark:bg-white/[0.06] border-[#2d5016]/12 dark:border-white/10'
-                                                : 'bg-[#8b6f47]/10 dark:bg-slate-800/80 border-transparent'
+                                                : 'bg-[#ede6d8]/75 dark:bg-white/[0.06] border-[#8b6f47]/14 dark:border-white/10'
                                         )}>
                                             <button
                                                 type="button"
                                                 onClick={() => setMetric('qty')}
-                                                className={cn('px-3 py-1.5 rounded-full transition-all', metric === 'qty' ? 'bg-primary text-white shadow-sm' : 'text-slate-500 hover:text-primary')}
+                                                className={cn('px-3 py-1.5 rounded-lg transition-all cursor-pointer', metric === 'qty' ? 'bg-primary text-white shadow-xs' : 'text-[#7b6340] dark:text-[#b8a993] hover:text-primary')}
                                             >
                                                 Số lượng
                                             </button>
                                             <button
                                                 type="button"
                                                 onClick={() => setMetric('val')}
-                                                className={cn('px-3 py-1.5 rounded-full transition-all', metric === 'val' ? 'bg-primary text-white shadow-sm' : 'text-slate-500 hover:text-primary')}
+                                                className={cn('px-3 py-1.5 rounded-lg transition-all cursor-pointer', metric === 'val' ? 'bg-primary text-white shadow-xs' : 'text-[#7b6340] dark:text-[#b8a993] hover:text-primary')}
                                             >
                                                 Giá trị
                                             </button>
                                         </div>
 
                                         <div className={cn(
-                                            'inline-flex rounded-full p-0.5 text-[11px] font-black border',
+                                            'inline-flex rounded-xl p-0.5 text-[11px] font-black border',
                                             isGlassTheme
                                                 ? 'bg-white/55 dark:bg-white/[0.06] border-[#2d5016]/12 dark:border-white/10'
-                                                : 'bg-[#8b6f47]/10 dark:bg-slate-800/80 border-transparent'
+                                                : 'bg-[#ede6d8]/75 dark:bg-white/[0.06] border-[#8b6f47]/14 dark:border-white/10'
                                         )}>
                                             <button
                                                 type="button"
                                                 onClick={() => setChartType('line')}
-                                                className={cn('px-3 py-1.5 rounded-full transition-all flex items-center gap-1', chartType === 'line' ? 'bg-primary text-white shadow-sm' : 'text-slate-500 hover:text-primary')}
+                                                className={cn('px-3 py-1.5 rounded-lg transition-all flex items-center gap-1 cursor-pointer', chartType === 'line' ? 'bg-primary text-white shadow-xs' : 'text-[#7b6340] dark:text-[#b8a993] hover:text-primary')}
                                                 title="Biểu đồ đường (xu hướng)"
                                             >
                                                 <TrendingUp size={13} /> Đường
@@ -1059,7 +1268,7 @@ export default function InventoryTrendModal({
                                             <button
                                                 type="button"
                                                 onClick={() => setChartType('bar')}
-                                                className={cn('px-3 py-1.5 rounded-full transition-all flex items-center gap-1', chartType === 'bar' ? 'bg-primary text-white shadow-sm' : 'text-slate-500 hover:text-primary')}
+                                                className={cn('px-3 py-1.5 rounded-lg transition-all flex items-center gap-1 cursor-pointer', chartType === 'bar' ? 'bg-primary text-white shadow-xs' : 'text-[#7b6340] dark:text-[#b8a993] hover:text-primary')}
                                                 title="Biểu đồ cột"
                                             >
                                                 <BarChart3 size={13} /> Cột
@@ -1068,77 +1277,37 @@ export default function InventoryTrendModal({
                                     </div>
                                 </div>
 
-                                {/* Selected Products Chips Bar */}
-                                {selectedProducts.length > 0 && (
-                                    <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                                        {selectedProducts.map((prod, idx) => {
-                                            const color = isMultiMode
-                                                ? SERIES_PALETTE[idx % SERIES_PALETTE.length].hex
-                                                : '#2d5016';
-                                            return (
-                                                <span
-                                                    key={prod.id}
-                                                    className={cn(
-                                                        'inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-full text-xs font-black text-slate-700 dark:text-slate-200 shadow-2xs border',
-                                                        isGlassTheme
-                                                            ? 'bg-white/65 dark:bg-white/[0.08] border-[#2d5016]/14 dark:border-white/12'
-                                                            : 'bg-white dark:bg-slate-900 border-[#8b6f47]/15 dark:border-slate-700'
-                                                    )}
-                                                >
-                                                    <span
-                                                        className="w-2.5 h-2.5 rounded-full shrink-0"
-                                                        style={{ backgroundColor: color }}
-                                                    />
-                                                    <span className="max-w-[200px] truncate" title={prod.name}>
-                                                        {prod.name}
-                                                    </span>
-                                                    {prod.unit && (
-                                                        <span className="text-[10px] font-bold text-slate-400">
-                                                            ({prod.unit})
-                                                        </span>
-                                                    )}
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => handleRemoveProduct(prod.id)}
-                                                        className="p-0.5 rounded-full text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition-colors"
-                                                        title="Bỏ sản phẩm này"
-                                                    >
-                                                        <X size={12} />
-                                                    </button>
-                                                </span>
-                                            );
-                                        })}
-                                        {selectedProducts.length >= 2 && (
-                                            <button
-                                                type="button"
-                                                onClick={() => onChangeSelectedProducts?.([])}
-                                                className="px-2.5 py-1 rounded-full text-[11px] font-black text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition-colors"
-                                            >
-                                                Xóa hết
-                                            </button>
-                                        )}
-                                    </div>
-                                )}
-                            </div>
-
-                            {/* Modal Body: Full-size Chart Only */}
-                            <div className="flex-1 p-4 sm:p-5 min-h-0 flex flex-col">
-                                <div className="flex-1 w-full min-h-[300px] rounded-2xl p-2 relative">
+                                {/* 3. Framed Chart Canvas Card */}
+                                <div
+                                    className={cn(
+                                        'flex-1 w-full min-h-[280px] rounded-2xl border p-4 sm:p-5 relative flex flex-col',
+                                        isGlassTheme
+                                            ? 'bg-white/55 dark:bg-white/[0.03] border-[#2d5016]/12 dark:border-white/10'
+                                            : 'bg-white/90 dark:bg-white/[0.03] border-[#8b6f47]/15 dark:border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.6)]'
+                                    )}
+                                >
                                     {loading ? (
-                                        <div className="flex items-center justify-center h-full">
-                                            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary"></div>
+                                        <div className="flex flex-col items-center justify-center h-full gap-2.5">
+                                            <div className="animate-spin rounded-full h-9 w-9 border-2 border-primary/20 border-t-primary"></div>
+                                            <span className="text-[11px] font-bold text-[#8b6f47] dark:text-[#b8a993]">
+                                                Đang tải dữ liệu biểu đồ...
+                                            </span>
                                         </div>
                                     ) : chartConfig ? (
-                                        chartType === 'bar'
-                                            ? <Bar data={chartConfig} options={chartOptions} />
-                                            : <Line data={chartConfig} options={chartOptions} />
+                                        <div className="flex-1 min-h-0 w-full relative">
+                                            {chartType === 'bar'
+                                                ? <Bar data={chartConfig} options={chartOptions} />
+                                                : <Line data={chartConfig} options={chartOptions} />}
+                                        </div>
                                     ) : (
-                                        <div className="flex flex-col items-center justify-center h-full text-slate-400 gap-2 text-center px-4">
-                                            <BarChart3 size={36} className="opacity-30" />
-                                            <p className="text-xs font-bold uppercase tracking-wider">
+                                        <div className="flex flex-col items-center justify-center h-full text-[#8b6f47] dark:text-[#b8a993] gap-2 text-center px-4">
+                                            <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mb-1">
+                                                <BarChart3 size={24} />
+                                            </div>
+                                            <p className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-200">
                                                 Chưa có dữ liệu nhập / xuất trong khoảng thời gian này
                                             </p>
-                                            <p className="text-[11px] text-slate-400">
+                                            <p className="text-[11px] opacity-80">
                                                 Thử đổi khoảng thời gian (Theo Năm / Tất Cả) hoặc chọn sản phẩm khác
                                             </p>
                                         </div>

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { m, AnimatePresence } from 'framer-motion';
 import {
     BrainCircuit, Sparkles, Send, Trash2, ShoppingCart,
-    Check, Leaf, X, Copy,
+    Check, Leaf, Sprout, X, Copy,
     CheckCheck, Image as ImageIcon,
     FlaskConical, Droplets, Maximize2, Minimize2,
     BarChart3, TrendingUp, Bot, FileText,
@@ -1141,15 +1141,16 @@ const SpotlightStudio = React.memo(function SpotlightStudio({
             >
                 <form
                     onSubmit={(e) => { e.preventDefault(); handleSend(); }}
-                    className="relative w-full rounded-3xl bg-white/45 dark:bg-black/40 backdrop-blur-2xl border border-white/60 dark:border-white/15 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.08)] dark:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.7)] p-3 sm:p-4 transition-all focus-within:border-emerald-500/70 focus-within:ring-4 focus-within:ring-emerald-500/10"
+                    className="ai-spotlight-box relative w-full rounded-2xl bg-white/70 dark:bg-slate-900/65 backdrop-blur-xl border border-primary/15 dark:border-white/15 shadow-lg p-3 sm:p-4 transition-colors focus-within:border-primary/50"
                 >
                     {/* Selected Images Carousel inside Spotlight */}
                     {selectedImages.length > 0 && (
-                        <div className="mb-2.5 p-2 rounded-2xl bg-emerald-50/70 dark:bg-[#091811] border border-emerald-500/20 flex items-center justify-between gap-2">
+                        <div className="mb-2.5 p-2 rounded-xl bg-primary/[0.07] dark:bg-emerald-950/40 border border-primary/20 flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2 overflow-x-auto custom-scrollbar py-0.5">
-                                <span className="text-[10px] font-black uppercase text-emerald-800 dark:text-emerald-400 whitespace-nowrap flex items-center gap-1">
-                                    <span>📸 Ảnh khám bệnh:</span>
-                                    <span className="text-[9px] px-1.5 py-0.2 bg-emerald-200/80 dark:bg-emerald-800/60 rounded-full font-black">
+                                <span className="text-[10px] font-black uppercase text-primary dark:text-emerald-400 whitespace-nowrap flex items-center gap-1.5">
+                                    <Camera size={12} />
+                                    <span>Ảnh khám bệnh:</span>
+                                    <span className="text-[9px] px-1.5 py-0.2 bg-primary/15 dark:bg-emerald-800/60 rounded-full font-black tabular-nums">
                                         {selectedImages.length}/4
                                     </span>
                                 </span>
@@ -1312,38 +1313,31 @@ const SpotlightStudio = React.memo(function SpotlightStudio({
             </m.div>
 
             {/* 3. Quick Command Grid (6 Tiles) */}
-            <m.div
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, delay: 0.1, ease: "easeOut" }}
-                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3 max-w-3xl mx-auto w-full mt-4"
-            >
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3 max-w-3xl mx-auto w-full mt-4">
                 {heroInfo.tiles.map((tile, tIdx) => {
                     const IconComponent = tile.icon;
                     return (
-                        <m.button
+                        <button
                             key={tIdx}
                             type="button"
-                            whileHover={{ y: -2, scale: 1.01 }}
-                            whileTap={{ scale: 0.98 }}
                             onClick={tile.onClick}
-                            className="p-3 sm:p-3.5 rounded-2xl bg-white/40 dark:bg-black/35 hover:bg-white/60 dark:hover:bg-black/50 backdrop-blur-xl border border-white/50 dark:border-white/10 hover:border-emerald-500/40 dark:hover:border-emerald-500/40 text-left transition-all group cursor-pointer shadow-2xs hover:shadow-md flex items-start gap-3"
+                            className="ai-quick-card p-3 sm:p-3.5 rounded-2xl bg-white/65 dark:bg-slate-900/55 hover:bg-white/90 dark:hover:bg-slate-800/75 border border-primary/12 dark:border-white/10 hover:border-primary/35 text-left transition-all group cursor-pointer shadow-2xs hover:shadow-sm flex items-start gap-3 active:scale-[0.99]"
                         >
-                            <div className={cn("w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform shadow-2xs mt-0.5", tile.badgeStyle)}>
-                                <IconComponent size={18} className={tile.iconColor} />
+                            <div className={cn("w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 shadow-2xs mt-0.5", tile.badgeStyle)}>
+                                <IconComponent size={17} className={tile.iconColor} />
                             </div>
                             <div className="min-w-0 flex-1">
-                                <h4 className="font-extrabold text-xs sm:text-sm text-stone-900 dark:text-white group-hover:text-emerald-700 dark:group-hover:text-emerald-300 truncate">
+                                <h4 className="font-extrabold text-xs sm:text-sm text-stone-900 dark:text-white group-hover:text-primary dark:group-hover:text-emerald-300 truncate">
                                     {tile.title}
                                 </h4>
                                 <p className="text-[11px] text-stone-500 dark:text-stone-400 font-medium mt-0.5 line-clamp-2 leading-relaxed">
                                     {tile.desc}
                                 </p>
                             </div>
-                        </m.button>
+                        </button>
                     );
                 })}
-            </m.div>
+            </div>
         </div>
     );
 });
@@ -1782,7 +1776,7 @@ const CockpitLeftPanel = React.memo(function CockpitLeftPanel({
     return (
         <aside
             style={asideStyle}
-            className="hidden xl:flex w-72 2xl:w-80 flex-col shrink-0 rounded-3xl border border-white/40 dark:border-white/10 shadow-lg shadow-black/5 dark:shadow-black/20 my-2 sm:my-2.5 ml-2.5 sm:ml-3 mr-1 sm:mr-1.5 overflow-hidden z-10 select-none transition-all backdrop-blur-2xl"
+            className="ai-cockpit-panel hidden xl:flex w-72 2xl:w-80 flex-col shrink-0 rounded-2xl border border-primary/15 dark:border-white/10 shadow-sm my-2 sm:my-2.5 ml-2.5 sm:ml-3 mr-1 sm:mr-1.5 overflow-hidden z-10 select-none transition-colors backdrop-blur-xl"
         >
             {/* Header */}
             <div className="p-3.5 border-b border-black/[0.06] dark:border-white/[0.08] shrink-0 bg-transparent">
@@ -1801,11 +1795,6 @@ const CockpitLeftPanel = React.memo(function CockpitLeftPanel({
                             </p>
                         </div>
                     </div>
-                    <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25">
-                        {isSearching
-                            ? `Tìm thấy ${filteredItems.length} mục`
-                            : `${Math.min(10, filteredItems.length)} / ${allStoreActives.length} mục`}
-                    </span>
                 </div>
 
                 {/* Search Bar */}
@@ -1982,7 +1971,7 @@ const CockpitRightPanel = React.memo(function CockpitRightPanel({
     return (
         <aside
             style={asideStyle}
-            className="hidden xl:flex w-72 2xl:w-80 flex-col shrink-0 rounded-3xl border border-white/40 dark:border-white/10 shadow-md shadow-black/5 dark:shadow-black/20 my-2 sm:my-2.5 mr-2.5 sm:mr-3 ml-1 sm:ml-1.5 overflow-hidden z-10 select-none transition-all backdrop-blur-2xl"
+            className="ai-cockpit-panel hidden xl:flex w-72 2xl:w-80 flex-col shrink-0 rounded-2xl border border-primary/15 dark:border-white/10 shadow-sm my-2 sm:my-2.5 mr-2.5 sm:mr-3 ml-1 sm:ml-1.5 overflow-hidden z-10 select-none transition-colors backdrop-blur-xl"
         >
             {/* Header Cẩm Nang Dược Học */}
             <div className="p-3.5 border-b border-black/[0.06] dark:border-white/[0.08] shrink-0 bg-transparent">
@@ -2477,23 +2466,23 @@ const ChatMessageBubble = React.memo(function ChatMessageBubble({
 
             <div
                 className={`relative select-text ${msg.role === 'user'
-                        ? 'max-w-[85%] rounded-2xl rounded-br-xs sm:rounded-[20px] sm:rounded-br-[4px] px-4 py-2.5 sm:px-4.5 sm:py-3 text-white bg-emerald-600 shadow-md shadow-emerald-950/20 border border-emerald-500/40'
-                        : 'max-w-[88%] bg-white/85 dark:bg-[#0c1a14]/90 backdrop-blur-2xl border border-emerald-500/25 dark:border-emerald-500/30 rounded-3xl rounded-tl-md sm:rounded-3xl sm:rounded-tl-lg p-4 sm:p-5 shadow-[0_10px_30px_rgba(0,0,0,0.06),0_1px_3px_rgba(16,185,129,0.08)] dark:shadow-[0_14px_40px_rgba(0,0,0,0.5),0_0_20px_rgba(16,185,129,0.08)] text-stone-800 dark:text-stone-100 overflow-hidden'
+                        ? 'ai-user-bubble max-w-[85%] rounded-2xl rounded-br-xs px-4 py-2.5 sm:px-4.5 sm:py-3 text-white bg-primary shadow-sm border border-primary/30'
+                        : 'ai-model-bubble max-w-[88%] bg-white/85 dark:bg-[#0c1a14]/90 backdrop-blur-xl border border-primary/18 dark:border-emerald-500/25 rounded-2xl rounded-tl-md p-4 sm:p-5 shadow-sm text-stone-800 dark:text-stone-100 overflow-hidden'
                     }`}
             >
                 {/* Model hardware top shine / light ray */}
                 {msg.role === 'model' && (
-                    <div className="absolute inset-x-6 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-emerald-400/50 dark:via-emerald-400/30 to-transparent pointer-events-none rounded-t-full" />
+                    <div className="absolute inset-x-6 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-primary/35 dark:via-emerald-400/30 to-transparent pointer-events-none rounded-t-full" />
                 )}
 
                 {/* Model Header with Brand Badge & Quick Actions */}
                 {msg.role === 'model' && (
-                    <div className="flex items-center justify-between gap-2 mb-3 pb-2.5 border-b border-emerald-500/15 dark:border-emerald-500/20 select-none">
+                    <div className="flex items-center justify-between gap-2 mb-3 pb-2.5 border-b border-primary/12 dark:border-emerald-500/20 select-none">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-emerald-500/15 to-teal-500/15 border border-emerald-500/30 text-emerald-800 dark:text-emerald-300 font-black text-[11px] shadow-2xs">
-                                <span>🌾</span>
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-primary/10 dark:bg-emerald-500/15 border border-primary/20 dark:border-emerald-500/30 text-primary dark:text-emerald-300 font-black text-[11px]">
+                                <Sprout size={12} className="shrink-0" />
                                 <span>{(mascot?.name && !mascot.name.includes('Lyang')) ? mascot.name : 'Lí An'}</span>
-                                <span className="text-[9px] px-1 py-0.2 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold uppercase tracking-wider">AI</span>
+                                <span className="text-[9px] px-1 py-0.2 rounded-full bg-primary/15 dark:bg-emerald-500/20 text-primary dark:text-emerald-300 font-bold uppercase tracking-wider">AI</span>
                             </span>
                             <span className="inline-flex items-center gap-1 text-[9.5px] font-bold px-2 py-0.5 rounded-full bg-amber-500/12 dark:bg-amber-400/10 text-amber-900 dark:text-amber-300 border border-amber-500/30">
                                 <Sparkles size={10} className="text-amber-500" />
@@ -4802,7 +4791,7 @@ Nếu không có sản phẩm phù hợp trong kho, xuất:
                                     exit={{ opacity: 0, scale: 0.94, y: -8 }}
                                     transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
                                     className={cn(
-                                        "absolute top-[58px] sm:top-[62px] right-3 sm:right-4 w-[calc(100%-24px)] sm:w-96 max-w-[390px] max-h-[calc(100%-76px)] rounded-2xl bg-white dark:bg-[#0c1813] shadow-2xl p-3.5 text-stone-800 dark:text-stone-100 z-[250] flex flex-col ring-1 ring-black/10 dark:ring-white/10 border border-stone-200/50 dark:border-white/10",
+                                        "ai-settings-popover absolute top-[58px] sm:top-[62px] right-3 sm:right-4 w-[calc(100%-24px)] sm:w-96 max-w-[390px] max-h-[calc(100%-76px)] rounded-2xl bg-white dark:bg-[#0c1813] shadow-2xl p-3.5 text-stone-800 dark:text-stone-100 z-[250] flex flex-col ring-1 ring-black/10 dark:ring-white/10 border border-stone-200/50 dark:border-white/10",
                                         isStandalone ? "sm:right-[max(1rem,calc((100%-56rem)/2+1rem))]" : ""
                                     )}
                                 >
@@ -4840,13 +4829,13 @@ Nếu không có sản phẩm phù hợp trong kho, xuất:
                                                     type="button"
                                                     onClick={handleToggleDark}
                                                     className={cn(
-                                                        "px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer",
+                                                        "px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5",
                                                         isDark
                                                             ? "bg-amber-400/20 text-amber-300 border border-amber-400/30 hover:bg-amber-400/30"
                                                             : "bg-stone-200 text-stone-700 hover:bg-stone-300"
                                                     )}
                                                 >
-                                                    {isDark ? '☀️ Bật Sáng' : '🌙 Bật Tối'}
+                                                    {isDark ? <><Sun size={12} /> Bật Sáng</> : <><Moon size={12} /> Bật Tối</>}
                                                 </button>
                                             </div>
 
@@ -5084,125 +5073,122 @@ Nếu không có sản phẩm phù hợp trong kho, xuất:
                             )}
                         </AnimatePresence>
 
+                        {/* Unified Single-Row 3-Theme Header: Clock | Mode Switcher | Action Cluster */}
                         <div
                             onPointerDown={handleHeaderDragStart}
                             onDoubleClick={(e) => {
-                                // Chỉ đặt lại vị trí khi click đúp trực tiếp vào nền thanh tiêu đề trống, tuyệt đối không kích hoạt khi click nút cài đặt/công cụ
                                 if (e.target === e.currentTarget || e.target.closest('.header-drag-area')) {
                                     handleResetPosition();
                                 }
                             }}
-                            className={`px-3.5 sm:px-5 ${isDoctorOnly ? 'py-3 sm:py-3.5' : 'py-3'} flex items-center justify-between text-stone-800 dark:text-stone-100 shrink-0 select-none relative transition-colors bg-transparent ${!isStandalone ? 'cursor-grab active:cursor-grabbing header-drag-area' : ''}`}
+                            className={`ai-header-bar px-3.5 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-stone-800 dark:text-stone-100 shrink-0 select-none relative transition-colors bg-transparent ${!isStandalone ? 'cursor-grab active:cursor-grabbing header-drag-area' : ''}`}
                             title={!isStandalone ? "Nhấn giữ thanh tiêu đề để di chuyển khung chat tùy ý (Click đúp vùng trống để về cạnh Lí An)" : ""}
                         >
-                            <div className={cn("flex items-center justify-between w-full pointer-events-none", isStandalone ? "w-full" : "")}>
-                                <div className="flex items-center gap-2 sm:gap-2.5 relative z-10 min-w-0 pointer-events-auto">
-                                    {/* Grip Indicator */}
-                                    {!isStandalone && (
-                                        <div className="text-stone-400 dark:text-stone-500 opacity-40 hover:opacity-100 transition-opacity cursor-grab active:cursor-grabbing shrink-0" title="Nhấn giữ để di chuyển">
-                                            <GripHorizontal size={14} />
-                                        </div>
-                                    )}
+                            {/* Left: Grip + Clock */}
+                            <div className="flex items-center gap-2 relative z-10 min-w-0 shrink-0">
+                                {!isStandalone && (
+                                    <div className="text-stone-400 dark:text-stone-500 opacity-40 hover:opacity-100 transition-opacity cursor-grab active:cursor-grabbing shrink-0" title="Nhấn giữ để di chuyển">
+                                        <GripHorizontal size={14} />
+                                    </div>
+                                )}
+                                <HeavyClock variant="purchase" />
+                            </div>
 
-                                    {/* Đồng hồ bên POS (HeavyClock) thay thế toàn bộ cụm Avatar + Tiêu đề */}
-                                    <HeavyClock variant="purchase" />
-                                </div>
-
-                                {/* Action Toolbar */}
+                            {/* Center: 3-Theme Segmented Mode Switcher (Merged on Header!) */}
+                            {!isDoctorOnly && (
                                 <div
                                     onPointerDown={(e) => e.stopPropagation()}
                                     onDoubleClick={(e) => e.stopPropagation()}
-                                    className="flex items-center gap-1.5 sm:gap-2 relative z-20 shrink-0 pointer-events-auto"
+                                    className="ai-mode-bar pos-card flex items-center p-1 rounded-2xl gap-0.5 overflow-x-auto no-scrollbar relative z-20"
                                 >
-                                    {/* Nút Ca khám mới (chỉ hiện khi đang trong phiên chat, đưa về Spotlight Studio) */}
-                                    {!isInitialWelcome && (
-                                        <button
-                                            type="button"
-                                            onClick={handleClearChat}
-                                            onPointerDown={(e) => e.stopPropagation()}
-                                            onDoubleClick={(e) => e.stopPropagation()}
-                                            title="Bắt đầu ca khám mới (trở về Spotlight Studio)"
-                                            className="w-8 h-8 flex items-center justify-center rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-90 text-white transition-all shadow-sm shadow-emerald-950/20 cursor-pointer"
-                                        >
-                                            <RotateCcw size={15} />
-                                        </button>
-                                    )}
-
-                                    {/* Nút Cài đặt mở Popover (Darkmode, Cỡ chữ & AI Studio Models) */}
-                                    <button
-                                        ref={settingsBtnRef}
-                                        type="button"
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            setShowSettings(prev => !prev);
-                                        }}
-                                        onPointerDown={(e) => e.stopPropagation()}
-                                        onDoubleClick={(e) => e.stopPropagation()}
-                                        title="Cài đặt Lí An AI (Giao diện, Cỡ chữ & AI Studio Models)"
-                                        className={cn(
-                                            "w-8 h-8 flex items-center justify-center rounded-xl border transition-all active:scale-90 cursor-pointer shadow-2xs",
-                                            showSettings
-                                                ? "bg-emerald-600 text-white border-emerald-600 shadow-md shadow-emerald-950/20"
-                                                : "bg-black/[0.04] hover:bg-black/[0.08] dark:bg-white/[0.08] dark:hover:bg-white/15 text-stone-700 dark:text-stone-200 border-black/[0.06] dark:border-white/10"
-                                        )}
-                                    >
-                                        <Settings size={15} />
-                                    </button>
-
-                                    {/* Nút Xóa lịch sử chat */}
-                                    <button
-                                        type="button"
-                                        onClick={handleClearChat}
-                                        onPointerDown={(e) => e.stopPropagation()}
-                                        onDoubleClick={(e) => e.stopPropagation()}
-                                        title="Làm mới cuộc trò chuyện"
-                                        className="w-8 h-8 flex items-center justify-center bg-black/[0.04] hover:bg-black/[0.08] dark:bg-white/[0.08] dark:hover:bg-white/15 active:scale-90 text-stone-600 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white rounded-xl border border-black/[0.06] dark:border-white/10 transition-all cursor-pointer shadow-2xs"
-                                    >
-                                        <Trash2 size={15} />
-                                    </button>
-
-                                    {!isDoctorOnly && !isStandalone && (
-                                        <button
-                                            type="button"
-                                            onClick={onClose}
-                                            onPointerDown={(e) => e.stopPropagation()}
-                                            onDoubleClick={(e) => e.stopPropagation()}
-                                            title="Đóng (ESC)"
-                                            className="w-8 h-8 flex items-center justify-center bg-rose-500/15 hover:bg-rose-500 text-rose-600 hover:text-white dark:bg-rose-500/25 dark:hover:bg-rose-500 dark:text-rose-300 dark:hover:text-white rounded-xl border border-rose-500/25 transition-all active:scale-90 cursor-pointer shadow-2xs ml-0.5"
-                                        >
-                                            <X size={16} />
-                                        </button>
-                                    )}
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Mode Segmented Tab Switcher */}
-                        {!isDoctorOnly && (
-                            <div className="px-3 sm:px-4 py-1.5 shrink-0 select-none">
-                                <div className={cn("flex items-center gap-1.5 p-1 bg-black/[0.04] dark:bg-white/[0.06] rounded-2xl border border-black/[0.06] dark:border-white/10 shadow-2xs", isStandalone ? "max-w-4xl mx-auto" : "")}>
-                                    {MODES.map((m) => {
-                                        const IconComponent = m.icon;
-                                        const isActive = activeMode === m.id;
+                                    {MODES.map((modeItem) => {
+                                        const IconComponent = modeItem.icon;
+                                        const isActive = activeMode === modeItem.id;
                                         return (
                                             <button
-                                                key={m.id}
+                                                key={modeItem.id}
                                                 type="button"
-                                                onClick={() => handleSwitchMode(m.id)}
-                                                title={m.desc}
-                                                className={`flex-1 py-1.5 px-2.5 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer select-none active:scale-95 ${isActive
-                                                        ? `${m.activeBg} text-white shadow-md shadow-emerald-950/20 scale-[1.01]`
-                                                        : 'text-stone-700 dark:text-stone-300 hover:bg-black/[0.06] dark:hover:bg-white/10 hover:text-stone-900 dark:hover:text-white'
-                                                    }`}
+                                                onClick={() => handleSwitchMode(modeItem.id)}
+                                                title={modeItem.desc}
+                                                className={cn(
+                                                    "ai-mode-btn relative px-3 py-1.5 rounded-xl text-[11px] font-extrabold tracking-wide transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap select-none",
+                                                    isActive
+                                                        ? "is-active text-primary dark:text-emerald-300"
+                                                        : "text-slate-600/85 dark:text-slate-300/80 hover:text-primary dark:hover:text-emerald-300"
+                                                )}
                                             >
-                                                <IconComponent size={13} className={isActive ? 'text-white' : 'opacity-70'} />
-                                                <span className="truncate tracking-tight">{m.label}</span>
+                                                {isActive && (
+                                                    <m.div
+                                                        layoutId="aiModeTabIndicator"
+                                                        className="ai-mode-active-pill absolute inset-0 rounded-xl"
+                                                        transition={{ type: "spring", stiffness: 460, damping: 34, mass: 0.7 }}
+                                                    />
+                                                )}
+                                                <IconComponent size={13} className="relative z-10 shrink-0" />
+                                                <span className="relative z-10">{modeItem.label}</span>
                                             </button>
                                         );
                                     })}
                                 </div>
+                            )}
+
+                            {/* Right: Unified Theme Action Cluster */}
+                            <div
+                                onPointerDown={(e) => e.stopPropagation()}
+                                onDoubleClick={(e) => e.stopPropagation()}
+                                className="ai-action-cluster pos-card flex items-center p-1 rounded-2xl gap-1 relative z-20 shrink-0"
+                            >
+                                {!isInitialWelcome && (
+                                    <button
+                                        type="button"
+                                        onClick={handleClearChat}
+                                        title="Bắt đầu ca khám mới (trở về Spotlight Studio)"
+                                        className="px-2.5 py-1.5 flex items-center gap-1.5 rounded-xl bg-primary/[0.11] hover:bg-primary text-primary hover:text-white dark:bg-emerald-400/15 dark:hover:bg-emerald-400 dark:text-emerald-300 dark:hover:text-slate-950 font-extrabold text-[11px] transition-colors cursor-pointer"
+                                    >
+                                        <RotateCcw size={13} />
+                                        <span className="hidden sm:inline">Ca mới</span>
+                                    </button>
+                                )}
+
+                                <button
+                                    ref={settingsBtnRef}
+                                    type="button"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        setShowSettings(prev => !prev);
+                                    }}
+                                    title="Cài đặt Lí An AI (Giao diện, Cỡ chữ & AI Studio Models)"
+                                    className={cn(
+                                        "w-8 h-8 flex items-center justify-center rounded-xl transition-colors cursor-pointer",
+                                        showSettings
+                                            ? "bg-primary text-white dark:bg-emerald-400 dark:text-slate-950"
+                                            : "text-slate-600 dark:text-slate-300 hover:text-primary dark:hover:text-emerald-300 hover:bg-primary/[0.08] dark:hover:bg-white/10"
+                                    )}
+                                >
+                                    <Settings size={15} />
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={handleClearChat}
+                                    title="Làm mới cuộc trò chuyện"
+                                    className="w-8 h-8 flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                                >
+                                    <Trash2 size={15} />
+                                </button>
+
+                                {!isDoctorOnly && !isStandalone && (
+                                    <button
+                                        type="button"
+                                        onClick={onClose}
+                                        title="Đóng (ESC)"
+                                        className="w-8 h-8 flex items-center justify-center rounded-xl bg-rose-500/12 hover:bg-rose-500 text-rose-600 hover:text-white dark:bg-rose-500/20 dark:hover:bg-rose-500 dark:text-rose-300 dark:hover:text-white transition-colors cursor-pointer"
+                                    >
+                                        <X size={15} />
+                                    </button>
+                                )}
                             </div>
-                        )}
+                        </div>
 
                         {/* Main Cockpit Body (3 Cột: Kho Hoạt Chất | Studio & Chat | Cẩm Nang Dược Học) */}
                         <div className="flex-1 flex min-h-0 overflow-hidden relative w-full">
@@ -5315,7 +5301,7 @@ Nếu không có sản phẩm phù hợp trong kho, xuất:
                                                                     transition={{ repeat: Infinity, duration: 2, ease: "easeInOut" }}
                                                                     className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-gradient-to-tr from-amber-400 to-yellow-300 text-stone-900 flex items-center justify-center shadow-xs text-[9px] font-black"
                                                                 >
-                                                                    ✨
+                                                                    <Sparkles size={10} />
                                                                 </m.span>
                                                             </div>
 
@@ -5382,8 +5368,9 @@ Nếu không có sản phẩm phù hợp trong kho, xuất:
                                                 <div className="px-3.5 py-2 border-t border-stone-200/50 dark:border-white/10 bg-emerald-50/70 dark:bg-[#091811] shrink-0">
                                                     <div className={`flex items-center justify-between gap-2 ${isStandalone ? 'max-w-4xl mx-auto w-full' : ''}`}>
                                                         <div className="flex items-center gap-2 overflow-x-auto custom-scrollbar py-0.5">
-                                                            <span className="text-[10px] font-black uppercase text-emerald-800 dark:text-emerald-400 whitespace-nowrap flex items-center gap-1">
-                                                                <span>📸 Ảnh khám bệnh</span>
+                                                            <span className="text-[10px] font-black uppercase text-primary dark:text-emerald-400 whitespace-nowrap flex items-center gap-1.5">
+                                                                <Camera size={12} />
+                                                                <span>Ảnh khám bệnh</span>
                                                                 <span className="text-[9px] px-1.5 py-0.2 bg-emerald-200/80 dark:bg-emerald-800/60 rounded-full font-black">
                                                                     {selectedImages.length}/4
                                                                 </span>
@@ -5456,7 +5443,7 @@ Nếu không có sản phẩm phù hợp trong kho, xuất:
                                                                     fontSize: `${Math.max(12.5, Math.min(15, fontSize))}px`
                                                                 }}
                                                                 className={cn(
-                                                                    "w-full pl-3.5 sm:pl-4 !pr-10 sm:!pr-11 py-2.5 sm:py-3 placeholder-stone-400 dark:placeholder-stone-500 rounded-2xl font-medium outline-none transition-all shadow-2xs caret-emerald-600 dark:caret-emerald-400 bg-white/45 hover:bg-white/60 focus:bg-white/70 dark:bg-black/40 dark:hover:bg-black/50 dark:focus:bg-black/60 backdrop-blur-xl border border-white/55 dark:border-white/15 focus:border-emerald-500/60 dark:focus:border-emerald-400/60",
+                                                                    "ai-dock-input w-full pl-3.5 sm:pl-4 !pr-10 sm:!pr-11 py-2.5 sm:py-3 placeholder-stone-400 dark:placeholder-stone-500 rounded-2xl font-medium outline-none transition-colors shadow-2xs caret-primary dark:caret-emerald-400 bg-white/65 hover:bg-white/80 focus:bg-white/90 dark:bg-slate-900/60 dark:hover:bg-slate-900/75 dark:focus:bg-slate-900/85 backdrop-blur-xl border border-primary/15 dark:border-white/15 focus:border-primary/50 dark:focus:border-emerald-400/50",
                                                                     input ? "!text-transparent" : "!text-stone-900 dark:!text-white"
                                                                 )}
                                                             />

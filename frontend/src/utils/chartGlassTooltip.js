@@ -131,20 +131,22 @@ export function createGlassTooltip({
 
         const isDark = document.documentElement.classList.contains('dark');
         const font = getFontFamily();
+        const rootStyle = getComputedStyle(document.documentElement);
+        const livePrimary = rootStyle.getPropertyValue('--primary-color')?.trim() || (isDark ? '#4ade80' : '#2d5016');
 
         const header = getHeader ? getHeader(context) : { title: tooltip.title?.[0] || '' };
         const rows = getRows ? getRows(context) : [];
         const footer = getFooter ? getFooter(context) : null;
 
-        const bg = isDark ? 'rgba(15, 23, 42, 0.94)' : 'rgba(255, 255, 255, 0.96)';
-        const border = isDark ? 'rgba(212, 165, 116, 0.30)' : 'rgba(45, 80, 22, 0.16)';
+        const bg = isDark ? 'rgba(13, 20, 14, 0.94)' : 'rgba(253, 250, 244, 0.96)';
+        const border = isDark ? 'rgba(212, 165, 116, 0.28)' : 'rgba(139, 111, 71, 0.22)';
         const shadow = isDark
-            ? '0 24px 55px -12px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255,255,255,0.06) inset'
-            : '0 22px 50px -12px rgba(45, 80, 22, 0.25), 0 8px 20px -4px rgba(0, 0, 0, 0.10)';
-        const titleColor = isDark ? '#f8fafc' : '#1e293b';
-        const mutedColor = isDark ? '#94a3b8' : '#64748b';
-        const dividerColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.07)';
-        const accentColor = isDark ? '#d4a574' : '#2d5016';
+            ? '0 24px 55px -12px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255,255,255,0.06) inset'
+            : '0 20px 46px -12px rgba(45, 80, 22, 0.20), 0 8px 18px -4px rgba(107, 68, 35, 0.08)';
+        const titleColor = isDark ? '#f5f1e8' : '#262018';
+        const mutedColor = isDark ? '#b8a993' : '#7b6340';
+        const dividerColor = isDark ? 'rgba(212, 165, 116, 0.14)' : 'rgba(139, 111, 71, 0.14)';
+        const accentColor = livePrimary;
 
         const rowsHtml = rows
             .map((r) => {

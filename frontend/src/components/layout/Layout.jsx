@@ -72,7 +72,7 @@ import ContextMenu from '../widgets/ContextMenu';
 import { getLiteTheme } from '../../lib/liteTheme';
 import { getStoredSidebarStyle } from '../../lib/navConfig';
 import OrderEditPopup from '../modals/OrderEditPopup';
-import CartColorCustomizerModal, { applyCartThemeToDom, PAGE_BG_SWATCHES } from '../modals/CartColorCustomizerModal';
+import CartColorCustomizerModal, { applyCartThemeToDom, PAGE_BG_SWATCHES, APP_PALETTES, getAppPaletteById } from '../modals/CartColorCustomizerModal';
 import DynamicIcon from '../widgets/DynamicIcon';
 import { MASCOT_LIST, playPopSound } from '../../lib/mascots';
 import SidebarLogoCustomizerModal, { getDashboardAvatar } from '../modals/SidebarLogoCustomizerModal';
@@ -1573,6 +1573,7 @@ export default function Layout({ children }) {
     const accentCol = hasCustomAccent ? cartColorConfig.accentColor : undefined;
     const [showCartColorCustomizer, setShowCartColorCustomizer] = useState(false);
     const [showQuickPageBgPicker, setShowQuickPageBgPicker] = useState(false);
+    const [quickPickerTab, setQuickPickerTab] = useState('palette'); // 'palette' | 'bg'
     const [quickPickerPos, setQuickPickerPos] = useState({ top: 0, left: 0 });
 
     useEffect(() => {
@@ -1600,7 +1601,7 @@ export default function Layout({ children }) {
         const btn = e.currentTarget;
         if (btn) {
             const rect = btn.getBoundingClientRect();
-            const popoverHeight = 250;
+            const popoverHeight = 365;
             let top = rect.bottom - popoverHeight / 2;
             if (top + popoverHeight > window.innerHeight - 16) {
                 top = window.innerHeight - popoverHeight - 16;
@@ -1610,6 +1611,22 @@ export default function Layout({ children }) {
             setQuickPickerPos({ top, left });
         }
         setShowQuickPageBgPicker(prev => !prev);
+    };
+
+    const handleSelectAppPalette = (palette) => {
+        const isDefault = !palette || palette.id === 'default';
+        const newCfg = {
+            ...(cartColorConfig || {}),
+            appPaletteId: isDefault ? 'default' : palette.id,
+            pageBgColor: isDefault ? 'default' : palette.light.bg,
+            accentColor: 'default',
+            productTextColor: 'default',
+        };
+        handleCartColorConfigChange(newCfg);
+        applyCartThemeToDom(newCfg);
+        try {
+            playPopSound();
+        } catch (e) {}
     };
 
     const handleSelectPageBg = (newBgColor) => {
@@ -3461,110 +3478,216 @@ export default function Layout({ children }) {
                                     zIndex: 99999
                                 }}
                                 onClick={(e) => e.stopPropagation()}
-                                className="w-[270px] p-3 rounded-2xl bg-[#fcfbf9]/95 dark:bg-[#0c1813]/95 backdrop-blur-2xl border-2 border-[#8b6f47]/30 dark:border-emerald-500/30 shadow-[0_20px_50px_rgba(0,0,0,0.35)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.7)] flex flex-col gap-2.5 select-none text-slate-800 dark:text-slate-100"
+                                className="w-[296px] p-3 rounded-2xl bg-[#fcfbf9]/95 dark:bg-[#0c1410]/95 backdrop-blur-2xl border-2 border-[var(--border-color)] shadow-[0_20px_50px_rgba(0,0,0,0.32)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.72)] flex flex-col gap-2.5 select-none text-slate-800 dark:text-slate-100"
                             >
                                 {/* Header */}
-                                <div className="flex items-center justify-between pb-1.5 border-b border-[#8b6f47]/15 dark:border-white/10">
-                                    <div className="flex items-center gap-2">
-                                        <div 
-                                            className="w-5 h-5 rounded-full border-2 border-white dark:border-white/80 shadow-md ring-1 ring-black/15 shrink-0 flex items-center justify-center p-0.5"
-                                        >
-                                            <div 
-                                                className="w-full h-full rounded-full shadow-inner"
-                                                style={{ backgroundColor: (!cartColorConfig?.pageBgColor || cartColorConfig.pageBgColor === 'default') ? '#faf8f3' : cartColorConfig.pageBgColor }}
-                                            />
-                                        </div>
-                                        <span className="text-[11px] font-black uppercase tracking-wider block leading-none">Màu nền POS</span>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowQuickPageBgPicker(false)}
-                                        className="w-5 h-5 rounded-full flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors cursor-pointer"
-                                    >
-                                        <X size={13} />
-                                    </button>
-                                </div>
-
-                                {/* Swatches Grid (5x2, không cần chữ, siêu gọn gàng) */}
-                                <div className="grid grid-cols-5 gap-2 p-0.5 justify-items-center">
-                                    {PAGE_BG_SWATCHES.map((swatch) => {
-                                        const currentBg = (cartColorConfig?.pageBgColor || 'default').toLowerCase();
-                                        const isSelected = (currentBg === 'default' || !currentBg)
-                                            ? swatch.color === 'default'
-                                            : currentBg === swatch.color.toLowerCase();
-                                        return (
-                                            <button
-                                                key={swatch.name}
-                                                type="button"
-                                                onClick={() => handleSelectPageBg(swatch.color)}
-                                                title={swatch.name}
-                                                className={cn(
-                                                    "w-9 h-9 rounded-xl flex items-center justify-center transition-all duration-150 cursor-pointer select-none relative group",
-                                                    isSelected
-                                                        ? "border-2 border-emerald-500 scale-105 shadow-md ring-2 ring-emerald-500/20"
-                                                        : "border border-slate-300/80 dark:border-white/20 hover:scale-105 hover:border-emerald-500/60 shadow-xs"
-                                                )}
-                                                style={{ backgroundColor: swatch.preview }}
-                                            >
-                                                {isSelected && (
-                                                    <div className="w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow-xs">
-                                                        <Check size={10} strokeWidth={3.5} />
+                                {(() => {
+                                    const activePaletteId = cartColorConfig?.appPaletteId || 'default';
+                                    const activePalette = getAppPaletteById(activePaletteId);
+                                    const currentBgPreview = (!cartColorConfig?.pageBgColor || cartColorConfig.pageBgColor === 'default')
+                                        ? activePalette.light.bg
+                                        : cartColorConfig.pageBgColor;
+                                    const hasAnyCustom = activePaletteId !== 'default' || (cartColorConfig?.pageBgColor && cartColorConfig.pageBgColor !== 'default');
+                                    return (
+                                        <>
+                                            <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[var(--border-color)]">
+                                                <div className="flex items-center gap-2 min-w-0">
+                                                    <div className="w-5 h-5 rounded-full border-2 border-white dark:border-white/80 shadow-md ring-1 ring-black/15 shrink-0 flex items-center justify-center p-0.5">
+                                                        <div
+                                                            className="w-full h-full rounded-full shadow-inner"
+                                                            style={{
+                                                                backgroundColor: quickPickerTab === 'palette'
+                                                                    ? activePalette.light.primary
+                                                                    : currentBgPreview
+                                                            }}
+                                                        />
                                                     </div>
-                                                )}
-                                            </button>
-                                        );
-                                    })}
-                                </div>
+                                                    <span className="text-[11px] font-black uppercase tracking-wider truncate leading-none">
+                                                        {quickPickerTab === 'palette' ? 'Bảng màu App' : 'Màu nền POS'}
+                                                    </span>
+                                                </div>
+                                                <div className="flex items-center gap-1 shrink-0">
+                                                    {hasAnyCustom && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleSelectAppPalette(APP_PALETTES[0])}
+                                                            className="px-1.5 py-0.5 rounded-md text-[9px] font-black uppercase text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                                                            title="Khôi phục mặc định"
+                                                        >
+                                                            Reset
+                                                        </button>
+                                                    )}
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setShowQuickPageBgPicker(false)}
+                                                        className="w-5 h-5 rounded-full flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors cursor-pointer"
+                                                    >
+                                                        <X size={13} />
+                                                    </button>
+                                                </div>
+                                            </div>
 
-                                {/* Custom HEX + Native Color Picker */}
-                                <div className="flex items-center gap-1.5 pt-1.5 border-t border-[#8b6f47]/15 dark:border-white/10">
-                                    <label className="relative w-7 h-7 rounded-full border-2 border-white shadow-md ring-1 ring-black/15 overflow-hidden cursor-pointer shrink-0 hover:scale-105 transition-transform p-0.5 flex items-center justify-center" title="Bảng màu tự do (Color Picker)">
-                                        <input
-                                            type="color"
-                                            value={(!cartColorConfig?.pageBgColor || cartColorConfig.pageBgColor === 'default') ? '#faf8f3' : cartColorConfig.pageBgColor}
-                                            onChange={(e) => handleSelectPageBg(e.target.value)}
-                                            className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
-                                        />
-                                        <div
-                                            className="w-full h-full rounded-full shadow-inner"
-                                            style={{ backgroundColor: (!cartColorConfig?.pageBgColor || cartColorConfig.pageBgColor === 'default') ? '#faf8f3' : cartColorConfig.pageBgColor }}
-                                        />
-                                    </label>
-                                    <input
-                                        type="text"
-                                        value={(!cartColorConfig?.pageBgColor || cartColorConfig.pageBgColor === 'default') ? '' : cartColorConfig.pageBgColor}
-                                        placeholder="Mã HEX (#f5f0eb)..."
-                                        onChange={(e) => handleSelectPageBg(e.target.value)}
-                                        className="flex-1 px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-[#8b6f47]/20 dark:border-white/15 text-[11px] font-mono font-bold outline-none focus:border-emerald-500"
-                                    />
-                                    {cartColorConfig?.pageBgColor && cartColorConfig.pageBgColor !== 'default' && (
-                                        <button
-                                            type="button"
-                                            onClick={() => handleSelectPageBg('default')}
-                                            className="px-1.5 py-1 rounded-lg text-[8.5px] font-black uppercase text-rose-500 hover:bg-rose-500/10 border border-rose-500/25 transition-colors cursor-pointer shrink-0"
-                                            title="Khôi phục màu mặc định"
-                                        >
-                                            Reset
-                                        </button>
-                                    )}
-                                </div>
+                                            {/* 2-Tab Switcher: Full Palette vs Page Background */}
+                                            <div className="grid grid-cols-2 gap-1 p-0.5 rounded-xl bg-black/[0.045] dark:bg-white/[0.07]">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setQuickPickerTab('palette')}
+                                                    className={cn(
+                                                        "py-1.5 rounded-[10px] text-[10.5px] font-black transition-all cursor-pointer",
+                                                        quickPickerTab === 'palette'
+                                                            ? "bg-primary text-white shadow-xs"
+                                                            : "text-slate-500 dark:text-slate-300 hover:text-primary"
+                                                    )}
+                                                >
+                                                    Full Palette
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setQuickPickerTab('bg')}
+                                                    className={cn(
+                                                        "py-1.5 rounded-[10px] text-[10.5px] font-black transition-all cursor-pointer",
+                                                        quickPickerTab === 'bg'
+                                                            ? "bg-primary text-white shadow-xs"
+                                                            : "text-slate-500 dark:text-slate-300 hover:text-primary"
+                                                    )}
+                                                >
+                                                    Màu nền riêng
+                                                </button>
+                                            </div>
 
-                                {/* Footer link */}
-                                <div className="pt-1 border-t border-[#8b6f47]/15 dark:border-white/10 flex items-center justify-between">
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            setShowQuickPageBgPicker(false);
-                                            setShowCartColorCustomizer(true);
-                                        }}
-                                        className="text-[9.5px] font-bold text-[#8b6f47] dark:text-emerald-400 hover:underline cursor-pointer"
-                                    >
-                                        Tùy chỉnh chi tiết →
-                                    </button>
-                                    <span className="text-[9px] font-mono text-slate-400 dark:text-slate-500">
-                                        {(!cartColorConfig?.pageBgColor || cartColorConfig.pageBgColor === 'default') ? '#faf8f3' : cartColorConfig.pageBgColor}
-                                    </span>
-                                </div>
+                                            {quickPickerTab === 'palette' ? (
+                                                /* 10 Curated Full-App Palettes (2 cols x 5 rows) */
+                                                <div className="grid grid-cols-2 gap-1.5">
+                                                    {APP_PALETTES.map((pal) => {
+                                                        const isSelected = activePaletteId === pal.id;
+                                                        return (
+                                                            <button
+                                                                key={pal.id}
+                                                                type="button"
+                                                                onClick={() => handleSelectAppPalette(pal)}
+                                                                title={`${pal.name} — ${pal.desc}`}
+                                                                className={cn(
+                                                                    "flex items-center gap-2 px-2 py-1.5 rounded-xl border text-left transition-all duration-150 cursor-pointer group relative",
+                                                                    isSelected
+                                                                        ? "bg-white dark:bg-white/10 shadow-sm ring-1"
+                                                                        : "bg-white/60 dark:bg-white/[0.04] border-black/[0.07] dark:border-white/10 hover:bg-white dark:hover:bg-white/[0.08]"
+                                                                )}
+                                                                style={isSelected ? {
+                                                                    borderColor: pal.light.primary,
+                                                                    boxShadow: `0 4px 12px -4px ${pal.light.primary}40`,
+                                                                } : undefined}
+                                                            >
+                                                                {/* Tri-tone palette swatch */}
+                                                                <div
+                                                                    className="w-7 h-7 rounded-lg border border-black/10 dark:border-white/15 shrink-0 flex items-end justify-end p-0.5 relative overflow-hidden"
+                                                                    style={{ backgroundColor: pal.preview[0] }}
+                                                                >
+                                                                    <span
+                                                                        className="w-3.5 h-3.5 rounded-full border border-white/80 shadow-2xs"
+                                                                        style={{ backgroundColor: pal.preview[1] }}
+                                                                    />
+                                                                    <span
+                                                                        className="w-2.5 h-2.5 rounded-full -ml-1.5 border border-white/80"
+                                                                        style={{ backgroundColor: pal.preview[2] }}
+                                                                    />
+                                                                </div>
+                                                                <div className="min-w-0 flex-1">
+                                                                    <div className="text-[11px] font-black leading-tight truncate text-slate-800 dark:text-slate-100">
+                                                                        {pal.name}
+                                                                    </div>
+                                                                    <div className="text-[9px] font-semibold text-slate-400 dark:text-slate-400 truncate mt-0.5">
+                                                                        {pal.desc}
+                                                                    </div>
+                                                                </div>
+                                                                {isSelected && (
+                                                                    <span
+                                                                        className="w-4 h-4 rounded-full text-white flex items-center justify-center shrink-0"
+                                                                        style={{ backgroundColor: pal.light.primary }}
+                                                                    >
+                                                                        <Check size={9} strokeWidth={3.5} />
+                                                                    </span>
+                                                                )}
+                                                            </button>
+                                                        );
+                                                    })}
+                                                </div>
+                                            ) : (
+                                                <>
+                                                    {/* Swatches Grid (5x2) */}
+                                                    <div className="grid grid-cols-5 gap-2 p-0.5 justify-items-center">
+                                                        {PAGE_BG_SWATCHES.map((swatch) => {
+                                                            const currentBg = (cartColorConfig?.pageBgColor || 'default').toLowerCase();
+                                                            const isSelected = (currentBg === 'default' || !currentBg)
+                                                                ? swatch.color === 'default'
+                                                                : currentBg === swatch.color.toLowerCase();
+                                                            return (
+                                                                <button
+                                                                    key={swatch.name}
+                                                                    type="button"
+                                                                    onClick={() => handleSelectPageBg(swatch.color)}
+                                                                    title={swatch.name}
+                                                                    className={cn(
+                                                                        "w-9 h-9 rounded-xl flex items-center justify-center transition-all duration-150 cursor-pointer select-none relative group",
+                                                                        isSelected
+                                                                            ? "border-2 border-primary scale-105 shadow-md ring-2 ring-primary/20"
+                                                                            : "border border-slate-300/80 dark:border-white/20 hover:scale-105 hover:border-primary/60 shadow-xs"
+                                                                    )}
+                                                                    style={{ background: swatch.preview }}
+                                                                >
+                                                                    {isSelected && (
+                                                                        <div className="w-4 h-4 rounded-full bg-primary text-white flex items-center justify-center shadow-xs">
+                                                                            <Check size={10} strokeWidth={3.5} />
+                                                                        </div>
+                                                                    )}
+                                                                </button>
+                                                            );
+                                                        })}
+                                                    </div>
+
+                                                    {/* Custom HEX + Native Color Picker */}
+                                                    <div className="flex items-center gap-1.5 pt-1.5 border-t border-[var(--border-color)]">
+                                                        <label className="relative w-7 h-7 rounded-full border-2 border-white shadow-md ring-1 ring-black/15 overflow-hidden cursor-pointer shrink-0 hover:scale-105 transition-transform p-0.5 flex items-center justify-center" title="Bảng màu tự do (Color Picker)">
+                                                            <input
+                                                                type="color"
+                                                                value={currentBgPreview}
+                                                                onChange={(e) => handleSelectPageBg(e.target.value)}
+                                                                className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
+                                                            />
+                                                            <div
+                                                                className="w-full h-full rounded-full shadow-inner"
+                                                                style={{ backgroundColor: currentBgPreview }}
+                                                            />
+                                                        </label>
+                                                        <input
+                                                            type="text"
+                                                            value={(!cartColorConfig?.pageBgColor || cartColorConfig.pageBgColor === 'default') ? '' : cartColorConfig.pageBgColor}
+                                                            placeholder="Mã HEX (#f5f0eb)..."
+                                                            onChange={(e) => handleSelectPageBg(e.target.value)}
+                                                            className="flex-1 px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-[var(--border-color)] text-[11px] font-mono font-bold outline-none focus:border-primary"
+                                                        />
+                                                    </div>
+                                                </>
+                                            )}
+
+                                            {/* Footer link */}
+                                            <div className="pt-1.5 border-t border-[var(--border-color)] flex items-center justify-between">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setShowQuickPageBgPicker(false);
+                                                        setShowCartColorCustomizer(true);
+                                                    }}
+                                                    className="text-[10px] font-bold text-primary hover:underline cursor-pointer"
+                                                >
+                                                    Tùy chỉnh chi tiết →
+                                                </button>
+                                                <span className="text-[9.5px] font-mono text-slate-400 dark:text-slate-500">
+                                                    {quickPickerTab === 'palette' ? activePalette.name : currentBgPreview}
+                                                </span>
+                                            </div>
+                                        </>
+                                    );
+                                })()}
                             </m.div>
                         </>
                     )}

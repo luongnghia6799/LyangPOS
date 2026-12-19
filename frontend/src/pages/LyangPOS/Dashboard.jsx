@@ -75,6 +75,7 @@ import {
 } from 'lucide-react';
 import { formatCurrency, formatNumber, formatDebt, cn } from '../../lib/utils';
 import { createGlassTooltip } from '../../utils/chartGlassTooltip';
+import { useChartTheme, colorToRgba, createVerticalGradient } from '../../utils/chartTheme';
 import { checkIsAdmin } from '../../lib/auth';
 import Toast from '../../components/widgets/Toast';
 import LoadingOverlay from '../../components/layout/LoadingOverlay';
@@ -550,6 +551,7 @@ export default function Dashboard() {
     });
 
     const isGlassTheme = useGlassTheme();
+    const chartTheme = useChartTheme();
     const notifyCardGlassChanged = () => {
         syncGlassCssVars();
         if (typeof window !== 'undefined') {
@@ -1156,7 +1158,7 @@ export default function Dashboard() {
         return formatNumber(val || 0);
     };
 
-    // Chart Data with Refined Botanical Palette (Forest Green + Warm Gold)
+    // Chart Data synced with live app theme (Primary + Warm Gold)
     const chartData = {
         labels: stats.chart?.labels || [],
         datasets: [
@@ -1164,14 +1166,9 @@ export default function Dashboard() {
                 type: 'bar',
                 label: 'Doanh thu',
                 data: stats.chart?.data || [],
-                backgroundColor: (context) => {
-                    const ctx = context.chart.ctx;
-                    const gradient = ctx.createLinearGradient(0, 0, 0, 320);
-                    gradient.addColorStop(0, 'rgba(45, 80, 22, 0.90)');
-                    gradient.addColorStop(1, 'rgba(74, 124, 89, 0.35)');
-                    return gradient;
-                },
-                hoverBackgroundColor: '#2d5016',
+                backgroundColor: (context) =>
+                    createVerticalGradient(context, chartTheme.revenueColor, chartTheme.isDark ? 0.92 : 0.90, chartTheme.isDark ? 0.38 : 0.35),
+                hoverBackgroundColor: chartTheme.revenueColor,
                 borderRadius: 10,
                 borderSkipped: false,
                 maxBarThickness: 28,
@@ -1181,14 +1178,16 @@ export default function Dashboard() {
                 type: 'line',
                 label: 'Lợi nhuận',
                 data: stats.chart?.profit_data || [],
-                borderColor: '#d4a574',
-                backgroundColor: 'rgba(212, 165, 116, 0.14)',
-                borderWidth: 3,
-                pointBackgroundColor: '#d4a574',
-                pointBorderColor: '#ffffff',
-                pointBorderWidth: 2,
-                pointRadius: 4.5,
-                pointHoverRadius: 7,
+                borderColor: chartTheme.profitColor,
+                backgroundColor: (context) =>
+                    createVerticalGradient(context, chartTheme.profitColor, chartTheme.isDark ? 0.22 : 0.16, 0.01),
+                borderWidth: 2.3,
+                pointBackgroundColor: chartTheme.profitColor,
+                pointBorderColor: chartTheme.pointBorder,
+                pointBorderWidth: 1.5,
+                pointRadius: 2.8,
+                pointHoverRadius: 5.5,
+                pointHitRadius: 12,
                 tension: 0.38,
                 fill: true,
                 order: 1,
@@ -1196,13 +1195,13 @@ export default function Dashboard() {
         ],
     };
 
-    // Doughnut Chart for Debt Distribution
+    // Doughnut Chart for Debt Distribution (Theme Primary + Botanical Terracotta-Crimson)
     const debtChartData = {
         labels: ['Khách hàng nợ', 'Nợ nhà cung cấp'],
         datasets: [{
             data: [Math.abs(stats.customer_debt), Math.abs(stats.supplier_debt)],
-            backgroundColor: ['#2d5016', '#e11d48'],
-            hoverBackgroundColor: ['#3b691e', '#f43f5e'],
+            backgroundColor: [chartTheme.receivableColor, chartTheme.payableColor],
+            hoverBackgroundColor: [colorToRgba(chartTheme.receivableColor, 0.85), colorToRgba(chartTheme.payableColor, 0.85)],
             borderColor: 'transparent',
             borderWidth: 0,
             borderRadius: 10,
@@ -1229,7 +1228,7 @@ export default function Dashboard() {
                         tooltip.dataPoints.map((dp) => ({
                             label: dp.dataset.label,
                             value: hideStats ? '••••••••' : `${formatNumber(Math.round(dp.raw || 0))} ₫`,
-                            color: dp.dataset.type === 'line' ? '#d4a574' : '#2d5016',
+                            color: dp.dataset.type === 'line' ? chartTheme.profitColor : chartTheme.revenueColor,
                             highlight: dp.datasetIndex === 0,
                         })),
                 }),
@@ -1240,11 +1239,12 @@ export default function Dashboard() {
             y: {
                 beginAtZero: true,
                 border: { display: false },
-                grid: { color: 'rgba(139, 111, 71, 0.08)', borderDash: [4, 4] },
+                grid: { color: chartTheme.gridColor, borderDash: [4, 4] },
                 ticks: {
-                    font: { family: getAppFontFamily(), size: 10, weight: 'bold' },
-                    color: '#8b6f47',
+                    font: { family: chartTheme.fontFamily, size: 10.5, weight: 'bold' },
+                    color: chartTheme.tickColor,
                     maxTicksLimit: 6,
+                    padding: 6,
                     callback: (val) => hideStats ? '••' : formatCompactVnd(val),
                 }
             },
@@ -1252,8 +1252,9 @@ export default function Dashboard() {
                 border: { display: false },
                 grid: { display: false },
                 ticks: {
-                    font: { family: getAppFontFamily(), size: 10, weight: 'bold' },
-                    color: '#8b6f47',
+                    font: { family: chartTheme.fontFamily, size: 10.5, weight: 'bold' },
+                    color: chartTheme.tickColor,
+                    padding: 4,
                 }
             }
         },
@@ -1281,13 +1282,13 @@ export default function Dashboard() {
                             {
                                 label: 'Số tiền',
                                 value: hideStats ? '••••••••' : `${formatNumber(Math.round(val))} ₫`,
-                                color: dp?.dataIndex === 0 ? '#2d5016' : '#e11d48',
+                                color: dp?.dataIndex === 0 ? chartTheme.receivableColor : chartTheme.payableColor,
                                 highlight: true,
                             },
                             {
                                 label: 'Tỷ trọng',
                                 value: `${((val / total) * 100).toFixed(1)}%`,
-                                color: '#d4a574',
+                                color: chartTheme.gold,
                             },
                         ];
                     },
@@ -2083,10 +2084,10 @@ export default function Dashboard() {
                                     </div>
                                     <div className="flex items-center justify-between gap-2">
                                         <span className="flex items-center gap-2 font-bold text-[var(--text-muted)]">
-                                            <span className="w-2.5 h-2.5 rounded-full bg-rose-600 shrink-0" />
+                                            <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: chartTheme.payableColor }} />
                                             Nợ NCC (Trả)
                                         </span>
-                                        <span className="font-black text-rose-600 dark:text-rose-400 tabular-nums">
+                                        <span className="font-black tabular-nums" style={{ color: chartTheme.payableColor }}>
                                             {hideStats ? '••••••••' : formatCurrency(Math.abs(stats.supplier_debt))}
                                         </span>
                                     </div>

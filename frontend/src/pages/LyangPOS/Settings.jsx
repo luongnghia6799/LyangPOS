@@ -27,6 +27,7 @@ import { DEFAULT_SETTINGS } from '../../lib/settings';
 import { queryClient } from '../../lib/queryClient';
 import { enable, disable, isEnabled } from '@tauri-apps/plugin-autostart';
 import { getPrintDialogMode, setPrintDialogMode } from '../../lib/nativePrint';
+import { getAppVersion, openUpdateModal, UPDATE_STATUS_EVENT } from '../../lib/appUpdater';
 
 
 export default function Settings() {
@@ -283,6 +284,8 @@ export default function Settings() {
     const [activeDevices, setActiveDevices] = useState([]);
     const [unlockingFirewall, setUnlockingFirewall] = useState(false);
     const [isAutostart, setIsAutostart] = useState(false);
+    const [appVersion, setAppVersion] = useState('');
+    const [hasAvailableUpdate, setHasAvailableUpdate] = useState(false);
     const [terminalInspectEnabled, setTerminalInspectEnabled] = useState(
         () => localStorage.getItem('pos_terminal_inspect_enabled') === 'true'
     );
@@ -316,6 +319,18 @@ export default function Settings() {
         fetchDbStats();
         fetchLocalIp();
         checkAutostart();
+        getAppVersion().then((v) => {
+            if (v) setAppVersion(v);
+        });
+        const handleUpdateStatus = (e) => {
+            if (e?.detail?.status === 'available') {
+                setHasAvailableUpdate(true);
+            } else if (e?.detail?.status === 'up-to-date') {
+                setHasAvailableUpdate(false);
+            }
+        };
+        window.addEventListener(UPDATE_STATUS_EVENT, handleUpdateStatus);
+        return () => window.removeEventListener(UPDATE_STATUS_EVENT, handleUpdateStatus);
     }, []);
 
     const checkAutostart = async () => {
@@ -825,7 +840,7 @@ export default function Settings() {
                         </h1>
                         <div className="flex items-center gap-2 mt-0.5">
                             <span className="px-1.5 py-0.5 bg-primary/10 text-primary dark:text-emerald-300 text-[9px] font-black uppercase rounded-md tracking-tighter">
-                                LyangPOS Argon Engine
+                                LyangPOS Argon Engine{appVersion ? ` v${appVersion}` : ''}
                             </span>
                             <span className="w-1 h-1 rounded-full bg-primary/60" />
                             <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
@@ -865,6 +880,22 @@ export default function Settings() {
                                     </button>
                                 );
                             })}
+                        </div>
+
+                        {/* Theme Glass Check for Updates Pill */}
+                        <div className="pos-card p-1 rounded-2xl shrink-0">
+                            <button
+                                type="button"
+                                onClick={() => openUpdateModal({ autoCheck: true })}
+                                title="Kiểm tra và tự động cài đặt phiên bản LyangPOS mới nhất"
+                                className="relative px-3.5 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-600 hover:text-white dark:bg-emerald-500/15 dark:hover:bg-emerald-500 dark:hover:text-slate-950 text-emerald-700 dark:text-emerald-300 font-extrabold flex items-center gap-1.5 text-xs tracking-wide active:scale-95 transition-all whitespace-nowrap cursor-pointer"
+                            >
+                                <Download size={14} />
+                                <span>Kiểm tra cập nhật</span>
+                                {hasAvailableUpdate && (
+                                    <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
+                                )}
+                            </button>
                         </div>
 
                         {/* Theme Glass Save Action Pill */}
@@ -1747,6 +1778,34 @@ export default function Settings() {
                                                         >
                                                             <RefreshCcw size={13} className={repairing ? "animate-spin" : ""} />
                                                             {repairing ? "Đang thực hiện..." : "Sửa lỗi & Vá dữ liệu ngay"}
+                                                        </button>
+                                                    </div>
+
+                                                    {/* Cập nhật phần mềm tự động */}
+                                                    <div className="p-3.5 bg-white/65 dark:bg-slate-900/50 rounded-xl border border-primary/12 dark:border-slate-700/70 space-y-3">
+                                                        <div className="flex items-start justify-between gap-4">
+                                                            <div className="text-left">
+                                                                <span className="text-xs font-black text-slate-800 dark:text-slate-100 uppercase tracking-wide flex items-center gap-2">
+                                                                    Cập nhật phần mềm (Auto Update)
+                                                                    {appVersion && (
+                                                                        <span className="px-1.5 py-0.5 rounded-md bg-primary/10 text-primary dark:text-emerald-300 text-[10px] font-black normal-case">
+                                                                            v{appVersion}
+                                                                        </span>
+                                                                    )}
+                                                                </span>
+                                                                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mt-0.5 leading-snug">
+                                                                    Kiểm tra phiên bản mới từ GitHub Releases, tự động tải và cài đặt bản cập nhật mới nhất.
+                                                                </span>
+                                                            </div>
+                                                        </div>
+
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => openUpdateModal({ autoCheck: true })}
+                                                            className="w-full flex items-center justify-center gap-2 py-2.5 bg-primary/[0.11] hover:bg-primary text-primary hover:text-white dark:bg-emerald-500/15 dark:hover:bg-emerald-500 dark:text-emerald-300 dark:hover:text-slate-950 border border-primary/25 dark:border-emerald-400/30 rounded-xl font-black text-[11px] uppercase tracking-wider transition-all active:scale-[0.99] cursor-pointer"
+                                                        >
+                                                            <Download size={13} />
+                                                            <span>{hasAvailableUpdate ? 'Có bản cập nhật mới — Tải & Cài đặt ngay' : 'Kiểm tra cập nhật (Check for Updates)'}</span>
                                                         </button>
                                                     </div>
 

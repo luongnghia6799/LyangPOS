@@ -127,7 +127,7 @@ const ensureGlassHub = () => {
     const observer = new MutationObserver(scheduleBump);
     observer.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ["class"],
+      attributeFilter: ["class", "style", "data-app-palette"],
     });
   }
 };
@@ -159,6 +159,9 @@ export const getDashboardCardGlassStyle = ({ opacityScale = 1, includeGlow = tru
 
   const isDark = document.documentElement.classList.contains("dark");
   const hasWallpaper = document.documentElement.classList.contains("has-wallpaper");
+  const isGpuDisabled =
+    document.documentElement.classList.contains("gpu-disabled") ||
+    document.documentElement.classList.contains("gpu-disabled-mode");
   const cardGlassEnabled = localStorage.getItem("ui_dashboard_card_glass") !== "false";
 
   const savedOpacity = localStorage.getItem("ui_dashboard_card_glass_opacity");
@@ -171,23 +174,27 @@ export const getDashboardCardGlassStyle = ({ opacityScale = 1, includeGlow = tru
   const blur = Number.isFinite(cardGlassBlur) ? cardGlassBlur : 16;
 
   const style = {
-    backgroundColor: isDark ? "rgba(13, 20, 14, 0.92)" : "rgba(255, 255, 255, 0.9)",
+    backgroundColor: isDark ? "rgba(14, 19, 16, 0.76)" : "rgba(255, 255, 255, 0.72)",
     backgroundImage: isDark
-      ? "radial-gradient(circle at 0% 0%, rgba(74, 222, 128, 0.11) 0%, transparent 48%), radial-gradient(circle at 100% 100%, rgba(212, 165, 116, 0.10) 0%, transparent 52%)"
-      : "radial-gradient(circle at 0% 0%, rgba(45, 80, 22, 0.10) 0%, transparent 48%), radial-gradient(circle at 100% 100%, rgba(212, 165, 116, 0.15) 0%, transparent 52%)",
-    borderColor: isDark ? "rgba(74, 222, 128, 0.16)" : "rgba(45, 80, 22, 0.13)",
+      ? "radial-gradient(circle at 0% 0%, rgba(var(--primary-rgb, 74, 222, 128), 0.12) 0%, transparent 48%), radial-gradient(circle at 100% 100%, color-mix(in srgb, var(--accent-color, #d4a574) 10%, transparent) 0%, transparent 52%)"
+      : "radial-gradient(circle at 0% 0%, rgba(var(--primary-rgb, 45, 80, 22), 0.09) 0%, transparent 48%), radial-gradient(circle at 100% 100%, color-mix(in srgb, var(--accent-color, #d4a574) 14%, transparent) 0%, transparent 52%)",
+    borderColor: isDark
+      ? "rgba(var(--primary-rgb, 74, 222, 128), 0.18)"
+      : "rgba(var(--primary-rgb, 45, 80, 22), 0.14)",
     boxShadow: isDark
-      ? "0 16px 38px -16px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.06)"
-      : "0 12px 32px -14px rgba(45, 80, 22, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.85)",
+      ? "0 18px 40px -16px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08)"
+      : "0 14px 34px -14px rgba(var(--primary-rgb, 45, 80, 22), 0.15), 0 2px 8px -2px rgba(0, 0, 0, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.92)",
   };
 
-  if (cardGlassEnabled && hasWallpaper) {
-    style.backgroundColor = isDark
-      ? `rgba(14, 20, 15, ${Math.min(1, opacity * 0.9)})`
-      : `rgba(255, 255, 255, ${opacity})`;
+  if (cardGlassEnabled && !isGpuDisabled) {
+    if (hasWallpaper) {
+      style.backgroundColor = isDark
+        ? `rgba(14, 19, 16, ${Math.min(1, opacity * 0.9)})`
+        : `rgba(255, 255, 255, ${opacity})`;
+    }
     if (blur > 0) {
-      style.backdropFilter = `blur(${blur}px)`;
-      style.WebkitBackdropFilter = `blur(${blur}px)`;
+      style.backdropFilter = `blur(${blur}px) saturate(150%)`;
+      style.WebkitBackdropFilter = `blur(${blur}px) saturate(150%)`;
     }
   }
 

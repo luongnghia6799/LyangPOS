@@ -31,6 +31,8 @@ import {
 } from 'lucide-react';
 import { formatCurrency, formatNumber, cn } from '../../lib/utils';
 import { checkIsAdmin } from '../../lib/auth';
+import { createGlassTooltip } from '../../utils/chartGlassTooltip';
+import { useChartTheme, createVerticalGradient } from '../../utils/chartTheme';
 
 // -------------------------------------------------------------
 // 1. SCENIC BOTANICAL LANDSCAPE BANNER
@@ -515,47 +517,53 @@ const ZenAnalyticsChart = memo(({ stats }) => {
         return Math.max(...arr);
     }, [stats?.chart?.data]);
 
+    const chartTheme = useChartTheme();
     const chartOptions = {
         responsive: true,
         maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
         plugins: {
             legend: { display: false },
             tooltip: {
-                backgroundColor: 'rgba(255, 253, 249, 0.96)',
-                titleColor: '#2B241C',
-                bodyColor: '#4A4032',
-                borderColor: '#E2D8C6',
-                borderWidth: 1.5,
-                padding: 12,
-                cornerRadius: 14,
-                boxPadding: 4,
-                usePointStyle: true,
-                callbacks: {
-                    label: (context) => {
-                        const name = context.dataset.label || '';
-                        return ` ${name}: ${formatCurrency(context.raw)}`;
-                    }
-                }
+                enabled: false,
+                external: createGlassTooltip({
+                    id: 'zen-botanical-7day-tooltip',
+                    getHeader: ({ tooltip }) => ({
+                        badge: 'NHỊP ĐIỆU 7 NGÀY',
+                        title: `Ngày ${tooltip.dataPoints[0]?.label || ''}`,
+                    }),
+                    getRows: ({ tooltip }) =>
+                        tooltip.dataPoints.map((dp) => ({
+                            label: dp.dataset.label,
+                            value: formatCurrency(dp.raw || 0),
+                            color: dp.dataset.type === 'line' ? '#DE8C5A' : '#7D8B6E',
+                            highlight: dp.datasetIndex === 0,
+                        })),
+                }),
             }
         },
         scales: {
             y: {
                 beginAtZero: true,
-                grid: { 
-                    color: 'rgba(125, 139, 110, 0.08)', 
-                    drawBorder: false 
+                border: { display: false },
+                grid: {
+                    color: chartTheme.gridColor,
+                    borderDash: [4, 4]
                 },
                 ticks: {
-                    color: '#8E8270',
-                    font: { size: 10, family: 'Inter, sans-serif' },
+                    color: chartTheme.tickColor,
+                    font: { size: 10.5, weight: 'bold', family: chartTheme.fontFamily },
+                    padding: 6,
                     callback: (val) => val >= 1000000 ? `${(val / 1000000).toFixed(1)}M` : formatNumber(val)
                 }
             },
             x: {
+                border: { display: false },
                 grid: { display: false },
-                ticks: { 
-                    color: '#8E8270', 
-                    font: { size: 10, family: 'Inter, sans-serif' } 
+                ticks: {
+                    color: chartTheme.tickColor,
+                    font: { size: 10.5, weight: 'bold', family: chartTheme.fontFamily },
+                    padding: 4
                 }
             }
         }
@@ -567,9 +575,10 @@ const ZenAnalyticsChart = memo(({ stats }) => {
             type: 'bar',
             label: 'Doanh thu',
             data: stats?.chart?.data || [],
-            backgroundColor: '#7D8B6E',
+            backgroundColor: (ctx) => createVerticalGradient(ctx, '#7D8B6E', 0.92, 0.45),
             hoverBackgroundColor: '#68775A',
             borderRadius: 10,
+            borderSkipped: false,
             barThickness: 22,
             order: 2
         });
@@ -580,13 +589,14 @@ const ZenAnalyticsChart = memo(({ stats }) => {
             label: 'Lợi nhuận',
             data: stats?.chart?.profit_data || [],
             borderColor: '#DE8C5A',
-            backgroundColor: 'rgba(222, 140, 90, 0.12)',
-            borderWidth: 3,
+            backgroundColor: (ctx) => createVerticalGradient(ctx, '#DE8C5A', 0.20, 0.01),
+            borderWidth: 2.3,
             pointBackgroundColor: '#DE8C5A',
-            pointBorderColor: '#FFFDF9',
-            pointBorderWidth: 2,
-            pointRadius: 4.5,
-            pointHoverRadius: 7,
+            pointBorderColor: chartTheme.pointBorder,
+            pointBorderWidth: 1.5,
+            pointRadius: 2.8,
+            pointHoverRadius: 5.5,
+            pointHitRadius: 12,
             tension: 0.38,
             fill: true,
             order: 1

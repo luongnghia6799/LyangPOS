@@ -13,20 +13,23 @@ import { BACKDROP_MOTION, MODAL_CARD_MOTION, BACKDROP_STYLE, MODAL_CARD_STYLE } 
 import BubbleCustomizerTab, { getBubbleComputedStyle, getButtonComputedStyle, getBubbleBadgeStyle, adjustColor, BUBBLE_PRESETS } from './BubbleCustomizerTab';
 import BadgeCustomizerTab, { getBadgeComputedStyle, BADGE_PRESETS } from './BadgeCustomizerTab';
 import { getMangaTheme } from '../../lib/sakugaVfx';
+import { applyAppPaletteToDom, APP_PALETTES, getAppPaletteById } from '../../utils/appPalettes';
+
+export { APP_PALETTES, getAppPaletteById };
 
 export { getBubbleComputedStyle, getButtonComputedStyle, getBubbleBadgeStyle, adjustColor, BUBBLE_PRESETS, getBadgeComputedStyle, BADGE_PRESETS };
 
 export const PAGE_BG_SWATCHES = [
-    { name: 'Mặc định (Lyang)', color: 'default', preview: '#faf8f3' },
-    { name: 'Trắng Tinh Khôi', color: '#ffffff', preview: '#ffffff' },
-    { name: 'Xanh Thảo Mộc', color: '#e2eed5', preview: '#e2eed5' },
-    { name: 'Xanh Bạc Hà', color: '#ecfdf5', preview: '#ecfdf5' },
-    { name: 'Vàng Kem Ấm', color: '#fefce8', preview: '#fefce8' },
-    { name: 'Xanh Lam Dịu', color: '#f0f9ff', preview: '#f0f9ff' },
-    { name: 'Hồng Phấn Nhạt', color: '#fff1f2', preview: '#fff1f2' },
-    { name: 'Xám Tối Giản', color: '#f8fafc', preview: '#f8fafc' },
-    { name: 'Nâu Be Mộc', color: '#f7f3ee', preview: '#f7f3ee' },
-    { name: 'Tím Oải Hương', color: '#f5f3ff', preview: '#f5f3ff' },
+    { name: 'Kem Lụa (Mặc định)', color: 'default', preview: 'linear-gradient(135deg, #fffdf8 0%, #f5efe3 100%)' },
+    { name: 'Sứ Ngọc Trai', color: '#f7f8fa', preview: 'linear-gradient(135deg, #ffffff 0%, #eef2f6 100%)' },
+    { name: 'Sương Matcha', color: '#ebf3e6', preview: 'linear-gradient(135deg, #f6fbf3 0%, #dcebd3 100%)' },
+    { name: 'Ngọc Bạc Hà', color: '#e8f6f2', preview: 'linear-gradient(135deg, #f4fcfa 0%, #d5eee7 100%)' },
+    { name: 'Vàng Champagne', color: '#faf3e3', preview: 'linear-gradient(135deg, #fffcf2 0%, #f2e4c9 100%)' },
+    { name: 'Sương Đại Dương', color: '#ebf3fb', preview: 'linear-gradient(135deg, #f5faff 0%, #d8e8f7 100%)' },
+    { name: 'Hồng Phấn Sương', color: '#fbeff2', preview: 'linear-gradient(135deg, #fff7f9 0%, #f5dfe5 100%)' },
+    { name: 'Xám Titanium', color: '#eef0f4', preview: 'linear-gradient(135deg, #f7f8fa 0%, #dfe4ec 100%)' },
+    { name: 'Latte Cát Mịn', color: '#f3ece3', preview: 'linear-gradient(135deg, #faf6f0 0%, #e7dccd 100%)' },
+    { name: 'Tím Oải Hương', color: '#f1ecfa', preview: 'linear-gradient(135deg, #f8f5ff 0%, #e3daf5 100%)' },
 ];
 
 /**
@@ -489,19 +492,26 @@ export const applyCartThemeToDom = (config) => {
         }
     })();
 
+    const isDark = root.classList.contains('dark') || localStorage.getItem('theme') === 'dark';
+    const hasCustomPalette = Boolean(cfg && cfg.appPaletteId && cfg.appPaletteId !== 'default');
+
+    // 1. Apply full app palette first (clears stale inline vars when 'default')
+    applyAppPaletteToDom(hasCustomPalette ? cfg.appPaletteId : 'default', isDark);
+
+    // 2. Explicit accentColor override (layers on top of palette if customized)
     if (cfg && cfg.accentColor && cfg.accentColor !== 'default') {
         const color = cfg.accentColor;
         root.style.setProperty('--primary-color', color);
         root.style.setProperty('--color-primary', color);
         root.style.setProperty('--color-ring', color);
-        
+
         const hex = color.replace('#', '');
         if (hex.length === 6) {
             const r = parseInt(hex.substring(0, 2), 16);
             const g = parseInt(hex.substring(2, 4), 16);
             const b = parseInt(hex.substring(4, 6), 16);
             root.style.setProperty('--primary-rgb', `${r}, ${g}, ${b}`);
-            
+
             const hr = Math.max(0, Math.floor(r * 0.85));
             const hg = Math.max(0, Math.floor(g * 0.85));
             const hb = Math.max(0, Math.floor(b * 0.85));
@@ -509,19 +519,12 @@ export const applyCartThemeToDom = (config) => {
             root.style.setProperty('--primary-hover', hoverHex);
             root.style.setProperty('--color-primary-hover', hoverHex);
         }
-    } else {
-        root.style.removeProperty('--primary-color');
-        root.style.removeProperty('--color-primary');
-        root.style.removeProperty('--color-ring');
-        root.style.removeProperty('--primary-rgb');
-        root.style.removeProperty('--primary-hover');
-        root.style.removeProperty('--color-primary-hover');
     }
 
     if (cfg && cfg.productTextColor && cfg.productTextColor !== 'default') {
         root.style.setProperty('--text-main', cfg.productTextColor);
         root.style.setProperty('--product-text-color', cfg.productTextColor);
-    } else {
+    } else if (!hasCustomPalette) {
         root.style.removeProperty('--text-main');
         root.style.removeProperty('--product-text-color');
     }
@@ -532,8 +535,7 @@ export const applyCartThemeToDom = (config) => {
         root.style.removeProperty('--cart-values-color');
     }
 
-    // Màu nền toàn bộ trang trong POS (Áp dụng cho Light Mode, giữ nguyên Dark Mode)
-    const isDark = root.classList.contains('dark') || localStorage.getItem('theme') === 'dark';
+    // 3. Explicit pageBgColor override (Áp dụng cho Light Mode, giữ nguyên Dark Mode)
     if (cfg && cfg.pageBgColor && cfg.pageBgColor !== 'default') {
         const bg = cfg.pageBgColor;
         root.style.setProperty('--custom-page-bg', bg);
@@ -548,7 +550,7 @@ export const applyCartThemeToDom = (config) => {
             root.style.setProperty('--color-background', '#000000');
             root.style.setProperty('--main-gradient', 'linear-gradient(180deg, #000000 0%, #080605 100%)');
         }
-    } else {
+    } else if (!hasCustomPalette) {
         root.style.removeProperty('--custom-page-bg');
         if (!isDark) {
             root.style.removeProperty('--bg-color');

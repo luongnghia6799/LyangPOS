@@ -13,6 +13,7 @@ import CustomCursor from './components/layout/CustomCursor';
 import GlobalReminderAlert from './components/modals/GlobalReminderAlert';
 import ReminderModal from './components/modals/ReminderModal';
 import NativePrintModal from './components/modals/NativePrintModal';
+import AppUpdateModal from './components/modals/AppUpdateModal';
 import PageMascot from './components/widgets/PageMascot';
 import MascotPopover from './components/widgets/MascotPopover';
 import AiConsultantModal from './components/modals/AiConsultantModal';
@@ -871,6 +872,7 @@ function App() {
             <GlobalScreensaver />
             <SakugaVFXLayer />
             <NativePrintModal />
+            <AppUpdateModal />
 
             {/* Global Reminder Banner & Sound Alert across all tabs */}
             <GlobalReminderAlert onOpenManager={() => setShowReminderModal(true)} />

@@ -100,8 +100,8 @@ const GiftPickerPopover = ({ options, suggestedGift, onSelect, style, isGlassThe
                         className={cn(
                             'text-left px-3 py-2 text-xs font-bold rounded-xl transition-colors flex items-center justify-between gap-2 group cursor-pointer',
                             isSuggested
-                                ? 'bg-[#2d5016]/12 dark:bg-emerald-500/15 text-[#2d5016] dark:text-emerald-300 border border-[#2d5016]/20 dark:border-emerald-400/25 hover:bg-[#2d5016] hover:text-white'
-                                : 'hover:bg-[#2d5016]/10 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200'
+                                ? 'bg-[#2d5016]/12 dark:bg-emerald-500/15 text-[#2d5016] dark:text-emerald-300 border border-[#2d5016]/20 dark:border-emerald-400/25 hover:bg-primary hover:text-white'
+                                : 'hover:bg-primary/10 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200'
                         )}
                     >
                         <span className="truncate">{opt}</span>
@@ -979,7 +979,7 @@ export default function CustomerCare() {
                                     return (
                                         <tr
                                             key={partner.id}
-                                            className="hover:bg-[#2d5016]/[0.04] dark:hover:bg-white/[0.04] transition-colors group"
+                                            className="hover:bg-primary/[0.04] dark:hover:bg-white/[0.04] transition-colors group"
                                         >
                                             {/* Sticky Left Column: Customer Name */}
                                             <td
@@ -1470,7 +1470,7 @@ export default function CustomerCare() {
                                                             gift_rules: [...(prev.gift_rules || []), { min: '', gift: '' }],
                                                         }))
                                                     }
-                                                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#2d5016]/12 dark:bg-emerald-500/15 text-[#2d5016] dark:text-emerald-300 hover:bg-[#2d5016] hover:text-white text-[10px] font-black transition-colors cursor-pointer"
+                                                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#2d5016]/12 dark:bg-emerald-500/15 text-[#2d5016] dark:text-emerald-300 hover:bg-primary hover:text-white text-[10px] font-black transition-colors cursor-pointer"
                                                 >
                                                     <Plus size={11} strokeWidth={3} />
                                                     Thêm mức
@@ -1694,7 +1694,7 @@ export default function CustomerCare() {
                                             key={type}
                                             type="button"
                                             onClick={() => handleBulkAction(activeHeaderMenu.eventId, type)}
-                                            className="text-left px-3 py-2 text-xs font-bold rounded-xl hover:bg-[#2d5016]/10 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 transition-colors flex items-center justify-between group cursor-pointer"
+                                            className="text-left px-3 py-2 text-xs font-bold rounded-xl hover:bg-primary/10 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 transition-colors flex items-center justify-between group cursor-pointer"
                                         >
                                             <span>Tặng "{type}"</span>
                                             <Users size={13} className="opacity-0 group-hover:opacity-60 text-primary" />

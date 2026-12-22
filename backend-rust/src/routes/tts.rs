@@ -1269,3 +1269,200 @@ pub async fn clear_tts_cache() -> impl IntoResponse {
         })),
     )
 }
+
+#[derive(Debug, Deserialize)]
+pub struct PrecacheBatchItem {
+    pub text: String,
+    pub category: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct PrecacheBatchRequest {
+    pub items: Vec<PrecacheBatchItem>,
+    pub voice: Option<String>,
+    pub rate: Option<String>,
+    pub pitch: Option<String>,
+    pub concurrency: Option<usize>,
+}
+
+/// High-speed parallel Edge-TTS precaching directly from Rust (bypasses browser's 6-connection HTTP/1.1 limit).
+pub async fn precache_tts_batch(
+    Json(payload): Json<PrecacheBatchRequest>,
+) -> impl IntoResponse {
+    use std::sync::{
+        atomic::{AtomicUsize, Ordering},
+        Arc,
+    };
+
+    let voice_type = payload.voice.unwrap_or_else(|| "edge-vi-female".to_string());
+    if voice_type.starts_with("cit:") {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({"error": "Batch precache only supports Edge-TTS voices"})),
+        )
+            .into_response();
+    }
+
+    let is_male = voice_type.to_lowercase().contains("male") && !voice_type.to_lowercase().contains("female");
+    let voice_suffix = if is_male { "nam".to_string() } else { "nu".to_string() };
+    let edge_voice = if is_male {
+        "vi-VN-NamMinhNeural".to_string()
+    } else {
+        "vi-VN-HoaiMyNeural".to_string()
+    };
+
+    let raw_rate = payload.rate.unwrap_or_else(|| "+0%".to_string());
+    let raw_pitch = payload.pitch.unwrap_or_else(|| "+0Hz".to_string());
+
+    let ssml_rate = if raw_rate.is_empty() || raw_rate == "+0%" || raw_rate == "1" || raw_rate == "1.0" {
+        "+0%".to_string()
+    } else if raw_rate.starts_with('+') || raw_rate.starts_with('-') {
+        raw_rate.clone()
+    } else if let Ok(val) = raw_rate.parse::<f32>() {
+        let pct = ((val - 1.0) * 100.0).round() as i32;
+        if pct >= 0 { format!("+{}%", pct) } else { format!("{}%", pct) }
+    } else {
+        "+0%".to_string()
+    };
+
+    let ssml_pitch = if raw_pitch.is_empty() || raw_pitch == "+0Hz" || raw_pitch == "0" {
+        "+0Hz".to_string()
+    } else if raw_pitch.starts_with('+') || raw_pitch.starts_with('-') {
+        raw_pitch.clone()
+    } else {
+        let p_val = raw_pitch.parse::<i32>().unwrap_or(0);
+        if p_val >= 0 { format!("+{}Hz", p_val) } else { format!("{}Hz", p_val) }
+    };
+
+    let rate_slug = ssml_rate.replace('+', "p").replace('-', "m").replace('%', "pct");
+    let pitch_slug = ssml_pitch.replace('+', "p").replace('-', "m").replace("Hz", "hz").replace("hz", "hz");
+
+    let tts_dir = resolve_tts_dir();
+    let speaker_folder = resolve_speaker_folder(false, "", &voice_type);
+    let speaker_dir = tts_dir.join(&speaker_folder);
+    for sub in ["so_luong", "alias", "so_tien", "he_thong"] {
+        let _ = std::fs::create_dir_all(speaker_dir.join(sub));
+    }
+
+    let concurrency = payload.concurrency.unwrap_or(16).clamp(4, 24);
+    let semaphore = Arc::new(tokio::sync::Semaphore::new(concurrency));
+    let cached_count = Arc::new(AtomicUsize::new(0));
+    let downloaded_count = Arc::new(AtomicUsize::new(0));
+    let failed_count = Arc::new(AtomicUsize::new(0));
+    let total = payload.items.len();
+
+    let mut handles = Vec::with_capacity(total);
+    for item in payload.items {
+        let text = item.text.trim().to_string();
+        if text.is_empty() {
+            continue;
+        }
+        let category = match item.category {
+            Some(ref c) if !c.trim().is_empty() => sanitize_category(c),
+            _ => detect_category_from_text(&text),
+        };
+
+        let clean = remove_accents(&text);
+        let mut safe_slug = String::new();
+        for c in clean.chars() {
+            if c.is_alphanumeric() {
+                safe_slug.push(c.to_ascii_lowercase());
+            } else if !safe_slug.ends_with('_') {
+                safe_slug.push('_');
+            }
+        }
+        let safe_slug = safe_slug.trim_matches('_');
+        let safe_slug = if safe_slug.is_empty() { "am_thanh" } else { safe_slug };
+        let safe_slug = if safe_slug.len() > 40 { &safe_slug[..40] } else { safe_slug };
+
+        let mut hasher = Md5::new();
+        hasher.update(format!("{}_{}_{}_{}", text, voice_suffix, ssml_rate, ssml_pitch).as_bytes());
+        let hash_primary = format!("{:x}", hasher.finalize());
+        let text_hash = &hash_primary[..6];
+        let unique_human_name = format!("{}_{}_{}_{}_{}.mp3", safe_slug, text_hash, voice_suffix, rate_slug, pitch_slug);
+        let hash_tts = format!("tts_{}_{}_{}_{}.mp3", hash_primary, voice_suffix, rate_slug, pitch_slug);
+
+        let category_dir = speaker_dir.join(category);
+        let check_dirs = [
+            category_dir.clone(),
+            speaker_dir.join("so_tien"),
+            speaker_dir.join("so_luong"),
+            speaker_dir.join("alias"),
+            speaker_dir.join("he_thong"),
+        ];
+
+        let mut already_exists = false;
+        for d in &check_dirs {
+            let p1 = d.join(&unique_human_name);
+            let p2 = d.join(&hash_tts);
+            if (p1.exists() && std::fs::metadata(&p1).map(|m| m.len() >= 100).unwrap_or(false))
+                || (p2.exists() && std::fs::metadata(&p2).map(|m| m.len() >= 100).unwrap_or(false))
+            {
+                already_exists = true;
+                break;
+            }
+        }
+
+        if already_exists {
+            cached_count.fetch_add(1, Ordering::Relaxed);
+            continue;
+        }
+
+        let target_file = category_dir.join(&unique_human_name);
+        let sem = semaphore.clone();
+        let edge_voice_c = edge_voice.clone();
+        let ssml_rate_c = ssml_rate.clone();
+        let ssml_pitch_c = ssml_pitch.clone();
+        let downloaded_c = downloaded_count.clone();
+        let failed_c = failed_count.clone();
+
+        handles.push(tokio::spawn(async move {
+            let backoffs = [350u64, 900u64, 2000u64];
+            let mut result: anyhow::Result<Vec<u8>> = Err(anyhow::anyhow!("not started"));
+
+            for attempt in 0..=backoffs.len() {
+                if attempt > 0 {
+                    tokio::time::sleep(std::time::Duration::from_millis(backoffs[attempt - 1])).await;
+                }
+                let _permit = match sem.acquire().await {
+                    Ok(p) => p,
+                    Err(_) => {
+                        failed_c.fetch_add(1, Ordering::Relaxed);
+                        return;
+                    }
+                };
+                result = fetch_edge_tts_rust(&text, &edge_voice_c, &ssml_rate_c, &ssml_pitch_c).await;
+                drop(_permit);
+                if result.as_ref().map(|b| b.len() >= 100).unwrap_or(false) {
+                    break;
+                }
+            }
+
+            match result {
+                Ok(bytes) if bytes.len() >= 100 => {
+                    if tokio::fs::write(&target_file, &bytes).await.is_ok() {
+                        downloaded_c.fetch_add(1, Ordering::Relaxed);
+                    } else {
+                        failed_c.fetch_add(1, Ordering::Relaxed);
+                    }
+                }
+                _ => {
+                    failed_c.fetch_add(1, Ordering::Relaxed);
+                }
+            }
+        }));
+    }
+
+    futures_util::future::join_all(handles).await;
+
+    (
+        StatusCode::OK,
+        Json(serde_json::json!({
+            "total": total,
+            "cached": cached_count.load(Ordering::Relaxed),
+            "downloaded": downloaded_count.load(Ordering::Relaxed),
+            "failed": failed_count.load(Ordering::Relaxed),
+        })),
+    )
+        .into_response()
+}

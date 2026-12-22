@@ -1,4 +1,6 @@
 import { formatCurrency, formatDate, formatNumber, normalizeUOM } from './utils';
+import { getAppPaletteById } from '../utils/appPalettes';
+import { colorToRgba } from '../utils/chartTheme';
 
 /**
  * Launch or bring Zalo Desktop to the foreground (uses Tauri Rust command `open_zalo`).
@@ -27,6 +29,52 @@ function getActiveAppFont() {
     return '"Be Vietnam Pro", "Segoe UI", system-ui, sans-serif';
 }
 
+/**
+ * Resolve the active Full-App Palette's customer-safe Light tokens
+ * so exported PNGs reflect the live UI theme while staying crisp & readable on Zalo/print.
+ */
+function getExportThemePalette() {
+    let paletteId = 'default';
+    let isDark = false;
+    let rootPrimary = '';
+
+    try {
+        const root = document.documentElement;
+        isDark = root.classList.contains('dark');
+        paletteId =
+            root.getAttribute('data-app-palette') ||
+            localStorage.getItem('app_palette') ||
+            'default';
+        if (!isDark) {
+            rootPrimary = window.getComputedStyle(root).getPropertyValue('--primary-color')?.trim() || '';
+        }
+    } catch {}
+
+    const resolvedId = (paletteId === 'default' && typeof document !== 'undefined' && document.documentElement.classList.contains('theme-luxury'))
+        ? 'luxury'
+        : paletteId;
+    const palette = getAppPaletteById(resolvedId);
+    const light = palette?.light || {};
+    const primary = (resolvedId === 'default' && rootPrimary) ? rootPrimary : (light.primary || '#2d5016');
+    const leaf = light.leaf || primary;
+
+    return {
+        bg: light.bg || '#faf8f3',
+        surface2: light.surface2 || '#f4efe6',
+        primary,
+        leaf,
+        secondary: light.secondary || '#8b6f47',
+        accent: light.accent || '#c26b2d',
+        textMain: light.textMain || '#0f172a',
+        textMuted: light.textMuted || '#64748b',
+        border: colorToRgba(primary, 0.14),
+        borderStrong: colorToRgba(primary, 0.26),
+        softTint: colorToRgba(primary, 0.06),
+        pillBg: colorToRgba(primary, 0.12),
+        heroStart: colorToRgba(primary, 0.13),
+    };
+}
+
 function drawRoundRect(ctx, x, y, w, h, r) {
     const radius = Math.min(r, w / 2, h / 2);
     ctx.beginPath();
@@ -51,7 +99,6 @@ function wrapText(ctx, text, maxWidth) {
             current = test;
         } else {
             if (current) lines.push(current);
-            // Break overly long single word if needed
             if (ctx.measureText(word).width > maxWidth) {
                 let chunk = '';
                 for (const ch of word) {
@@ -72,7 +119,7 @@ function wrapText(ctx, text, maxWidth) {
     return lines.length > 0 ? lines : [''];
 }
 
-function drawDocumentIcon(ctx, cx, cy, color = '#8b6f47') {
+function drawDocumentIcon(ctx, cx, cy, color = '#2d5016') {
     ctx.save();
     ctx.strokeStyle = color;
     ctx.lineWidth = 2;
@@ -80,7 +127,6 @@ function drawDocumentIcon(ctx, cx, cy, color = '#8b6f47') {
     ctx.lineJoin = 'round';
     const x = cx - 8;
     const y = cy - 9.5;
-    // Page outline with folded corner
     ctx.beginPath();
     ctx.moveTo(x + 2, y);
     ctx.lineTo(x + 10.5, y);
@@ -94,14 +140,12 @@ function drawDocumentIcon(ctx, cx, cy, color = '#8b6f47') {
     ctx.closePath();
     ctx.stroke();
 
-    // Folded corner
     ctx.beginPath();
     ctx.moveTo(x + 10.5, y);
     ctx.lineTo(x + 10.5, y + 5.5);
     ctx.lineTo(x + 16, y + 5.5);
     ctx.stroke();
 
-    // Text lines inside
     ctx.beginPath();
     ctx.moveTo(x + 4, y + 9.5);
     ctx.lineTo(x + 8, y + 9.5);
@@ -113,24 +157,74 @@ function drawDocumentIcon(ctx, cx, cy, color = '#8b6f47') {
     ctx.restore();
 }
 
-function drawUserIcon(ctx, x, cy, color = '#059669') {
+function drawCoinsIcon(ctx, cx, cy, color = '#ffffff') {
     ctx.save();
     ctx.strokeStyle = color;
-    ctx.lineWidth = 1.6;
+    ctx.lineWidth = 1.9;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    // Back coin
+    ctx.beginPath();
+    ctx.arc(cx + 3.5, cy - 2.5, 6.2, -Math.PI * 0.72, Math.PI * 0.45);
+    ctx.stroke();
+    // Front coin
+    ctx.beginPath();
+    ctx.arc(cx - 2.8, cy + 2.2, 6.4, 0, Math.PI * 2);
+    ctx.stroke();
+    // Coin center line
+    ctx.beginPath();
+    ctx.moveTo(cx - 2.8, cy - 0.6);
+    ctx.lineTo(cx - 2.8, cy + 5.0);
+    ctx.stroke();
+    ctx.restore();
+}
+
+function drawPackageIcon(ctx, cx, cy, color = '#2d5016') {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.9;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const r = 9;
+    // Hexagon outline
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - r);
+    ctx.lineTo(cx + r * 0.88, cy - r * 0.48);
+    ctx.lineTo(cx + r * 0.88, cy + r * 0.48);
+    ctx.lineTo(cx, cy + r);
+    ctx.lineTo(cx - r * 0.88, cy + r * 0.48);
+    ctx.lineTo(cx - r * 0.88, cy - r * 0.48);
+    ctx.closePath();
+    ctx.stroke();
+    // Inner Y seams
+    ctx.beginPath();
+    ctx.moveTo(cx - r * 0.88, cy - r * 0.48);
+    ctx.lineTo(cx, cy);
+    ctx.lineTo(cx + r * 0.88, cy - r * 0.48);
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx, cy + r);
+    ctx.stroke();
+    ctx.restore();
+}
+
+function drawUserIcon(ctx, x, cy, color = '#2d5016') {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.7;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.beginPath();
-    ctx.arc(x + 5.5, cy - 2.6, 2.4, 0, Math.PI * 2);
+    ctx.arc(x + 5.5, cy - 2.8, 2.5, 0, Math.PI * 2);
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(x + 5.5, cy + 5.2, 4.4, Math.PI * 1.15, Math.PI * 1.85);
+    ctx.arc(x + 5.5, cy + 5.4, 4.5, Math.PI * 1.15, Math.PI * 1.85);
     ctx.stroke();
     ctx.restore();
 }
 
 /**
  * Render a pixel-perfect, customer-safe PNG of an order directly on HiDPI Canvas 2D
- * using the app's exact loaded font (zero html2canvas text-drop, zero outer border).
+ * aligned with the new executive UI & active full-app palette.
  */
 export async function copyOrderImageToClipboard(order, { partner = null, orderType = null } = {}) {
     if (!order) throw new Error('Không có dữ liệu hóa đơn');
@@ -142,6 +236,7 @@ export async function copyOrderImageToClipboard(order, { partner = null, orderTy
     }
 
     const fontFamily = getActiveAppFont();
+    const theme = getExportThemePalette();
     const type = orderType || order.type || 'Sale';
     const isPurchase = type === 'Purchase';
     const partnerName = String(
@@ -168,41 +263,44 @@ export async function copyOrderImageToClipboard(order, { partner = null, orderTy
                 : 'TIỀN MẶT';
     const pmColors =
         order.payment_method === 'Debt'
-            ? { bg: 'rgba(244,63,94,0.12)', text: '#e11d48', border: 'rgba(244,63,94,0.32)' }
+            ? { bg: 'rgba(244, 63, 94, 0.12)', text: '#e11d48' }
             : order.payment_method === 'Transfer'
-                ? { bg: 'rgba(59,130,246,0.12)', text: '#2563eb', border: 'rgba(59,130,246,0.32)' }
-                : { bg: 'rgba(16,185,129,0.12)', text: '#059669', border: 'rgba(16,185,129,0.32)' };
+                ? { bg: 'rgba(59, 130, 246, 0.12)', text: '#2563eb' }
+                : { bg: theme.pillBg, text: theme.primary };
 
     const details = Array.isArray(order.details) ? order.details : [];
     const totalQty = details.reduce((sum, item) => sum + (Number(item.quantity) || 1), 0);
+    const hasPartialDebt =
+        order.payment_method === 'Debt' && (Number(order.amount_paid) || 0) > 0;
+    const amountPaid = Number(order.amount_paid) || 0;
+    const remainingDebt = Math.max(0, (Number(order.total_amount) || 0) - amountPaid);
 
     // Layout metrics
-    const W = 760;
+    const W = 780;
     const PAD = 24;
     const INNER_W = W - PAD * 2;
+    const TOP_BAR_H = 5;
     const HEADER_H = 74;
-    const CARDS_GAP = 10;
-    const CARD_W = (INNER_W - CARDS_GAP * 3) / 4;
+    const STRIP_COL_W = INNER_W / 4;
 
-    // Measure dynamic heights using a scratch canvas
     const measureCanvas = document.createElement('canvas');
     const mCtx = measureCanvas.getContext('2d');
 
-    // Measure partner name lines inside card 1
+    // Measure partner name inside column 1 of unified metadata strip
     mCtx.font = `800 12.5px ${fontFamily}`;
-    const partnerLines = wrapText(mCtx, partnerName, CARD_W - 24).slice(0, 2);
-    const CARDS_H = Math.max(78, 34 + partnerLines.length * 16 + (partnerPhone ? 16 : 0) + 12);
+    const partnerLines = wrapText(mCtx, partnerName, STRIP_COL_W - 28).slice(0, 2);
+    const STRIP_H = Math.max(66, 26 + partnerLines.length * 16 + (partnerPhone ? 15 : 0) + 12);
 
     // Table column layout
     const colX = {
-        idx: PAD + 14,
+        idx: PAD + 16,
         name: PAD + 48,
-        unit: PAD + 402,     // center
-        qty: PAD + 486,      // right
-        price: PAD + 592,    // right
-        total: PAD + INNER_W - 14 // right
+        unit: PAD + 412,       // center
+        qty: PAD + 494,        // right (pill center-right)
+        price: PAD + 602,      // right
+        total: PAD + INNER_W - 16 // right
     };
-    const nameMaxW = 320;
+    const nameMaxW = 328;
     const TABLE_HEADER_H = 38;
 
     mCtx.font = `800 12.5px ${fontFamily}`;
@@ -213,19 +311,19 @@ export async function copyOrderImageToClipboard(order, { partner = null, orderTy
         const name = item.product_name || item.product?.name || 'Sản phẩm';
         const unit = item.unit || item.product_unit || item.product?.unit || 'Cái';
         const lines = wrapText(mCtx, name, nameMaxW);
-        const rowH = Math.max(42, lines.length * 17 + 22);
+        const rowH = Math.max(42, lines.length * 17 + 20);
         return {
             idx: idx + 1,
             lines,
             unit,
-            qty: String(qty),
+            qty: String(formatNumber(qty)),
             unitPriceStr: formatCurrency(unitPrice),
             lineTotalStr: formatCurrency(lineTotal),
             rowH
         };
     });
 
-    const tableBodyH = preparedRows.reduce((sum, r) => sum + r.rowH, 0) || 44;
+    const tableBodyH = preparedRows.reduce((sum, r) => sum + r.rowH, 0) || 46;
     const TABLE_H = TABLE_HEADER_H + tableBodyH;
 
     // Optional note height
@@ -233,67 +331,113 @@ export async function copyOrderImageToClipboard(order, { partner = null, orderTy
     let NOTE_H = 0;
     if (order.note && String(order.note).trim()) {
         mCtx.font = `italic 600 12px ${fontFamily}`;
-        noteLines = wrapText(mCtx, `GHI CHÚ: ${order.note}`, INNER_W - 28);
+        noteLines = wrapText(mCtx, `GHI CHÚ: ${order.note}`, INNER_W - 32);
         NOTE_H = noteLines.length * 18 + 22;
     }
 
-    const SUMMARY_H = 82;
+    const SUMMARY_H = hasPartialDebt ? 94 : 84;
+    const FOOTER_H = 26;
     const H =
+        TOP_BAR_H +
         HEADER_H +
-        20 + // top body gap
-        CARDS_H +
-        16 + // gap before table
+        16 + // gap after header
+        STRIP_H +
+        14 + // gap before table
         TABLE_H +
-        (NOTE_H > 0 ? 14 + NOTE_H : 0) +
-        16 + // gap before summary
+        (NOTE_H > 0 ? 12 + NOTE_H : 0) +
+        14 + // gap before hero summary
         SUMMARY_H +
-        24; // bottom pad
+        10 +
+        FOOTER_H +
+        14;
 
-    // Create actual HiDPI canvas
-    const SCALE = 2.5;
+    // Clamp scale so very long invoices stay safe on canvas limits
+    const MAX_CANVAS_PX = 14000;
+    const SCALE = Math.min(2.5, Math.max(1.25, MAX_CANVAS_PX / H));
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(W * SCALE);
     canvas.height = Math.round(H * SCALE);
     const ctx = canvas.getContext('2d');
     ctx.scale(SCALE, SCALE);
 
-    // 1. Full-bleed background (no outer border / square corners)
-    ctx.fillStyle = '#fbf9f4';
+    // 1. Tinted warm/theme paper background
+    ctx.fillStyle = theme.bg;
     ctx.fillRect(0, 0, W, H);
 
-    // 2. Header
-    // Icon box
-    drawRoundRect(ctx, PAD, 17, 40, 40, 14);
-    ctx.fillStyle = 'rgba(139,111,71,0.10)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(139,111,71,0.22)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    drawDocumentIcon(ctx, PAD + 20, 37, '#8b6f47');
+    // Top accent gradient bar
+    const topGrad = ctx.createLinearGradient(0, 0, W, 0);
+    topGrad.addColorStop(0, theme.primary);
+    topGrad.addColorStop(1, theme.leaf);
+    ctx.fillStyle = topGrad;
+    ctx.fillRect(0, 0, W, TOP_BAR_H);
 
-    // Header Title & Date
+    // 2. Modern Header
+    const headerTop = TOP_BAR_H;
+    // Icon tile
+    drawRoundRect(ctx, PAD, headerTop + 16, 42, 42, 14);
+    ctx.fillStyle = theme.pillBg;
+    ctx.fill();
+    drawDocumentIcon(ctx, PAD + 21, headerTop + 37, theme.primary);
+
+    // Title
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#2d5016';
+    ctx.fillStyle = '#0f172a';
     ctx.font = `900 16px ${fontFamily}`;
     const titleText = `${isPurchase ? 'CHI TIẾT ĐƠN NHẬP HÀNG' : 'CHI TIẾT HÓA ĐƠN'} #${order.display_id || order.id}`;
-    ctx.fillText(titleText, PAD + 52, 30);
+    ctx.fillText(titleText, PAD + 54, headerTop + 29);
 
-    ctx.fillStyle = 'rgba(139,111,71,0.75)';
+    // Status pill right next to title
+    const titleW = ctx.measureText(titleText).width;
+    const badgeLabel = isPurchase ? 'NHẬP HÀNG' : 'HÓA ĐƠN';
+    ctx.font = `800 9.5px ${fontFamily}`;
+    const badgeW = ctx.measureText(badgeLabel).width + 16;
+    const badgeX = PAD + 54 + titleW + 10;
+    const badgeY = headerTop + 19;
+    drawRoundRect(ctx, badgeX, badgeY, badgeW, 20, 10);
+    ctx.fillStyle = theme.pillBg;
+    ctx.fill();
+    ctx.fillStyle = theme.primary;
+    ctx.textAlign = 'center';
+    ctx.fillText(badgeLabel, badgeX + badgeW / 2, badgeY + 10.5);
+
+    // Date subtitle
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#64748b';
+    ctx.font = `600 11px ${fontFamily}`;
+    ctx.fillText(String(fullDateStr), PAD + 54, headerTop + 49);
+
+    // Right subtle brand tag
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#94a3b8';
     ctx.font = `700 10.5px ${fontFamily}`;
-    ctx.fillText(String(fullDateStr).toUpperCase(), PAD + 52, 48);
+    ctx.fillText('LyangPOS', PAD + INNER_W, headerTop + 37);
 
     // Header bottom divider
     ctx.beginPath();
-    ctx.moveTo(0, HEADER_H);
-    ctx.lineTo(W, HEADER_H);
-    ctx.strokeStyle = 'rgba(139,111,71,0.16)';
+    ctx.moveTo(0, headerTop + HEADER_H);
+    ctx.lineTo(W, headerTop + HEADER_H);
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.07)';
     ctx.lineWidth = 1;
     ctx.stroke();
 
-    // 3. Four Info Cards
-    let curY = HEADER_H + 20;
-    const cardLabels = [
+    // 3. Compact Unified 4-Column Metadata Strip
+    let curY = headerTop + HEADER_H + 16;
+    ctx.save();
+    ctx.shadowColor = 'rgba(15, 23, 42, 0.04)';
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetY = 2;
+    drawRoundRect(ctx, PAD, curY, INNER_W, STRIP_H, 16);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.restore();
+
+    drawRoundRect(ctx, PAD, curY, INNER_W, STRIP_H, 16);
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.08)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    const stripLabels = [
         isPurchase ? 'NHÀ CUNG CẤP' : 'KHÁCH HÀNG',
         'THỜI GIAN LẬP',
         'PHƯƠNG THỨC',
@@ -301,90 +445,97 @@ export async function copyOrderImageToClipboard(order, { partner = null, orderTy
     ];
 
     for (let i = 0; i < 4; i++) {
-        const cx = PAD + i * (CARD_W + CARDS_GAP);
-        drawRoundRect(ctx, cx, curY, CARD_W, CARDS_H, 16);
-        ctx.fillStyle = 'rgba(0,0,0,0.022)';
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(139,111,71,0.16)';
-        ctx.lineWidth = 1;
-        ctx.stroke();
-
+        const colLeft = PAD + i * STRIP_COL_W;
+        if (i > 0) {
+            ctx.beginPath();
+            ctx.moveTo(colLeft, curY + 12);
+            ctx.lineTo(colLeft, curY + STRIP_H - 12);
+            ctx.strokeStyle = 'rgba(15, 23, 42, 0.07)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+        }
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
-        ctx.fillStyle = 'rgba(139,111,71,0.75)';
-        ctx.font = `800 9.5px ${fontFamily}`;
-        ctx.fillText(cardLabels[i], cx + 13, curY + 20);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = `800 9px ${fontFamily}`;
+        ctx.fillText(stripLabels[i], colLeft + 14, curY + 18);
     }
 
-    // Card 1: Partner
+    // Col 1: Partner
     const c1x = PAD;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#0f172a';
     ctx.font = `800 12.5px ${fontFamily}`;
     partnerLines.forEach((line, idx) => {
-        ctx.fillText(line, c1x + 13, curY + 41 + idx * 16);
+        ctx.fillText(line, c1x + 14, curY + 36 + idx * 16);
     });
     if (partnerPhone) {
         ctx.fillStyle = '#64748b';
-        ctx.font = `700 10.5px ${fontFamily}`;
-        ctx.fillText(partnerPhone, c1x + 13, curY + 41 + partnerLines.length * 16);
+        ctx.font = `600 10.5px ${fontFamily}`;
+        ctx.fillText(partnerPhone, c1x + 14, curY + 36 + partnerLines.length * 16);
     }
 
-    // Card 2: Time & Date
-    const c2x = PAD + (CARD_W + CARDS_GAP);
+    // Col 2: Time & Date
+    const c2x = PAD + STRIP_COL_W;
     ctx.fillStyle = '#0f172a';
     ctx.font = `800 12.5px ${fontFamily}`;
-    ctx.fillText(timeStr, c2x + 13, curY + 41);
-    ctx.fillStyle = '#64748b';
-    ctx.font = `700 10.5px ${fontFamily}`;
-    ctx.fillText(dateStr, c2x + 13, curY + 58);
+    ctx.fillText(timeStr, c2x + 14, curY + 36);
+    const timeW = ctx.measureText(timeStr).width;
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = `600 10.5px ${fontFamily}`;
+    ctx.fillText(dateStr, c2x + 14 + timeW + 6, curY + 36.5);
 
-    // Card 3: Payment Method Pill (perfectly centered!)
-    const c3x = PAD + 2 * (CARD_W + CARDS_GAP);
+    // Col 3: Payment Method Pill (rounded-full)
+    const c3x = PAD + 2 * STRIP_COL_W;
     ctx.font = `800 10px ${fontFamily}`;
     const pillTextW = ctx.measureText(pmLabel).width;
     const pillW = pillTextW + 20;
     const pillH = 22;
-    const pillX = c3x + 13;
-    const pillY = curY + 34;
-    drawRoundRect(ctx, pillX, pillY, pillW, pillH, 8);
+    const pillX = c3x + 14;
+    const pillY = curY + 27;
+    drawRoundRect(ctx, pillX, pillY, pillW, pillH, 11);
     ctx.fillStyle = pmColors.bg;
     ctx.fill();
-    ctx.strokeStyle = pmColors.border;
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
     ctx.fillStyle = pmColors.text;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(pmLabel, pillX + pillW / 2, pillY + pillH / 2 + 0.5);
 
-    // Card 4: Creator
-    const c4x = PAD + 3 * (CARD_W + CARDS_GAP);
-    drawUserIcon(ctx, c4x + 13, curY + 41, '#059669');
+    // Col 4: Creator
+    const c4x = PAD + 3 * STRIP_COL_W;
+    drawUserIcon(ctx, c4x + 14, curY + 36, theme.primary);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#059669';
-    ctx.font = `800 12.5px ${fontFamily}`;
-    ctx.fillText(String(order.created_by || 'ADMIN').toUpperCase(), c4x + 28, curY + 41);
+    ctx.fillStyle = theme.primary;
+    ctx.font = `800 12px ${fontFamily}`;
+    const creatorName = String(order.created_by || 'ADMIN').toUpperCase();
+    const creatorFitted = wrapText(ctx, creatorName, STRIP_COL_W - 44)[0];
+    ctx.fillText(creatorFitted, c4x + 29, curY + 36);
 
-    curY += CARDS_H + 16;
+    curY += STRIP_H + 14;
 
-    // 4. Items Table
+    // 4. Modern Items Table
     ctx.save();
+    ctx.shadowColor = 'rgba(15, 23, 42, 0.04)';
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetY = 2;
     drawRoundRect(ctx, PAD, curY, INNER_W, TABLE_H, 16);
     ctx.fillStyle = '#ffffff';
     ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    drawRoundRect(ctx, PAD, curY, INNER_W, TABLE_H, 16);
     ctx.clip();
 
     // Table header bg
-    ctx.fillStyle = 'rgba(139,111,71,0.065)';
+    ctx.fillStyle = theme.softTint;
     ctx.fillRect(PAD, curY, INNER_W, TABLE_HEADER_H);
 
     // Table header labels
     const thMidY = curY + TABLE_HEADER_H / 2 + 0.5;
-    ctx.fillStyle = '#8b6f47';
+    ctx.fillStyle = '#64748b';
     ctx.font = `800 9.5px ${fontFamily}`;
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
@@ -397,27 +548,32 @@ export async function copyOrderImageToClipboard(order, { partner = null, orderTy
     ctx.fillText('ĐƠN GIÁ', colX.price, thMidY);
     ctx.fillText('THÀNH TIỀN', colX.total, thMidY);
 
-    // Header bottom line
+    // Header bottom divider
     ctx.beginPath();
     ctx.moveTo(PAD, curY + TABLE_HEADER_H);
     ctx.lineTo(PAD + INNER_W, curY + TABLE_HEADER_H);
-    ctx.strokeStyle = 'rgba(139,111,71,0.16)';
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.07)';
     ctx.lineWidth = 1;
     ctx.stroke();
 
     // Body rows
     let rowY = curY + TABLE_HEADER_H;
     preparedRows.forEach((row, idx) => {
+        if (idx % 2 === 1) {
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.012)';
+            ctx.fillRect(PAD, rowY, INNER_W, row.rowH);
+        }
+
         const midY = rowY + row.rowH / 2 + 0.5;
 
         // #
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
         ctx.fillStyle = '#94a3b8';
-        ctx.font = `700 11px ${fontFamily}`;
+        ctx.font = `700 10.5px ${fontFamily}`;
         ctx.fillText(String(row.idx), colX.idx, midY);
 
-        // Product name (1 or more lines centered vertically)
+        // Product name
         ctx.fillStyle = '#0f172a';
         ctx.font = `800 12.5px ${fontFamily}`;
         const blockH = (row.lines.length - 1) * 17;
@@ -428,19 +584,28 @@ export async function copyOrderImageToClipboard(order, { partner = null, orderTy
 
         // Unit
         ctx.textAlign = 'center';
-        ctx.fillStyle = '#475569';
-        ctx.font = `700 11.5px ${fontFamily}`;
+        ctx.fillStyle = '#64748b';
+        ctx.font = `600 11.5px ${fontFamily}`;
         ctx.fillText(row.unit, colX.unit, midY);
 
-        // Qty
-        ctx.textAlign = 'right';
-        ctx.fillStyle = '#2d5016';
-        ctx.font = `800 12.5px ${fontFamily}`;
-        ctx.fillText(row.qty, colX.qty, midY);
+        // Qty pill badge (matching DailyOrderHistoryModal)
+        ctx.font = `900 11.5px ${fontFamily}`;
+        const qtyTextW = ctx.measureText(row.qty).width;
+        const qPillW = Math.max(28, qtyTextW + 14);
+        const qPillH = 22;
+        const qPillX = colX.qty - qPillW;
+        const qPillY = midY - qPillH / 2 - 0.5;
+        drawRoundRect(ctx, qPillX, qPillY, qPillW, qPillH, 7);
+        ctx.fillStyle = theme.pillBg;
+        ctx.fill();
+        ctx.fillStyle = theme.primary;
+        ctx.textAlign = 'center';
+        ctx.fillText(row.qty, qPillX + qPillW / 2, midY);
 
         // Unit price
-        ctx.fillStyle = '#334155';
-        ctx.font = `700 12.5px ${fontFamily}`;
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#475569';
+        ctx.font = `600 12px ${fontFamily}`;
         ctx.fillText(row.unitPriceStr, colX.price, midY);
 
         // Line total
@@ -453,7 +618,7 @@ export async function copyOrderImageToClipboard(order, { partner = null, orderTy
             ctx.beginPath();
             ctx.moveTo(PAD, rowY);
             ctx.lineTo(PAD + INNER_W, rowY);
-            ctx.strokeStyle = 'rgba(139,111,71,0.12)';
+            ctx.strokeStyle = 'rgba(15, 23, 42, 0.055)';
             ctx.lineWidth = 1;
             ctx.stroke();
         }
@@ -463,7 +628,7 @@ export async function copyOrderImageToClipboard(order, { partner = null, orderTy
 
     // Table outer border
     drawRoundRect(ctx, PAD, curY, INNER_W, TABLE_H, 16);
-    ctx.strokeStyle = 'rgba(139,111,71,0.22)';
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.08)';
     ctx.lineWidth = 1;
     ctx.stroke();
 
@@ -471,64 +636,130 @@ export async function copyOrderImageToClipboard(order, { partner = null, orderTy
 
     // 5. Optional Note
     if (NOTE_H > 0) {
-        curY += 14;
+        curY += 12;
         drawRoundRect(ctx, PAD, curY, INNER_W, NOTE_H, 14);
-        ctx.fillStyle = 'rgba(245,158,11,0.10)';
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.10)';
         ctx.fill();
-        ctx.strokeStyle = 'rgba(245,158,11,0.28)';
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.25)';
         ctx.lineWidth = 1;
         ctx.stroke();
 
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
-        ctx.fillStyle = '#b45309';
+        ctx.fillStyle = '#92400e';
         ctx.font = `italic 600 12px ${fontFamily}`;
         noteLines.forEach((line, idx) => {
-            ctx.fillText(line, PAD + 14, curY + 20 + idx * 18);
+            ctx.fillText(line, PAD + 16, curY + 20 + idx * 18);
         });
         curY += NOTE_H;
     }
 
-    // 6. Total Summary Box
-    curY += 16;
-    drawRoundRect(ctx, PAD, curY, INNER_W, SUMMARY_H, 16);
-    ctx.fillStyle = 'rgba(0,0,0,0.022)';
+    // 6. Executive Grand Total Hero Card (matching DailyOrderHistoryModal)
+    curY += 14;
+    ctx.save();
+    ctx.shadowColor = colorToRgba(theme.primary, 0.12);
+    ctx.shadowBlur = 18;
+    ctx.shadowOffsetY = 6;
+    drawRoundRect(ctx, PAD, curY, INNER_W, SUMMARY_H, 20);
+    const heroGrad = ctx.createLinearGradient(PAD, curY, PAD + INNER_W, curY + SUMMARY_H);
+    heroGrad.addColorStop(0, theme.heroStart);
+    heroGrad.addColorStop(0.55, '#ffffff');
+    heroGrad.addColorStop(1, '#ffffff');
+    ctx.fillStyle = heroGrad;
     ctx.fill();
-    ctx.strokeStyle = 'rgba(139,111,71,0.22)';
-    ctx.lineWidth = 1;
+    ctx.restore();
+
+    drawRoundRect(ctx, PAD, curY, INNER_W, SUMMARY_H, 20);
+    ctx.strokeStyle = theme.borderStrong;
+    ctx.lineWidth = 1.1;
     ctx.stroke();
 
-    // Left: Total amount
+    // Left: Solid primary icon tile + label + big grand total
+    const iconBoxY = curY + (SUMMARY_H - 44) / 2;
+    drawRoundRect(ctx, PAD + 18, iconBoxY, 44, 44, 14);
+    ctx.fillStyle = theme.primary;
+    ctx.fill();
+    drawCoinsIcon(ctx, PAD + 40, iconBoxY + 22, '#ffffff');
+
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#8b6f47';
+    ctx.fillStyle = theme.primary;
     ctx.font = `800 10px ${fontFamily}`;
     ctx.fillText(
         isPurchase ? 'TỔNG TIỀN NHẬP HÀNG' : 'TỔNG TIỀN THANH TOÁN',
-        PAD + 20,
-        curY + 25
+        PAD + 76,
+        curY + (hasPartialDebt ? 28 : 26)
     );
 
     ctx.fillStyle = '#0f172a';
-    ctx.font = `900 24px ${fontFamily}`;
-    ctx.fillText(formatCurrency(order.total_amount), PAD + 20, curY + 54);
+    ctx.font = `900 26px ${fontFamily}`;
+    ctx.fillText(formatCurrency(order.total_amount), PAD + 76, curY + (hasPartialDebt ? 58 : 55));
 
-    // Right: Total items & quantity
-    ctx.textAlign = 'right';
-    ctx.fillStyle = 'rgba(139,111,71,0.75)';
-    ctx.font = `800 10px ${fontFamily}`;
-    ctx.fillText('TỔNG SỐ LƯỢNG', PAD + INNER_W - 20, curY + 26);
+    // Right: Two sleek pill badges (items count & qty count)
+    const pillRowY = hasPartialDebt ? curY + 22 : curY + (SUMMARY_H - 26) / 2;
+    const qtyBadgeText = `${formatNumber(totalQty)} món`;
+    const itemsBadgeText = `${details.length} mặt hàng`;
 
-    const qtySuffix = ` (${totalQty} món)`;
-    const itemsText = `${details.length} mặt hàng`;
-    ctx.font = `700 13.5px ${fontFamily}`;
-    const suffixW = ctx.measureText(qtySuffix).width;
-    ctx.fillStyle = '#94a3b8';
-    ctx.fillText(qtySuffix, PAD + INNER_W - 20, curY + 51);
+    ctx.font = `900 11px ${fontFamily}`;
+    const qtyBadgeW = ctx.measureText(qtyBadgeText).width + 20;
+    const qtyBadgeX = PAD + INNER_W - 18 - qtyBadgeW;
+    drawRoundRect(ctx, qtyBadgeX, pillRowY, qtyBadgeW, 26, 13);
+    ctx.fillStyle = theme.pillBg;
+    ctx.fill();
+    ctx.fillStyle = theme.primary;
+    ctx.textAlign = 'center';
+    ctx.fillText(qtyBadgeText, qtyBadgeX + qtyBadgeW / 2, pillRowY + 13.5);
 
+    ctx.font = `800 11px ${fontFamily}`;
+    const itemsBadgeW = ctx.measureText(itemsBadgeText).width + 20;
+    const itemsBadgeX = qtyBadgeX - 8 - itemsBadgeW;
+    drawRoundRect(ctx, itemsBadgeX, pillRowY, itemsBadgeW, 26, 13);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.08)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
     ctx.fillStyle = '#334155';
-    ctx.font = `800 13.5px ${fontFamily}`;
-    ctx.fillText(itemsText, PAD + INNER_W - 20 - suffixW, curY + 51);
+    ctx.fillText(itemsBadgeText, itemsBadgeX + itemsBadgeW / 2, pillRowY + 13.5);
+
+    // Optional partial debt payment breakdown
+    if (hasPartialDebt) {
+        const debtY = pillRowY + 42;
+        ctx.textAlign = 'right';
+        ctx.font = `800 11px ${fontFamily}`;
+        const remText = formatCurrency(remainingDebt);
+        ctx.fillStyle = '#e11d48';
+        ctx.fillText(remText, PAD + INNER_W - 18, debtY);
+        const remW = ctx.measureText(remText).width;
+
+        ctx.font = `600 11px ${fontFamily}`;
+        const midLabel = ' • Còn nợ ';
+        ctx.fillStyle = '#64748b';
+        ctx.fillText(midLabel, PAD + INNER_W - 18 - remW, debtY);
+        const midW = ctx.measureText(midLabel).width;
+
+        ctx.font = `800 11px ${fontFamily}`;
+        const paidText = formatCurrency(amountPaid);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillText(paidText, PAD + INNER_W - 18 - remW - midW, debtY);
+        const paidW = ctx.measureText(paidText).width;
+
+        ctx.font = `600 11px ${fontFamily}`;
+        ctx.fillStyle = '#64748b';
+        ctx.fillText('Đã trả ', PAD + INNER_W - 18 - remW - midW - paidW, debtY);
+    }
+
+    // 7. Subtle bottom footer
+    curY += SUMMARY_H + 10;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = `600 10px ${fontFamily}`;
+    ctx.fillText(
+        `LyangPOS • ${isPurchase ? 'Phiếu nhập hàng' : 'Hóa đơn bán hàng'} #${order.display_id || order.id}`,
+        W / 2,
+        curY + FOOTER_H / 2
+    );
 
     // Export PNG Blob & copy to clipboard
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
@@ -559,7 +790,7 @@ export async function copyOrderImageToClipboard(order, { partner = null, orderTy
 
 /**
  * Render a pixel-perfect HiDPI Canvas 2D for Purchase Order Slip ("Phiếu đặt hàng nhà cung cấp")
- * using the app's exact loaded font (zero html2canvas text-drop, zero outer border).
+ * aligned with the new executive UI & active full-app palette.
  */
 export async function renderPurchaseOrderCanvas({
     cart = [],
@@ -575,12 +806,13 @@ export async function renderPurchaseOrderCanvas({
     }
 
     const fontFamily = getActiveAppFont();
+    const theme = getExportThemePalette();
     const shopName = String(settings.shop_name || 'CỬA HÀNG VẬT TƯ').toUpperCase();
     const shopAddress = settings.shop_address || '';
     const shopPhone = settings.shop_phone || '';
     const dateLabel = currentDateStr || formatDate(new Date(), 'DD/MM/YYYY HH:mm');
 
-    const partnerName = String(partner ? partner.name : 'Nhà cung cấp').toUpperCase();
+    const partnerName = String(partner ? partner.name : 'NHÀ CUNG CẤP').toUpperCase();
     const partnerPhone = partner?.phone || '';
     const partnerAddress = partner?.address || '';
 
@@ -588,82 +820,58 @@ export async function renderPurchaseOrderCanvas({
     const totalLines = cart.length;
 
     // Layout metrics
-    const W = 720;
-    const PAD_X = 30;
-    const PAD_Y = 26;
-    const INNER_W = W - PAD_X * 2;
+    const W = 780;
+    const PAD = 24;
+    const INNER_W = W - PAD * 2;
+    const TOP_BAR_H = 5;
 
     const measureCanvas = document.createElement('canvas');
     const mCtx = measureCanvas.getContext('2d');
 
-    // Measure shop header height
-    mCtx.font = `600 12px ${fontFamily}`;
-    const addrLines = shopAddress ? wrapText(mCtx, shopAddress, INNER_W - 180) : [];
-    const headerContentH = 24 + (addrLines.length * 16) + (shopPhone ? 17 : 0);
-    const HEADER_H = Math.max(46, headerContentH) + 14;
+    // Measure shop header card height
+    mCtx.font = `600 11.5px ${fontFamily}`;
+    const shopSubParts = [];
+    if (shopAddress) shopSubParts.push(shopAddress);
+    if (shopPhone) shopSubParts.push(`Hotline: ${shopPhone}`);
+    const shopSubText = shopSubParts.join('  •  ');
+    const shopSubLines = shopSubText ? wrapText(mCtx, shopSubText, INNER_W - 250) : [];
+    const HEADER_CARD_H = Math.max(76, 36 + shopSubLines.length * 16 + 16);
 
-    // Title section
-    const TITLE_H = 56;
+    // Measure partner card height
+    mCtx.font = `900 15.5px ${fontFamily}`;
+    const partnerNameLines = wrapText(mCtx, partnerName, INNER_W - 230);
+    const partnerContactParts = [];
+    if (partnerPhone) partnerContactParts.push(`SĐT: ${partnerPhone}`);
+    if (partnerAddress) partnerContactParts.push(`ĐC: ${partnerAddress}`);
+    const partnerContactText = partnerContactParts.join('  •  ');
+    mCtx.font = `600 11.5px ${fontFamily}`;
+    const partnerContactLines = partnerContactText ? wrapText(mCtx, partnerContactText, INNER_W - 54) : [];
+    const PARTNER_CARD_H = Math.max(
+        72,
+        28 + partnerNameLines.length * 20 + (partnerContactLines.length > 0 ? 4 + partnerContactLines.length * 16 : 0) + 14
+    );
 
-    // Info box rows
-    const LABEL_W = 122;
-    const VALUE_W = INNER_W - 32 - LABEL_W;
-    const infoRows = [];
-    mCtx.font = `800 13.5px ${fontFamily}`;
-    infoRows.push({
-        label: 'Kính gửi NCC:',
-        lines: wrapText(mCtx, partnerName, VALUE_W),
-        color: '#064e3b',
-        font: `800 13.5px ${fontFamily}`,
-        lineH: 18
-    });
-    if (partnerPhone) {
-        mCtx.font = `600 12px ${fontFamily}`;
-        infoRows.push({
-            label: 'Số điện thoại:',
-            lines: [partnerPhone],
-            color: '#1e293b',
-            font: `600 12px ${fontFamily}`,
-            lineH: 17
-        });
-    }
-    if (partnerAddress) {
-        mCtx.font = `500 12px ${fontFamily}`;
-        infoRows.push({
-            label: 'Địa chỉ:',
-            lines: wrapText(mCtx, partnerAddress, VALUE_W),
-            color: '#1e293b',
-            font: `500 12px ${fontFamily}`,
-            lineH: 17
-        });
-    }
+    // Optional note card height
+    let noteLines = [];
+    let NOTE_H = 0;
     if (note && String(note).trim()) {
-        mCtx.font = `italic 700 12px ${fontFamily}`;
-        infoRows.push({
-            label: 'Ghi chú đặt hàng:',
-            lines: wrapText(mCtx, String(note).trim(), VALUE_W),
-            color: '#78350f',
-            font: `italic 700 12px ${fontFamily}`,
-            lineH: 17,
-            hasTopDivider: true
-        });
+        mCtx.font = `italic 600 12px ${fontFamily}`;
+        noteLines = wrapText(mCtx, `GHI CHÚ ĐẶT HÀNG: ${String(note).trim()}`, INNER_W - 32);
+        NOTE_H = noteLines.length * 18 + 22;
     }
 
-    const INFO_BOX_H = infoRows.reduce((sum, r) => sum + r.lines.length * r.lineH + (r.hasTopDivider ? 12 : 6), 24);
-
-    // Table columns: STT (44), Name (auto), Spec (125), Unit (64), Qty (88)
-    const cW = { stt: 44, spec: 128, unit: 66, qty: 92 };
+    // Table columns: # (44), Name (auto), Spec (142), Unit (74), Qty (94)
+    const cW = { stt: 44, spec: 142, unit: 74, qty: 94 };
     cW.name = INNER_W - cW.stt - cW.spec - cW.unit - cW.qty;
     const colStart = {
-        stt: PAD_X,
-        name: PAD_X + cW.stt,
-        spec: PAD_X + cW.stt + cW.name,
-        unit: PAD_X + cW.stt + cW.name + cW.spec,
-        qty: PAD_X + cW.stt + cW.name + cW.spec + cW.unit
+        stt: PAD,
+        name: PAD + cW.stt,
+        spec: PAD + cW.stt + cW.name,
+        unit: PAD + cW.stt + cW.name + cW.spec,
+        qty: PAD + cW.stt + cW.name + cW.spec + cW.unit
     };
 
-    const TH_H = 40;
-    const TFOOT_H = 44;
+    const TH_H = 38;
 
     const preparedRows = cart.map((item, idx) => {
         const prodName = item.product_name || item.name || 'Sản phẩm';
@@ -681,12 +889,12 @@ export async function renderPurchaseOrderCanvas({
         const nameLines = wrapText(mCtx, prodName, cW.name - 20);
         let aiLines = [];
         if (item.active_ingredient) {
-            mCtx.font = `italic 400 11px ${fontFamily}`;
+            mCtx.font = `italic 500 11px ${fontFamily}`;
             aiLines = wrapText(mCtx, item.active_ingredient, cW.name - 20);
         }
 
         const contentH = nameLines.length * 17 + (aiLines.length > 0 ? 3 + aiLines.length * 14 : 0);
-        const rowH = Math.max(42, contentH + 20);
+        const rowH = Math.max(44, contentH + 20);
 
         return {
             stt: String(idx + 1),
@@ -702,124 +910,206 @@ export async function renderPurchaseOrderCanvas({
     const bodyH = preparedRows.length > 0
         ? preparedRows.reduce((sum, r) => sum + r.rowH, 0)
         : 60;
-    const TABLE_H = TH_H + bodyH + TFOOT_H;
+    const TABLE_H = TH_H + bodyH;
+    const SUMMARY_H = 80;
+    const FOOTER_H = 26;
 
-    const H = PAD_Y + HEADER_H + 10 + TITLE_H + 12 + INFO_BOX_H + 16 + TABLE_H + PAD_Y;
+    const H =
+        TOP_BAR_H +
+        20 +
+        HEADER_CARD_H +
+        14 +
+        PARTNER_CARD_H +
+        (NOTE_H > 0 ? 12 + NOTE_H : 0) +
+        14 +
+        TABLE_H +
+        14 +
+        SUMMARY_H +
+        10 +
+        FOOTER_H +
+        14;
 
-    const SCALE = 2.5;
+    const MAX_CANVAS_PX = 14000;
+    const SCALE = Math.min(2.5, Math.max(1.25, MAX_CANVAS_PX / H));
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(W * SCALE);
     canvas.height = Math.round(H * SCALE);
     const ctx = canvas.getContext('2d');
     ctx.scale(SCALE, SCALE);
 
-    // 1. Clean full-bleed white background (no outer border/square corners)
-    ctx.fillStyle = '#ffffff';
+    // 1. Theme-tinted paper background + top accent bar
+    ctx.fillStyle = theme.bg;
     ctx.fillRect(0, 0, W, H);
 
-    let y = PAD_Y;
+    const topGrad = ctx.createLinearGradient(0, 0, W, 0);
+    topGrad.addColorStop(0, theme.primary);
+    topGrad.addColorStop(1, theme.leaf);
+    ctx.fillStyle = topGrad;
+    ctx.fillRect(0, 0, W, TOP_BAR_H);
 
-    // 2. Shop Header
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#0f172a';
-    ctx.font = `900 18px ${fontFamily}`;
-    ctx.fillText(shopName, PAD_X, y + 12);
+    let y = TOP_BAR_H + 20;
 
-    ctx.textAlign = 'right';
-    ctx.fillStyle = '#475569';
-    ctx.font = `700 11.5px ${fontFamily}`;
-    ctx.fillText(`Ngày: ${dateLabel}`, PAD_X + INNER_W, y + 12);
-
-    let subY = y + 30;
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#475569';
-    ctx.font = `500 12px ${fontFamily}`;
-    addrLines.forEach((line) => {
-        ctx.fillText(line, PAD_X, subY);
-        subY += 16;
-    });
-    if (shopPhone) {
-        ctx.font = `600 12px ${fontFamily}`;
-        ctx.fillText(`Hotline: ${shopPhone}`, PAD_X, subY);
-    }
-
-    y += HEADER_H;
-    ctx.beginPath();
-    ctx.moveTo(PAD_X, y);
-    ctx.lineTo(PAD_X + INNER_W, y);
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    // 3. Title
-    y += 10;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#065f46';
-    ctx.font = `900 20px ${fontFamily}`;
-    ctx.fillText('PHIẾU ĐẶT HÀNG NHÀ CUNG CẤP', W / 2, y + 20);
-
-    ctx.fillStyle = '#64748b';
-    ctx.font = `italic 600 11.5px ${fontFamily}`;
-    ctx.fillText('(Gửi đơn đặt sản phẩm theo số lượng và quy cách)', W / 2, y + 42);
-
-    y += TITLE_H + 12;
-
-    // 4. Partner & Note Info Box
-    drawRoundRect(ctx, PAD_X, y, INNER_W, INFO_BOX_H, 12);
-    ctx.fillStyle = '#f8fafc';
+    // 2. Shop Header Card
+    ctx.save();
+    ctx.shadowColor = 'rgba(15, 23, 42, 0.04)';
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetY = 2;
+    drawRoundRect(ctx, PAD, y, INNER_W, HEADER_CARD_H, 16);
+    ctx.fillStyle = '#ffffff';
     ctx.fill();
-    ctx.strokeStyle = '#e2e8f0';
+    ctx.restore();
+
+    drawRoundRect(ctx, PAD, y, INNER_W, HEADER_CARD_H, 16);
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.08)';
     ctx.lineWidth = 1;
     ctx.stroke();
 
-    let infoY = y + 14;
-    infoRows.forEach((row) => {
-        if (row.hasTopDivider) {
-            ctx.beginPath();
-            ctx.moveTo(PAD_X + 16, infoY - 2);
-            ctx.lineTo(PAD_X + INNER_W - 16, infoY - 2);
-            ctx.strokeStyle = '#e2e8f0';
-            ctx.lineWidth = 1;
-            ctx.stroke();
-            infoY += 6;
-        }
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
-        ctx.fillStyle = '#475569';
-        ctx.font = `700 12px ${fontFamily}`;
-        ctx.fillText(row.label, PAD_X + 16, infoY + row.lineH / 2);
+    // Left: Icon tile + Shop name + address/phone
+    const iconY = y + (HEADER_CARD_H - 42) / 2;
+    drawRoundRect(ctx, PAD + 16, iconY, 42, 42, 14);
+    ctx.fillStyle = theme.pillBg;
+    ctx.fill();
+    drawPackageIcon(ctx, PAD + 37, iconY + 21, theme.primary);
 
-        ctx.fillStyle = row.color;
-        ctx.font = row.font;
-        row.lines.forEach((line, idx) => {
-            ctx.fillText(line, PAD_X + 16 + LABEL_W, infoY + row.lineH / 2 + idx * row.lineH);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#0f172a';
+    ctx.font = `900 16px ${fontFamily}`;
+    ctx.fillText(shopName, PAD + 70, y + 26);
+
+    if (shopSubLines.length > 0) {
+        ctx.fillStyle = '#64748b';
+        ctx.font = `600 11.5px ${fontFamily}`;
+        shopSubLines.forEach((line, i) => {
+            ctx.fillText(line, PAD + 70, y + 46 + i * 16);
         });
+    }
 
-        infoY += row.lines.length * row.lineH + 6;
-    });
+    // Right: PO Badge + Date
+    const poTag = 'PHIẾU ĐẶT HÀNG NCC';
+    ctx.font = `800 10px ${fontFamily}`;
+    const poTagW = ctx.measureText(poTag).width + 20;
+    const poTagX = PAD + INNER_W - 16 - poTagW;
+    const poTagY = y + 15;
+    drawRoundRect(ctx, poTagX, poTagY, poTagW, 22, 11);
+    ctx.fillStyle = theme.pillBg;
+    ctx.fill();
+    ctx.fillStyle = theme.primary;
+    ctx.textAlign = 'center';
+    ctx.fillText(poTag, poTagX + poTagW / 2, poTagY + 11.5);
 
-    y += INFO_BOX_H + 16;
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#64748b';
+    ctx.font = `600 11px ${fontFamily}`;
+    ctx.fillText(`Ngày: ${dateLabel}`, PAD + INNER_W - 16, y + 51);
 
-    // 5. Products Table
+    y += HEADER_CARD_H + 14;
+
+    // 3. Partner Info Card (with inset pill-shaped vertical accent bar)
     ctx.save();
-    drawRoundRect(ctx, PAD_X, y, INNER_W, TABLE_H, 12);
+    ctx.shadowColor = 'rgba(15, 23, 42, 0.04)';
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetY = 2;
+    drawRoundRect(ctx, PAD, y, INNER_W, PARTNER_CARD_H, 16);
     ctx.fillStyle = '#ffffff';
     ctx.fill();
+    ctx.restore();
+
+    drawRoundRect(ctx, PAD, y, INNER_W, PARTNER_CARD_H, 16);
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.08)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Inset rounded-full vertical accent bar
+    const pillBarW = 4;
+    const pillBarX = PAD + 14;
+    const pillBarY = y + 14;
+    const pillBarH = Math.max(24, PARTNER_CARD_H - 28);
+    drawRoundRect(ctx, pillBarX, pillBarY, pillBarW, pillBarH, pillBarW / 2);
+    ctx.fillStyle = theme.primary;
+    ctx.fill();
+
+    const partnerTextX = PAD + 30;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = `800 9.5px ${fontFamily}`;
+    ctx.fillText('KÍNH GỬI NHÀ CUNG CẤP', partnerTextX, y + 20);
+
+    // Right subtle subtitle
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = `italic 600 10.5px ${fontFamily}`;
+    ctx.fillText('Đặt theo số lượng & quy cách', PAD + INNER_W - 16, y + 20);
+
+    // Partner Name
+    ctx.textAlign = 'left';
+    ctx.fillStyle = theme.primary;
+    ctx.font = `900 15.5px ${fontFamily}`;
+    let pY = y + 40;
+    partnerNameLines.forEach((line) => {
+        ctx.fillText(line, partnerTextX, pY);
+        pY += 20;
+    });
+
+    if (partnerContactLines.length > 0) {
+        pY += 2;
+        ctx.fillStyle = '#475569';
+        ctx.font = `600 11.5px ${fontFamily}`;
+        partnerContactLines.forEach((line) => {
+            ctx.fillText(line, partnerTextX, pY);
+            pY += 16;
+        });
+    }
+
+    y += PARTNER_CARD_H;
+
+    // Optional Note Card
+    if (NOTE_H > 0) {
+        y += 12;
+        drawRoundRect(ctx, PAD, y, INNER_W, NOTE_H, 14);
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.10)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.25)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#92400e';
+        ctx.font = `italic 600 12px ${fontFamily}`;
+        noteLines.forEach((line, idx) => {
+            ctx.fillText(line, PAD + 16, y + 20 + idx * 18);
+        });
+        y += NOTE_H;
+    }
+
+    y += 14;
+
+    // 4. Modern Products Table
+    ctx.save();
+    ctx.shadowColor = 'rgba(15, 23, 42, 0.04)';
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetY = 2;
+    drawRoundRect(ctx, PAD, y, INNER_W, TABLE_H, 16);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    drawRoundRect(ctx, PAD, y, INNER_W, TABLE_H, 16);
     ctx.clip();
 
-    // Header row background (uniform across all columns)
-    ctx.fillStyle = '#f1f5f9';
-    ctx.fillRect(PAD_X, y, INNER_W, TH_H);
+    // Header row
+    ctx.fillStyle = theme.softTint;
+    ctx.fillRect(PAD, y, INNER_W, TH_H);
 
-    // Header labels
     const thMidY = y + TH_H / 2 + 0.5;
     ctx.textBaseline = 'middle';
-    ctx.font = `800 11px ${fontFamily}`;
-    ctx.fillStyle = '#0f172a';
+    ctx.font = `800 9.5px ${fontFamily}`;
+    ctx.fillStyle = '#64748b';
     ctx.textAlign = 'center';
-    ctx.fillText('STT', colStart.stt + cW.stt / 2, thMidY);
+    ctx.fillText('#', colStart.stt + cW.stt / 2, thMidY);
     ctx.textAlign = 'left';
     ctx.fillText('TÊN SẢN PHẨM / HOẠT CHẤT', colStart.name + 10, thMidY);
     ctx.textAlign = 'center';
@@ -827,16 +1117,13 @@ export async function renderPurchaseOrderCanvas({
     ctx.fillText('ĐVT', colStart.unit + cW.unit / 2, thMidY);
     ctx.fillText('SỐ LƯỢNG', colStart.qty + cW.qty / 2, thMidY);
 
-    // Header bottom border
+    // Header bottom divider
     ctx.beginPath();
-    ctx.moveTo(PAD_X, y + TH_H);
-    ctx.lineTo(PAD_X + INNER_W, y + TH_H);
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 1.5;
+    ctx.moveTo(PAD, y + TH_H);
+    ctx.lineTo(PAD + INNER_W, y + TH_H);
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.07)';
+    ctx.lineWidth = 1;
     ctx.stroke();
-
-    // Vertical column dividers in header + body
-    const vCols = [colStart.name, colStart.spec, colStart.unit, colStart.qty];
 
     // Body rows
     let rowY = y + TH_H;
@@ -849,16 +1136,21 @@ export async function renderPurchaseOrderCanvas({
         rowY += bodyH;
     } else {
         preparedRows.forEach((row, idx) => {
+            if (idx % 2 === 1) {
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.012)';
+                ctx.fillRect(PAD, rowY, INNER_W, row.rowH);
+            }
+
             const midY = rowY + row.rowH / 2 + 0.5;
 
-            // STT
+            // #
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillStyle = '#475569';
-            ctx.font = `700 12px ${fontFamily}`;
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = `700 11px ${fontFamily}`;
             ctx.fillText(row.stt, colStart.stt + cW.stt / 2, midY);
 
-            // Product name + active ingredient centered vertically as a block
+            // Product name + active ingredient
             const totalTextH = row.nameLines.length * 17 + (row.aiLines.length > 0 ? 3 + row.aiLines.length * 14 : 0);
             let textY = rowY + (row.rowH - totalTextH) / 2 + 8.5;
             ctx.textAlign = 'left';
@@ -871,7 +1163,7 @@ export async function renderPurchaseOrderCanvas({
             if (row.aiLines.length > 0) {
                 textY += 2;
                 ctx.fillStyle = '#64748b';
-                ctx.font = `italic 400 11px ${fontFamily}`;
+                ctx.font = `italic 500 11px ${fontFamily}`;
                 row.aiLines.forEach((line) => {
                     ctx.fillText(line, colStart.name + 10, textY);
                     textY += 14;
@@ -880,81 +1172,117 @@ export async function renderPurchaseOrderCanvas({
 
             // Spec
             ctx.textAlign = 'center';
-            ctx.fillStyle = '#334155';
+            ctx.fillStyle = row.specText === '—' ? '#cbd5e1' : '#475569';
             ctx.font = `600 11.5px ${fontFamily}`;
             ctx.fillText(row.specText, colStart.spec + cW.spec / 2, midY);
 
-            // Unit
-            ctx.fillStyle = '#1e293b';
-            ctx.font = `800 11.5px ${fontFamily}`;
+            // Unit pill
+            ctx.font = `800 10.5px ${fontFamily}`;
+            const uW = Math.min(cW.unit - 10, Math.max(36, ctx.measureText(row.unit).width + 14));
+            const uH = 22;
+            const uX = colStart.unit + (cW.unit - uW) / 2;
+            const uY = midY - uH / 2 - 0.5;
+            drawRoundRect(ctx, uX, uY, uW, uH, 7);
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.045)';
+            ctx.fill();
+            ctx.fillStyle = '#334155';
             ctx.fillText(row.unit, colStart.unit + cW.unit / 2, midY);
 
-            // Qty
-            ctx.fillStyle = '#047857';
-            ctx.font = `900 15px ${fontFamily}`;
+            // Qty pill badge (prominent primary tint)
+            ctx.font = `900 14px ${fontFamily}`;
+            const qW = Math.min(cW.qty - 12, Math.max(40, ctx.measureText(row.qty).width + 18));
+            const qH = 26;
+            const qX = colStart.qty + (cW.qty - qW) / 2;
+            const qY = midY - qH / 2 - 0.5;
+            drawRoundRect(ctx, qX, qY, qW, qH, 8);
+            ctx.fillStyle = theme.pillBg;
+            ctx.fill();
+            ctx.fillStyle = theme.primary;
             ctx.fillText(row.qty, colStart.qty + cW.qty / 2, midY);
 
             rowY += row.rowH;
             if (idx < preparedRows.length - 1) {
                 ctx.beginPath();
-                ctx.moveTo(PAD_X, rowY);
-                ctx.lineTo(PAD_X + INNER_W, rowY);
-                ctx.strokeStyle = '#e2e8f0';
+                ctx.moveTo(PAD, rowY);
+                ctx.lineTo(PAD + INNER_W, rowY);
+                ctx.strokeStyle = 'rgba(15, 23, 42, 0.055)';
                 ctx.lineWidth = 1;
                 ctx.stroke();
             }
         });
     }
 
-    // Subtle vertical dividers across header & body
-    ctx.strokeStyle = '#e2e8f0';
-    ctx.lineWidth = 1;
-    vCols.forEach((vx) => {
-        ctx.beginPath();
-        ctx.moveTo(vx, y);
-        ctx.lineTo(vx, rowY);
-        ctx.stroke();
-    });
-
-    // Footer row (uniform background across all columns)
-    ctx.fillStyle = '#f1f5f9';
-    ctx.fillRect(PAD_X, rowY, INNER_W, TFOOT_H);
-
-    // Footer top border
-    ctx.beginPath();
-    ctx.moveTo(PAD_X, rowY);
-    ctx.lineTo(PAD_X + INNER_W, rowY);
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    // Vertical divider before total qty
-    ctx.beginPath();
-    ctx.moveTo(colStart.qty, rowY);
-    ctx.lineTo(colStart.qty, rowY + TFOOT_H);
-    ctx.strokeStyle = '#cbd5e1';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    const tfMidY = rowY + TFOOT_H / 2 + 0.5;
-    ctx.textBaseline = 'middle';
-    ctx.textAlign = 'right';
-    ctx.fillStyle = '#0f172a';
-    ctx.font = `900 12px ${fontFamily}`;
-    ctx.fillText(`TỔNG CỘNG SỐ LƯỢNG (${totalLines} mặt hàng):`, colStart.qty - 14, tfMidY);
-
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#0f172a';
-    ctx.font = `900 16px ${fontFamily}`;
-    ctx.fillText(formatNumber(totalQty), colStart.qty + cW.qty / 2, tfMidY);
-
     ctx.restore();
 
     // Table outer border
-    drawRoundRect(ctx, PAD_X, y, INNER_W, TABLE_H, 12);
-    ctx.strokeStyle = '#cbd5e1';
-    ctx.lineWidth = 1.2;
+    drawRoundRect(ctx, PAD, y, INNER_W, TABLE_H, 16);
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.08)';
+    ctx.lineWidth = 1;
     ctx.stroke();
+
+    y += TABLE_H + 14;
+
+    // 5. Executive Summary Hero Card
+    ctx.save();
+    ctx.shadowColor = colorToRgba(theme.primary, 0.12);
+    ctx.shadowBlur = 18;
+    ctx.shadowOffsetY = 6;
+    drawRoundRect(ctx, PAD, y, INNER_W, SUMMARY_H, 20);
+    const sumGrad = ctx.createLinearGradient(PAD, y, PAD + INNER_W, y + SUMMARY_H);
+    sumGrad.addColorStop(0, theme.heroStart);
+    sumGrad.addColorStop(0.55, '#ffffff');
+    sumGrad.addColorStop(1, '#ffffff');
+    ctx.fillStyle = sumGrad;
+    ctx.fill();
+    ctx.restore();
+
+    drawRoundRect(ctx, PAD, y, INNER_W, SUMMARY_H, 20);
+    ctx.strokeStyle = theme.borderStrong;
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+
+    // Left: Solid primary icon tile + label
+    const sumIconY = y + (SUMMARY_H - 42) / 2;
+    drawRoundRect(ctx, PAD + 18, sumIconY, 42, 42, 14);
+    ctx.fillStyle = theme.primary;
+    ctx.fill();
+    drawPackageIcon(ctx, PAD + 39, sumIconY + 21, '#ffffff');
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = theme.primary;
+    ctx.font = `800 10px ${fontFamily}`;
+    ctx.fillText('TỔNG CỘNG SỐ LƯỢNG ĐẶT HÀNG', PAD + 74, y + 27);
+
+    ctx.fillStyle = '#334155';
+    ctx.font = `800 13.5px ${fontFamily}`;
+    ctx.fillText(`${totalLines} mặt hàng trong đơn đặt`, PAD + 74, y + 51);
+
+    // Right: Total quantity big number + pill
+    const unitBadge = 'SỐ LƯỢNG';
+    ctx.font = `800 9.5px ${fontFamily}`;
+    const unitBadgeW = ctx.measureText(unitBadge).width + 18;
+    const unitBadgeX = PAD + INNER_W - 18 - unitBadgeW;
+    const unitBadgeY = y + (SUMMARY_H - 24) / 2;
+    drawRoundRect(ctx, unitBadgeX, unitBadgeY, unitBadgeW, 24, 12);
+    ctx.fillStyle = theme.pillBg;
+    ctx.fill();
+    ctx.fillStyle = theme.primary;
+    ctx.textAlign = 'center';
+    ctx.fillText(unitBadge, unitBadgeX + unitBadgeW / 2, unitBadgeY + 12.5);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#0f172a';
+    ctx.font = `900 26px ${fontFamily}`;
+    ctx.fillText(formatNumber(totalQty), unitBadgeX - 12, y + SUMMARY_H / 2 + 1);
+
+    // 6. Subtle footer
+    y += SUMMARY_H + 10;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = `600 10px ${fontFamily}`;
+    ctx.fillText(`LyangPOS • Phiếu đặt hàng nhà cung cấp • ${dateLabel}`, W / 2, y + FOOTER_H / 2);
 
     return canvas;
 }

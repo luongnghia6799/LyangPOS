@@ -1820,7 +1820,7 @@ const NavButton = ({ active, onClick, icon, label, desc }) => (
             "w-full text-left p-3 rounded-2xl flex items-center gap-4 transition-all duration-300 relative overflow-hidden border border-transparent",
             active 
                 ? "bg-primary/10 border-primary/20 text-primary shadow-sm scale-[1.01]" 
-                : "hover:bg-[#d4a574]/10 hover:border-border dark:text-slate-400 dark:hover:bg-slate-700/50"
+                : "hover:bg-primary/10 hover:border-border dark:text-slate-400 dark:hover:bg-slate-700/50"
         )}
     >
         {active && (

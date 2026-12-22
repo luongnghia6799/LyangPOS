@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import axios from 'axios';
 import { useLocation } from 'react-router-dom';
 import CustomSelect from '../../components/forms/CustomSelect';
 import { m, AnimatePresence } from 'framer-motion';
-import { Plus, Edit2, Trash2, Search, Phone, MapPin, Tag, X, FileUp, Download, Users, ChevronUp, ChevronDown, ArrowUpDown, Droplets, Sprout, Wheat, CreditCard, FileText, ShoppingCart, Check } from 'lucide-react';
-import { formatNumber, formatDebt } from '../../lib/utils';
+import { Plus, Edit2, Trash2, Search, Phone, MapPin, Tag, X, FileUp, Download, Users, ChevronUp, ChevronDown, ArrowUpDown, Droplets, Sprout, Wheat, CreditCard, FileText, ShoppingCart, Check, RotateCcw, Sparkles } from 'lucide-react';
+import { formatNumber, formatDebt, removeAccents } from '../../lib/utils';
 import { cn } from '../../lib/utils';
 import Toast from '../../components/widgets/Toast';
 import PartnerEditModal from '../../components/modals/PartnerEditModal';
@@ -12,7 +12,9 @@ import PartnerHistoryModal from '../../components/modals/PartnerHistoryModal';
 import ConfirmModal from '../../components/modals/ConfirmModal';
 import LoadingOverlay from '../../components/layout/LoadingOverlay';
 import Portal from '../../components/widgets/Portal';
+import { BACKDROP_MOTION, MODAL_CARD_MOTION, BACKDROP_STYLE, MODAL_CARD_STYLE } from '../../lib/modalMotion';
 import { downloadPartnerTemplate, exportPartnerList, importPartnersFromExcel } from '../../utils/excelImportExport';
+import { useCardGlassStyle, useGlassTheme } from '../../utils/cardGlassStyle';
 
 const ThemeCheckbox = ({ checked, indeterminate, onChange, title, className }) => (
     <button
@@ -25,17 +27,17 @@ const ThemeCheckbox = ({ checked, indeterminate, onChange, title, className }) =
             onChange?.(e);
         }}
         className={cn(
-            "w-4.5 h-4.5 rounded-[6px] border-2 flex items-center justify-center transition-all duration-200 cursor-pointer select-none outline-none shrink-0",
+            "w-4.5 h-4.5 rounded-[6px] border-2 flex items-center justify-center transition-all duration-150 cursor-pointer select-none outline-none shrink-0",
             checked
-                ? "bg-gradient-to-br from-[#2d5016] to-[#4a7c59] border-[#2d5016] text-white shadow-sm shadow-[#2d5016]/30 scale-105"
+                ? "bg-primary border-primary text-white shadow-xs scale-105"
                 : indeterminate
-                    ? "bg-[#2d5016]/15 border-[#4a7c59] text-[#2d5016]"
-                    : "bg-white dark:bg-slate-800 border-[#d4a574]/40 hover:border-[#4a7c59] dark:border-slate-600 hover:scale-105 shadow-2xs",
+                    ? "bg-primary/15 border-primary text-primary"
+                    : "bg-white dark:bg-slate-800 border-black/20 dark:border-white/20 hover:border-primary hover:scale-105",
             className
         )}
     >
         {checked && <Check size={12} strokeWidth={3.5} className="text-white" />}
-        {!checked && indeterminate && <span className="w-2 h-0.5 bg-[#2d5016] dark:bg-emerald-400 rounded-full" />}
+        {!checked && indeterminate && <span className="w-2 h-0.5 bg-primary rounded-full" />}
     </button>
 );
 
@@ -298,8 +300,18 @@ export default function PartnerManager() {
         }
     };
 
+    const [priceSearch, setPriceSearch] = useState('');
+    const [priceFilterMode, setPriceFilterMode] = useState('all'); // 'all' | 'custom' | 'default'
+    const [priceDisplayLimit, setPriceDisplayLimit] = useState(30);
+    const [savedPriceId, setSavedPriceId] = useState(null);
+    const priceInputRefs = useRef({});
+
     const openPriceList = async (partner) => {
         setPriceListPartner(partner);
+        setPriceSearch('');
+        setPriceFilterMode('all');
+        setPriceDisplayLimit(30);
+        setSavedPriceId(null);
         try {
             const res = await axios.get(`/api/custom-prices/${partner.id}`);
             setCustomPrices(res.data);
@@ -308,11 +320,12 @@ export default function PartnerManager() {
 
     const handleSaveCustomPrice = async (productId, price) => {
         if (!priceListPartner) return;
+        const numPrice = parseFloat(price) || 0;
         try {
             const res = await axios.post('/api/custom-prices', {
                 partner_id: priceListPartner.id,
                 product_id: productId,
-                price: parseFloat(price) || 0
+                price: numPrice
             });
 
             if (res.data.synced) {
@@ -321,14 +334,51 @@ export default function PartnerManager() {
                     delete next[productId];
                     return next;
                 });
-                setToast({ message: "Giá trùng giá mặc định - Đã tự động đồng bộ", type: "success" });
+                setToast({ message: "Đã đưa về giá mặc định", type: "success" });
             } else {
-                setCustomPrices(prev => ({ ...prev, [productId]: parseFloat(price) || 0 }));
+                setCustomPrices(prev => ({ ...prev, [productId]: numPrice }));
             }
+            setSavedPriceId(productId);
+            setTimeout(() => setSavedPriceId(prev => (prev === productId ? null : prev)), 1400);
         } catch (err) {
             setToast({ message: "Lỗi khi lưu giá", type: "error" });
         }
     }
+
+    const priceListStats = useMemo(() => {
+        let customCount = 0;
+        let totalDiscountPct = 0;
+        let discountCount = 0;
+        products.forEach(p => {
+            const cp = Number(customPrices[p.id]);
+            if (cp > 0 && cp !== Number(p.sale_price)) {
+                customCount++;
+                if (Number(p.sale_price) > 0) {
+                    totalDiscountPct += ((cp - Number(p.sale_price)) / Number(p.sale_price)) * 100;
+                    discountCount++;
+                }
+            }
+        });
+        return {
+            customCount,
+            avgDiffPct: discountCount > 0 ? Math.round(totalDiscountPct / discountCount) : 0
+        };
+    }, [products, customPrices]);
+
+    const filteredPriceProducts = useMemo(() => {
+        const term = priceSearch.trim().toLowerCase();
+        const termNoAccent = removeAccents(term);
+        return products.filter(p => {
+            const cp = Number(customPrices[p.id]);
+            const hasCustom = cp > 0 && cp !== Number(p.sale_price);
+            if (priceFilterMode === 'custom' && !hasCustom) return false;
+            if (priceFilterMode === 'default' && hasCustom) return false;
+            if (!term) return true;
+            const name = (p.name || '').toLowerCase();
+            const code = (p.code || '').toLowerCase();
+            return name.includes(term) || removeAccents(name).includes(termNoAccent) || code.includes(term);
+        });
+    }, [products, customPrices, priceSearch, priceFilterMode]);
 
     const handleCleanupPrices = async () => {
         setConfirm({
@@ -354,135 +404,215 @@ export default function PartnerManager() {
         });
     }
 
+    const isGlassTheme = useGlassTheme();
+    const cardGlassStyle = useCardGlassStyle({ opacityScale: 1.15, includeGlow: false });
+    const modalGlassStyle = useCardGlassStyle({ opacityScale: 1.55, includeGlow: false });
+    const isDarkDoc = typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
+
     return (
         <m.div
             initial="hidden"
             animate="visible"
             variants={containerVariants}
-            className="pt-2 px-4 pb-6 space-y-6 w-full max-w-[1600px] mx-auto h-full overflow-hidden flex flex-col gap-6 relative font-sans"
+            className="pt-2 px-3 md:px-6 pb-6 w-full max-w-[1680px] mx-auto h-full overflow-hidden flex flex-col gap-4 relative font-sans"
         >
-            <m.div variants={itemVariants} className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 shrink-0 relative z-10 px-4 md:px-0">
-                <div className="flex items-center gap-4">
-                    <div>
-                        <h1 className="text-3xl md:text-4xl font-black text-primary dark:text-[#d4a574] uppercase tracking-tight flex items-center gap-3 pt-2 pb-0.5 leading-relaxed">
-                            <Users className="text-primary dark:text-[#d4a574]" size={32} />
-                            Danh sách đối tác
-                        </h1>
-                        <div className="flex items-center gap-2">
-                            <span className="px-2 py-0.5 bg-primary/10 text-primary text-[10px] font-black uppercase rounded-lg tracking-tighter">LyangPOS by Lyang</span>
-                            <span className="w-1.5 h-1.5 rounded-full bg-primary"></span>
-                            <p className="text-[11px] font-bold text-gray-400 dark:text-gray-500">Quản lý khách hàng, nhà cung cấp và công nợ</p>
+            {/* Clean Command Header */}
+            <m.div variants={itemVariants} className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 shrink-0 relative z-10 pt-1">
+                <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="w-12 h-12 rounded-2xl bg-primary/12 dark:bg-primary/20 text-primary flex items-center justify-center shrink-0">
+                        <Users size={24} strokeWidth={2.3} />
+                    </div>
+                    <div className="min-w-0">
+                        <div className="flex items-center gap-2.5 flex-wrap">
+                            <h1 className="text-xl md:text-2xl font-black text-slate-900 dark:text-white uppercase tracking-tight leading-tight">
+                                Danh sách đối tác
+                            </h1>
+                            <span className="px-2.5 py-0.5 bg-primary/12 text-primary text-[10px] font-extrabold uppercase rounded-full tracking-wider tabular-nums">
+                                {totalItems.toLocaleString('vi-VN')} đối tác
+                            </span>
                         </div>
+                        <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                            Quản lý khách hàng, nhà cung cấp, bảng giá riêng và công nợ
+                        </p>
                     </div>
                 </div>
 
-                <div className="flex flex-wrap gap-2.5 w-full xl:w-auto relative z-10 items-center">
+                <div className="flex flex-wrap gap-2 w-full xl:w-auto relative z-10 items-center justify-end">
                     <AnimatePresence>
                         {selectedIds.length > 0 && (
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-1.5">
                                 <m.button
                                     key="clear-select"
-                                    initial={{ opacity: 0, scale: 0.9, x: 20 }}
-                                    animate={{ opacity: 1, scale: 1, x: 0 }}
-                                    exit={{ opacity: 0, scale: 0.9, x: 20 }}
+                                    type="button"
+                                    initial={{ opacity: 0, scale: 0.92 }}
+                                    animate={{ opacity: 1, scale: 1 }}
+                                    exit={{ opacity: 0, scale: 0.92 }}
                                     onClick={() => setSelectedIds([])}
-                                    className="bg-[#faf8f3] dark:bg-slate-800 text-[#8b6f47] dark:text-[#d4a574] border border-[#d4a574]/40 hover:bg-[#d4a574]/15 hover:border-[#8b6f47] px-4 py-3 rounded-2xl flex items-center gap-1.5 transition-all font-black uppercase text-[10px] tracking-wider shadow-sm"
+                                    style={isGlassTheme ? cardGlassStyle : undefined}
+                                    className={cn(
+                                        "px-3 py-2 rounded-2xl border flex items-center gap-1.5 transition-all font-extrabold uppercase text-[11px] tracking-wider cursor-pointer text-slate-600 dark:text-slate-300 hover:text-slate-900",
+                                        !isGlassTheme && "bg-white/80 dark:bg-white/[0.06] border-black/[0.08] dark:border-white/[0.1]"
+                                    )}
                                     title="Bỏ chọn tất cả các trang"
                                 >
-                                    <X size={14} /> Bỏ chọn ({selectedIds.length})
+                                    <X size={13} /> Bỏ chọn ({selectedIds.length})
                                 </m.button>
                                 <m.button
                                     key="bulk-delete"
-                                    initial={{ opacity: 0, scale: 0.9, x: 20 }}
-                                    animate={{ opacity: 1, scale: 1, x: 0 }}
-                                    exit={{ opacity: 0, scale: 0.9, x: 20 }}
+                                    type="button"
+                                    initial={{ opacity: 0, scale: 0.92 }}
+                                    animate={{ opacity: 1, scale: 1 }}
+                                    exit={{ opacity: 0, scale: 0.92 }}
                                     onClick={handleBulkDelete}
-                                    className="bg-[#c84b31] hover:bg-[#b03e26] text-white px-4.5 py-3 rounded-2xl flex items-center gap-2 transition-all shadow-md shadow-[#c84b31]/25 hover:shadow-[#c84b31]/40 hover:scale-[1.02] font-black uppercase text-[10px] tracking-wider"
+                                    className="bg-rose-600 hover:bg-rose-700 text-white px-3.5 py-2 rounded-2xl flex items-center gap-1.5 transition-all shadow-sm font-extrabold uppercase text-[11px] tracking-wider cursor-pointer active:scale-95"
                                 >
-                                    <Trash2 size={15} strokeWidth={2.5} /> Xóa ({selectedIds.length})
+                                    <Trash2 size={14} strokeWidth={2.4} /> Xóa ({selectedIds.length})
                                 </m.button>
                             </div>
                         )}
                     </AnimatePresence>
-                    <div className="flex bg-[#faf8f3] dark:bg-slate-800/80 p-1 rounded-2xl border border-[#d4a574]/30 shadow-sm">
-                        <button onClick={handleDownloadTemplate} className="px-3.5 py-2 text-[#8b6f47] dark:text-[#d4a574] rounded-xl flex items-center gap-1.5 hover:bg-[#d4a574]/15 transition-all font-black uppercase text-[10px] tracking-wider">
-                            <Download size={15} /> Mẫu Excel
+
+                    {/* Excel & Sync Utility Group */}
+                    <div
+                        style={isGlassTheme ? cardGlassStyle : undefined}
+                        className={cn(
+                            "inline-flex items-center p-1 rounded-2xl border",
+                            !isGlassTheme && "bg-white/80 dark:bg-white/[0.05] border-black/[0.08] dark:border-white/[0.1]"
+                        )}
+                    >
+                        <button
+                            type="button"
+                            onClick={handleDownloadTemplate}
+                            className="px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:text-primary hover:bg-primary/10 rounded-xl flex items-center gap-1.5 transition-colors font-extrabold uppercase text-[10.5px] tracking-wider cursor-pointer"
+                        >
+                            <Download size={14} /> Mẫu
                         </button>
-                        <button onClick={handleCleanupPrices} className="px-3.5 py-2 text-[#2d5016] dark:text-emerald-400 rounded-xl flex items-center gap-1.5 hover:bg-[#2d5016]/10 dark:hover:bg-emerald-950/40 transition-all font-black uppercase text-[10px] tracking-wider">
-                            <Droplets size={15} /> Đồng bộ giá
+                        <button
+                            type="button"
+                            onClick={handleCleanupPrices}
+                            className="px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:text-primary hover:bg-primary/10 rounded-xl flex items-center gap-1.5 transition-colors font-extrabold uppercase text-[10.5px] tracking-wider cursor-pointer"
+                        >
+                            <Droplets size={14} /> Đồng bộ giá
                         </button>
-                        <button onClick={handleExportList} className="px-3.5 py-2 text-[#2d5016] dark:text-emerald-400 rounded-xl flex items-center gap-1.5 hover:bg-[#2d5016]/10 dark:hover:bg-emerald-950/40 transition-all font-black uppercase text-[10px] tracking-wider">
-                            <FileText size={15} /> Xuất Excel
+                        <button
+                            type="button"
+                            onClick={handleExportList}
+                            className="px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:text-primary hover:bg-primary/10 rounded-xl flex items-center gap-1.5 transition-colors font-extrabold uppercase text-[10.5px] tracking-wider cursor-pointer"
+                        >
+                            <FileText size={14} /> Xuất
                         </button>
                     </div>
-                    <label className="bg-white dark:bg-slate-800 text-[#2d5016] dark:text-emerald-400 border border-[#d4a574]/40 hover:border-[#4a7c59] hover:bg-[#2d5016]/5 px-4.5 py-3 rounded-2xl flex items-center gap-2 transition-all font-black uppercase text-[10px] tracking-wider shadow-sm cursor-pointer">
-                        <FileUp size={15} strokeWidth={2.5} /> Nhập Excel
+
+                    <label
+                        style={isGlassTheme ? cardGlassStyle : undefined}
+                        className={cn(
+                            "px-3.5 py-2 rounded-2xl border flex items-center gap-1.5 transition-all font-extrabold uppercase text-[11px] tracking-wider cursor-pointer text-slate-700 dark:text-slate-200 hover:text-primary active:scale-95",
+                            !isGlassTheme && "bg-white/80 dark:bg-white/[0.05] border-black/[0.08] dark:border-white/[0.1]"
+                        )}
+                    >
+                        <FileUp size={14} strokeWidth={2.4} className="text-primary" /> Nhập Excel
                         <input type="file" className="hidden" accept=".xlsx, .xls" onChange={handleImport} />
                     </label>
-                    <button onClick={openAdd} className="bg-gradient-to-r from-[#2d5016] to-[#4a7c59] text-white px-5 py-3 rounded-2xl flex items-center gap-2 transition-all shadow-md shadow-[#2d5016]/25 hover:shadow-[#2d5016]/40 hover:scale-[1.02] font-black uppercase text-[10px] tracking-wider">
-                        <Plus size={16} strokeWidth={3} /> Thêm Đối Tác
+
+                    <button
+                        type="button"
+                        onClick={openAdd}
+                        className="bg-primary hover:opacity-95 text-white px-4 py-2 rounded-2xl flex items-center gap-1.5 transition-all shadow-sm font-extrabold uppercase text-[11px] tracking-wider cursor-pointer active:scale-95"
+                    >
+                        <Plus size={15} strokeWidth={2.8} /> Thêm Đối Tác
                     </button>
                 </div>
             </m.div>
 
-            {/* Filter and Search Section */}
-            <m.div variants={itemVariants} className="pos-card bg-transparent border border-border p-6 rounded-3xl flex flex-col xl:flex-row items-center justify-between gap-6 shadow-none shrink-0 relative z-10">
-                <div className="flex-1 flex flex-col sm:flex-row gap-3 w-full xl:w-auto">
-                    <div className="relative flex-1 max-w-md group">
-                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-colors" size={18} />
-                        <input
-                            type="text"
-                            placeholder="Tìm kiếm đối tác..."
-                            value={searchTerm}
-                            onChange={e => setSearchTerm(e.target.value)}
-                            onKeyDown={e => e.key === 'Enter' && handleSearchTrigger()}
-                            className="w-full pl-11 pr-4 py-3 bg-transparent border border-border rounded-xl text-sm font-bold outline-none focus:border-primary dark:text-white transition-all shadow-none placeholder:text-gray-400 placeholder:font-medium"
-                        />
+            {/* Unified Glass Table Card with Integrated Search & Filter Toolbar */}
+            <m.div
+                variants={itemVariants}
+                style={isGlassTheme ? cardGlassStyle : undefined}
+                className={cn(
+                    "rounded-[24px] border shadow-[0_12px_36px_-16px_rgba(0,0,0,0.1)] overflow-hidden relative z-10 flex-1 min-h-0 flex flex-col",
+                    !isGlassTheme && "bg-white/90 dark:bg-white/[0.04] border-black/[0.08] dark:border-white/[0.08]"
+                )}
+            >
+                {/* Integrated Search & Filter Bar */}
+                <div className="px-4 md:px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 shrink-0">
+                    <div className="flex items-center gap-2 flex-1 max-w-xl">
+                        <div className="relative flex-1 group">
+                            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-colors" size={16} />
+                            <input
+                                type="text"
+                                placeholder="Tìm kiếm đối tác theo tên, SĐT, CCCD..."
+                                value={searchTerm}
+                                onChange={e => setSearchTerm(e.target.value)}
+                                onKeyDown={e => e.key === 'Enter' && handleSearchTrigger()}
+                                className="w-full pl-10 pr-8 py-2 bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.06] dark:border-white/[0.08] focus:border-primary/50 focus:bg-white dark:focus:bg-white/[0.08] rounded-xl text-sm font-semibold outline-none text-slate-900 dark:text-white transition-all placeholder:text-slate-400"
+                            />
+                            {(searchTerm || searchQuery) && (
+                                <button
+                                    type="button"
+                                    onClick={() => { setSearchTerm(''); setSearchQuery(''); setPage(1); }}
+                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-lg hover:bg-black/[0.06] dark:hover:bg-white/[0.1] text-slate-400 hover:text-rose-500 flex items-center justify-center transition-colors cursor-pointer"
+                                    title="Xóa tìm kiếm"
+                                >
+                                    <X size={13} />
+                                </button>
+                            )}
+                        </div>
+                        <button
+                            type="button"
+                            onClick={handleSearchTrigger}
+                            className="bg-primary hover:opacity-95 text-white px-4 py-2 rounded-xl font-extrabold uppercase text-[11px] tracking-wider transition-all shadow-xs flex items-center justify-center gap-1.5 shrink-0 cursor-pointer active:scale-95"
+                        >
+                            <Search size={13} strokeWidth={2.6} /> Tìm
+                        </button>
                     </div>
-                    <button onClick={handleSearchTrigger} className="bg-[#2d5016] hover:bg-[#1d350f] text-white px-6 py-3 rounded-2xl font-black uppercase text-xs transition-all shadow-sm flex items-center justify-center gap-2">
-                        <Search size={14} /> Tìm đối tác
-                    </button>
-                    {searchQuery && <button onClick={() => { setSearchTerm(''); setSearchQuery(''); setPage(1); }} className="text-slate-450 hover:text-red-500 transition-colors p-2"><X size={20} /></button>}
-                </div>
-                <div className="flex flex-wrap items-center gap-4 w-full xl:w-auto justify-between sm:justify-end">
-                    <div className="flex flex-col gap-1.5 min-w-[160px]">
-                        <label className="text-[9px] font-black text-[#8b6f47] uppercase ml-1 tracking-widest">Loại đối tác</label>
-                        <CustomSelect
-                            className="w-full border border-border rounded-xl px-1 py-0.5"
-                            value={filterType}
-                            onChange={e => { setFilterType(e.target.value); setPage(1); }}
-                            options={[
-                                { value: 'All', label: 'Tất cả đối tác' },
+
+                    <div className="flex flex-wrap items-center gap-2 justify-between sm:justify-end">
+                        {/* Quick Segmented Type Filter */}
+                        <div className="inline-flex items-center p-0.5 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] border border-black/[0.05] dark:border-white/[0.07]">
+                            {[
+                                { value: 'All', label: 'Tất cả' },
                                 { value: 'Customer', label: 'Khách hàng' },
-                                { value: 'Supplier', label: 'Nhà cung cấp' },
-                                { value: 'Both', label: 'Hợp tác X (Cả hai)' }
-                            ]}
-                        />
-                    </div>
-                    <div className="flex flex-col gap-1.5 min-w-[100px]">
-                        <label className="text-[9px] font-black text-[#8b6f47] uppercase ml-1 tracking-widest">Số dòng</label>
-                        <CustomSelect
-                            className="w-full border border-border rounded-xl px-1 py-0.5"
-                            value={limit}
-                            onChange={e => { setLimit(parseInt(e.target.value)); setPage(1); }}
-                            options={[
-                                { value: 10, label: "10 mục" },
-                                { value: 20, label: "20 mục" },
-                                { value: 50, label: "50 mục" },
-                                { value: 100, label: "100 mục" }
-                            ]}
-                        />
+                                { value: 'Supplier', label: 'NCC' },
+                                { value: 'Both', label: 'Cả hai' },
+                            ].map((tab) => (
+                                <button
+                                    key={tab.value}
+                                    type="button"
+                                    onClick={() => { setFilterType(tab.value); setPage(1); }}
+                                    className={cn(
+                                        "px-3 py-1.5 rounded-[10px] text-[11px] font-extrabold transition-all cursor-pointer whitespace-nowrap",
+                                        filterType === tab.value
+                                            ? "bg-primary text-white shadow-xs"
+                                            : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                                    )}
+                                >
+                                    {tab.label}
+                                </button>
+                            ))}
+                        </div>
+
+                        <div className="min-w-[96px]">
+                            <CustomSelect
+                                className="w-full border border-black/[0.08] dark:border-white/[0.1] rounded-xl px-1 py-0.5 text-xs"
+                                value={limit}
+                                onChange={e => { setLimit(parseInt(e.target.value)); setPage(1); }}
+                                options={[
+                                    { value: 10, label: "10 dòng" },
+                                    { value: 20, label: "20 dòng" },
+                                    { value: 50, label: "50 dòng" },
+                                    { value: 100, label: "100 dòng" }
+                                ]}
+                            />
+                        </div>
                     </div>
                 </div>
-            </m.div>
 
-            {/* Partners Table Section */}
-            <m.div variants={itemVariants} className="pos-card bg-transparent border border-border rounded-3xl shadow-none overflow-hidden relative z-10 flex-1 min-h-0 flex flex-col">
+                {/* Partners Table */}
                 <div className="overflow-auto flex-1 min-h-0 custom-scrollbar">
-                    <table className="w-full text-left border-collapse min-w-[900px]">
-                        <thead className="bg-primary/5 border-b border-border text-[10px] font-black tracking-widest text-muted uppercase">
+                    <table className="w-full text-left border-collapse min-w-[860px]">
+                        <thead className="sticky top-0 z-10 bg-black/[0.025] dark:bg-[#161b18]/95 backdrop-blur-md border-b border-black/[0.06] dark:border-white/[0.08] text-[10.5px] font-extrabold tracking-wider text-slate-500 dark:text-slate-400 uppercase">
                             <tr>
-                                <th className="p-5 w-12 text-center">
+                                <th className="px-4 py-3 w-12 text-center">
                                     <div className="flex items-center justify-center">
                                         <ThemeCheckbox
                                             checked={partners.length > 0 && partners.every(p => selectedIds.includes(p.id))}
@@ -492,40 +622,40 @@ export default function PartnerManager() {
                                         />
                                     </div>
                                 </th>
-                                <th onClick={() => handleSort('id')} className="p-5 font-black text-[10px] uppercase tracking-widest text-muted cursor-pointer hover:text-primary transition-colors group w-24">
+                                <th onClick={() => handleSort('id')} className="px-4 py-3 cursor-pointer hover:text-primary transition-colors group w-24">
                                     <div className="flex items-center">ID <SortIcon field="id" /></div>
                                 </th>
-                                <th onClick={() => handleSort('type')} className="p-5 font-black text-[10px] uppercase tracking-widest text-muted cursor-pointer hover:text-primary transition-colors group w-36">
-                                    <div className="flex items-center">Loại đối tác <SortIcon field="type" /></div>
+                                <th onClick={() => handleSort('type')} className="px-4 py-3 cursor-pointer hover:text-primary transition-colors group w-32">
+                                    <div className="flex items-center">Phân loại <SortIcon field="type" /></div>
                                 </th>
-                                <th onClick={() => handleSort('name')} className="p-5 font-black text-[10px] uppercase tracking-widest text-muted cursor-pointer hover:text-primary transition-colors group">
+                                <th onClick={() => handleSort('name')} className="px-4 py-3 cursor-pointer hover:text-primary transition-colors group">
                                     <div className="flex items-center">Tên & CCCD <SortIcon field="name" /></div>
                                 </th>
-                                <th onClick={() => handleSort('phone')} className="p-5 font-black text-[10px] uppercase tracking-widest text-muted cursor-pointer hover:text-primary transition-colors group w-44">
+                                <th onClick={() => handleSort('phone')} className="px-4 py-3 cursor-pointer hover:text-primary transition-colors group w-40">
                                     <div className="flex items-center">Số điện thoại <SortIcon field="phone" /></div>
                                 </th>
-                                <th onClick={() => handleSort('debt_balance')} className="p-5 font-black text-[10px] uppercase tracking-widest text-muted text-right cursor-pointer hover:text-primary transition-colors group w-48">
+                                <th onClick={() => handleSort('debt_balance')} className="px-4 py-3 text-right cursor-pointer hover:text-primary transition-colors group w-44">
                                     <div className="flex items-center justify-end">Dư nợ chốt <SortIcon field="debt_balance" /></div>
                                 </th>
-                                <th className="p-5 font-black text-[10px] uppercase tracking-widest text-muted text-right w-44">Thao tác</th>
+                                <th className="px-4 py-3 text-right w-36">Thao tác</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-border">
+                        <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
                             {loading ? (
-                                <tr><td colSpan="7" className="p-20 text-center text-slate-400 font-bold animate-pulse">HỆ THỐNG ĐANG QUÉT DỮ LIỆU...</td></tr>
+                                <tr><td colSpan="7" className="p-20 text-center text-slate-400 font-bold text-xs uppercase tracking-wider animate-pulse">Đang tải danh sách đối tác...</td></tr>
                             ) : partners.length > 0 ? (
-                                partners.map((p, idx) => {
+                                partners.map((p) => {
                                     const isSelected = selectedIds.includes(p.id);
                                     return (
                                         <tr
                                             key={p.id}
                                             className={cn(
-                                                "hover:bg-[#2d5016]/5 dark:hover:bg-slate-800/40 transition-all duration-200 border-b border-border",
-                                                isSelected ? "bg-emerald-50/30 dark:bg-emerald-950/20" : ""
+                                                "hover:bg-primary/[0.035] dark:hover:bg-white/[0.03] transition-colors",
+                                                isSelected && "bg-primary/[0.06] dark:bg-primary/[0.12]"
                                             )}
                                         >
-                                            <td 
-                                                className="p-5 w-12 text-center"
+                                            <td
+                                                className="px-4 py-3 w-12 text-center"
                                                 onClick={(e) => e.stopPropagation()}
                                             >
                                                 <div className="flex items-center justify-center">
@@ -535,44 +665,74 @@ export default function PartnerManager() {
                                                     />
                                                 </div>
                                             </td>
-                                            <td className="p-5">
-                                                <span className="px-2.5 py-1 rounded-lg bg-primary/10 text-primary dark:bg-slate-800 dark:text-[#d4a574] text-xs font-black border border-border shadow-none">
+                                            <td className="px-4 py-3 whitespace-nowrap">
+                                                <span className="px-2 py-0.5 rounded-lg bg-primary/10 text-primary text-[11px] font-extrabold tabular-nums">
                                                     #{p.id}
                                                 </span>
                                             </td>
-                                            <td className="p-5 uppercase text-[9px] font-black">
+                                            <td className="px-4 py-3 uppercase text-[9.5px] font-extrabold whitespace-nowrap">
                                                 <div className="flex flex-wrap gap-1">
-                                                    {p.is_customer && <span className="px-2.5 py-1 rounded-full bg-blue-100 text-blue-700 shadow-sm dark:bg-blue-900/30 dark:text-blue-300">Khách</span>}
-                                                    {p.is_supplier && <span className="px-2.5 py-1 rounded-full bg-orange-100 text-orange-700 shadow-sm dark:bg-orange-900/30 dark:text-orange-300">NCC</span>}
+                                                    {p.is_customer && <span className="px-2 py-0.5 rounded-full bg-sky-500/12 text-sky-700 dark:text-sky-300">Khách</span>}
+                                                    {p.is_supplier && <span className="px-2 py-0.5 rounded-full bg-amber-500/12 text-amber-700 dark:text-amber-300">NCC</span>}
                                                 </div>
                                             </td>
-                                            <td className="p-5 font-black uppercase text-sm dark:text-gray-100">
-                                                <div className="text-slate-800 dark:text-slate-200">{p.name || '-'}</div>
-                                                <div className="text-[10px] text-slate-400 flex items-center gap-1 font-bold mt-1 opacity-70"><CreditCard size={12} /> {p.cccd || 'CCCD chưa điền'}</div>
+                                            <td className="px-4 py-3">
+                                                <div className="font-extrabold uppercase text-[13px] text-slate-900 dark:text-white leading-snug">
+                                                    {p.name || '—'}
+                                                </div>
+                                                <div className="text-[10.5px] text-slate-400 flex items-center gap-1 font-semibold mt-0.5">
+                                                    <CreditCard size={11} /> {p.cccd || 'Chưa có CCCD'}
+                                                </div>
                                             </td>
-                                            <td className="p-5 text-xs font-bold text-slate-600 dark:text-gray-400">{p.phone || '-'}</td>
-                                            <td className={cn("p-5 text-right font-black uppercase text-xs tabular-nums", p.debt_balance > 0 ? "text-blue-600 dark:text-blue-400" : p.debt_balance < 0 ? "text-red-650 dark:text-red-400" : "text-slate-400 dark:text-slate-600")}>
+                                            <td className="px-4 py-3 text-xs font-bold text-slate-600 dark:text-slate-300 tabular-nums whitespace-nowrap">
+                                                {p.phone || '—'}
+                                            </td>
+                                            <td className={cn(
+                                                "px-4 py-3 text-right font-black text-xs tabular-nums whitespace-nowrap",
+                                                p.debt_balance > 0
+                                                    ? "text-sky-600 dark:text-sky-400"
+                                                    : p.debt_balance < 0
+                                                        ? "text-rose-600 dark:text-rose-400"
+                                                        : "text-slate-400 dark:text-slate-500"
+                                            )}>
                                                 {formatDebt(p.debt_balance)}
                                             </td>
-                                            <td className="p-4 text-right space-x-1">
-                                                {p.is_customer && (
-                                                    <button onClick={(e) => { e.stopPropagation(); openPriceList(p); }} className="p-2 text-green-600 hover:bg-green-50 dark:hover:bg-green-900/20 rounded-xl" title="Bảng giá riêng">
-                                                        <Tag size={18} />
+                                            <td className="px-4 py-3 text-right whitespace-nowrap">
+                                                <div className="inline-flex items-center gap-1">
+                                                    {p.is_customer && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={(e) => { e.stopPropagation(); openPriceList(p); }}
+                                                            className="w-8 h-8 rounded-xl bg-black/[0.035] dark:bg-white/[0.06] hover:bg-primary hover:text-white text-primary flex items-center justify-center transition-colors cursor-pointer"
+                                                            title="Bảng giá riêng"
+                                                        >
+                                                            <Tag size={15} />
+                                                        </button>
+                                                    )}
+                                                    <button
+                                                        type="button"
+                                                        onClick={(e) => { e.stopPropagation(); openEdit(p); }}
+                                                        className="w-8 h-8 rounded-xl bg-black/[0.035] dark:bg-white/[0.06] hover:bg-sky-600 hover:text-white text-sky-600 dark:text-sky-400 flex items-center justify-center transition-colors cursor-pointer"
+                                                        title="Sửa đối tác"
+                                                    >
+                                                        <Edit2 size={15} />
                                                     </button>
-                                                )}
-                                                <button onClick={(e) => { e.stopPropagation(); openEdit(p); }} className="p-2 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-xl" title="Sửa đối tác">
-                                                    <Edit2 size={18} />
-                                                </button>
-                                                <button onClick={(e) => { e.stopPropagation(); handleDelete(p.id); }} className="p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-xl" title="Xóa đối tác">
-                                                    <Trash2 size={18} />
-                                                </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={(e) => { e.stopPropagation(); handleDelete(p.id); }}
+                                                        className="w-8 h-8 rounded-xl bg-black/[0.035] dark:bg-white/[0.06] hover:bg-rose-600 hover:text-white text-rose-500 flex items-center justify-center transition-colors cursor-pointer"
+                                                        title="Xóa đối tác"
+                                                    >
+                                                        <Trash2 size={15} />
+                                                    </button>
+                                                </div>
                                             </td>
                                         </tr>
                                     );
                                 })
                             ) : (
                                 <tr>
-                                    <td colSpan="7" className="p-20 text-center text-slate-400 font-bold uppercase tracking-widest text-sm bg-transparent">
+                                    <td colSpan="7" className="p-20 text-center text-slate-400 font-extrabold uppercase tracking-wider text-xs">
                                         Không tìm thấy đối tác phù hợp
                                     </td>
                                 </tr>
@@ -582,34 +742,49 @@ export default function PartnerManager() {
                 </div>
 
                 {/* Pagination Footer */}
-                <div className="p-6 bg-transparent border-t border-border flex flex-col md:flex-row justify-between items-center gap-6 shrink-0 z-20">
-                    <div className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                        Hiển thị <span className="text-primary dark:text-[#d4a574] font-black">{(page - 1) * limit + 1} - {Math.min(page * limit, totalItems)}</span> trên tổng số <span className="text-primary dark:text-[#d4a574] font-black">{totalItems}</span> đối tác
+                <div className="px-5 py-3.5 border-t border-black/[0.06] dark:border-white/[0.08] flex flex-col md:flex-row justify-between items-center gap-3 shrink-0 z-20">
+                    <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+                        Hiển thị <strong className="text-slate-800 dark:text-slate-200">{totalItems === 0 ? 0 : (page - 1) * limit + 1}–{Math.min(page * limit, totalItems)}</strong> / {totalItems.toLocaleString('vi-VN')} đối tác
                     </div>
                     <div className="flex items-center gap-1">
-                        <button disabled={page === 1} onClick={() => setPage(p => Math.max(1, p - 1))} className="px-4 py-2 border border-border rounded-xl text-xs font-black uppercase tracking-widest disabled:opacity-30 hover:bg-primary/10 transition-all text-primary dark:text-white">Trước</button>
+                        <button
+                            type="button"
+                            disabled={page === 1}
+                            onClick={() => setPage(p => Math.max(1, p - 1))}
+                            className="px-3 py-1.5 rounded-xl text-xs font-bold bg-black/[0.04] dark:bg-white/[0.06] hover:bg-primary/12 hover:text-primary disabled:opacity-35 transition-colors text-slate-700 dark:text-slate-300 cursor-pointer"
+                        >
+                            Trước
+                        </button>
                         {[...Array(totalPages)].map((_, i) => {
                             const pNum = i + 1;
                             if (pNum === 1 || pNum === totalPages || (pNum >= page - 2 && pNum <= page + 2)) {
                                 return (
                                     <button
                                         key={pNum}
+                                        type="button"
                                         onClick={() => setPage(pNum)}
                                         className={cn(
-                                            "w-10 h-10 rounded-xl text-xs font-black transition-all border",
+                                            "w-8 h-8 rounded-xl text-xs font-extrabold transition-all cursor-pointer tabular-nums",
                                             page === pNum
-                                                ? "bg-primary text-white border-transparent shadow-none"
-                                                : "hover:bg-primary/10 text-muted border-border"
+                                                ? "bg-primary text-white shadow-xs"
+                                                : "hover:bg-primary/10 text-slate-600 dark:text-slate-400"
                                         )}
                                     >
                                         {pNum}
                                     </button>
                                 );
                             }
-                            if (pNum === page - 3 || pNum === page + 3) return <span key={pNum} className="px-1 text-[#d4a574]">...</span>;
+                            if (pNum === page - 3 || pNum === page + 3) return <span key={pNum} className="px-1 text-slate-400">…</span>;
                             return null;
                         })}
-                        <button disabled={page === totalPages} onClick={() => setPage(p => Math.min(totalPages, p + 1))} className="px-4 py-2 border border-border rounded-xl text-xs font-black uppercase tracking-widest disabled:opacity-30 hover:bg-primary/10 transition-all text-primary dark:text-white">Sau</button>
+                        <button
+                            type="button"
+                            disabled={page === totalPages}
+                            onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                            className="px-3 py-1.5 rounded-xl text-xs font-bold bg-black/[0.04] dark:bg-white/[0.06] hover:bg-primary/12 hover:text-primary disabled:opacity-35 transition-colors text-slate-700 dark:text-slate-300 cursor-pointer"
+                        >
+                            Sau
+                        </button>
                     </div>
                 </div>
             </m.div>
@@ -623,76 +798,318 @@ export default function PartnerManager() {
             />
 
             {/* Price list Modal */}
-            <AnimatePresence>
-                {priceListPartner && (
-                    <Portal>
-                        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-[2000] p-4 backdrop-blur-sm">
+            <Portal>
+                <AnimatePresence>
+                    {priceListPartner && (
+                        <m.div
+                            key="price-list-modal-root"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 0.14 }}
+                            className="fixed inset-0 flex items-center justify-center z-[2000] p-4"
+                            style={{ contain: 'layout style' }}
+                        >
                             <m.div
-                                initial={{ opacity: 0, scale: 0.95, y: 20 }}
-                                animate={{ opacity: 1, scale: 1, y: 0 }}
-                                exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                                className="bg-[#fdfdfb] dark:bg-[#0f172a] rounded-[2.5rem] shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden border-4 border-white dark:border-slate-800"
+                                {...BACKDROP_MOTION}
+                                style={BACKDROP_STYLE}
+                                onClick={() => setPriceListPartner(null)}
+                                className="fixed inset-0 bg-slate-950/45 dark:bg-black/65 backdrop-blur-[2px] transform-gpu"
+                            />
+                            <m.div
+                                {...MODAL_CARD_MOTION}
+                                style={isGlassTheme ? {
+                                    ...MODAL_CARD_STYLE,
+                                    backgroundColor: isDarkDoc ? 'rgba(14, 20, 17, 0.94)' : 'rgba(255, 255, 255, 0.94)',
+                                    ...(modalGlassStyle.backgroundImage ? { backgroundImage: modalGlassStyle.backgroundImage } : {}),
+                                    borderColor: modalGlassStyle.borderColor || (isDarkDoc ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)'),
+                                } : MODAL_CARD_STYLE}
+                                className={cn(
+                                    "relative z-10 rounded-[26px] border shadow-[0_24px_64px_-16px_rgba(0,0,0,0.4)] w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden text-slate-900 dark:text-slate-100 transform-gpu",
+                                    !isGlassTheme && "bg-[#fbfaf7] dark:bg-[#141917] border-black/[0.08] dark:border-white/[0.1]"
+                                )}
                             >
-                                <div className="p-6 border-b border-emerald-100/20 dark:border-slate-800 flex justify-between items-center bg-[#2d5016]/5 dark:bg-slate-950/40">
-                                    <div className="flex items-center gap-3">
-                                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#2d5016] to-[#4a7c59] flex items-center justify-center text-white shadow-sm shrink-0">
-                                            <Tag size={18} className="text-white" />
+                                {/* Header */}
+                                <div className="px-6 py-4 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-wrap justify-between items-center gap-3 shrink-0 bg-black/[0.015] dark:bg-white/[0.015]">
+                                    <div className="flex items-center gap-3.5">
+                                        <div className="w-11 h-11 rounded-2xl bg-primary/12 text-primary border border-primary/15 flex items-center justify-center shrink-0">
+                                            <Tag size={20} strokeWidth={2.4} />
                                         </div>
                                         <div>
-                                            <h3 className="text-lg font-black uppercase tracking-tight text-[#2d5016] dark:text-[#d4a574]">Bảng giá sỉ riêng</h3>
-                                            <p className="text-[10px] text-[#8b6f47] dark:text-slate-400 font-bold uppercase tracking-wider mt-0.5">{priceListPartner.name}</p>
+                                            <div className="flex items-center gap-2 flex-wrap">
+                                                <h3 className="text-base font-black uppercase tracking-tight text-slate-900 dark:text-white leading-snug">Bảng giá sỉ riêng</h3>
+                                                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-primary/12 text-primary border border-primary/20">
+                                                    {priceListPartner.name}
+                                                </span>
+                                            </div>
+                                            <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+                                                Tự động lưu khi rời ô hoặc nhấn Enter • Để trống để dùng giá mặc định
+                                            </p>
                                         </div>
                                     </div>
-                                    <button onClick={() => setPriceListPartner(null)} className="w-9 h-9 rounded-xl bg-transparent flex items-center justify-center text-slate-400 hover:text-red-500 transition-colors">
-                                        <X size={20} />
-                                    </button>
+                                    <div className="flex items-center gap-2">
+                                        <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.06] dark:border-white/[0.08] text-[11px] font-bold">
+                                            <span className="text-slate-500 dark:text-slate-400">Đã cài riêng:</span>
+                                            <span className="font-black text-primary tabular-nums">{priceListStats.customCount}</span>
+                                            {priceListStats.customCount > 0 && priceListStats.avgDiffPct !== 0 && (
+                                                <>
+                                                    <span className="text-slate-300 dark:text-slate-600">•</span>
+                                                    <span className={cn(
+                                                        "font-black tabular-nums",
+                                                        priceListStats.avgDiffPct < 0 ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"
+                                                    )}>
+                                                        TB {priceListStats.avgDiffPct > 0 ? '+' : ''}{priceListStats.avgDiffPct}%
+                                                    </span>
+                                                </>
+                                            )}
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => setPriceListPartner(null)}
+                                            className="w-9 h-9 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center text-slate-500 hover:text-rose-500 hover:bg-rose-500/15 transition-colors cursor-pointer"
+                                        >
+                                            <X size={17} strokeWidth={2.5} />
+                                        </button>
+                                    </div>
                                 </div>
-                                <div className="flex-1 overflow-auto p-6 space-y-4 custom-scrollbar">
-                                    <table className="w-full text-left border-collapse">
-                                        <thead className="text-[10px] font-black uppercase text-gray-400 tracking-widest border-b border-emerald-100/10 dark:border-slate-800 pb-3">
-                                            <tr>
-                                                <th className="pb-3">Tên sản phẩm</th>
-                                                <th className="pb-3 text-right">Giá mặc định</th>
-                                                <th className="pb-3 text-right w-40">Giá sỉ riêng (VNĐ)</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody className="divide-y divide-emerald-50/20 dark:divide-slate-850">
-                                            {products.map(prod => (
-                                                <tr key={prod.id} className="hover:bg-[#2d5016]/5 dark:hover:bg-slate-800/40 transition-colors">
-                                                    <td className="py-3 font-bold text-xs uppercase text-slate-800 dark:text-slate-200">{prod.name}</td>
-                                                    <td className="py-3 text-right font-black text-slate-400 text-xs tabular-nums">{formatNumber(prod.sale_price)} đ</td>
-                                                    <td className="py-3 text-right">
-                                                        <input
-                                                            type="text"
-                                                            className="w-36 p-2 bg-[#faf9f6] dark:bg-slate-900 border-2 border-emerald-50 focus:border-[#2d5016] dark:border-slate-800 dark:focus:border-[#4a7c59] rounded-xl text-right font-black text-blue-600 outline-none text-xs"
-                                                            value={formatNumber(customPrices[prod.id] !== undefined ? customPrices[prod.id] : '')}
-                                                            onBlur={(e) => {
-                                                                const val = parseFloat(e.target.value.replace(/,/g, ''));
-                                                                if (!isNaN(val)) handleSaveCustomPrice(prod.id, val);
-                                                            }}
-                                                            onChange={(e) => {
-                                                                const val = e.target.value.replace(/,/g, '');
-                                                                if (!isNaN(parseFloat(val)) || val === '') {
-                                                                    setCustomPrices(prev => ({ ...prev, [prod.id]: val }));
-                                                                }
-                                                            }}
-                                                        />
-                                                    </td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
+
+                                {/* Smart Filter & Search Toolbar */}
+                                <div className="px-6 py-3 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3 shrink-0">
+                                    <div className="relative flex-1 min-w-[220px]">
+                                        <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                                        <input
+                                            type="text"
+                                            value={priceSearch}
+                                            onChange={e => {
+                                                setPriceSearch(e.target.value);
+                                                setPriceDisplayLimit(30);
+                                            }}
+                                            placeholder="Tìm nhanh theo tên hoặc mã sản phẩm..."
+                                            className="w-full pl-9 pr-8 py-2 bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.08] dark:border-white/[0.1] focus:border-primary/60 rounded-xl text-xs font-bold outline-none text-slate-900 dark:text-white placeholder:text-slate-400 transition-all"
+                                        />
+                                        {priceSearch && (
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setPriceSearch('');
+                                                    setPriceDisplayLimit(30);
+                                                }}
+                                                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500"
+                                            >
+                                                <X size={13} />
+                                            </button>
+                                        )}
+                                    </div>
+
+                                    <div className="inline-flex bg-black/[0.04] dark:bg-white/[0.06] p-1 rounded-xl border border-black/[0.06] dark:border-white/[0.08]">
+                                        {[
+                                            { id: 'all', label: `Tất cả (${products.length})` },
+                                            { id: 'custom', label: `Có giá riêng (${priceListStats.customCount})` },
+                                            { id: 'default', label: 'Chưa cài' }
+                                        ].map(tab => (
+                                            <button
+                                                key={tab.id}
+                                                type="button"
+                                                onClick={() => {
+                                                    setPriceFilterMode(tab.id);
+                                                    setPriceDisplayLimit(30);
+                                                }}
+                                                className={cn(
+                                                    "px-3 py-1.5 rounded-lg text-[10.5px] font-extrabold uppercase tracking-wider transition-all cursor-pointer",
+                                                    priceFilterMode === tab.id
+                                                        ? "bg-primary text-white shadow-xs"
+                                                        : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                                                )}
+                                            >
+                                                {tab.label}
+                                            </button>
+                                        ))}
+                                    </div>
                                 </div>
-                                <div className="p-6 bg-transparent dark:bg-slate-950/40 border-t border-emerald-100/20 dark:border-slate-800 text-right">
-                                    <button onClick={() => setPriceListPartner(null)} className="px-6 py-3 bg-gradient-to-br from-[#2d5016] to-[#4a7c59] text-white rounded-xl font-black uppercase text-xs tracking-wider shadow-md">
-                                        Đóng bảng giá
+
+                                {/* Product Price Table (Windowed + Auto-load on scroll) */}
+                                <div
+                                    className="flex-1 overflow-auto custom-scrollbar"
+                                    onScroll={(e) => {
+                                        const el = e.currentTarget;
+                                        if (el.scrollHeight - el.scrollTop - el.clientHeight < 180 && priceDisplayLimit < filteredPriceProducts.length) {
+                                            setPriceDisplayLimit(prev => Math.min(prev + 30, filteredPriceProducts.length));
+                                        }
+                                    }}
+                                >
+                                    {filteredPriceProducts.length === 0 ? (
+                                        <div className="py-16 text-center flex flex-col items-center text-slate-400">
+                                            <Tag size={32} className="opacity-35 mb-2.5" />
+                                            <span className="text-xs font-black uppercase tracking-wider">Không có sản phẩm phù hợp</span>
+                                        </div>
+                                    ) : (
+                                        <>
+                                            <table className="w-full text-left border-collapse">
+                                                <thead className="sticky top-0 z-10 bg-[#f3f1eb] dark:bg-[#1a211e] text-[10px] font-extrabold uppercase text-slate-500 dark:text-slate-400 tracking-wider border-b border-black/[0.07] dark:border-white/[0.08]">
+                                                    <tr>
+                                                        <th className="py-2.5 pl-6 pr-3">Sản phẩm</th>
+                                                        <th className="py-2.5 px-3 text-right whitespace-nowrap">Giá mặc định</th>
+                                                        <th className="py-2.5 px-3 text-center whitespace-nowrap w-36">Chênh lệch</th>
+                                                        <th className="py-2.5 pl-3 pr-6 text-right whitespace-nowrap w-64">Giá sỉ riêng (VNĐ)</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+                                                    {filteredPriceProducts.slice(0, priceDisplayLimit).map((prod, idx) => {
+                                                        const rawCustom = customPrices[prod.id];
+                                                        const numericCustom = rawCustom !== undefined && rawCustom !== '' ? Number(rawCustom) : 0;
+                                                        const defaultPrice = Number(prod.sale_price) || 0;
+                                                        const hasCustom = numericCustom > 0 && numericCustom !== defaultPrice;
+                                                        const diff = hasCustom ? numericCustom - defaultPrice : 0;
+                                                        const diffPct = hasCustom && defaultPrice > 0 ? Math.round((diff / defaultPrice) * 100) : 0;
+                                                        const isJustSaved = savedPriceId === prod.id;
+
+                                                        return (
+                                                            <tr key={prod.id} className="group hover:bg-primary/[0.035] transition-colors">
+                                                                <td className="py-2.5 pl-6 pr-3">
+                                                                    <div className="font-extrabold text-xs uppercase text-slate-900 dark:text-slate-100 leading-snug">{prod.name}</div>
+                                                                    <div className="text-[10.5px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+                                                                        {prod.code ? `${prod.code} • ` : ''}{prod.unit || 'Cái'}
+                                                                    </div>
+                                                                </td>
+                                                                <td className="py-2.5 px-3 text-right font-bold text-slate-500 dark:text-slate-400 text-xs tabular-nums whitespace-nowrap">
+                                                                    {formatNumber(defaultPrice)} đ
+                                                                </td>
+                                                                <td className="py-2.5 px-3 text-center">
+                                                                    {hasCustom ? (
+                                                                        <span className={cn(
+                                                                            "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold tabular-nums border whitespace-nowrap",
+                                                                            diff < 0
+                                                                                ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
+                                                                                : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20"
+                                                                        )}>
+                                                                            {diff > 0 ? '+' : ''}{formatNumber(diff)}đ ({diffPct > 0 ? '+' : ''}{diffPct}%)
+                                                                        </span>
+                                                                    ) : (
+                                                                        <span className="text-[10px] font-semibold text-slate-400">Mặc định</span>
+                                                                    )}
+                                                                </td>
+                                                                <td className="py-2.5 pl-3 pr-6 text-right">
+                                                                    <div className="inline-flex items-center justify-end gap-1.5">
+                                                                        {defaultPrice > 0 && (
+                                                                            <div className="hidden md:flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                                                                                {[5, 10].map(pct => (
+                                                                                    <button
+                                                                                        key={pct}
+                                                                                        type="button"
+                                                                                        onClick={() => {
+                                                                                            const discounted = Math.round((defaultPrice * (100 - pct)) / 100 / 1000) * 1000 || Math.round((defaultPrice * (100 - pct)) / 100);
+                                                                                            setCustomPrices(prev => ({ ...prev, [prod.id]: discounted }));
+                                                                                            handleSaveCustomPrice(prod.id, discounted);
+                                                                                        }}
+                                                                                        className="px-1.5 py-1 rounded-lg bg-primary/10 hover:bg-primary text-primary hover:text-white text-[9.5px] font-extrabold transition-colors cursor-pointer"
+                                                                                        title={`Giảm ${pct}% so với giá mặc định`}
+                                                                                    >
+                                                                                        -{pct}%
+                                                                                    </button>
+                                                                                ))}
+                                                                            </div>
+                                                                        )}
+
+                                                                        <div className="relative">
+                                                                            <input
+                                                                                ref={el => { priceInputRefs.current[idx] = el; }}
+                                                                                type="text"
+                                                                                placeholder="Mặc định"
+                                                                                className={cn(
+                                                                                    "w-32 px-3 py-1.5 rounded-xl text-right font-black outline-none text-xs tabular-nums transition-all border",
+                                                                                    hasCustom
+                                                                                        ? "bg-primary/[0.08] border-primary/40 text-primary"
+                                                                                        : "bg-black/[0.03] dark:bg-white/[0.06] border-black/[0.08] dark:border-white/[0.1] text-slate-800 dark:text-white focus:border-primary/60 placeholder:text-slate-400 placeholder:font-medium"
+                                                                                )}
+                                                                                value={numericCustom > 0 ? formatNumber(numericCustom) : (rawCustom === '' ? '' : '')}
+                                                                                onFocus={e => e.target.select()}
+                                                                                onBlur={(e) => {
+                                                                                    const clean = e.target.value.replace(/,/g, '').trim();
+                                                                                    if (clean === '') {
+                                                                                        if (hasCustom) handleSaveCustomPrice(prod.id, defaultPrice);
+                                                                                        return;
+                                                                                    }
+                                                                                    const val = parseFloat(clean);
+                                                                                    if (!isNaN(val)) handleSaveCustomPrice(prod.id, val);
+                                                                                }}
+                                                                                onKeyDown={(e) => {
+                                                                                    if (e.key === 'Enter' || e.key === 'ArrowDown') {
+                                                                                        e.preventDefault();
+                                                                                        e.currentTarget.blur();
+                                                                                        priceInputRefs.current[idx + 1]?.focus();
+                                                                                    } else if (e.key === 'ArrowUp') {
+                                                                                        e.preventDefault();
+                                                                                        e.currentTarget.blur();
+                                                                                        priceInputRefs.current[idx - 1]?.focus();
+                                                                                    }
+                                                                                }}
+                                                                                onChange={(e) => {
+                                                                                    const val = e.target.value.replace(/,/g, '');
+                                                                                    if (!isNaN(parseFloat(val)) || val === '') {
+                                                                                        setCustomPrices(prev => ({ ...prev, [prod.id]: val }));
+                                                                                    }
+                                                                                }}
+                                                                            />
+                                                                            {isJustSaved && (
+                                                                                <span className="absolute -left-5 top-1/2 -translate-y-1/2 text-emerald-500">
+                                                                                    <Check size={14} strokeWidth={3} />
+                                                                                </span>
+                                                                            )}
+                                                                        </div>
+
+                                                                        {hasCustom ? (
+                                                                            <button
+                                                                                type="button"
+                                                                                onClick={() => handleSaveCustomPrice(prod.id, defaultPrice)}
+                                                                                className="w-7 h-7 rounded-lg bg-black/[0.04] dark:bg-white/[0.06] hover:bg-rose-500/15 text-slate-400 hover:text-rose-500 flex items-center justify-center transition-colors cursor-pointer"
+                                                                                title="Đưa về giá mặc định"
+                                                                            >
+                                                                                <RotateCcw size={13} />
+                                                                            </button>
+                                                                        ) : (
+                                                                            <span className="w-7 h-7 shrink-0" />
+                                                                        )}
+                                                                    </div>
+                                                                </td>
+                                                            </tr>
+                                                        );
+                                                    })}
+                                                </tbody>
+                                            </table>
+
+                                            {priceDisplayLimit < filteredPriceProducts.length && (
+                                                <div className="py-4 text-center border-t border-black/[0.05] dark:border-white/[0.06]">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setPriceDisplayLimit(prev => Math.min(prev + 40, filteredPriceProducts.length))}
+                                                        className="px-4 py-1.5 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] hover:bg-primary/12 hover:text-primary text-xs font-extrabold text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
+                                                    >
+                                                        Tải thêm sản phẩm (còn {filteredPriceProducts.length - priceDisplayLimit} SP)
+                                                    </button>
+                                                </div>
+                                            )}
+                                        </>
+                                    )}
+                                </div>
+
+                                {/* Footer */}
+                                <div className="px-6 py-3.5 border-t border-black/[0.06] dark:border-white/[0.08] bg-black/[0.015] dark:bg-white/[0.015] flex items-center justify-between gap-3 shrink-0">
+                                    <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                                        Đang hiện <strong className="text-slate-800 dark:text-slate-200">{Math.min(priceDisplayLimit, filteredPriceProducts.length)}</strong> / {filteredPriceProducts.length} sản phẩm
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onClick={() => setPriceListPartner(null)}
+                                        className="px-5 py-2 bg-primary hover:opacity-95 text-white rounded-xl font-black uppercase text-xs tracking-wider shadow-sm cursor-pointer"
+                                    >
+                                        Hoàn tất & Đóng
                                     </button>
                                 </div>
                             </m.div>
-                        </div>
-                    </Portal>
-                )}
-            </AnimatePresence>
+                        </m.div>
+                    )}
+                </AnimatePresence>
+            </Portal>
 
             <AnimatePresence>
                 {historyPartner && (

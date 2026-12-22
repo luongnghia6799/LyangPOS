@@ -659,7 +659,7 @@ export default function ActiveIngredientInput({
                                                         className={`group/item flex items-center justify-between px-3.5 py-2.5 rounded-2xl cursor-pointer text-xs transition-all ${
                                                             isSelected
                                                                 ? 'bg-[#2d5016]/15 dark:bg-emerald-500/20 text-[#2d5016] dark:text-emerald-300 font-bold border border-[#2d5016]/30 dark:border-emerald-500/30 shadow-2xs'
-                                                                : 'hover:bg-[#2d5016]/10 dark:hover:bg-white/10 text-slate-800 dark:text-slate-200 border border-transparent'
+                                                                : 'hover:bg-primary/10 dark:hover:bg-white/10 text-slate-800 dark:text-slate-200 border border-transparent'
                                                         }`}
                                                     >
                                                         {inlineEditingIng?.name === item.name ? (
@@ -759,7 +759,7 @@ export default function ActiveIngredientInput({
                                                 className={`flex items-center justify-between p-2.5 rounded-2xl cursor-pointer text-xs font-bold transition-all border ${
                                                     highlightedIndex === filteredSuggestions.length
                                                         ? 'bg-[#2d5016]/15 border-[#2d5016]/30 text-[#2d5016] dark:text-emerald-400'
-                                                        : 'bg-white/70 dark:bg-white/5 border-dashed border-[#8b6f47]/40 hover:bg-[#2d5016]/10 text-slate-800 dark:text-slate-200'
+                                                        : 'bg-white/70 dark:bg-white/5 border-dashed border-[#8b6f47]/40 hover:bg-primary/10 text-slate-800 dark:text-slate-200'
                                                 }`}
                                             >
                                                 <div className="flex items-center gap-2">

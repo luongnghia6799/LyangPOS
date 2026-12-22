@@ -1,11 +1,41 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion as m, AnimatePresence } from 'framer-motion';
-import { BACKDROP_MOTION, MODAL_CARD_MOTION, BACKDROP_STYLE, MODAL_CARD_STYLE } from '../../lib/modalMotion';
 import { Leaf, X, Trash2, Check } from 'lucide-react';
+import { cn } from '../../lib/utils';
+import { useCardGlassStyle, useGlassTheme } from '../../utils/cardGlassStyle';
+
+const computeNoteAnchor = () => {
+  const POPOVER_W = 396;
+  const MARGIN = 14;
+  if (typeof window === 'undefined') {
+    return { bottom: 112, left: 88, width: POPOVER_W };
+  }
+  const anchor =
+    document.getElementById('note-bubble') ||
+    document.getElementById('partner-card-bubble') ||
+    document.getElementById('partner-bubble');
+
+  if (anchor) {
+    const rect = anchor.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) {
+      const clampedLeft = Math.max(
+        MARGIN,
+        Math.min(rect.left, window.innerWidth - POPOVER_W - MARGIN)
+      );
+      const bottomFromEdge = Math.max(MARGIN, window.innerHeight - rect.top + 12);
+      return {
+        bottom: Math.min(bottomFromEdge, window.innerHeight - 320),
+        left: clampedLeft,
+        width: Math.min(POPOVER_W, window.innerWidth - MARGIN * 2)
+      };
+    }
+  }
+  return { bottom: 112, left: 88, width: Math.min(POPOVER_W, window.innerWidth - MARGIN * 2) };
+};
 
 /**
- * Isolated OrderNoteModal with local state & smooth exit animation
+ * Anchored, theme-aware Glass Popover for Order Notes
  */
 const OrderNoteModal = React.memo(function OrderNoteModal({
   isOpen,
@@ -13,130 +43,178 @@ const OrderNoteModal = React.memo(function OrderNoteModal({
   partnerName = '',
   title = 'Ghi chú đơn hàng',
   subtitle = '',
-  placeholder = 'Nhập ghi chú chi tiết cho đơn hàng tại đây...\n(Ví dụ: Giao hàng buổi chiều, bọc hàng cẩn thận, chiết khấu đặc biệt...)',
+  placeholder = 'Nhập ghi chú chi tiết cho đơn hàng tại đây...\n(Ví dụ: Giao hàng buổi chiều, bọc hàng cẩn thận...)',
   onClose,
   onSave
 }) {
-  const [localNote, setLocalNote] = useState(initialNote);
+  const isGlass = useGlassTheme();
+  const rawGlass = useCardGlassStyle({ opacityScale: 1.55, includeGlow: false });
+  const glassStyle = isGlass
+    ? {
+        ...rawGlass,
+        backgroundColor: rawGlass.backdropFilter
+          ? rawGlass.backgroundColor
+          : (typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
+              ? 'rgba(14, 22, 16, 0.86)'
+              : 'rgba(255, 255, 255, 0.86)'),
+        backdropFilter: rawGlass.backdropFilter || 'blur(20px)',
+        WebkitBackdropFilter: rawGlass.WebkitBackdropFilter || 'blur(20px)',
+      }
+    : {};
+
+  const popoverRef = useRef(null);
   const textareaRef = useRef(null);
+  const localNoteRef = useRef(initialNote || '');
+  const [localNote, setLocalNote] = useState(initialNote || '');
+  const [anchorPos, setAnchorPos] = useState(() => computeNoteAnchor());
+
+  const updateNote = (val) => {
+    localNoteRef.current = val;
+    setLocalNote(val);
+  };
 
   useEffect(() => {
-    if (isOpen) {
-      setLocalNote(initialNote || '');
-    }
-  }, [isOpen, initialNote]);
+    if (!isOpen) return;
+    localNoteRef.current = initialNote || '';
+    setLocalNote(initialNote || '');
+    setAnchorPos(computeNoteAnchor());
+
+    const timer = setTimeout(() => {
+      textareaRef.current?.focus();
+    }, 25);
+
+    const handleResize = () => setAnchorPos(computeNoteAnchor());
+    const handlePointerDownOutside = (e) => {
+      if (e.target?.closest?.('#note-bubble')) return;
+      if (popoverRef.current && !popoverRef.current.contains(e.target)) {
+        onSave?.(localNoteRef.current);
+        onClose?.();
+      }
+    };
+
+    window.addEventListener('resize', handleResize);
+    document.addEventListener('pointerdown', handlePointerDownOutside, true);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('resize', handleResize);
+      document.removeEventListener('pointerdown', handlePointerDownOutside, true);
+    };
+  }, [isOpen, initialNote, onClose, onSave]);
 
   const handleClose = () => {
-    onSave?.(localNote);
+    onSave?.(localNoteRef.current);
     onClose?.();
   };
 
   const handleClear = () => {
-    setLocalNote('');
+    updateNote('');
     onSave?.('');
+    textareaRef.current?.focus();
   };
 
   return createPortal(
     <AnimatePresence>
       {isOpen && (
-        <div
-          className="fixed inset-0 z-[300000] flex items-center justify-center p-4 select-none font-sans"
-          style={{ contain: 'layout style' }}
+        <m.div
+          ref={popoverRef}
+          key="order-note-popover"
+          initial={{ opacity: 0, y: 10, scale: 0.96 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: 8, scale: 0.96 }}
+          transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+          onClick={(e) => e.stopPropagation()}
+          style={{
+            position: 'fixed',
+            zIndex: 280000,
+            ...anchorPos,
+            ...glassStyle
+          }}
+          className={cn(
+            'rounded-[1.75rem] border p-4 space-y-3 text-foreground shadow-[0_20px_54px_-14px_rgba(0,0,0,0.3)] select-none font-sans transform-gpu',
+            !isGlass && 'bg-[var(--card-bg)] border-[var(--border-color)]'
+          )}
         >
-          <m.div
-            key="order-note-modal-backdrop"
-            {...BACKDROP_MOTION}
-            className="fixed inset-0 bg-black/50 backdrop-blur-[3px] transform-gpu"
-            style={BACKDROP_STYLE}
-            onClick={handleClose}
-          />
-          <m.div
-            key="order-note-modal-card"
-            onClick={(e) => e.stopPropagation()}
-            {...MODAL_CARD_MOTION}
-            className="relative z-10 bg-[#fcfbf9] dark:bg-[#1a1612] w-full max-w-lg rounded-[2rem] border border-[#8b6f47]/30 dark:border-white/15 shadow-[0_24px_70px_-16px_rgba(0,0,0,0.45)] overflow-hidden p-6 space-y-4 transform-gpu"
-            style={MODAL_CARD_STYLE}
-          >
-            {/* Header */}
-            <div className="flex items-center justify-between border-b border-[#8b6f47]/15 dark:border-white/10 pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                  <Leaf size={18} />
-                </div>
-                <div>
-                  <h3 className="font-black text-base uppercase tracking-tight text-[#2d5016] dark:text-emerald-300">
-                    {title}
-                  </h3>
-                  <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
-                    {subtitle || (partnerName ? `Áp dụng cho đơn của: ${partnerName}` : "Ghi chú sẽ được in lên hoá đơn")}
-                  </p>
-                </div>
+          {/* Header */}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-xl bg-primary/12 text-primary flex items-center justify-center shrink-0">
+                <Leaf size={16} strokeWidth={2.4} />
               </div>
+              <div className="min-w-0">
+                <h3 className="font-black text-xs uppercase tracking-wide text-foreground leading-tight truncate">
+                  {title}
+                </h3>
+                <p className="text-[10px] font-semibold text-muted-foreground truncate">
+                  {subtitle || (partnerName ? `Áp dụng cho: ${partnerName}` : 'Ghi chú sẽ được in lên hóa đơn')}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleClose}
+              className="w-7 h-7 rounded-xl flex items-center justify-center text-muted-foreground hover:text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer shrink-0"
+              title="Đóng (Esc)"
+            >
+              <X size={15} strokeWidth={2.5} />
+            </button>
+          </div>
+
+          {/* Textarea */}
+          <textarea
+            ref={textareaRef}
+            rows={4}
+            value={localNote}
+            onChange={(e) => updateNote(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                e.preventDefault();
+                e.stopPropagation();
+                handleClose();
+              } else if (e.key === 'Enter' && e.ctrlKey) {
+                e.preventDefault();
+                e.stopPropagation();
+                handleClose();
+              }
+            }}
+            placeholder={placeholder}
+            className="w-full p-3 bg-white/75 dark:bg-black/30 border border-black/[0.08] dark:border-white/12 rounded-2xl text-xs font-semibold text-foreground placeholder:text-muted-foreground/60 placeholder:italic focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 transition-all resize-none leading-relaxed custom-scrollbar"
+          />
+
+          {/* Footer */}
+          <div className="flex items-center justify-between gap-2 pt-1 border-t border-black/[0.06] dark:border-white/[0.08]">
+            {localNote ? (
+              <button
+                type="button"
+                onClick={handleClear}
+                className="px-2.5 py-1.5 text-[11px] font-bold text-rose-500 hover:bg-rose-500/10 rounded-xl transition-colors flex items-center gap-1 cursor-pointer"
+              >
+                <Trash2 size={12} />
+                <span>Xóa</span>
+              </button>
+            ) : (
+              <span className="text-[10px] font-semibold text-muted-foreground/70 pl-1">
+                Ctrl + Enter để lưu nhanh
+              </span>
+            )}
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={handleClose}
-                className="p-2 hover:bg-rose-500/15 text-slate-400 hover:text-rose-500 rounded-xl transition-all cursor-pointer"
+                className="px-3 py-1.5 text-[11px] font-bold text-muted-foreground hover:text-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.06] rounded-xl transition-colors cursor-pointer"
               >
-                <X size={18} />
+                Đóng
+              </button>
+              <button
+                type="button"
+                onClick={handleClose}
+                className="px-4 py-1.5 text-[11px] font-black uppercase tracking-wider text-white bg-primary hover:brightness-105 rounded-xl active:scale-95 transition-all flex items-center gap-1 cursor-pointer"
+              >
+                <Check size={13} strokeWidth={2.8} />
+                <span>Xong</span>
               </button>
             </div>
-
-            {/* Textarea */}
-            <div className="relative">
-              <textarea
-                ref={textareaRef}
-                autoFocus
-                rows={5}
-                value={localNote}
-                onChange={(e) => setLocalNote(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Escape') {
-                    e.preventDefault();
-                    handleClose();
-                  } else if (e.key === 'Enter' && e.ctrlKey) {
-                    e.preventDefault();
-                    handleClose();
-                  }
-                }}
-                placeholder={placeholder}
-                className="w-full p-4 bg-white/70 dark:bg-slate-900/70 border border-[#8b6f47]/25 dark:border-white/10 rounded-2xl text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 placeholder:italic focus:border-[#8b6f47]/60 dark:focus:border-emerald-400 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-4 focus:ring-[#8b6f47]/10 transition-all resize-none leading-relaxed custom-scrollbar shadow-inner"
-              />
-            </div>
-
-            {/* Footer actions */}
-            <div className="flex items-center justify-between pt-1">
-              {localNote ? (
-                <button
-                  type="button"
-                  onClick={handleClear}
-                  className="px-3 py-2 text-xs font-bold text-rose-500 hover:bg-rose-500/10 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Trash2 size={14} />
-                  Xóa ghi chú
-                </button>
-              ) : (
-                <div />
-              )}
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleClose}
-                  className="px-4 py-2 text-xs font-bold text-slate-500 dark:text-slate-400 hover:bg-slate-200/50 dark:hover:bg-slate-800 rounded-xl transition-all cursor-pointer"
-                >
-                  Đóng (Esc)
-                </button>
-                <button
-                  type="button"
-                  onClick={handleClose}
-                  className="px-5 py-2 text-xs font-black uppercase tracking-wider text-white bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 rounded-xl shadow-md hover:shadow-emerald-500/20 active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Check size={14} strokeWidth={3} />
-                  Xong
-                </button>
-              </div>
-            </div>
-          </m.div>
-        </div>
+          </div>
+        </m.div>
       )}
     </AnimatePresence>,
     document.body

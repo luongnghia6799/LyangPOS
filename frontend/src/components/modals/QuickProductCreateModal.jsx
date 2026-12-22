@@ -118,7 +118,7 @@ const QuickProductCreateModal = React.memo(function QuickProductCreateModal({
             <button
               type="button"
               onClick={handleSubmit}
-              className="w-full py-3.5 bg-[#2d5016] hover:bg-[#3d6820] text-white rounded-xl font-black uppercase text-xs tracking-wider transition-all duration-200 active:scale-[0.98] flex items-center justify-center gap-2 shadow-md shadow-[#2d5016]/20 cursor-pointer"
+              className="w-full py-3.5 bg-[#2d5016] hover:bg-primary text-white rounded-xl font-black uppercase text-xs tracking-wider transition-all duration-200 active:scale-[0.98] flex items-center justify-center gap-2 shadow-md shadow-[#2d5016]/20 cursor-pointer"
             >
               <Plus size={18} /> THÊM VÀO GIỎ (ENTER)
             </button>

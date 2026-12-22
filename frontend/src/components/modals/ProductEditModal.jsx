@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
-import { m } from 'framer-motion';
-import { Trash2, X, Plus, Save, Package, Layers, CircleDollarSign, Boxes, ShieldAlert, AlertTriangle, FileText, ReceiptText } from 'lucide-react';
-import { AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence } from 'framer-motion';
+import { Trash2, X, Plus, Save, Package, Layers, CircleDollarSign, Boxes, ShieldAlert, AlertTriangle, FileText, ReceiptText, TrendingUp, Volume2 } from 'lucide-react';
 import { formatNumber, normalizeUOM, cn } from '../../lib/utils';
 import Toast from '../widgets/Toast';
 import Portal from '../widgets/Portal';
@@ -12,6 +11,7 @@ import ActiveIngredientInput from '../forms/ActiveIngredientInput';
 import CustomSelect from '../forms/CustomSelect';
 import UnitSelect from '../forms/UnitSelect';
 import BrandSelect from '../forms/BrandSelect';
+import { useCardGlassStyle, useGlassTheme } from '../../utils/cardGlassStyle';
 
 const PRIMARY_UNITS_SUGGESTIONS = ['Chai', 'Hộp', 'Viên', 'Gói', 'Tuýp', 'Lọ', 'Bịch', 'Can', 'Ký', 'Cái'];
 const SECONDARY_UNITS_SUGGESTIONS = ['Thùng', 'Lốc', 'Két', 'Kiện', 'Bao', 'Hộp', 'Lít'];
@@ -45,6 +45,8 @@ const NumberInput = ({ value, onChange, placeholder, className, ...props }) => {
 }
 
 export default function ProductEditModal({ product, isOpen, onClose, onSave, existingProducts }) {
+    const isGlassTheme = useGlassTheme();
+    const modalGlassStyle = useCardGlassStyle({ opacityScale: 1.45, includeGlow: false });
     const queryClient = useQueryClient();
     const DEFAULT_PRODUCT = {
         name: '', code: '', unit: 'Cái', secondary_unit: '', multiplier: 1,
@@ -316,18 +318,54 @@ export default function ProductEditModal({ product, isOpen, onClose, onSave, exi
         }
     };
 
+    const costNum = Number(formData.cost_price) || 0;
+    const saleNum = Number(formData.sale_price) || 0;
+    const bulkNum = Number(formData.bulk_price) || 0;
+    const profitAmount = saleNum - costNum;
+    const profitPct = costNum > 0 && saleNum > 0 ? Math.round(((saleNum - costNum) / costNum) * 100) : null;
+    const bulkDiscountPct = saleNum > 0 && bulkNum > 0 ? Math.round(((bulkNum - saleNum) / saleNum) * 100) : null;
+
+    const applyMarkup = (pct) => {
+        if (costNum <= 0) return;
+        const raw = costNum * (1 + pct / 100);
+        const rounded = raw >= 10000 ? Math.round(raw / 1000) * 1000 : Math.round(raw / 500) * 500;
+        setFormData(prev => ({ ...prev, sale_price: rounded || Math.round(raw) }));
+    };
+
+    const applyBulkDiscount = (pct) => {
+        if (saleNum <= 0) return;
+        const raw = saleNum * (1 - pct / 100);
+        const rounded = raw >= 10000 ? Math.round(raw / 1000) * 1000 : Math.round(raw / 500) * 500;
+        setFormData(prev => ({ ...prev, bulk_price: rounded || Math.round(raw) }));
+    };
+
+    const previewTTS = () => {
+        const text = (formData.alias || formData.name || '').trim();
+        if (!text || typeof window === 'undefined' || !window.speechSynthesis) return;
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'vi-VN';
+        utter.rate = 1.05;
+        window.speechSynthesis.speak(utter);
+    };
+
     return (
         <Portal zIndex={2000000}>
             <AnimatePresence>
                 {isOpen && (
-                    <div
+                    <m.div
+                        key="product-edit-modal-root"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.18, ease: "easeOut" }}
                         className="fixed inset-0 z-[2000000] flex items-center justify-center p-4 overflow-y-auto android-webview"
                         style={{ zIndex: 2000000, contain: 'layout style' }}
                     >
                         <m.div
                             key="product-edit-backdrop"
                             {...BACKDROP_MOTION}
-                            className="fixed inset-0 bg-slate-950/60 backdrop-blur-[3px] transform-gpu"
+                            className="fixed inset-0 bg-slate-950/50 backdrop-blur-[2px] transform-gpu"
                             style={BACKDROP_STYLE}
                             onClick={onClose}
                         />
@@ -335,36 +373,42 @@ export default function ProductEditModal({ product, isOpen, onClose, onSave, exi
                             key="product-edit-dialog"
                             {...MODAL_CARD_MOTION}
                             onClick={e => e.stopPropagation()}
-                            className="bg-card text-foreground w-full max-w-4xl rounded-3xl border border-border shadow-[0_24px_70px_-16px_rgba(0,0,0,0.45)] flex flex-col relative z-10 overflow-hidden max-h-[95vh] transform-gpu"
-                            style={MODAL_CARD_STYLE}
+                            style={isGlassTheme ? {
+                                ...MODAL_CARD_STYLE,
+                                backgroundColor: modalGlassStyle.backgroundColor || 'rgba(255, 255, 255, 0.92)',
+                                ...(modalGlassStyle.backgroundImage ? { backgroundImage: modalGlassStyle.backgroundImage } : {}),
+                                borderColor: modalGlassStyle.borderColor || 'rgba(0,0,0,0.08)',
+                            } : MODAL_CARD_STYLE}
+                            className={cn(
+                                "w-full max-w-4xl rounded-[26px] border shadow-[0_24px_64px_-16px_rgba(0,0,0,0.4)] flex flex-col relative z-10 overflow-hidden max-h-[92vh] transform-gpu text-slate-900 dark:text-white",
+                                !isGlassTheme && "bg-[#fbfaf7] dark:bg-[#141917] border-black/[0.08] dark:border-white/[0.1]"
+                            )}
                         >
                             {/* Header */}
-                            <m.div 
-                                initial={{ opacity: 0, y: -10 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                className="p-4 px-5 flex items-center justify-between border-b border-border bg-card/60 shrink-0"
-                            >
-                                <div className="flex items-center gap-3">
-                                    <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center border border-primary/20">
-                                        <Save size={20} className="text-primary" />
+                            <div className="py-4 px-6 flex flex-wrap items-center justify-between gap-3 border-b border-black/[0.06] dark:border-white/[0.08] bg-black/[0.02] dark:bg-white/[0.02] shrink-0">
+                                <div className="flex items-center gap-3.5 min-w-0">
+                                    <div className="w-11 h-11 bg-primary/12 dark:bg-primary/20 text-primary rounded-2xl flex items-center justify-center border border-primary/15 shrink-0">
+                                        <Package size={21} strokeWidth={2.3} />
                                     </div>
                                     <div className="flex flex-col min-w-0">
-                                        <h3 className="text-base font-bold text-foreground uppercase tracking-wide leading-relaxed py-1 truncate max-w-[400px]" title={product?.id ? `Chỉnh Sửa: ${product.name}` : 'Thêm Mới'}>
-                                            {product?.id ? `Chỉnh Sửa: ${product.name || ''}` : 'Thêm Mới'}
+                                        <h3 className="text-base font-black text-slate-900 dark:text-white uppercase tracking-tight leading-snug truncate max-w-[380px]" title={product?.id ? `Chỉnh Sửa: ${product.name}` : 'Thêm Sản Phẩm Mới'}>
+                                            {product?.id ? `Chỉnh sửa: ${product.name || ''}` : 'Thêm sản phẩm mới'}
                                         </h3>
-                                        <p className="text-muted-foreground text-[10px] font-medium uppercase tracking-widest mt-0.5">Chi tiết sản phẩm</p>
+                                        <p className="text-slate-500 dark:text-slate-400 text-xs font-medium mt-0.5">
+                                            Thiết lập giá bán, lợi nhuận, đơn vị quy đổi và tồn kho
+                                        </p>
                                     </div>
                                 </div>
-                                <div className="flex items-center gap-3">
-                                    <div className="flex items-center p-1 bg-black/5 dark:bg-white/5 rounded-2xl border border-border gap-1">
+                                <div className="flex items-center gap-2.5 shrink-0">
+                                    <div className="inline-flex items-center p-1 bg-black/[0.04] dark:bg-white/[0.06] rounded-xl border border-black/[0.06] dark:border-white/[0.08] gap-0.5">
                                         <button
                                             type="button"
                                             onClick={() => setFormData({ ...formData, is_active: true })}
                                             className={cn(
-                                                "px-4 py-2 rounded-xl text-[10px] font-black uppercase transition-all tracking-wider",
-                                                formData.is_active 
-                                                    ? "bg-primary text-white shadow-md shadow-primary/20" 
-                                                    : "text-muted-foreground hover:text-foreground hover:bg-black/5 dark:hover:bg-white/5"
+                                                "px-3.5 py-1.5 rounded-lg text-[10.5px] font-black uppercase transition-all tracking-wider cursor-pointer",
+                                                formData.is_active
+                                                    ? "bg-primary text-white shadow-xs"
+                                                    : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                                             )}
                                         >
                                             Đang bán
@@ -373,100 +417,252 @@ export default function ProductEditModal({ product, isOpen, onClose, onSave, exi
                                             type="button"
                                             onClick={() => setFormData({ ...formData, is_active: false })}
                                             className={cn(
-                                                "px-4 py-2 rounded-xl text-[10px] font-black uppercase transition-all tracking-wider",
-                                                !formData.is_active 
-                                                    ? "bg-rose-600 text-white shadow-md shadow-rose-600/20" 
-                                                    : "text-muted-foreground hover:text-foreground hover:bg-black/5 dark:hover:bg-white/5"
+                                                "px-3.5 py-1.5 rounded-lg text-[10.5px] font-black uppercase transition-all tracking-wider cursor-pointer",
+                                                !formData.is_active
+                                                    ? "bg-rose-600 text-white shadow-xs"
+                                                    : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                                             )}
                                         >
                                             Ngừng bán
                                         </button>
                                     </div>
-                                    <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-lg bg-transparent hover:bg-muted/50 text-muted-foreground hover:text-foreground transition-colors">
-                                        <X size={16} strokeWidth={2.5} />
+                                    <button
+                                        type="button"
+                                        onClick={onClose}
+                                        className="w-9 h-9 flex items-center justify-center rounded-xl bg-black/[0.04] dark:bg-white/[0.06] hover:bg-rose-500/15 hover:text-rose-500 text-slate-500 dark:text-slate-400 transition-colors cursor-pointer"
+                                    >
+                                        <X size={17} strokeWidth={2.5} />
                                     </button>
                                 </div>
-                            </m.div>
+                            </div>
 
-                            {/* Horizontal Tabs */}
-                            <div className="flex space-x-2 border-b-2 border-border mb-6 mt-2 px-5">
-                                <button type="button" onClick={() => setActiveTab('basic')} className={cn("px-6 py-3 font-black text-[11px] uppercase tracking-widest border-b-2 -mb-[2px] transition-all flex items-center gap-2", activeTab === 'basic' ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground")}>
-                                    <Package size={16} /> Cơ bản
-                                </button>
-                                <button type="button" onClick={() => setActiveTab('stock')} className={cn("px-6 py-3 font-black text-[11px] uppercase tracking-widest border-b-2 -mb-[2px] transition-all flex items-center gap-2", activeTab === 'stock' ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground")}>
-                                    <Layers size={16} /> Kho & Đơn vị
-                                </button>
-
-                                {formData.is_combo && (
-                                    <button type="button" onClick={() => setActiveTab('combo')} className={cn("px-6 py-3 font-black text-[11px] uppercase tracking-widest border-b-2 -mb-[2px] transition-all flex items-center gap-2", activeTab === 'combo' ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground")}>
-                                        <Boxes size={16} /> Combo
+                            {/* Segmented Glass Tabs */}
+                            <div className="px-6 pt-3.5 pb-2 flex items-center justify-between gap-3 shrink-0">
+                                <div className="inline-flex p-1 rounded-2xl bg-black/[0.04] dark:bg-white/[0.06] border border-black/[0.06] dark:border-white/[0.08]">
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveTab('basic')}
+                                        className={cn(
+                                            "px-4 py-1.5 rounded-xl font-black text-[11px] uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer",
+                                            activeTab === 'basic'
+                                                ? "bg-primary text-white shadow-xs"
+                                                : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                                        )}
+                                    >
+                                        <Package size={14} /> Cơ bản
                                     </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveTab('stock')}
+                                        className={cn(
+                                            "px-4 py-1.5 rounded-xl font-black text-[11px] uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer",
+                                            activeTab === 'stock'
+                                                ? "bg-primary text-white shadow-xs"
+                                                : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                                        )}
+                                    >
+                                        <Layers size={14} /> Kho & Đơn vị
+                                    </button>
+                                    {formData.is_combo && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setActiveTab('combo')}
+                                            className={cn(
+                                                "px-4 py-1.5 rounded-xl font-black text-[11px] uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer",
+                                                activeTab === 'combo'
+                                                    ? "bg-primary text-white shadow-xs"
+                                                    : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                                            )}
+                                        >
+                                            <Boxes size={14} /> Combo ({formData.combo_items?.length || 0})
+                                        </button>
+                                    )}
+                                </div>
+
+                                {costNum > 0 && saleNum > 0 && (
+                                    <div className={cn(
+                                        "hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-[11px] font-extrabold tabular-nums",
+                                        profitAmount >= 0
+                                            ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-700 dark:text-emerald-400"
+                                            : "bg-rose-500/10 border-rose-500/25 text-rose-600 dark:text-rose-400"
+                                    )}>
+                                        <TrendingUp size={13} />
+                                        <span>
+                                            {profitAmount >= 0 ? 'Lãi:' : 'Lỗ:'} {profitAmount >= 0 ? '+' : ''}{formatNumber(profitAmount)}đ ({profitPct >= 0 ? '+' : ''}{profitPct}%)
+                                        </span>
+                                    </div>
                                 )}
                             </div>
 
                             <form onSubmit={handleSubmit} className="flex-1 overflow-hidden flex flex-col" id="product-edit-form">
-                                <div className="h-[60vh] min-h-[500px] flex-1 overflow-y-auto overflow-x-hidden px-5 custom-scrollbar">
+                                <div className="flex-1 overflow-y-auto overflow-x-hidden px-6 py-3 custom-scrollbar min-h-[420px]">
                                     <AnimatePresence mode="wait">
                                         {activeTab === 'basic' && (
-                                            <m.div key="basic" initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 10 }} className="space-y-6">
-                                                <div className="grid grid-cols-12 gap-6 bg-card/40 p-6 rounded-2xl border border-border">
-                                                    <div className="col-span-8">
-                                                        <label className="block text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-2 ml-1">Tên sản phẩm</label>
-                                                        <input required id="prod-name-input" type="text" className="input-premium w-full p-3 font-black text-sm border border-border focus:border-primary" value={formData.name} onChange={e => setFormData({ ...formData, name: e.target.value })} onKeyDown={e => e.key === 'Enter' && handleSubmit(e)} autoComplete="off" />
+                                            <m.div key="basic" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.14 }} className="space-y-4">
+                                                {/* Identity Card */}
+                                                <div className="grid grid-cols-12 gap-4 bg-black/[0.02] dark:bg-white/[0.03] p-4 rounded-2xl border border-black/[0.06] dark:border-white/[0.08]">
+                                                    <div className="col-span-12 sm:col-span-8">
+                                                        <label className="block text-[10px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
+                                                            Tên sản phẩm <span className="text-rose-500">*</span>
+                                                        </label>
+                                                        <input
+                                                            required
+                                                            id="prod-name-input"
+                                                            type="text"
+                                                            placeholder="Nhập tên sản phẩm..."
+                                                            className="w-full px-3.5 py-2.5 bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.08] dark:border-white/[0.1] focus:border-primary/60 rounded-xl font-black text-sm text-slate-900 dark:text-white placeholder:text-slate-400 placeholder:font-medium outline-none transition-all"
+                                                            value={formData.name}
+                                                            onChange={e => setFormData({ ...formData, name: e.target.value })}
+                                                            onKeyDown={e => e.key === 'Enter' && handleSubmit(e)}
+                                                            autoComplete="off"
+                                                        />
                                                     </div>
-                                                    <div className="col-span-4">
-                                                        <label className="block text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-2 ml-1">Mã SP</label>
-                                                        <input type="text" className="input-premium w-full p-3 font-black text-sm border border-border focus:border-primary" value={formData.code || ''} onChange={e => setFormData({ ...formData, code: e.target.value })} onKeyDown={e => e.key === 'Enter' && handleSubmit(e)} autoComplete="off" placeholder="Tự động..." />
+                                                    <div className="col-span-12 sm:col-span-4">
+                                                        <label className="block text-[10px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Mã SP</label>
+                                                        <input
+                                                            type="text"
+                                                            className="w-full px-3.5 py-2.5 bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.08] dark:border-white/[0.1] focus:border-primary/60 rounded-xl font-bold text-sm text-slate-900 dark:text-white placeholder:text-slate-400 outline-none transition-all font-mono"
+                                                            value={formData.code || ''}
+                                                            onChange={e => setFormData({ ...formData, code: e.target.value })}
+                                                            onKeyDown={e => e.key === 'Enter' && handleSubmit(e)}
+                                                            autoComplete="off"
+                                                            placeholder="Tự động..."
+                                                        />
                                                     </div>
 
                                                     <div className="col-span-12">
-                                                         <label className="block text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-2 ml-1">Alias đọc âm thanh (TTS)</label>
-                                                         <input type="text" className="input-premium w-full p-3 font-bold text-sm border border-border focus:border-primary" value={formData.alias || ''} onChange={e => setFormData({ ...formData, alias: e.target.value })} onKeyDown={e => e.key === 'Enter' && handleSubmit(e)} autoComplete="off" placeholder="Tên đọc tắt phát âm thanh... VD: diệt côn trùng" />
+                                                        <div className="flex items-center justify-between mb-1.5">
+                                                            <label className="text-[10px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Alias đọc âm thanh (TTS)</label>
+                                                            {(formData.alias || formData.name) && (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={previewTTS}
+                                                                    className="inline-flex items-center gap-1 text-[10px] font-extrabold text-primary hover:underline cursor-pointer"
+                                                                >
+                                                                    <Volume2 size={12} /> Nghe thử
+                                                                </button>
+                                                            )}
+                                                        </div>
+                                                        <input
+                                                            type="text"
+                                                            className="w-full px-3.5 py-2 bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.08] dark:border-white/[0.1] focus:border-primary/60 rounded-xl font-semibold text-xs text-slate-900 dark:text-white placeholder:text-slate-400 outline-none transition-all"
+                                                            value={formData.alias || ''}
+                                                            onChange={e => setFormData({ ...formData, alias: e.target.value })}
+                                                            onKeyDown={e => e.key === 'Enter' && handleSubmit(e)}
+                                                            autoComplete="off"
+                                                            placeholder="Tên đọc tắt phát âm thanh... VD: diệt côn trùng"
+                                                        />
                                                     </div>
+                                                </div>
 
-                                                    <div className="col-span-12 border-t border-border my-2"></div>
-
-                                                    <div className="col-span-6 relative group">
-                                                        <label className="absolute -top-3 left-4 px-2 bg-card text-[10px] font-black text-amber-600 dark:text-amber-400 uppercase tracking-widest z-10 rounded-full border border-amber-500/20">Giá nhập (Vốn)</label>
+                                                {/* Smart Pricing Card */}
+                                                <div className="grid grid-cols-12 gap-4 bg-black/[0.02] dark:bg-white/[0.03] p-4 rounded-2xl border border-black/[0.06] dark:border-white/[0.08]">
+                                                    <div className="col-span-12 sm:col-span-6">
+                                                        <div className="flex items-center justify-between mb-1.5">
+                                                            <label className="text-[10px] font-extrabold text-amber-600 dark:text-amber-400 uppercase tracking-wider">Giá nhập (Vốn)</label>
+                                                            {formData.is_combo && <span className="text-[9.5px] font-bold text-slate-400">Tự tính theo Combo</span>}
+                                                        </div>
                                                         <div className="relative">
-                                                            <NumberInput disabled={formData.is_combo} className="w-full p-4 font-black text-lg text-foreground bg-amber-500/10 border-2 border-amber-500/20 focus:border-amber-500 disabled:opacity-50 transition-all rounded-2xl" value={formData.cost_price} onChange={val => setFormData({ ...formData, cost_price: val })} onKeyDown={(e) => e.key === 'Enter' && handleSubmit(e)} />
-                                                            <div className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black text-amber-600/60 dark:text-amber-400/60">VNĐ</div>
+                                                            <NumberInput
+                                                                disabled={formData.is_combo}
+                                                                className="!w-full !px-3.5 !py-2.5 !pr-12 !font-black !text-base !text-amber-700 dark:!text-amber-300 !bg-amber-500/[0.07] !border !border-amber-500/25 focus:!border-amber-500 disabled:opacity-50 !rounded-xl tabular-nums"
+                                                                value={formData.cost_price}
+                                                                onChange={val => setFormData({ ...formData, cost_price: val })}
+                                                                onKeyDown={(e) => e.key === 'Enter' && handleSubmit(e)}
+                                                            />
+                                                            <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[10px] font-extrabold text-amber-600/60 dark:text-amber-400/60">VNĐ</span>
                                                         </div>
                                                     </div>
-                                                    <div className="col-span-6 relative group">
-                                                        <label className="absolute -top-3 left-4 px-2 bg-card text-[10px] font-black text-primary uppercase tracking-widest z-10 rounded-full border border-primary/20">Giá bán hiện tại</label>
+
+                                                    <div className="col-span-12 sm:col-span-6">
+                                                        <div className="flex items-center justify-between mb-1.5 gap-2">
+                                                            <label className="text-[10px] font-extrabold text-primary uppercase tracking-wider">Giá bán hiện tại</label>
+                                                            {costNum > 0 && (
+                                                                <div className="flex items-center gap-1">
+                                                                    {[10, 15, 20, 30].map(pct => (
+                                                                        <button
+                                                                            key={pct}
+                                                                            type="button"
+                                                                            onClick={() => applyMarkup(pct)}
+                                                                            className="px-1.5 py-0.5 rounded-md bg-primary/10 hover:bg-primary text-primary hover:text-white text-[9.5px] font-extrabold transition-colors cursor-pointer"
+                                                                            title={`Đặt giá bán = Giá vốn + ${pct}%`}
+                                                                        >
+                                                                            +{pct}%
+                                                                        </button>
+                                                                    ))}
+                                                                </div>
+                                                            )}
+                                                        </div>
                                                         <div className="relative">
-                                                            <NumberInput className="w-full p-4 font-black text-xl text-primary bg-primary/10 border-2 border-primary/20 focus:border-primary transition-all rounded-2xl shadow-sm" value={formData.sale_price} onChange={val => setFormData({ ...formData, sale_price: val })} onKeyDown={(e) => e.key === 'Enter' && handleSubmit(e)} />
-                                                            <div className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black text-primary/60">VNĐ</div>
+                                                            <NumberInput
+                                                                className="!w-full !px-3.5 !py-2.5 !pr-12 !font-black !text-base !text-primary !bg-primary/[0.08] !border !border-primary/30 focus:!border-primary !rounded-xl tabular-nums"
+                                                                value={formData.sale_price}
+                                                                onChange={val => setFormData({ ...formData, sale_price: val })}
+                                                                onKeyDown={(e) => e.key === 'Enter' && handleSubmit(e)}
+                                                            />
+                                                            <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[10px] font-extrabold text-primary/60">VNĐ</span>
                                                         </div>
                                                     </div>
 
-                                                    {formData.cost_price > formData.sale_price && formData.sale_price > 0 && (
-                                                        <div className="col-span-12 p-3 bg-amber-500/10 dark:bg-amber-500/15 border border-amber-500/30 rounded-2xl flex items-center gap-2 text-amber-700 dark:text-amber-300 animate-in fade-in slide-in-from-top-1 text-xs font-bold">
-                                                            <AlertTriangle size={18} className="text-amber-600 shrink-0" />
-                                                            <span>Giá nhập ({formatNumber(formData.cost_price)} đ) đang cao hơn giá bán hiện tại ({formatNumber(formData.sale_price)} đ)!</span>
+                                                    {costNum > saleNum && saleNum > 0 && (
+                                                        <div className="col-span-12 p-3 bg-rose-500/10 border border-rose-500/25 rounded-xl flex items-center gap-2 text-rose-600 dark:text-rose-400 text-xs font-bold">
+                                                            <AlertTriangle size={16} className="shrink-0" />
+                                                            <span>Cảnh báo: Giá nhập ({formatNumber(costNum)}đ) đang cao hơn giá bán ({formatNumber(saleNum)}đ)!</span>
                                                         </div>
                                                     )}
                                                     
-                                                    <div className="col-span-6 relative group">
-                                                        <label className="absolute -top-3 left-4 px-2 bg-card text-[10px] font-black text-muted-foreground uppercase tracking-widest z-10 rounded-full border border-border">SL đạt giá sỉ</label>
-                                                        <NumberInput className="w-full p-4 font-black text-sm border-2 border-border focus:border-primary rounded-2xl bg-card/50" value={formData.bulk_quantity} onChange={val => setFormData({ ...formData, bulk_quantity: val })} placeholder="VD: 5" />
+                                                    <div className="col-span-12 sm:col-span-6">
+                                                        <label className="block text-[10px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">SL đạt giá sỉ</label>
+                                                        <NumberInput
+                                                            className="!w-full !px-3.5 !py-2.5 !font-bold !text-sm !bg-black/[0.03] dark:!bg-white/[0.05] !border !border-black/[0.08] dark:!border-white/[0.1] focus:!border-primary/60 !rounded-xl tabular-nums"
+                                                            value={formData.bulk_quantity}
+                                                            onChange={val => setFormData({ ...formData, bulk_quantity: val })}
+                                                            placeholder="VD: 5"
+                                                        />
                                                     </div>
-                                                    <div className="col-span-6 relative group">
-                                                        <label className="absolute -top-3 left-4 px-2 bg-card text-[10px] font-black text-emerald-500 uppercase tracking-widest z-10 rounded-full border border-emerald-500/20">Giá sỉ</label>
+
+                                                    <div className="col-span-12 sm:col-span-6">
+                                                        <div className="flex items-center justify-between mb-1.5 gap-2">
+                                                            <label className="text-[10px] font-extrabold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
+                                                                Giá sỉ {bulkDiscountPct !== null && bulkDiscountPct !== 0 && (
+                                                                    <span className="ml-1 text-[9.5px] opacity-80">({bulkDiscountPct > 0 ? '+' : ''}{bulkDiscountPct}%)</span>
+                                                                )}
+                                                            </label>
+                                                            {saleNum > 0 && (
+                                                                <div className="flex items-center gap-1">
+                                                                    {[5, 10].map(pct => (
+                                                                        <button
+                                                                            key={pct}
+                                                                            type="button"
+                                                                            onClick={() => applyBulkDiscount(pct)}
+                                                                            className="px-1.5 py-0.5 rounded-md bg-emerald-500/12 hover:bg-emerald-600 text-emerald-700 dark:text-emerald-400 hover:text-white text-[9.5px] font-extrabold transition-colors cursor-pointer"
+                                                                            title={`Đặt giá sỉ giảm ${pct}% so với giá bán`}
+                                                                        >
+                                                                            -{pct}%
+                                                                        </button>
+                                                                    ))}
+                                                                </div>
+                                                            )}
+                                                        </div>
                                                         <div className="relative">
-                                                            <NumberInput className="w-full p-4 font-black text-lg text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-2 border-emerald-500/20 focus:border-emerald-500 rounded-2xl" value={formData.bulk_price} onChange={val => setFormData({ ...formData, bulk_price: val })} placeholder="VD: 100,000" />
-                                                            <div className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black text-emerald-600/60 dark:text-emerald-400/60">VNĐ</div>
+                                                            <NumberInput
+                                                                className="!w-full !px-3.5 !py-2.5 !pr-12 !font-black !text-sm !text-emerald-700 dark:!text-emerald-400 !bg-emerald-500/[0.07] !border !border-emerald-500/25 focus:!border-emerald-500 !rounded-xl tabular-nums"
+                                                                value={formData.bulk_price}
+                                                                onChange={val => setFormData({ ...formData, bulk_price: val })}
+                                                                placeholder="VD: 100,000"
+                                                            />
+                                                            <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[10px] font-extrabold text-emerald-600/60 dark:text-emerald-400/60">VNĐ</span>
                                                         </div>
                                                     </div>
+                                                </div>
 
-                                                    <div className="col-span-12 border-t border-border my-2"></div>
-
-                                                    <div className="col-span-6">
-                                                        <label className="block text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-2 ml-1">Phân loại</label>
+                                                {/* Classification Card */}
+                                                <div className="grid grid-cols-12 gap-4 bg-black/[0.02] dark:bg-white/[0.03] p-4 rounded-2xl border border-black/[0.06] dark:border-white/[0.08]">
+                                                    <div className="col-span-12 sm:col-span-6">
+                                                        <label className="block text-[10px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Phân loại</label>
                                                         <CustomSelect
                                                             className="w-full"
-                                                            buttonClassName="input-premium w-full p-3 font-bold text-sm border border-border focus:border-primary"
+                                                            buttonClassName="w-full px-3.5 py-2.5 font-bold text-xs bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.08] dark:border-white/[0.1] focus:border-primary/60 rounded-xl"
                                                             placeholder="-- Chưa phân loại --"
                                                             value={formData.category_id || ''}
                                                             onChange={e => setFormData({ ...formData, category_id: e.target.value || null })}
@@ -476,12 +672,12 @@ export default function ProductEditModal({ product, isOpen, onClose, onSave, exi
                                                             ]}
                                                         />
                                                     </div>
-                                                    <div className="col-span-6">
-                                                        <label className="block text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-2 ml-1">Hãng</label>
+                                                    <div className="col-span-12 sm:col-span-6">
+                                                        <label className="block text-[10px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Hãng sản xuất</label>
                                                         <BrandSelect
                                                             size="md"
                                                             className="w-full"
-                                                            buttonClassName="input-premium w-full p-3 font-bold text-sm border border-border focus:border-primary"
+                                                            buttonClassName="w-full px-3.5 py-2.5 font-bold text-xs bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.08] dark:border-white/[0.1] focus:border-primary/60 rounded-xl"
                                                             placeholder="-- Chưa chọn hãng --"
                                                             value={formData.brand || ''}
                                                             onChange={val => setFormData({ ...formData, brand: val })}
@@ -502,106 +698,133 @@ export default function ProductEditModal({ product, isOpen, onClose, onSave, exi
                                         )}
 
                                         {activeTab === 'stock' && (
-                                            <m.div key="stock" initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 10 }} className="space-y-6">
-                                                <div className="grid grid-cols-12 gap-6 bg-card/40 p-6 rounded-3xl border border-border">
-                                                    <div className="col-span-3">
-                                                        <label className="block text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-2 ml-1">ĐVT Cơ Bản</label>
+                                            <m.div key="stock" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.14 }} className="space-y-4">
+                                                <div className="grid grid-cols-12 gap-4 bg-black/[0.02] dark:bg-white/[0.03] p-4 rounded-2xl border border-black/[0.06] dark:border-white/[0.08]">
+                                                    <div className="col-span-6 sm:col-span-3">
+                                                        <label className="block text-[10px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">ĐVT Cơ Bản</label>
                                                         <UnitSelect
                                                             size="md"
                                                             value={formData.unit || ''}
                                                             onChange={val => setFormData({ ...formData, unit: val })}
                                                             existingProducts={allProducts}
-                                                            placeholder="Chọn/nhập ĐVT..."
-                                                            buttonClassName="input-premium w-full p-3 font-black text-sm border border-border focus:border-primary"
+                                                            placeholder="ĐVT..."
+                                                            buttonClassName="w-full px-3 py-2.5 font-black text-xs bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.08] dark:border-white/[0.1] focus:border-primary/60 rounded-xl"
                                                         />
                                                     </div>
-                                                    <div className="col-span-3">
-                                                        <label className="block text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-2 ml-1">Tồn kho</label>
-                                                        <input required type="number" disabled={formData.is_combo} className="input-premium w-full p-3 font-black text-sm border border-border focus:border-primary disabled:opacity-50" value={formData.stock} onChange={e => setFormData({ ...formData, stock: parseInt(e.target.value) || 0 })} onKeyDown={e => e.key === 'Enter' && handleSubmit(e)} autoComplete="off" />
+                                                    <div className="col-span-6 sm:col-span-3">
+                                                        <label className="block text-[10px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Tồn kho</label>
+                                                        <input
+                                                            required
+                                                            type="number"
+                                                            disabled={formData.is_combo}
+                                                            className="w-full px-3.5 py-2.5 bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.08] dark:border-white/[0.1] focus:border-primary/60 rounded-xl font-black text-sm text-slate-900 dark:text-white outline-none disabled:opacity-50 tabular-nums"
+                                                            value={formData.stock}
+                                                            onChange={e => setFormData({ ...formData, stock: parseInt(e.target.value) || 0 })}
+                                                            onKeyDown={e => e.key === 'Enter' && handleSubmit(e)}
+                                                            autoComplete="off"
+                                                        />
                                                     </div>
-                                                    <div className="col-span-3">
-                                                        <label className="block text-[10px] font-black text-amber-600 dark:text-amber-400 uppercase tracking-widest mb-2 ml-1 flex items-center gap-1">
-                                                            <AlertTriangle size={12} />
+                                                    <div className="col-span-6 sm:col-span-3">
+                                                        <label className="block text-[10px] font-extrabold text-amber-600 dark:text-amber-400 uppercase tracking-wider mb-1.5 flex items-center gap-1">
+                                                            <AlertTriangle size={11} />
                                                             Tồn cảnh báo
                                                         </label>
-                                                        <input 
-                                                            type="number" 
-                                                            min="0" 
-                                                            className="input-premium w-full p-3 font-black text-sm border border-border focus:border-primary" 
-                                                            value={formData.min_stock !== undefined ? formData.min_stock : 0} 
-                                                            onChange={e => setFormData({ ...formData, min_stock: parseFloat(e.target.value) || 0 })} 
-                                                            onKeyDown={e => e.key === 'Enter' && handleSubmit(e)} 
-                                                            autoComplete="off" 
-                                                            placeholder="0" 
-                                                            title="Tồn kho nhỏ hơn hoặc bằng mức này sẽ hiển thị cảnh báo cần nhập hàng" 
+                                                        <input
+                                                            type="number"
+                                                            min="0"
+                                                            className="w-full px-3.5 py-2.5 bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.08] dark:border-white/[0.1] focus:border-primary/60 rounded-xl font-black text-sm text-slate-900 dark:text-white outline-none tabular-nums"
+                                                            value={formData.min_stock !== undefined ? formData.min_stock : 0}
+                                                            onChange={e => setFormData({ ...formData, min_stock: parseFloat(e.target.value) || 0 })}
+                                                            onKeyDown={e => e.key === 'Enter' && handleSubmit(e)}
+                                                            autoComplete="off"
+                                                            placeholder="0"
+                                                            title="Tồn kho nhỏ hơn hoặc bằng mức này sẽ hiển thị cảnh báo cần nhập hàng"
                                                         />
                                                     </div>
-                                                    <div className="col-span-3">
-                                                        <label className="block text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-2 ml-1">Hạn sử dụng</label>
-                                                        <input type="date" className="input-premium w-full p-3 font-black text-sm border border-border focus:border-primary" value={formData.expiry_date || ''} onChange={e => setFormData({ ...formData, expiry_date: e.target.value })} onKeyDown={e => e.key === 'Enter' && handleSubmit(e)} autoComplete="off" />
+                                                    <div className="col-span-6 sm:col-span-3">
+                                                        <label className="block text-[10px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Hạn sử dụng</label>
+                                                        <input
+                                                            type="date"
+                                                            className="w-full px-3 py-2.5 bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.08] dark:border-white/[0.1] focus:border-primary/60 rounded-xl font-bold text-xs text-slate-900 dark:text-white outline-none"
+                                                            value={formData.expiry_date || ''}
+                                                            onChange={e => setFormData({ ...formData, expiry_date: e.target.value })}
+                                                            onKeyDown={e => e.key === 'Enter' && handleSubmit(e)}
+                                                            autoComplete="off"
+                                                        />
                                                     </div>
-
-                                                    {accountingEnabled && (
-                                                        <>
-                                                            <div className="col-span-12 border-t border-border my-1"></div>
-                                                            <div className="col-span-6 relative group">
-                                                                <label className="block text-[10px] font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest mb-2 ml-1 flex items-center gap-1.5">
-                                                                    <FileText size={12} className="shrink-0" />
-                                                                    Giá Kế Toán
-                                                                </label>
-                                                                <div className="relative">
-                                                                    <NumberInput 
-                                                                        className="w-full p-3 font-black text-sm text-blue-700 dark:text-blue-300 bg-blue-500/10 border-2 border-blue-500/20 focus:border-blue-500 rounded-xl" 
-                                                                        value={formData.accounting_price} 
-                                                                        onChange={val => setFormData({ ...formData, accounting_price: val })} 
-                                                                        placeholder="0" 
-                                                                    />
-                                                                    <div className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black text-blue-600/50 dark:text-blue-400/50">VNĐ</div>
-                                                                </div>
-                                                            </div>
-                                                            <div className="col-span-6 relative group">
-                                                                <label className="block text-[10px] font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest mb-2 ml-1 flex items-center gap-1.5">
-                                                                    <FileText size={12} className="shrink-0" />
-                                                                    Tồn Kế Toán
-                                                                </label>
-                                                                <input 
-                                                                    type="number" 
-                                                                    className="input-premium w-full p-3 font-black text-sm text-blue-700 dark:text-blue-300 bg-blue-500/10 border-2 border-blue-500/20 focus:border-blue-500 rounded-xl" 
-                                                                    value={formData.accounting_stock} 
-                                                                    onChange={e => setFormData({ ...formData, accounting_stock: parseFloat(e.target.value) || 0 })} 
-                                                                    autoComplete="off" 
-                                                                    placeholder="0" 
-                                                                />
-                                                            </div>
-                                                        </>
-                                                    )}
-
-                                                    {!formData.is_combo && (
-                                                        <>
-                                                            <div className="col-span-12">
-                                                         <label className="block text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-2 ml-1">Alias đọc âm thanh (TTS)</label>
-                                                         <input type="text" className="input-premium w-full p-3 font-bold text-sm border border-border focus:border-primary" value={formData.alias || ''} onChange={e => setFormData({ ...formData, alias: e.target.value })} onKeyDown={e => e.key === 'Enter' && handleSubmit(e)} autoComplete="off" placeholder="Tên đọc tắt phát âm thanh... VD: diệt côn trùng" />
-                                                     </div>
-
-                                                     <div className="col-span-12 border-t border-border my-2"></div>
-                                                            <div className="col-span-6">
-                                                                <label className="block text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-2 ml-1">Quy đổi (ĐVT Lớn)</label>
-                                                                <UnitSelect
-                                                                    size="md"
-                                                                    value={formData.secondary_unit || ''}
-                                                                    onChange={val => setFormData({ ...formData, secondary_unit: val })}
-                                                                    existingProducts={allProducts}
-                                                                    placeholder="Ví dụ: Thùng, Lốc..."
-                                                                    buttonClassName="input-premium w-full p-3 font-bold text-sm border border-border focus:border-primary"
-                                                                />
-                                                            </div>
-                                                            <div className="col-span-6">
-                                                                <label className="block text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-2 ml-1">Tỷ lệ (1 {formData.secondary_unit || 'ĐVT lớn'} = ? {formData.unit || 'ĐVT nhỏ'})</label>
-                                                                <input type="number" className="input-premium w-full p-3 font-black text-sm border border-border focus:border-primary" value={formData.multiplier || 1} onChange={e => setFormData({ ...formData, multiplier: parseFloat(e.target.value) || 1 })} autoComplete="off" />
-                                                            </div>
-                                                        </>
-                                                    )}
                                                 </div>
+
+                                                {!formData.is_combo && (
+                                                    <div className="grid grid-cols-12 gap-4 bg-black/[0.02] dark:bg-white/[0.03] p-4 rounded-2xl border border-black/[0.06] dark:border-white/[0.08]">
+                                                        <div className="col-span-12 sm:col-span-6">
+                                                            <label className="block text-[10px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Quy đổi (ĐVT Lớn)</label>
+                                                            <UnitSelect
+                                                                size="md"
+                                                                value={formData.secondary_unit || ''}
+                                                                onChange={val => setFormData({ ...formData, secondary_unit: val })}
+                                                                existingProducts={allProducts}
+                                                                placeholder="Ví dụ: Thùng, Lốc..."
+                                                                buttonClassName="w-full px-3.5 py-2.5 font-bold text-xs bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.08] dark:border-white/[0.1] focus:border-primary/60 rounded-xl"
+                                                            />
+                                                        </div>
+                                                        <div className="col-span-12 sm:col-span-6">
+                                                            <label className="block text-[10px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
+                                                                Tỷ lệ (1 {formData.secondary_unit || 'ĐVT lớn'} = ? {formData.unit || 'ĐVT nhỏ'})
+                                                            </label>
+                                                            <input
+                                                                type="number"
+                                                                className="w-full px-3.5 py-2.5 bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.08] dark:border-white/[0.1] focus:border-primary/60 rounded-xl font-black text-sm text-slate-900 dark:text-white outline-none tabular-nums"
+                                                                value={formData.multiplier || 1}
+                                                                onChange={e => setFormData({ ...formData, multiplier: parseFloat(e.target.value) || 1 })}
+                                                                autoComplete="off"
+                                                            />
+                                                        </div>
+                                                        {formData.secondary_unit && Number(formData.multiplier) > 1 && (
+                                                            <div className="col-span-12 px-3.5 py-2 rounded-xl bg-primary/10 border border-primary/20 text-xs font-bold text-primary flex items-center justify-between">
+                                                                <span>
+                                                                    1 {formData.secondary_unit} = {formData.multiplier} {formData.unit || 'ĐVT nhỏ'}
+                                                                </span>
+                                                                <span className="tabular-nums">
+                                                                    Tồn quy đổi: {Math.floor((Number(formData.stock) || 0) / Number(formData.multiplier))} {formData.secondary_unit} + {(Number(formData.stock) || 0) % Number(formData.multiplier)} {formData.unit}
+                                                                </span>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                )}
+
+                                                {accountingEnabled && (
+                                                    <div className="grid grid-cols-12 gap-4 bg-sky-500/[0.05] p-4 rounded-2xl border border-sky-500/20">
+                                                        <div className="col-span-12 sm:col-span-6">
+                                                            <label className="block text-[10px] font-extrabold text-sky-600 dark:text-sky-400 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                                                                <FileText size={12} className="shrink-0" />
+                                                                Giá Kế Toán
+                                                            </label>
+                                                            <div className="relative">
+                                                                <NumberInput
+                                                                    className="!w-full !px-3.5 !py-2.5 !pr-12 !font-black !text-sm !text-sky-700 dark:!text-sky-300 !bg-sky-500/10 !border !border-sky-500/25 focus:!border-sky-500 !rounded-xl tabular-nums"
+                                                                    value={formData.accounting_price}
+                                                                    onChange={val => setFormData({ ...formData, accounting_price: val })}
+                                                                    placeholder="0"
+                                                                />
+                                                                <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[10px] font-extrabold text-sky-600/60 dark:text-sky-400/60">VNĐ</span>
+                                                            </div>
+                                                        </div>
+                                                        <div className="col-span-12 sm:col-span-6">
+                                                            <label className="block text-[10px] font-extrabold text-sky-600 dark:text-sky-400 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                                                                <FileText size={12} className="shrink-0" />
+                                                                Tồn Kế Toán
+                                                            </label>
+                                                            <input
+                                                                type="number"
+                                                                className="w-full px-3.5 py-2.5 font-black text-sm text-sky-700 dark:text-sky-300 bg-sky-500/10 border border-sky-500/25 focus:border-sky-500 rounded-xl outline-none tabular-nums"
+                                                                value={formData.accounting_stock}
+                                                                onChange={e => setFormData({ ...formData, accounting_stock: parseFloat(e.target.value) || 0 })}
+                                                                autoComplete="off"
+                                                                placeholder="0"
+                                                            />
+                                                        </div>
+                                                    </div>
+                                                )}
                                             </m.div>
                                         )}
 
@@ -848,27 +1071,61 @@ export default function ProductEditModal({ product, isOpen, onClose, onSave, exi
 
 
                                 {/* Footer */}
-                                <div className="p-6 bg-card/80 border-t border-border flex justify-between items-center shrink-0">
-                                    <div className="flex items-center gap-4">
-                                        <label className="flex items-center gap-3 cursor-pointer group">
-                                            <div className="relative w-10 h-5 bg-muted/40 rounded-full transition-colors group-hover:bg-muted/60">
-                                                <input type="checkbox" className="hidden" checked={formData.is_combo} onChange={e => setFormData({ ...formData, is_combo: e.target.checked, combo_items: e.target.checked ? (formData.combo_items || []) : [] })} />
-                                                <div className={cn("absolute top-0.5 left-0.5 w-4 h-4 rounded-full transition-all duration-300", formData.is_combo ? "translate-x-5 bg-primary" : "bg-white dark:bg-slate-400")}></div>
-                                            </div>
-                                            <span className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">Sản phẩm Combo</span>
-                                        </label>
-                                    </div>
-                                    <div className="flex justify-end gap-3">
-                                        <button type="button" onClick={onClose} className="px-6 py-3 rounded-xl font-bold text-xs uppercase tracking-wider text-muted-foreground hover:bg-muted/50 hover:text-foreground transition-colors">Hủy bỏ</button>
-                                        <button type="submit" className="px-8 py-3 bg-primary hover:bg-primary-hover text-white rounded-xl font-bold text-xs uppercase tracking-wider transition-all duration-200 active:scale-[0.98] flex items-center justify-center gap-2">
-                                            <Save size={16} />
+                                <div className="py-4 px-6 bg-black/[0.02] dark:bg-white/[0.02] border-t border-black/[0.06] dark:border-white/[0.08] flex flex-wrap justify-between items-center gap-3 shrink-0">
+                                    <label className="flex items-center gap-2.5 cursor-pointer group select-none">
+                                        <div className={cn(
+                                            "relative w-10 h-5 rounded-full transition-colors",
+                                            formData.is_combo ? "bg-primary" : "bg-black/[0.12] dark:bg-white/[0.15]"
+                                        )}>
+                                            <input
+                                                type="checkbox"
+                                                className="hidden"
+                                                checked={formData.is_combo}
+                                                onChange={e => {
+                                                    const checked = e.target.checked;
+                                                    setFormData({ ...formData, is_combo: checked, combo_items: checked ? (formData.combo_items || []) : [] });
+                                                    if (checked) setActiveTab('combo');
+                                                    else if (activeTab === 'combo') setActiveTab('basic');
+                                                }}
+                                            />
+                                            <div className={cn(
+                                                "absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow-xs transition-transform duration-200",
+                                                formData.is_combo ? "translate-x-5" : "translate-x-0"
+                                            )} />
+                                        </div>
+                                        <span className="text-[11px] font-extrabold uppercase text-slate-600 dark:text-slate-300 tracking-wider">Sản phẩm Combo</span>
+                                    </label>
+
+                                    <div className="flex items-center gap-2.5">
+                                        <button
+                                            type="button"
+                                            onClick={onClose}
+                                            className="px-5 py-2.5 rounded-xl bg-black/[0.05] dark:bg-white/[0.07] hover:bg-black/[0.08] dark:hover:bg-white/[0.12] font-black text-xs uppercase tracking-wider text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                                        >
+                                            Hủy bỏ
+                                        </button>
+                                        {!product?.id && (
+                                            <button
+                                                type="button"
+                                                onClick={handleSaveAndContinue}
+                                                className="px-4 py-2.5 rounded-xl bg-primary/12 hover:bg-primary/20 text-primary border border-primary/20 font-black text-xs uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer"
+                                            >
+                                                <Plus size={14} strokeWidth={2.8} />
+                                                Lưu & Thêm tiếp
+                                            </button>
+                                        )}
+                                        <button
+                                            type="submit"
+                                            className="px-6 py-2.5 bg-primary hover:opacity-95 text-white rounded-xl font-black text-xs uppercase tracking-wider transition-all active:scale-[0.98] flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+                                        >
+                                            <Save size={15} />
                                             Lưu sản phẩm
                                         </button>
                                     </div>
                                 </div>
                             </form>
                         </m.div>
-                    </div>
+                    </m.div>
                 )}
             </AnimatePresence>
 

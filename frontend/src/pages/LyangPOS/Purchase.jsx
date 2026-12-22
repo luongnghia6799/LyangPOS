@@ -26,6 +26,7 @@ import MarqueeText from '../../components/widgets/MarqueeText';
 import ActionContextMenu from '../../components/widgets/ActionContextMenu';
 import PartnerInfoHoverCard from '../../components/widgets/PartnerInfoHoverCard';
 import CustomSelect from '../../components/forms/CustomSelect';
+import AIScanInvoiceModal from '../../components/modals/AIScanInvoiceModal';
 import CustomDatePicker from '../../components/forms/CustomDatePicker';
 import OrderDatePickerModal from '../../components/modals/OrderDatePickerModal';
 import PriceRaiseModal from '../../components/modals/PriceRaiseModal';
@@ -42,12 +43,14 @@ import CartColorCustomizerModal, {
 } from '../../components/modals/CartColorCustomizerModal';
 import SearchTypingOverlay from '../../components/widgets/SearchTypingOverlay';
 import QuickAuditPopout from '../../components/modals/QuickAuditPopout';
+import POSPrintPreviewModal from '../../components/modals/POSPrintPreviewModal';
 import PurchaseFloatingBubbles from '../../components/purchase/PurchaseFloatingBubbles';
 import LyangLogo from '../../assets/logo.png';
 
 import { useProductData, usePartnerData } from '../../queries/useProductData';
 import { useQueryClient } from '@tanstack/react-query';
 import ActiveIngredientTooltip, { ActiveIngredientTooltipBody as ActiveIngredientTooltipContent } from '../../components/widgets/ActiveIngredientTooltipContent';
+import PriceCostTooltip from '../../components/widgets/PriceCostTooltip';
 import DynamicIcon from '../../components/widgets/DynamicIcon';
 import { useCardGlassStyle, useGlassTheme } from '../../utils/cardGlassStyle';
 
@@ -297,6 +300,7 @@ export default function Purchase() {
     const actionMenuRef = React.useRef(null);
     useEffect(() => {
         const handleClickOutside = (e) => {
+            if (e.target?.closest?.('.custom-select-dropdown')) return;
             if (actionMenuRef.current && !actionMenuRef.current.contains(e.target)) {
                 setIsActionMenuOpen(false);
             }
@@ -968,18 +972,27 @@ export default function Purchase() {
         const el = cartScrollContainerRef.current;
         if (!el) return;
         let debounceTimer = null;
+        let scrollRafId = 0;
         const debouncedCheck = () => {
             if (debounceTimer) clearTimeout(debounceTimer);
             debounceTimer = setTimeout(checkCartScroll, 100);
         };
+        const onScroll = () => {
+            if (scrollRafId) return;
+            scrollRafId = requestAnimationFrame(() => {
+                scrollRafId = 0;
+                checkCartScroll();
+            });
+        };
         checkCartScroll();
-        el.addEventListener('scroll', checkCartScroll, { passive: true });
+        el.addEventListener('scroll', onScroll, { passive: true });
         const ro = new ResizeObserver(debouncedCheck);
         ro.observe(el);
         return () => {
-            el.removeEventListener('scroll', checkCartScroll);
+            el.removeEventListener('scroll', onScroll);
             ro.disconnect();
             if (debounceTimer) clearTimeout(debounceTimer);
+            if (scrollRafId) cancelAnimationFrame(scrollRafId);
         };
     }, [cart, summaryLayoutMode, isSidebarExpanded, checkCartScroll]);
 
@@ -1174,6 +1187,8 @@ export default function Purchase() {
     const [confirm, setConfirm] = useState(null);
     const [hasConsignmentOrders, setHasConsignmentOrders] = useState(false);
     const [savedOrderNotice, setSavedOrderNotice] = useState(null);
+    const isSavingRef = useRef(false);
+    const saveNoticeTimerRef = useRef(null);
 
     const refreshConsignmentStatus = async (partnerId) => {
         const pId = partnerId !== undefined ? partnerId : selectedPartner?.id;
@@ -1539,22 +1554,36 @@ export default function Purchase() {
             } else if (e.ctrlKey && e.key === 'ArrowRight') {
                 e.preventDefault();
                 navigateHistory('next');
+            } else if (e.keyCode === 112 || key === 'F1' || e.keyCode === 114 || key === 'F3') {
+                e.preventDefault();
+                setIsPartnerHovered(false);
+                setIsPartnerSearchExpanded(true);
+                setIsPartnerDropdownOpen(true);
+                setTimeout(() => {
+                    partnerInputRef.current?.focus();
+                    partnerInputRef.current?.select();
+                }, 50);
             } else if (key === 'F7' || e.keyCode === 118) {
+                if (e.repeat) return;
                 e.preventDefault();
                 handlePreview();
             } else if (key === (settings.kb_search || 'F2').toUpperCase()) {
                 e.preventDefault();
                 searchInputRef.current?.focus();
             } else if (key === (settings.kb_save || 'F12').toUpperCase()) {
+                if (e.repeat) return;
                 e.preventDefault();
                 handleSave(false);
             } else if (key === (settings.kb_pay || 'F9').toUpperCase()) {
+                if (e.repeat) return;
                 e.preventDefault();
                 handleSave(true);
             } else if (key === (settings.kb_new || 'F4').toUpperCase()) {
+                if (e.repeat) return;
                 e.preventDefault();
                 triggerCartWaterfallOut('clear').then(() => resetForm());
             } else if (key === (settings.kb_hold || 'F8').toUpperCase()) {
+                if (e.repeat) return;
                 e.preventDefault();
                 handleHold();
             }
@@ -1718,7 +1747,7 @@ export default function Purchase() {
     };
 
     const handleSave = async (shouldPrint = true) => {
-        if (loading) return;
+        if (loading || isSavingRef.current) return;
         let finalCart = [...cart];
         if (workingItem.product && workingItem.quantity !== 0) {
             const existingIdx = finalCart.findIndex(i => i.product_id === workingItem.product.id && i.price === workingItem.price);
@@ -1740,7 +1769,9 @@ export default function Purchase() {
             }
         }
         if (finalCart.length === 0) return;
+        isSavingRef.current = true;
         setLoading(true);
+        let deferUnlock = false;
         try {
             const orderData = {
                 partner_id: selectedPartner ? selectedPartner.id : null,
@@ -1827,6 +1858,7 @@ export default function Purchase() {
 
             const savedDisplayId = res.data?.display_id || res.data?.id || editOrderId || "MỚI";
             if (saveNoticeStyle === 'card') {
+                if (saveNoticeTimerRef.current) clearTimeout(saveNoticeTimerRef.current);
                 setSavedOrderNotice({
                     id: savedDisplayId,
                     count: finalCart.length,
@@ -1834,7 +1866,10 @@ export default function Purchase() {
                     partnerName: selectedPartner?.name || 'Nhà cung cấp',
                     type: 'Purchase'
                 });
-                setTimeout(() => setSavedOrderNotice(null), 1100);
+                saveNoticeTimerRef.current = setTimeout(() => {
+                    saveNoticeTimerRef.current = null;
+                    setSavedOrderNotice(null);
+                }, 1100);
             } else {
                 setToast({ message: "Đã lưu đơn nhập hàng thành công!", type: "success" });
             }
@@ -1842,6 +1877,7 @@ export default function Purchase() {
             playSuccessSound();
 
             if (shouldPrint) {
+                deferUnlock = true;
                 setTimeout(async () => {
                     try {
                         await ensureFontLoaded(settings?.invoice_font_family, settings?.invoice_custom_font_name);
@@ -1851,12 +1887,17 @@ export default function Purchase() {
                     } catch (e) { }
                     window.print();
                     setTimeout(async () => {
-                        if (!keepOrderAfterSave) {
-                            await triggerCartWaterfallOut('clear');
-                            resetForm(false);
-                            localStorage.removeItem('purchase_draft');
-                        } else {
-                            setCascadeReplayKey(k => k + 1);
+                        try {
+                            if (!keepOrderAfterSave) {
+                                await triggerCartWaterfallOut('clear');
+                                resetForm(false);
+                                localStorage.removeItem('purchase_draft');
+                            } else {
+                                setCascadeReplayKey(k => k + 1);
+                            }
+                        } finally {
+                            isSavingRef.current = false;
+                            setLoading(false);
                         }
                     }, 1000);
                 }, 300);
@@ -1872,7 +1913,10 @@ export default function Purchase() {
         } catch (err) {
             setToast({ message: err.response?.data?.error || "Lỗi khi lưu đơn nhập hàng", type: "error" });
         } finally {
-            setLoading(false);
+            if (!deferUnlock) {
+                isSavingRef.current = false;
+                setLoading(false);
+            }
         }
     };
 
@@ -2158,51 +2202,7 @@ export default function Purchase() {
             .slice(0, 25);
     }, [normalizedPartners, partnerSearch]);
 
-    useEffect(() => {
-        const handleKeyDown = (e) => {
-            if (!e.key) return;
-            const key = e.key.toUpperCase();
-
-            // F1 / F3: Focus Supplier
-            if (e.keyCode === 112 || key === 'F1' || e.keyCode === 114 || key === 'F3') {
-                e.preventDefault();
-                setIsPartnerHovered(false);
-                setIsPartnerSearchExpanded(true);
-                setIsPartnerDropdownOpen(true);
-                setTimeout(() => {
-                    partnerInputRef.current?.focus();
-                    partnerInputRef.current?.select();
-                }, 50);
-            }
-            // F2: Focus Search Product
-            else if (e.keyCode === 113 || key === 'F2') {
-                e.preventDefault();
-                searchInputRef.current?.focus();
-            }
-            // F7: Print Preview
-            else if (e.keyCode === 118 || key === 'F7') {
-                e.preventDefault();
-                handlePreview();
-            }
-            // F4: Reset Form (New Order)
-            else if (e.keyCode === 115 || key === 'F4') {
-                e.preventDefault();
-                triggerCartWaterfallOut('clear').then(() => resetForm());
-            }
-            // F9: Save & Print
-            else if (e.keyCode === 120 || key === 'F9') {
-                e.preventDefault();
-                handleSave(true);
-            }
-            // F12: Save Only
-            else if (e.keyCode === 123 || key === 'F12') {
-                e.preventDefault();
-                handleSave(false);
-            }
-        };
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [handleSave, resetForm]);
+    // (Keyboard shortcuts F1/F2/F3/F4/F7/F8/F9/F12 are handled in the primary keydown listener above)
 
     const [measuredBubbleHeight, setMeasuredBubbleHeight] = useState(86);
     useEffect(() => {
@@ -2238,7 +2238,7 @@ export default function Purchase() {
             <div id="purchase-root-container" className={cn("flex flex-col h-screen bg-transparent font-sans overflow-hidden transition-colors relative pos-manga-surface", gpuDisabled && "gpu-disabled-mode")}>
                 <div className="flex-1 flex flex-col overflow-hidden no-print">
                     {/* Top Bar: Search & Supplier */}
-                    <div className="pos-manga-toolbar p-3.5 px-5 flex gap-5 items-center print:hidden transition-colors relative z-[2500] bg-transparent">
+                    <div className="pos-manga-toolbar p-3.5 px-4 flex gap-3 items-center justify-between print:hidden transition-colors relative z-[2500] bg-transparent">
 
                         {/* Background Decoration Layer */}
                         {!gpuDisabled && (
@@ -2262,106 +2262,6 @@ export default function Purchase() {
                                         by LyangNghia
                                     </span>
                                 </div>
-                                <m.button
-                                    type="button"
-                                    onClick={() => setIsOrderDatePickerOpen(prev => !prev)}
-                                    title="Bấm để chỉnh sửa / chọn ngày đơn hàng"
-                                    whileHover={{ scale: 1.03, y: -0.5 }}
-                                    whileTap={{ scale: 0.97 }}
-                                    transition={{ type: "spring", stiffness: 450, damping: 25 }}
-                                    className="flex items-center gap-2 bg-[#8b6f47]/[0.08] hover:bg-[#8b6f47]/[0.15] dark:bg-white/[0.06] dark:hover:bg-white/[0.1] px-3 py-1 rounded-xl border border-[#8b6f47]/25 dark:border-white/15 hover:border-[#2d5016]/50 dark:hover:border-emerald-400/40 shadow-xs transition-colors duration-200 shrink-0 cursor-pointer text-left select-none"
-                                >
-                                    {(() => {
-                                        const originalDateStr = editingOriginalOrder?.date ? editingOriginalOrder.date.slice(0, 10) : '';
-                                        let isDateModified = false;
-                                        if (customOrderDate) {
-                                            if (!editingOriginalOrder) {
-                                                isDateModified = true;
-                                            } else if (customOrderDate !== originalDateStr) {
-                                                isDateModified = true;
-                                            }
-                                        }
-                                        if (!isDateModified && editingOriginalOrder?.date && editingOriginalOrder?.display_id) {
-                                            const idParts = editingOriginalOrder.display_id.split('.');
-                                            if (idParts.length >= 2) {
-                                                const dateInId = idParts.slice(1).join('.');
-                                                const dateSlash = dateInId.split('/');
-                                                if (dateSlash.length === 3) {
-                                                    const d = parseInt(dateSlash[0], 10);
-                                                    const m = parseInt(dateSlash[1], 10);
-                                                    const y = parseInt(dateSlash[2], 10);
-                                                    const oDate = new Date(editingOriginalOrder.date);
-                                                    const orderD = oDate.getDate();
-                                                    const orderM = oDate.getMonth() + 1;
-                                                    const orderY = oDate.getFullYear() % 100;
-                                                    if (orderD !== d || orderM !== m || orderY !== y) {
-                                                        isDateModified = true;
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        return (
-                                            <>
-                                                <div className="relative flex items-center justify-center shrink-0 w-2 h-2">
-                                                    <span className={cn(
-                                                        "w-2 h-2 rounded-full shrink-0",
-                                                        isDateModified
-                                                            ? "bg-amber-600 dark:bg-amber-400"
-                                                            : editOrderId
-                                                                ? "bg-[#8b6f47] dark:bg-[#d4a574]"
-                                                                : "bg-[#2d5016] dark:bg-emerald-400"
-                                                    )} style={{ backgroundColor: !isDateModified && !editOrderId && cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default' ? cartColorConfig.accentColor : undefined }} />
-                                                </div>
-                                                <div className="flex flex-col justify-center leading-none min-w-0">
-                                                    <m.span
-                                                        key={editingOriginalOrder?.display_id || (editOrderId ? `edit-${editOrderId}` : 'new')}
-                                                        initial={{ opacity: 0.6, y: -1 }}
-                                                        animate={{ opacity: 1, y: 0 }}
-                                                        transition={{ duration: 0.18 }}
-                                                        className="text-[11px] sm:text-[11.5px] font-black font-mono text-[#2d5016] dark:text-[#e8dfd5] tracking-tight leading-tight tabular-nums flex items-center gap-1"
-                                                        style={{ color: cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default' ? cartColorConfig.accentColor : undefined }}
-                                                    >
-                                                        #{editingOriginalOrder?.display_id || editOrderId || 'MỚI'}
-                                                    </m.span>
-                                                    {(() => {
-                                                        if (isDateModified) {
-                                                            const timeStr = editingOriginalOrder?.date ? new Date(editingOriginalOrder.date).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) : new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
-                                                            const activeDate = customOrderDate || originalDateStr;
-                                                            let dateStr = activeDate;
-                                                            if (activeDate) {
-                                                                const p = activeDate.split('-');
-                                                                dateStr = p.length === 3 ? `${p[2]}/${p[1]}` : activeDate;
-                                                            }
-                                                            return (
-                                                                <span className="text-[7.5px] sm:text-[8px] font-black text-amber-700 dark:text-amber-400 mt-0.5 tabular-nums leading-none uppercase flex items-center gap-1">
-                                                                    {timeStr} - {dateStr} (ĐÃ SỬA)
-                                                                </span>
-                                                            );
-                                                        }
-                                                        if (editingOriginalOrder?.date) {
-                                                            return (
-                                                                <span className="text-[7.5px] sm:text-[8px] font-black text-[#8b6f47] dark:text-[#d4a574] mt-0.5 tabular-nums leading-none uppercase">
-                                                                    {new Date(editingOriginalOrder.date).toLocaleTimeString("vi-VN", {
-                                                                        hour: "2-digit",
-                                                                        minute: "2-digit"
-                                                                    })} - {new Date(editingOriginalOrder.date).toLocaleDateString("vi-VN", {
-                                                                        day: "2-digit",
-                                                                        month: "2-digit"
-                                                                    })}
-                                                                </span>
-                                                            );
-                                                        }
-                                                        return (
-                                                            <span className="text-[7.5px] sm:text-[8px] font-bold text-[#8b6f47]/70 dark:text-[#d4a574]/70 mt-0.5 leading-none uppercase">
-                                                                {editOrderId ? 'ĐANG SỬA' : 'TẠO MỚI'}
-                                                            </span>
-                                                        );
-                                                    })()}
-                                                </div>
-                                            </>
-                                        );
-                                    })()}
-                                </m.button>
                                 {summaryLayoutMode === 'sidebar' && (
                                     <div className="flex items-center gap-1 shrink-0 select-none">
                                         <m.button
@@ -2369,7 +2269,7 @@ export default function Purchase() {
                                             whileHover={{ scale: 1.08 }}
                                             whileTap={{ scale: 0.92 }}
                                             style={cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default' ? { color: cartColorConfig.accentColor, borderColor: `${cartColorConfig.accentColor}60` } : undefined}
-                                            className="w-8 h-8 flex items-center justify-center rounded-xl bg-transparent hover:bg-[#8b6f47]/15 dark:hover:bg-white/15 text-[#8b6f47] dark:text-[#d4a574] border border-[#8b6f47]/30 dark:border-white/20 hover:border-[#8b6f47]/60 dark:hover:border-white/40 transition-all cursor-pointer"
+                                            className="w-8 h-8 flex items-center justify-center rounded-xl bg-transparent hover:bg-primary/15 dark:hover:bg-white/15 text-[#8b6f47] dark:text-[#d4a574] border border-[#8b6f47]/30 dark:border-white/20 hover:border-primary/60 dark:hover:border-white/40 transition-all cursor-pointer"
                                             title="Đơn trước (Ctrl + Mũi tên Trái)"
                                         >
                                             <ChevronLeft size={16} strokeWidth={2.8} />
@@ -2384,7 +2284,7 @@ export default function Purchase() {
                                                 "w-8 h-8 flex items-center justify-center rounded-xl transition-all",
                                                 historyStep === 0
                                                     ? "opacity-25 cursor-not-allowed bg-transparent border border-[#8b6f47]/15 dark:border-white/10 text-[#8b6f47] dark:text-[#d4a574]"
-                                                    : "bg-transparent hover:bg-[#8b6f47]/15 dark:hover:bg-white/15 text-[#8b6f47] dark:text-[#d4a574] border border-[#8b6f47]/30 dark:border-white/20 hover:border-[#8b6f47]/60 dark:hover:border-white/40 cursor-pointer"
+                                                    : "bg-transparent hover:bg-primary/15 dark:hover:bg-white/15 text-[#8b6f47] dark:text-[#d4a574] border border-[#8b6f47]/30 dark:border-white/20 hover:border-primary/60 dark:hover:border-white/40 cursor-pointer"
                                             )}
                                             title={historyStep === 0 ? "Đã ở đơn mới nhất" : "Đơn kế tiếp (Ctrl + Mũi tên Phải)"}
                                         >
@@ -2738,7 +2638,7 @@ export default function Purchase() {
                                 whileTap={{ scale: 0.98 }}
                                 onClick={() => setIsNoteModalOpen(true)}
                                 style={{ ...(cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default' ? { color: cartColorConfig.accentColor } : {}), ...getButtonComputedStyle(cartColorConfig, 'buttons') }}
-                                className="relative w-9 h-9 flex items-center justify-center bg-[#8b6f47]/[0.08] hover:!bg-[#8b6f47] text-[#8b6f47] hover:!text-white active:!text-white dark:bg-white/[0.05] dark:hover:!bg-[#8b6f47] dark:text-[#d4a574] dark:hover:!text-white rounded-full transition-all duration-200 border border-[#8b6f47]/25 hover:border-[#8b6f47] dark:border-white/10 dark:hover:border-[#d4a574]/40 shadow-xs hover:shadow-md hover:shadow-[#8b6f47]/20 shrink-0 cursor-pointer group"
+                                className="relative w-9 h-9 flex items-center justify-center bg-primary/[0.08] hover:!bg-primary text-primary hover:!text-white active:!text-white dark:bg-white/[0.05] dark:hover:!bg-primary dark:text-primary dark:hover:!text-white rounded-full transition-all duration-200 border border-primary/25 hover:border-primary dark:border-white/10 dark:hover:border-primary/60 shadow-xs hover:shadow-md hover:shadow-primary/20 shrink-0 cursor-pointer group"
                                 title={note ? `Ghi chú: ${note}` : "Thêm ghi chú đơn nhập"}
                             >
                                 <FileText size={16} strokeWidth={2.5} className="group-hover:!text-white group-active:!text-white transition-colors" />
@@ -2754,7 +2654,7 @@ export default function Purchase() {
                                 transition={{ type: "spring", stiffness: 400, damping: 17 }}
                                 onClick={() => setIsHeldSidebarOpen(true)}
                                 style={{ ...(cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default' ? { color: cartColorConfig.accentColor } : {}), ...getButtonComputedStyle(cartColorConfig, 'buttons') }}
-                                className="relative w-9 h-9 flex items-center justify-center bg-[#8b6f47]/[0.08] hover:!bg-[#8b6f47] text-[#8b6f47] hover:!text-white active:!text-white dark:bg-white/[0.05] dark:hover:!bg-[#8b6f47] dark:text-[#d4a574] dark:hover:!text-white rounded-full transition-all duration-200 border border-[#8b6f47]/25 hover:border-[#8b6f47] dark:border-white/10 dark:hover:border-[#d4a574]/40 shadow-xs hover:shadow-md hover:shadow-[#8b6f47]/20 group shrink-0 cursor-pointer"
+                                className="relative w-9 h-9 flex items-center justify-center bg-primary/[0.08] hover:!bg-primary text-primary hover:!text-white active:!text-white dark:bg-white/[0.05] dark:hover:!bg-primary dark:text-primary dark:hover:!text-white rounded-full transition-all duration-200 border border-primary/25 hover:border-primary dark:border-white/10 dark:hover:border-primary/60 shadow-xs hover:shadow-md hover:shadow-primary/20 group shrink-0 cursor-pointer"
                                 title="Danh sách đơn nhập tạm"
                             >
                                 <Pause size={16} strokeWidth={2.5} className="group-hover:!text-white group-active:!text-white transition-colors" />
@@ -2771,7 +2671,7 @@ export default function Purchase() {
                                 whileTap={{ scale: 0.98 }}
                                 onClick={() => handleModeChange(posMode === 'Retail' ? 'Wholesale' : 'Retail')}
                                 style={{ ...(cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default' ? { color: cartColorConfig.accentColor } : {}), ...getButtonComputedStyle(cartColorConfig, 'buttons') }}
-                                className="relative w-9 h-9 flex items-center justify-center bg-[#8b6f47]/[0.08] hover:!bg-[#8b6f47] text-[#8b6f47] hover:!text-white active:!text-white dark:bg-white/[0.05] dark:hover:!bg-[#8b6f47] dark:text-[#d4a574] dark:hover:!text-white rounded-full transition-all duration-200 border border-[#8b6f47]/25 hover:border-[#8b6f47] dark:border-white/10 dark:hover:border-[#d4a574]/40 shadow-xs hover:shadow-md hover:shadow-[#8b6f47]/20 group shrink-0 cursor-pointer"
+                                className="relative w-9 h-9 flex items-center justify-center bg-primary/[0.08] hover:!bg-primary text-primary hover:!text-white active:!text-white dark:bg-white/[0.05] dark:hover:!bg-primary dark:text-primary dark:hover:!text-white rounded-full transition-all duration-200 border border-primary/25 hover:border-primary dark:border-white/10 dark:hover:border-primary/60 shadow-xs hover:shadow-md hover:shadow-primary/20 group shrink-0 cursor-pointer"
                                 title={posMode === 'Wholesale' ? "Chế độ Nhập Sỉ (Bấm để đổi sang Lẻ)" : "Chế độ Nhập Lẻ (Bấm để đổi sang Sỉ)"}
                             >
                                 <span className="group-hover:!text-white group-active:!text-white transition-colors flex items-center justify-center">{posMode === 'Wholesale' ? <Users size={16} strokeWidth={2.5} /> : <User size={16} strokeWidth={2.5} />}</span>
@@ -2789,7 +2689,7 @@ export default function Purchase() {
                                     setIsDailyHistoryOpen(true);
                                 }}
                                 style={{ ...(cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default' ? { color: cartColorConfig.accentColor } : {}), ...getButtonComputedStyle(cartColorConfig, 'buttons') }}
-                                className="relative w-9 h-9 flex items-center justify-center bg-[#8b6f47]/[0.08] hover:!bg-[#8b6f47] text-[#8b6f47] hover:!text-white active:!text-white dark:bg-white/[0.05] dark:hover:!bg-[#8b6f47] dark:text-[#d4a574] dark:hover:!text-white rounded-full transition-all duration-200 border border-[#8b6f47]/25 hover:border-[#8b6f47] dark:border-white/10 dark:hover:border-[#d4a574]/40 shadow-xs hover:shadow-md hover:shadow-[#8b6f47]/20 group shrink-0 cursor-pointer"
+                                className="relative w-9 h-9 flex items-center justify-center bg-primary/[0.08] hover:!bg-primary text-primary hover:!text-white active:!text-white dark:bg-white/[0.05] dark:hover:!bg-primary dark:text-primary dark:hover:!text-white rounded-full transition-all duration-200 border border-primary/25 hover:border-primary dark:border-white/10 dark:hover:border-primary/60 shadow-xs hover:shadow-md hover:shadow-primary/20 group shrink-0 cursor-pointer"
                                 title="Lịch sử đơn nhập hàng trong ngày"
                             >
                                 <History size={16} strokeWidth={2.5} className="group-hover:!text-white group-active:!text-white transition-colors" />
@@ -2801,10 +2701,10 @@ export default function Purchase() {
                                     whileHover={{ y: -2, scale: 1.05 }}
                                     whileTap={{ scale: 0.98 }}
                                     onClick={() => setIsActionMenuOpen(prev => !prev)}
-                                    style={{ ...getButtonComputedStyle(cartColorConfig, 'buttons'), ...(isActionMenuOpen ? { backgroundColor: (cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default') ? cartColorConfig.accentColor : '#8b6f47', borderColor: (cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default') ? cartColorConfig.accentColor : '#8b6f47', color: '#ffffff' } : (cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default' ? { color: cartColorConfig.accentColor } : {})) }}
+                                    style={{ ...getButtonComputedStyle(cartColorConfig, 'buttons'), ...(isActionMenuOpen ? { backgroundColor: (cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default') ? cartColorConfig.accentColor : 'var(--primary-color, #2d5016)', borderColor: (cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default') ? cartColorConfig.accentColor : 'var(--primary-color, #2d5016)', color: '#ffffff' } : (cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default' ? { color: cartColorConfig.accentColor } : {})) }}
                                     className={cn(
                                         "w-9 h-9 shrink-0 rounded-full transition-all duration-200 flex items-center justify-center border shadow-xs cursor-pointer group",
-                                        isActionMenuOpen ? "!bg-[#8b6f47] !text-white !border-[#8b6f47] shadow-md shadow-[#8b6f47]/25" : "bg-[#8b6f47]/[0.08] hover:!bg-[#8b6f47] text-[#8b6f47] hover:!text-white active:!text-white dark:bg-white/[0.05] dark:hover:!bg-[#8b6f47] dark:text-[#d4a574] dark:hover:!text-white border-[#8b6f47]/25 hover:border-[#8b6f47] dark:border-white/10 dark:hover:border-[#d4a574]/40"
+                                        isActionMenuOpen ? "!bg-primary !text-white !border-primary shadow-md shadow-primary/25" : "bg-primary/[0.08] hover:!bg-primary text-primary hover:!text-white active:!text-white dark:bg-white/[0.05] dark:hover:!bg-primary dark:text-primary dark:hover:!text-white border-primary/25 hover:border-primary dark:border-white/10 dark:hover:border-primary/60"
                                     )}
                                     title="Thao tác khác"
                                 >
@@ -2817,246 +2717,375 @@ export default function Purchase() {
                                         <m.div
                                             initial={{ opacity: 0, y: 8, scale: 0.95 }}
                                             animate={{ opacity: 1, y: 0, scale: 1 }}
-                                            exit={{ opacity: 0, y: 8, scale: 0.95 }}
-                                            transition={{
-                                                duration: 0.15
+                                            exit={{ opacity: 0, y: 8, scale: 0.96 }}
+                                            transition={{ type: "spring", stiffness: 440, damping: 28 }}
+                                            className={cn(
+                                                "manga-dropdown absolute right-0 top-full mt-2 w-[336px] max-h-[84vh] overflow-y-auto overscroll-contain custom-scrollbar rounded-[1.75rem] border shadow-[0_20px_54px_-14px_rgba(0,0,0,0.32)] p-3 z-[4000] flex flex-col gap-2.5 text-left select-none",
+                                                !isGlassTheme && "bg-[var(--card-bg)] border-[var(--border-color)]"
+                                            )}
+                                            style={{
+                                                maxHeight: '84vh',
+                                                overflowY: 'auto',
+                                                ...(isGlassTheme ? {
+                                                    ...dashboardGlassStyle,
+                                                    backgroundColor: document.documentElement.classList.contains('dark')
+                                                        ? 'rgba(14, 22, 16, 0.86)'
+                                                        : 'rgba(255, 255, 255, 0.84)',
+                                                    backdropFilter: 'blur(22px)',
+                                                    WebkitBackdropFilter: 'blur(22px)',
+                                                } : {})
                                             }}
-                                            className="absolute right-0 top-full mt-2 w-64 max-h-[50vh] overflow-y-auto !overflow-y-auto overscroll-contain custom-scrollbar bg-[#faf8f3]/95 dark:bg-[#0f172a]/95 backdrop-blur-2xl border-0 rounded-2xl shadow-2xl p-1.5 z-[4000] flex flex-col gap-1 text-left select-none"
-                                            style={{ maxHeight: '50vh', overflowY: 'auto' }}
                                         >
-                                            {/* Preview Invoice */}
-                                            <button
-                                                onClick={() => {
-                                                    setIsActionMenuOpen(false);
-                                                    const tempOrder = {
-                                                        display_id: editOrderId ? `Đơn nhập #${editOrderId}` : 'XEM TRƯỚC',
-                                                        date: new Date().toISOString(),
-                                                        partner_name: selectedPartner ? selectedPartner.name : 'Nhà cung cấp vãng lai',
-                                                        partner_address: selectedPartner ? selectedPartner.address : '',
-                                                        partner_phone: selectedPartner ? selectedPartner.phone : '',
-                                                        total_amount: totalAmount,
-                                                        amount_paid: amountPaid,
-                                                        payment_method: paymentMethod,
-                                                        note: note,
-                                                        old_debt: oldDebt,
-                                                        partner_id: selectedPartner ? selectedPartner.id : null,
-                                                        details: cart.map(item => ({ ...item }))
-                                                    };
-                                                    setPreviewData(tempOrder);
-                                                    setShowPreview(true);
-                                                }}
-                                                className="flex items-center gap-2.5 px-3 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-amber-50 dark:hover:bg-amber-950/30 hover:text-[#8b6f47] dark:hover:text-[#d4a574] rounded-xl transition-all"
-                                            >
-                                                <Eye size={16} className="text-[#8b6f47] dark:text-[#d4a574] shrink-0" />
-                                                <span>Xem trước in hóa đơn</span>
-                                            </button>
-
-                                            {/* Export Purchase Order Slip (Image / PDF) without saving */}
-                                            <button
-                                                disabled={cart.length === 0}
-                                                onClick={() => {
-                                                    setIsActionMenuOpen(false);
-                                                    setIsPOExportModalOpen(true);
-                                                }}
-                                                className="flex items-center gap-2.5 px-3 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 hover:text-emerald-700 dark:hover:text-emerald-400 rounded-xl transition-all disabled:opacity-40 disabled:pointer-events-none"
-                                            >
-                                                <FileText size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
-                                                <div className="flex flex-col text-left">
-                                                    <span className="font-black">Xuất phiếu đặt hàng NCC</span>
-                                                    <span className="text-[9px] font-bold text-slate-400">Xuất Ảnh / PDF (không lưu đơn)</span>
-                                                </div>
-                                            </button>
-
-                                            {/* Chọn Mẫu In Mặc Định (Từ Invoice Designer) */}
-                                            <div className="p-2.5 bg-black/5 dark:bg-white/5 rounded-2xl border border-slate-200/80 dark:border-white/10 flex flex-col gap-1.5 my-0.5">
-                                                <div className="flex items-center justify-between">
-                                                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                                                        <Printer size={13} className="text-[#8b6f47] dark:text-[#d4a574] shrink-0" strokeWidth={2.5} /> Mẫu in mặc định:
-                                                    </span>
-                                                    <span className="text-[9px] font-black text-amber-700 dark:text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded">
-                                                        {availableTemplates.length} mẫu
-                                                    </span>
-                                                </div>
-                                                {availableTemplates.length > 0 ? (
-                                                    <div className="relative">
-                                                        <select
-                                                            value={currentTemplateId || availableTemplates.find(t => t.is_default)?.id || availableTemplates[0]?.id || ''}
-                                                            onChange={(e) => {
-                                                                const tplId = parseInt(e.target.value);
-                                                                if (tplId) handleSelectDefaultTemplate(tplId);
-                                                            }}
-                                                            className="w-full bg-white dark:bg-[#06140e] border border-slate-200 dark:border-white/15 text-slate-800 dark:text-slate-200 text-xs font-bold rounded-xl px-2.5 py-2 outline-none cursor-pointer focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-all shadow-xs"
-                                                        >
-                                                            {availableTemplates.map((tpl) => (
-                                                                <option key={tpl.id} value={tpl.id} className="dark:bg-slate-900">
-                                                                    {tpl.name || `Mẫu #${tpl.id}`} {tpl.is_default ? "★ (Mặc định)" : ""}
-                                                                </option>
-                                                            ))}
-                                                        </select>
-                                                    </div>
-                                                ) : (
-                                                    <div className="text-[10px] italic text-slate-400 py-1">Chưa có mẫu in nào trong thiết kế</div>
-                                                )}
+                                            {/* Header + Quick Layout Toggle Chip */}
+                                            <div className="px-1 flex items-center justify-between gap-2">
+                                                <span className="text-[10px] font-black uppercase tracking-widest text-primary">
+                                                    Menu & Tiện ích Nhập hàng
+                                                </span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setIsActionMenuOpen(false);
+                                                        toggleSummaryLayout();
+                                                    }}
+                                                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-primary/10 hover:bg-primary/18 text-primary text-[9.5px] font-black uppercase tracking-tight transition-colors cursor-pointer"
+                                                    title="Chuyển vị trí thanh thanh toán"
+                                                >
+                                                    {summaryLayoutMode === 'bottom' ? (
+                                                        <PanelRight size={11} strokeWidth={2.5} />
+                                                    ) : (
+                                                        <PanelBottom size={11} strokeWidth={2.5} />
+                                                    )}
+                                                    <span>{summaryLayoutMode === 'bottom' ? 'Cột phải' : 'Ở dưới'}</span>
+                                                </button>
                                             </div>
 
-                                            {/* Cart Header and Border Color Customizer */}
-                                            {/* Cart Color & Table Customizer */}
+                                            {/* 4 Tác vụ nhanh — Lưới 2x2 gọn gàng */}
+                                            <div className="grid grid-cols-2 gap-1.5">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setIsActionMenuOpen(false);
+                                                        const tempOrder = {
+                                                            display_id: editOrderId ? `Đơn nhập #${editOrderId}` : 'XEM TRƯỚC',
+                                                            date: new Date().toISOString(),
+                                                            partner_name: selectedPartner ? selectedPartner.name : 'Nhà cung cấp vãng lai',
+                                                            partner_address: selectedPartner ? selectedPartner.address : '',
+                                                            partner_phone: selectedPartner ? selectedPartner.phone : '',
+                                                            total_amount: totalAmount,
+                                                            amount_paid: amountPaid,
+                                                            payment_method: paymentMethod,
+                                                            note: note,
+                                                            old_debt: oldDebt,
+                                                            partner_id: selectedPartner ? selectedPartner.id : null,
+                                                            details: cart.map(item => ({ ...item }))
+                                                        };
+                                                        setPreviewData(tempOrder);
+                                                        setShowPreview(true);
+                                                    }}
+                                                    className="flex items-center gap-2 px-2.5 py-2 rounded-xl bg-white/45 dark:bg-white/[0.05] hover:bg-primary/10 hover:text-primary border border-black/[0.06] dark:border-white/[0.08] text-[11px] font-black text-foreground/85 transition-all cursor-pointer"
+                                                >
+                                                    <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                                                        <Eye size={14} strokeWidth={2.4} />
+                                                    </div>
+                                                    <span className="uppercase tracking-tight truncate">Xem trước in</span>
+                                                </button>
+
+                                                <button
+                                                    type="button"
+                                                    disabled={cart.length === 0}
+                                                    onClick={() => {
+                                                        setIsActionMenuOpen(false);
+                                                        setIsPOExportModalOpen(true);
+                                                    }}
+                                                    className="flex items-center gap-2 px-2.5 py-2 rounded-xl bg-white/45 dark:bg-white/[0.05] hover:bg-primary/10 hover:text-primary border border-black/[0.06] dark:border-white/[0.08] text-[11px] font-black text-foreground/85 transition-all cursor-pointer disabled:opacity-45 disabled:pointer-events-none"
+                                                    title="Xuất Ảnh / PDF đặt hàng NCC (không lưu đơn)"
+                                                >
+                                                    <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                                                        <FileText size={14} strokeWidth={2.4} />
+                                                    </div>
+                                                    <span className="uppercase tracking-tight truncate">Phiếu đặt NCC</span>
+                                                </button>
+
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setIsActionMenuOpen(false);
+                                                        setIsScanModalOpen(true);
+                                                    }}
+                                                    className="flex items-center gap-2 px-2.5 py-2 rounded-xl bg-white/45 dark:bg-white/[0.05] hover:bg-primary/10 hover:text-primary border border-black/[0.06] dark:border-white/[0.08] text-[11px] font-black text-foreground/85 transition-all cursor-pointer"
+                                                >
+                                                    <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                                                        <Bot size={14} strokeWidth={2.4} />
+                                                    </div>
+                                                    <span className="uppercase tracking-tight truncate">AI Scan</span>
+                                                </button>
+
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setIsActionMenuOpen(false);
+                                                        setIsConsignmentPanelOpen(true);
+                                                    }}
+                                                    className="flex items-center gap-2 px-2.5 py-2 rounded-xl bg-white/45 dark:bg-white/[0.05] hover:bg-primary/10 hover:text-primary border border-black/[0.06] dark:border-white/[0.08] text-[11px] font-black text-foreground/85 transition-all cursor-pointer"
+                                                >
+                                                    <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                                                        <Warehouse size={14} strokeWidth={2.4} />
+                                                    </div>
+                                                    <span className="uppercase tracking-tight truncate">Hàng gửi kho</span>
+                                                </button>
+                                            </div>
+
+                                            {/* Tùy chỉnh giao diện giỏ hàng */}
                                             <button
+                                                type="button"
                                                 onClick={() => {
                                                     setIsActionMenuOpen(false);
                                                     setShowCartColorCustomizer(true);
                                                 }}
-                                                className="flex items-center justify-between px-3 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-amber-50 dark:hover:bg-amber-950/30 hover:text-[#8b6f47] dark:hover:text-[#d4a574] rounded-xl transition-all w-full text-left cursor-pointer"
+                                                className="flex items-center justify-between px-2.5 py-2 rounded-xl bg-white/45 dark:bg-white/[0.05] hover:bg-primary/10 border border-black/[0.06] dark:border-white/[0.08] transition-all w-full text-left cursor-pointer"
                                             >
-                                                <div className="flex items-center gap-2.5">
-                                                    <Palette size={16} className="text-[#8b6f47] dark:text-[#d4a574] shrink-0" />
-                                                    <div className="flex flex-col text-left">
-                                                        <span className="font-black uppercase tracking-tight text-[11px]">Tùy chỉnh giao diện giỏ hàng</span>
-                                                        <span className="text-[9px] font-bold text-slate-400 lowercase tracking-normal">màu sắc, viền, mờ kính, mascot</span>
+                                                <div className="flex items-center gap-2.5 min-w-0">
+                                                    <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                                                        <Palette size={14} strokeWidth={2.4} />
+                                                    </div>
+                                                    <div className="flex flex-col min-w-0">
+                                                        <span className="font-black uppercase tracking-tight text-[10.5px] text-foreground/90 truncate">Tùy chỉnh giao diện giỏ hàng</span>
+                                                        <span className="text-[9px] font-semibold text-muted-foreground truncate">màu sắc, viền, mờ kính, mascot</span>
                                                     </div>
                                                 </div>
-                                                <span className="text-[10px] text-amber-700 dark:text-amber-400 font-black bg-amber-500/10 px-2 py-0.5 rounded-md">Mở</span>
+                                                <span className="text-[9.5px] text-primary font-black bg-primary/10 px-2 py-0.5 rounded-md shrink-0">Mở</span>
                                             </button>
 
-                                            {/* AI Invoice Scanner */}
-                                            <button
-                                                onClick={() => {
-                                                    setIsActionMenuOpen(false);
-                                                    setIsScanModalOpen(true);
-                                                }}
-                                                className="flex items-center gap-2.5 px-3 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-amber-50 dark:hover:bg-amber-950/30 hover:text-[#8b6f47] dark:hover:text-[#d4a574] rounded-xl transition-all w-full text-left"
-                                            >
-                                                <Bot size={16} className="text-[#8b6f47] dark:text-[#d4a574] shrink-0" />
-                                                <span className="font-black uppercase tracking-tight text-left">AI SCAN</span>
-                                            </button>
-
-                                            {/* Consignment Warehouse Panel */}
-                                            <button
-                                                onClick={() => {
-                                                    setIsActionMenuOpen(false);
-                                                    setIsConsignmentPanelOpen(true);
-                                                }}
-                                                className="flex items-center gap-2.5 px-3 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-amber-50 dark:hover:bg-amber-950/30 hover:text-[#8b6f47] dark:hover:text-[#d4a574] rounded-xl transition-all"
-                                            >
-                                                <Warehouse size={16} className="text-[#8b6f47] dark:text-[#d4a574] shrink-0" />
-                                                <span>Theo dõi hàng gửi kho</span>
-                                            </button>
-
-                                            {/* Keep Order After Save Toggle */}
-                                            <button
-                                                onClick={() => {
-                                                    const newVal = !keepOrderAfterSave;
-                                                    setKeepOrderAfterSave(newVal);
-                                                    localStorage.setItem("pos_keep_order_after_save", newVal ? "true" : "false");
-                                                    try {
-                                                        const syncChan = new BroadcastChannel('pos_data_sync');
-                                                        syncChan.postMessage({ type: 'UI_SETTING_UPDATED', key: 'pos_keep_order_after_save', value: newVal ? 'true' : 'false' });
-                                                        syncChan.close();
-                                                    } catch (e) { }
-                                                }}
-                                                className="flex items-center justify-between px-3 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-amber-50 dark:hover:bg-amber-950/30 hover:text-[#8b6f47] dark:hover:text-[#d4a574] rounded-xl transition-all /80 pt-2.5 mt-0.5 w-full text-left"
-                                            >
-                                                <div className="flex items-center gap-2.5">
-                                                    <ShoppingCart size={16} className="text-[#8b6f47] dark:text-[#d4a574] shrink-0" />
-                                                    <div className="flex flex-col text-left">
-                                                        <span className="font-black uppercase tracking-tight text-[11px]">Ở lại đơn vừa lưu</span>
-                                                        <span className="text-[9px] font-bold text-slate-400 lowercase tracking-normal">{keepOrderAfterSave ? "bật: giữ lại giỏ hàng" : "tắt: tự xóa giỏ hàng"}</span>
+                                            {/* Mẫu in mặc định & Hoạt ảnh chuyển đơn — CustomSelect đồng bộ theme */}
+                                            <div className="p-2.5 bg-white/40 dark:bg-white/[0.04] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] space-y-2.5">
+                                                <div className="space-y-1">
+                                                    <div className="flex items-center justify-between px-0.5">
+                                                        <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                                                            <Printer size={12} className="text-primary shrink-0" strokeWidth={2.4} /> Mẫu in mặc định
+                                                        </span>
+                                                        <span className="text-[9px] font-black text-primary bg-primary/10 px-1.5 py-0.5 rounded-md">
+                                                            {availableTemplates.length} mẫu
+                                                        </span>
                                                     </div>
+                                                    {availableTemplates.length > 0 ? (
+                                                        <CustomSelect
+                                                            value={currentTemplateId || availableTemplates.find(t => t.is_default)?.id || availableTemplates[0]?.id || ''}
+                                                            onChange={(val) => {
+                                                                const tplId = parseInt(val, 10);
+                                                                if (tplId) handleSelectDefaultTemplate(tplId);
+                                                            }}
+                                                            searchable={false}
+                                                            options={availableTemplates.map((tpl) => ({
+                                                                value: tpl.id,
+                                                                label: `${tpl.name || `Mẫu #${tpl.id}`}${tpl.is_default ? ' ★ (Mặc định)' : ''}`
+                                                            }))}
+                                                            className="w-full"
+                                                            buttonClassName="bg-white/80 dark:bg-black/30 border border-black/[0.08] dark:border-white/12 hover:border-primary/45 py-1.5 px-2.5 text-[11.5px]"
+                                                        />
+                                                    ) : (
+                                                        <div className="text-[10px] italic text-muted-foreground px-1 py-1">Chưa có mẫu in nào trong thiết kế</div>
+                                                    )}
                                                 </div>
-                                                <div className={cn(
-                                                    "w-9 h-5 rounded-full p-0.5 transition-colors duration-200 ease-in-out shrink-0 flex items-center border",
-                                                    keepOrderAfterSave ? "bg-[#8b6f47] border-[#8b6f47] justify-end" : "bg-slate-200 dark:bg-slate-700 border-slate-300 dark:border-slate-600 justify-start"
-                                                )}>
-                                                    <div className="w-4 h-4 rounded-full bg-white shadow-sm" />
-                                                </div>
-                                            </button>
 
-                                            {/* Save Notice Style Toggle (Card / Toast) */}
-                                            <button
-                                                onClick={() => {
-                                                    const nextStyle = saveNoticeStyle === 'card' ? 'toast' : 'card';
-                                                    setSaveNoticeStyle(nextStyle);
-                                                    localStorage.setItem("pos_save_notice_style", nextStyle);
-                                                    try {
-                                                        const syncChan = new BroadcastChannel('pos_data_sync');
-                                                        syncChan.postMessage({ type: 'UI_SETTING_UPDATED', key: 'pos_save_notice_style', value: nextStyle });
-                                                        syncChan.close();
-                                                    } catch (e) { }
-                                                }}
-                                                className="flex items-center justify-between px-3 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-amber-50 dark:hover:bg-amber-950/30 hover:text-[#8b6f47] dark:hover:text-[#d4a574] rounded-xl transition-all /80 pt-2.5 mt-0.5 w-full text-left"
-                                            >
-                                                <div className="flex items-center gap-2.5">
-                                                    <Bell size={16} className="text-[#8b6f47] dark:text-[#d4a574] shrink-0" />
-                                                    <div className="flex flex-col text-left">
-                                                        <span className="font-black uppercase tracking-tight text-[11px]">Kiểu báo lưu đơn</span>
-                                                        <span className="text-[9px] font-bold text-slate-400 lowercase tracking-normal">{saveNoticeStyle === 'card' ? "thẻ nổi giữa màn hình" : "toast góc cũ"}</span>
-                                                    </div>
-                                                </div>
-                                                <div className={cn(
-                                                    "w-9 h-5 rounded-full p-0.5 transition-colors duration-200 ease-in-out shrink-0 flex items-center border",
-                                                    saveNoticeStyle === 'card' ? "bg-[#8b6f47] border-[#8b6f47] justify-end" : "bg-slate-200 dark:bg-slate-700 border-slate-300 dark:border-slate-600 justify-start"
-                                                )}>
-                                                    <div className="w-4 h-4 rounded-full bg-white shadow-sm" />
-                                                </div>
-                                            </button>
+                                                <div className="h-px bg-black/[0.05] dark:bg-white/[0.07]" />
 
-                                            {/* Chọn kiểu hoạt ảnh quay lại đơn trước */}
-                                            <div className="p-2.5 bg-black/5 dark:bg-white/5 rounded-2xl border border-slate-200/80 dark:border-white/10 flex flex-col gap-1.5 my-0.5">
-                                                <div className="flex items-center justify-between">
-                                                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                                                        <RotateCcw size={13} className="text-[#8b6f47] dark:text-[#d4a574] shrink-0" strokeWidth={2.5} /> Hoạt ảnh chuyển đơn:
+                                                <div className="space-y-1">
+                                                    <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 px-0.5">
+                                                        <RotateCcw size={12} className="text-primary shrink-0" strokeWidth={2.4} /> Hoạt ảnh chuyển đơn
                                                     </span>
+                                                    <CustomSelect
+                                                        value={orderSwitchAnim}
+                                                        onChange={(val) => {
+                                                            setOrderSwitchAnim(val);
+                                                            localStorage.setItem("pos_order_switch_animation", val);
+                                                            try {
+                                                                const syncChan = new BroadcastChannel("pos_data_sync");
+                                                                syncChan.postMessage({ type: "UI_SETTING_UPDATED", key: "pos_order_switch_animation", value: val });
+                                                                syncChan.close();
+                                                            } catch { }
+                                                            window.dispatchEvent(new CustomEvent("pos_order_switch_anim_changed", { detail: val }));
+                                                            axios.post("/api/settings", { pos_order_switch_animation: val }).catch(() => { });
+                                                        }}
+                                                        searchable={false}
+                                                        options={[
+                                                            { value: "ring", label: "Vòng xoay Vụ Mùa (Mặc định)" },
+                                                            { value: "minimal", label: "Thanh nổi Mini (Không che màn hình)" },
+                                                            { value: "slide", label: "Trượt thẻ đơn (Mượt mà 60 FPS)" },
+                                                            { value: "pulse", label: "Hào quang nhịp thở (Phát sáng viền)" },
+                                                            { value: "none", label: "Tắt hoạt ảnh (Tức thì 0 delay)" }
+                                                        ]}
+                                                        className="w-full"
+                                                        buttonClassName="bg-white/80 dark:bg-black/30 border border-black/[0.08] dark:border-white/12 hover:border-primary/45 py-1.5 px-2.5 text-[11.5px]"
+                                                    />
                                                 </div>
-                                                <select
-                                                    value={orderSwitchAnim}
-                                                    onChange={(e) => {
-                                                        const val = e.target.value;
-                                                        setOrderSwitchAnim(val);
-                                                        localStorage.setItem("pos_order_switch_animation", val);
-                                                        try {
-                                                            const syncChan = new BroadcastChannel("pos_data_sync");
-                                                            syncChan.postMessage({ type: "UI_SETTING_UPDATED", key: "pos_order_switch_animation", value: val });
-                                                            syncChan.close();
-                                                        } catch { }
-                                                        window.dispatchEvent(new CustomEvent("pos_order_switch_anim_changed", { detail: val }));
-                                                        axios.post("/api/settings", { pos_order_switch_animation: val }).catch(() => { });
-                                                    }}
-                                                    className="w-full bg-white dark:bg-[#06140e] border border-slate-200 dark:border-white/15 text-slate-800 dark:text-slate-200 text-xs font-bold rounded-xl px-2.5 py-1.5 outline-none cursor-pointer focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all shadow-xs"
-                                                >
-                                                    <option value="ring">Vòng xoay Vụ Mùa (Mặc định)</option>
-                                                    <option value="minimal">Thanh nổi Mini (Không che màn hình)</option>
-                                                    <option value="slide">Trượt thẻ đơn (Mượt mà 60 FPS)</option>
-                                                    <option value="pulse">Hào quang nhịp thở (Phát sáng viền)</option>
-                                                    <option value="none">Tắt hoạt ảnh (Tức thì 0 delay)</option>
-                                                </select>
                                             </div>
 
-                                            {/* Layout Toggle */}
-                                            <button
-                                                onClick={() => {
-                                                    setIsActionMenuOpen(false);
-                                                    toggleSummaryLayout();
-                                                }}
-                                                className="flex items-center gap-2.5 px-3 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-amber-50 dark:hover:bg-amber-950/30 hover:text-[#8b6f47] dark:hover:text-[#d4a574] rounded-xl transition-all /80 pt-2"
-                                            >
-                                                {summaryLayoutMode === 'bottom' ? (
-                                                    <PanelRight size={16} className="text-[#8b6f47] dark:text-[#d4a574] shrink-0" />
-                                                ) : (
-                                                    <PanelBottom size={16} className="text-[#8b6f47] dark:text-[#d4a574] shrink-0" />
-                                                )}
-                                                <span>Chuyển bố cục: {summaryLayoutMode === 'bottom' ? 'Cột phải' : 'Ở dưới'}</span>
-                                            </button>
+                                            {/* Cài đặt hoạt động — Gom gọn trong 1 card mềm mại */}
+                                            <div className="space-y-1">
+                                                <span className="text-[9.5px] font-black uppercase tracking-widest text-muted-foreground px-1 block">
+                                                    Hoạt động
+                                                </span>
+                                                <div className="bg-white/40 dark:bg-white/[0.04] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] divide-y divide-black/[0.05] dark:divide-white/[0.07] overflow-hidden">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            const newVal = !keepOrderAfterSave;
+                                                            setKeepOrderAfterSave(newVal);
+                                                            localStorage.setItem("pos_keep_order_after_save", newVal ? "true" : "false");
+                                                            try {
+                                                                const syncChan = new BroadcastChannel('pos_data_sync');
+                                                                syncChan.postMessage({ type: 'UI_SETTING_UPDATED', key: 'pos_keep_order_after_save', value: newVal ? 'true' : 'false' });
+                                                                syncChan.close();
+                                                            } catch (e) { }
+                                                        }}
+                                                        className="flex items-center justify-between px-2.5 py-2 hover:bg-primary/[0.06] transition-colors w-full text-left cursor-pointer"
+                                                    >
+                                                        <div className="flex items-center gap-2.5 min-w-0">
+                                                            <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                                                                <ShoppingCart size={14} strokeWidth={2.4} />
+                                                            </div>
+                                                            <div className="flex flex-col min-w-0">
+                                                                <span className="font-black uppercase tracking-tight text-[10.5px] text-foreground/90 truncate">Ở lại đơn vừa lưu</span>
+                                                                <span className="text-[9px] font-semibold text-muted-foreground truncate">{keepOrderAfterSave ? "bật: giữ lại giỏ hàng" : "tắt: tự xóa giỏ hàng"}</span>
+                                                            </div>
+                                                        </div>
+                                                        <div className={cn(
+                                                            "w-8 h-4.5 rounded-full p-0.5 transition-colors duration-200 shrink-0 flex items-center",
+                                                            keepOrderAfterSave ? "bg-primary justify-end" : "bg-black/15 dark:bg-white/15 justify-start"
+                                                        )}>
+                                                            <div className="w-3.5 h-3.5 rounded-full bg-white shadow-2xs" />
+                                                        </div>
+                                                    </button>
+
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            const nextStyle = saveNoticeStyle === 'card' ? 'toast' : 'card';
+                                                            setSaveNoticeStyle(nextStyle);
+                                                            localStorage.setItem("pos_save_notice_style", nextStyle);
+                                                            try {
+                                                                const syncChan = new BroadcastChannel('pos_data_sync');
+                                                                syncChan.postMessage({ type: 'UI_SETTING_UPDATED', key: 'pos_save_notice_style', value: nextStyle });
+                                                                syncChan.close();
+                                                            } catch (e) { }
+                                                        }}
+                                                        className="flex items-center justify-between px-2.5 py-2 hover:bg-primary/[0.06] transition-colors w-full text-left cursor-pointer"
+                                                    >
+                                                        <div className="flex items-center gap-2.5 min-w-0">
+                                                            <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                                                                <Bell size={14} strokeWidth={2.4} />
+                                                            </div>
+                                                            <div className="flex flex-col min-w-0">
+                                                                <span className="font-black uppercase tracking-tight text-[10.5px] text-foreground/90 truncate">Kiểu báo lưu đơn</span>
+                                                                <span className="text-[9px] font-semibold text-muted-foreground truncate">{saveNoticeStyle === 'card' ? "thẻ nổi giữa màn hình" : "toast góc cũ"}</span>
+                                                            </div>
+                                                        </div>
+                                                        <div className={cn(
+                                                            "w-8 h-4.5 rounded-full p-0.5 transition-colors duration-200 shrink-0 flex items-center",
+                                                            saveNoticeStyle === 'card' ? "bg-primary justify-end" : "bg-black/15 dark:bg-white/15 justify-start"
+                                                        )}>
+                                                            <div className="w-3.5 h-3.5 rounded-full bg-white shadow-2xs" />
+                                                        </div>
+                                                    </button>
+                                                </div>
+                                            </div>
                                         </m.div>
                                     )}
                                 </AnimatePresence>
                             </div>
                         </div>
 
-                        <div className="flex-1 min-w-[8px]" />
-
-                        {/* Date/Time Display in Empty Space */}
-                        <div className="flex justify-end items-center mr-2 shrink-0">
-                            <HeavyClock variant="purchase" gpuDisabled={gpuDisabled} />
+                        {/* Unified Top-Right Status (#MỚI) + Clock Capsule (Synced with POS) */}
+                        <div className="flex justify-end items-center ml-auto shrink-0">
+                            <div
+                                style={buttonGlassStyle}
+                                className={cn(
+                                    "flex items-center rounded-full border h-9 overflow-hidden shrink-0 select-none transition-all duration-150",
+                                    !isGlassTheme && "bg-[#8b6f47]/[0.08] dark:bg-white/[0.06] border-[#8b6f47]/25 dark:border-white/15 shadow-xs"
+                                )}
+                            >
+                                <button
+                                    id="pos-order-date-btn"
+                                    type="button"
+                                    onClick={() => setIsOrderDatePickerOpen(prev => !prev)}
+                                    title="Bấm để chỉnh sửa / chọn ngày đơn hàng"
+                                    className="flex items-center gap-2 h-full pl-3.5 pr-3 hover:bg-primary/[0.06] dark:hover:bg-white/[0.06] transition-colors cursor-pointer text-left shrink-0"
+                                >
+                                    {(() => {
+                                        const originalDateStr = editingOriginalOrder?.date ? editingOriginalOrder.date.slice(0, 10) : '';
+                                        let isDateModified = false;
+                                        if (customOrderDate) {
+                                            if (!editingOriginalOrder) {
+                                                isDateModified = true;
+                                            } else if (customOrderDate !== originalDateStr) {
+                                                isDateModified = true;
+                                            }
+                                        }
+                                        if (!isDateModified && editingOriginalOrder?.date && editingOriginalOrder?.display_id) {
+                                            const idParts = editingOriginalOrder.display_id.split('.');
+                                            if (idParts.length >= 2) {
+                                                const dateInId = idParts.slice(1).join('.');
+                                                const dateSlash = dateInId.split('/');
+                                                if (dateSlash.length === 3) {
+                                                    const d = parseInt(dateSlash[0], 10);
+                                                    const m = parseInt(dateSlash[1], 10);
+                                                    const y = parseInt(dateSlash[2], 10);
+                                                    const oDate = new Date(editingOriginalOrder.date);
+                                                    const orderD = oDate.getDate();
+                                                    const orderM = oDate.getMonth() + 1;
+                                                    const orderY = oDate.getFullYear() % 100;
+                                                    if (orderD !== d || orderM !== m || orderY !== y) {
+                                                        isDateModified = true;
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        return (
+                                            <>
+                                                <span
+                                                    className={cn(
+                                                        "w-2 h-2 rounded-full shrink-0 transition-colors duration-150",
+                                                        isDateModified
+                                                            ? "bg-amber-600 dark:bg-amber-400"
+                                                            : editOrderId
+                                                                ? "bg-[#8b6f47] dark:bg-[#d4a574]"
+                                                                : "bg-primary dark:bg-emerald-400"
+                                                    )}
+                                                    style={{ backgroundColor: !isDateModified && !editOrderId && cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default' ? cartColorConfig.accentColor : undefined }}
+                                                />
+                                                <div className="flex flex-col justify-center leading-none min-w-0">
+                                                    <span
+                                                        className="text-[11px] font-black font-mono text-primary dark:text-[#e8dfd5] tracking-tight leading-tight tabular-nums whitespace-nowrap"
+                                                        style={{ color: cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default' ? cartColorConfig.accentColor : undefined }}
+                                                    >
+                                                        #{editingOriginalOrder?.display_id || editOrderId || 'MỚI'}
+                                                    </span>
+                                                    <div className="whitespace-nowrap">
+                                                        {(() => {
+                                                            if (isDateModified) {
+                                                                const timeStr = editingOriginalOrder?.date ? new Date(editingOriginalOrder.date).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) : new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+                                                                const activeDate = customOrderDate || originalDateStr;
+                                                                let dateStr = activeDate;
+                                                                if (activeDate) {
+                                                                    const p = activeDate.split('-');
+                                                                    dateStr = p.length === 3 ? `${p[2]}/${p[1]}` : activeDate;
+                                                                }
+                                                                return <span className="text-[7.5px] font-black text-amber-700 dark:text-amber-400 mt-0.5 tabular-nums leading-none uppercase block">{timeStr} - {dateStr} (ĐÃ SỬA)</span>;
+                                                            }
+                                                            if (editingOriginalOrder?.date) {
+                                                                return <span className="text-[7.5px] font-black text-[#8b6f47] dark:text-[#d4a574] mt-0.5 tabular-nums leading-none uppercase block">{new Date(editingOriginalOrder.date).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })} - {new Date(editingOriginalOrder.date).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" })}</span>;
+                                                            }
+                                                            return <span className="text-[7.5px] font-bold text-[#8b6f47]/70 dark:text-[#d4a574]/70 mt-0.5 leading-none uppercase block">{editOrderId ? 'ĐANG SỬA' : 'TẠO MỚI'}</span>;
+                                                        })()}
+                                                    </div>
+                                                </div>
+                                            </>
+                                        );
+                                    })()}
+                                </button>
+                                <div className="w-px h-5 bg-primary/15 dark:bg-white/15 shrink-0" />
+                                <HeavyClock variant="purchase" embedded gpuDisabled={gpuDisabled} />
+                            </div>
                         </div>
                     </div>
 
@@ -3065,20 +3094,40 @@ export default function Purchase() {
                     <div className="flex-1 flex gap-3 p-4 pt-0 pb-4 print:hidden min-h-0 relative">
                         {/* Left: Product Cart Section */}
                         <div className="flex flex-col min-h-0 flex-1 min-w-0 relative" style={{ contain: "layout style" }}>
+                            {(() => {
+                                const rawCartSurface = isGlassTheme
+                                    ? (cartColorConfig?.overlayColor && cartColorConfig.overlayColor !== 'default'
+                                        ? getCartOverlayStyle(cartColorConfig, transparentCartTable)
+                                        : dashboardGlassStyle)
+                                    : getCartOverlayStyle(cartColorConfig, transparentCartTable);
+                                const {
+                                    backdropFilter: cartBackdropFilter,
+                                    WebkitBackdropFilter: cartWebkitBackdropFilter,
+                                    background: cartSurfaceBg,
+                                    backgroundColor: cartSurfaceBgColor,
+                                    backgroundImage: cartSurfaceBgImg,
+                                    ...cartFrameNonBackdropStyle
+                                } = rawCartSurface || {};
+                                const staticBackdropStyle = {
+                                    ...(cartSurfaceBg ? { background: cartSurfaceBg } : {}),
+                                    ...(cartSurfaceBgColor ? { backgroundColor: cartSurfaceBgColor } : {}),
+                                    ...(cartSurfaceBgImg ? { backgroundImage: cartSurfaceBgImg } : {}),
+                                    ...(cartBackdropFilter ? { backdropFilter: cartBackdropFilter } : {}),
+                                    ...(cartWebkitBackdropFilter ? { WebkitBackdropFilter: cartWebkitBackdropFilter } : {}),
+                                    transform: 'translateZ(0)',
+                                    contain: 'strict',
+                                };
+                                return (
                             <div
                                 data-cart-frame="true"
                                 className={cn(
-                                    "pos-manga-cart-frame flex-1 overflow-hidden relative transition-[background-color,border-color,box-shadow] duration-200",
+                                    "pos-manga-cart-frame flex-1 overflow-hidden relative transition-[border-color,box-shadow] duration-200",
                                     isGlassTheme ? "rounded-[2rem]" : "rounded-3xl",
                                     cartColorConfig.enableBorder !== false ? "border" : "border-0",
                                     !isGlassTheme && (transparentCartTable && (!cartColorConfig?.overlayColor || cartColorConfig.overlayColor === 'default') ? "bg-card/30 dark:bg-card/25 shadow-[0_0_25px_rgba(139,111,71,0.15),0_8px_32px_rgba(139,111,71,0.1)] dark:shadow-[0_0_30px_rgba(212,165,116,0.18)]" : (!transparentCartTable ? "bg-transparent shadow-[0_0_25px_rgba(139,111,71,0.12),0_4px_20px_rgba(139,111,71,0.06)] dark:shadow-[0_0_28px_rgba(212,165,116,0.15)]" : "shadow-[0_0_25px_rgba(139,111,71,0.15),0_8px_32px_rgba(139,111,71,0.1)] dark:shadow-[0_0_30px_rgba(212,165,116,0.18)]"))
                                 )}
                                 style={{
-                                    ...(isGlassTheme
-                                        ? (cartColorConfig?.overlayColor && cartColorConfig.overlayColor !== 'default'
-                                            ? getCartOverlayStyle(cartColorConfig, transparentCartTable)
-                                            : dashboardGlassStyle)
-                                        : getCartOverlayStyle(cartColorConfig, transparentCartTable)),
+                                    ...cartFrameNonBackdropStyle,
                                     marginBottom: (summaryLayoutMode === 'sidebar' && !isSidebarExpanded && cartColorConfig?.splitFrameAboveBubbles)
                                         ? `${measuredBubbleHeight}px`
                                         : 0,
@@ -3088,6 +3137,25 @@ export default function Purchase() {
                                     boxShadow: getCartBoxShadow(cartColorConfig) || (isGlassTheme ? dashboardGlassStyle.boxShadow : undefined)
                                 }}
                             >
+                                {/* Static Glass Backdrop Layer (isolated sibling so scrolling NEVER re-blurs the frame!) */}
+                                <div
+                                    aria-hidden="true"
+                                    className="absolute inset-0 pointer-events-none z-0 rounded-[inherit]"
+                                    style={staticBackdropStyle}
+                                />
+                                {/* Static Background Decoration Layer (outside scroll container) */}
+                                <div
+                                    aria-hidden="true"
+                                    className="absolute inset-0 overflow-hidden rounded-[inherit] pointer-events-none z-0"
+                                    style={{ transform: 'translateZ(0)', contain: 'strict' }}
+                                >
+                                    <div className="absolute right-[-100px] bottom-[-100px] opacity-[0.02] dark:opacity-[0.04] text-[#4a7c59]">
+                                        <Sprout size={600} />
+                                    </div>
+                                    <div className="absolute left-[-50px] top-[-50px] opacity-[0.015] dark:opacity-[0.03] text-muted">
+                                        <Wheat size={400} />
+                                    </div>
+                                </div>
                                 <OrderSwitchOverlay
                                     isVisible={historyLoading}
                                     style={orderSwitchAnim}
@@ -3096,17 +3164,8 @@ export default function Purchase() {
                                     message="Đang đồng bộ dữ liệu..."
                                 />
                                 <div className="w-full h-full relative bg-transparent">
-                                    <div ref={cartScrollContainerRef} className="absolute top-0 left-0 right-0 overflow-y-scroll no-scrollbar-on-empty z-10 [scrollbar-gutter:stable] transition-[bottom] duration-250 ease-[cubic-bezier(0.16,1,0.3,1)]" style={{ bottom: (summaryLayoutMode === 'sidebar' && !isSidebarExpanded && !cartColorConfig?.splitFrameAboveBubbles) ? (cartColorConfig?.bubbleLayoutStyle === 'classic' ? "128px" : "98px") : 0 }}>
-                                        <div className={cn("w-full transition-colors relative group/decoration", (summaryLayoutMode === 'sidebar' && !isSidebarExpanded) ? "pb-4" : "pb-6")}>
-                                            {/* Background Decoration Layer */}
-                                            <div className="absolute inset-0 overflow-hidden rounded-2xl pointer-events-none">
-                                                <div className="absolute right-[-100px] bottom-[-100px] opacity-[0.02] dark:opacity-[0.04] group-hover/decoration:scale-110 transition-transform duration-[2000ms] text-[#4a7c59]">
-                                                    <Sprout size={600} />
-                                                </div>
-                                                <div className="absolute left-[-50px] top-[-50px] opacity-[0.015] dark:opacity-[0.03] group-hover/decoration:rotate-12 transition-transform duration-[3000ms] text-muted">
-                                                    <Wheat size={400} />
-                                                </div>
-                                            </div>
+                                    <div ref={cartScrollContainerRef} className="absolute top-0 left-0 right-0 overflow-y-scroll overscroll-contain no-scrollbar-on-empty z-10 [scrollbar-gutter:stable] transition-[bottom] duration-250 ease-[cubic-bezier(0.16,1,0.3,1)]" style={{ bottom: (summaryLayoutMode === 'sidebar' && !isSidebarExpanded && !cartColorConfig?.splitFrameAboveBubbles) ? (cartColorConfig?.bubbleLayoutStyle === 'classic' ? "128px" : "98px") : 0, willChange: 'scroll-position', transform: 'translateZ(0)', contain: 'layout paint style' }}>
+                                        <div className={cn("w-full transition-colors relative", (summaryLayoutMode === 'sidebar' && !isSidebarExpanded) ? "pb-4" : "pb-6")}>
                                             <table className="w-full text-left border-collapse table-fixed pos-manga-cart-table">
                                                 <colgroup>
                                                     <col style={{ width: "4%" }} />
@@ -3187,7 +3246,7 @@ export default function Purchase() {
                                                                     setShowQuickAddProduct(true);
                                                                 }}
                                                                 title="Tạo sản phẩm mới"
-                                                                className="w-8 h-8 rounded-xl bg-transparent text-primary dark:text-[#d4a574] border border-[#8b6f47]/25 dark:border-white/15 flex items-center justify-center mx-auto transition-all duration-200 group-hover/working-row:scale-110 hover:bg-primary hover:text-white dark:hover:bg-[#d4a574] dark:hover:text-black active:scale-95 cursor-pointer"
+                                                                className="w-8 h-8 rounded-xl bg-transparent text-primary dark:text-[#d4a574] border border-[#8b6f47]/25 dark:border-white/15 flex items-center justify-center mx-auto transition-all duration-200 group-hover/working-row:scale-110 hover:bg-primary hover:text-white dark:hover:bg-primary dark:hover:text-black active:scale-95 cursor-pointer"
                                                             >
                                                                 <Plus size={16} strokeWidth={2.5} />
                                                             </button>
@@ -3528,37 +3587,13 @@ export default function Purchase() {
                                                         </td>
                                                         <td className="py-2.5 px-2 text-center">
                                                             <div className="flex flex-col items-center gap-1 group/price relative group-hover/price:z-[500]">
-                                                                {workingItem.product && (
-                                                                    <div
-                                                                        className="absolute top-full left-1/2 -translate-x-1/2 mt-2 p-1
-                                                                                bg-[#ede8dc]/95 dark:bg-slate-900/95 backdrop-blur-2xl rounded-2xl border border-[#8b6f47]/30 dark:border-white/15 shadow-2xl shadow-[#8b6f47]/10 dark:shadow-black/50
-                                                                                flex items-stretch whitespace-nowrap z-[9999] 
-                                                                                opacity-0 group-hover/price:opacity-100 group-focus-within/price:opacity-100
-                                                                                transition-all duration-300 pointer-events-none -translate-y-2 group-hover/price:translate-y-0 group-focus-within/price:translate-y-0 ring-1 ring-black/5 dark:ring-white/5"
-                                                                    >
-                                                                        <div className="flex flex-col items-center px-3 py-1.5 hover:bg-black/5 dark:hover:bg-white/5 rounded-xl transition-colors">
-                                                                            <span className="text-[8.5px] uppercase font-black font-sans text-slate-500/80 dark:text-slate-400 leading-none mb-1 tracking-[0.1em]">
-                                                                                Vốn TB
-                                                                            </span>
-                                                                            <span className="text-xs font-black font-sans text-amber-700 dark:amber-300 tabular-nums leading-normal">
-                                                                                {formatNumber(workingItem.product.cost_price)}
-                                                                                <span className="text-[9px] ml-0.5 opacity-60">đ</span>
-                                                                            </span>
-                                                                        </div>
-                                                                        <div className="w-px my-1.5 bg-gradient-to-b from-transparent via-[#8b6f47]/20 dark:via-white/15 to-transparent" />
-                                                                        <div className="flex flex-col items-center px-3 py-1.5 hover:bg-black/5 dark:hover:bg-white/5 rounded-xl transition-colors">
-                                                                            <span className="text-[8.5px] uppercase font-black font-sans text-[#8b6f47] dark:text-[#d4a574] leading-none mb-1 tracking-[0.1em]">
-                                                                                Nhập cuối
-                                                                            </span>
-                                                                            <span className="text-xs font-black font-sans text-emerald-600 dark:text-emerald-400 tabular-nums leading-normal">
-                                                                                {formatNumber(workingItem.product.latest_cost_price || 0)}
-                                                                                <span className="text-[9px] ml-0.5 opacity-60">đ</span>
-                                                                            </span>
-                                                                        </div>
-                                                                        <div className="absolute bottom-full left-1/2 -translate-x-1/2 border-[5px] border-transparent border-b-[#ede8dc]/95 dark:border-b-slate-900/95 drop-shadow-xs" />
-                                                                    </div>
-                                                                )}
-                                                                <div className="relative w-full">
+                                                                <PriceCostTooltip
+                                                                    costPrice={workingItem.product?.cost_price || 0}
+                                                                    latestCostPrice={workingItem.product?.latest_cost_price || 0}
+                                                                    placement="bottom"
+                                                                    disabled={!workingItem.product}
+                                                                    className="relative w-full"
+                                                                >
                                                                     <input
                                                                         type="text"
                                                                         style={{ color: (cartColorConfig?.cartValuesColor && cartColorConfig.cartValuesColor !== 'default') ? cartColorConfig.cartValuesColor : undefined }}
@@ -3591,7 +3626,7 @@ export default function Purchase() {
                                                                             }
                                                                         }}
                                                                     />
-                                                                </div>
+                                                                </PriceCostTooltip>
                                                             </div>
                                                         </td>
                                                         <td style={{ color: (cartColorConfig?.cartValuesColor && cartColorConfig.cartValuesColor !== 'default') ? cartColorConfig.cartValuesColor : undefined }} className="py-2 px-2 text-right font-black font-sans text-slate-900 dark:text-white text-base leading-normal">
@@ -3930,11 +3965,11 @@ export default function Purchase() {
                                                                                         </div>
                                                                                     </div>
                                                                                     {item.ai_scanned && (
-                                                                                        <div className="mt-1 flex items-center gap-1.5 z-10 w-fit">
+                                                                                        <div className="mt-1.5 flex items-center gap-1.5 z-10 w-fit">
                                                                                             {item.ai_matched_status === 'matched' ? (
-                                                                                                <span className="px-1.5 py-0.5 rounded bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-[9px] font-black flex items-center gap-1 border border-emerald-500/20 shadow-xs">
-                                                                                                    <Sparkles size={10} className="text-emerald-500 dark:text-emerald-400 shrink-0" />
-                                                                                                    <span className="truncate max-w-[320px]">AI Tự khớp: "{item.ai_original_name}"</span>
+                                                                                                <span className="px-3 py-1 rounded-full bg-primary/12 dark:bg-primary/20 text-primary text-xs font-extrabold flex items-center gap-2 border border-primary/25 dark:border-primary/35 shadow-xs w-fit">
+                                                                                                    <Sparkles size={13} className="text-primary shrink-0" />
+                                                                                                    <span className="truncate max-w-[380px]">AI Tự khớp: "{item.ai_original_name}"</span>
                                                                                                     <button
                                                                                                         type="button"
                                                                                                         onClick={(e) => {
@@ -3943,16 +3978,16 @@ export default function Purchase() {
                                                                                                             delete newCart[idx].ai_scanned;
                                                                                                             setCart(newCart);
                                                                                                         }}
-                                                                                                        className="hover:bg-emerald-500/20 rounded p-0.5 text-emerald-700 dark:text-emerald-300 transition-all inline-flex items-center justify-center ml-1"
+                                                                                                        className="w-5 h-5 rounded-full bg-primary/15 hover:bg-primary text-primary hover:text-white transition-all inline-flex items-center justify-center ml-0.5 cursor-pointer shrink-0"
                                                                                                         title="Xác nhận khớp đúng"
                                                                                                     >
-                                                                                                        <Check size={10} strokeWidth={3} />
+                                                                                                        <Check size={12} strokeWidth={3} />
                                                                                                     </button>
                                                                                                 </span>
                                                                                             ) : (
-                                                                                                <span className="px-1.5 py-0.5 rounded bg-amber-500/10 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 text-[9px] font-black flex items-center gap-1 border border-amber-500/20 shadow-xs">
-                                                                                                    <AlertCircle size={10} className="text-amber-500 dark:text-amber-400 shrink-0" />
-                                                                                                    <span className="truncate max-w-[320px]">AI không khớp được: "{item.ai_original_name}"</span>
+                                                                                                <span className="px-3 py-1 rounded-full bg-amber-500/15 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 text-xs font-extrabold flex items-center gap-2 border border-amber-500/35 dark:border-amber-400/40 shadow-xs w-fit">
+                                                                                                    <AlertCircle size={13} className="text-amber-600 dark:text-amber-400 shrink-0" />
+                                                                                                    <span className="truncate max-w-[380px]">AI không khớp được: "{item.ai_original_name}"</span>
                                                                                                     <button
                                                                                                         type="button"
                                                                                                         onClick={(e) => {
@@ -3961,10 +3996,10 @@ export default function Purchase() {
                                                                                                             delete newCart[idx].ai_scanned;
                                                                                                             setCart(newCart);
                                                                                                         }}
-                                                                                                        className="hover:bg-amber-500/20 rounded p-0.5 text-amber-700 dark:text-amber-300 transition-all inline-flex items-center justify-center ml-1"
+                                                                                                        className="w-5 h-5 rounded-full bg-amber-500/20 hover:bg-amber-600 text-amber-800 dark:text-amber-200 hover:text-white transition-all inline-flex items-center justify-center ml-0.5 cursor-pointer shrink-0"
                                                                                                         title="Bỏ qua cảnh báo"
                                                                                                     >
-                                                                                                        <X size={10} strokeWidth={3} />
+                                                                                                        <X size={12} strokeWidth={3} />
                                                                                                     </button>
                                                                                                 </span>
                                                                                             )}
@@ -4250,7 +4285,7 @@ export default function Purchase() {
                                                                                 tabIndex={-1}
                                                                                 onMouseDown={(e) => e.preventDefault()}
                                                                                 onClick={() => updateCartItem(idx, 'quantity', (Number(item.quantity) || 0) + 1)}
-                                                                                className="w-5 h-[15px] rounded-md flex items-center justify-center bg-[#2d5016]/10 dark:bg-emerald-500/15 text-[#2d5016] dark:text-emerald-300 hover:bg-[#2d5016] hover:text-white dark:hover:bg-emerald-500 dark:hover:text-slate-950 active:scale-90 transition-all cursor-pointer"
+                                                                                className="w-5 h-[15px] rounded-md flex items-center justify-center bg-[#2d5016]/10 dark:bg-emerald-500/15 text-[#2d5016] dark:text-emerald-300 hover:bg-primary hover:text-white dark:hover:bg-emerald-500 dark:hover:text-slate-950 active:scale-90 transition-all cursor-pointer"
                                                                                 title="Tăng số lượng (+1)"
                                                                             >
                                                                                 <ChevronUp size={11} strokeWidth={3} />
@@ -4260,54 +4295,33 @@ export default function Purchase() {
                                                                                 tabIndex={-1}
                                                                                 onMouseDown={(e) => e.preventDefault()}
                                                                                 onClick={() => updateCartItem(idx, 'quantity', (Number(item.quantity) || 0) - 1)}
-                                                                                className="w-5 h-[15px] rounded-md flex items-center justify-center bg-[#2d5016]/10 dark:bg-emerald-500/15 text-[#2d5016] dark:text-emerald-300 hover:bg-[#2d5016] hover:text-white dark:hover:bg-emerald-500 dark:hover:text-slate-950 active:scale-90 transition-all cursor-pointer"
+                                                                                className="w-5 h-[15px] rounded-md flex items-center justify-center bg-[#2d5016]/10 dark:bg-emerald-500/15 text-[#2d5016] dark:text-emerald-300 hover:bg-primary hover:text-white dark:hover:bg-emerald-500 dark:hover:text-slate-950 active:scale-90 transition-all cursor-pointer"
                                                                                 title="Giảm số lượng (-1)"
                                                                             >
                                                                                 <ChevronDown size={11} strokeWidth={3} />
                                                                             </button>
                                                                         </div>
                                                                         <button
+                                                                            type="button"
                                                                             tabIndex={-1}
-                                                                            className="absolute -top-2.5 -right-2.5 w-6 h-6 flex items-center justify-center bg-white/40 dark:bg-black/20 text-[#8b6f47] dark:text-emerald-400 rounded-full  border border-white/50 dark:border-white/10 hover:bg-white/60 active:scale-90 z-[70] transition-all hover:scale-110 opacity-0 group-hover/qty:opacity-100"
+                                                                            onMouseDown={(e) => e.preventDefault()}
+                                                                            className="absolute top-1/2 -translate-y-1/2 left-full ml-1.5 w-6 h-6 flex items-center justify-center bg-white/90 dark:bg-slate-800/90 text-[#8b6f47] dark:text-emerald-400 rounded-full border border-[#8b6f47]/25 dark:border-white/15 shadow-sm hover:bg-rose-500 hover:text-white hover:border-rose-500 active:scale-90 z-[70] transition-all hover:scale-110 opacity-0 group-hover/qty:opacity-100 group-focus-within/qty:opacity-100 cursor-pointer before:content-[''] before:absolute before:-left-2.5 before:inset-y-[-4px] before:w-3"
                                                                             onClick={() => updateCartItem(idx, 'quantity', item.quantity * -1)}
                                                                             title="Đổi thành Trả Hàng (Âm)"
                                                                         >
-                                                                            <RotateCcw size={10} strokeWidth={3} />
+                                                                            <RotateCcw size={11} strokeWidth={3} />
                                                                         </button>
                                                                     </div>
                                                                 </td>
-                                                                <td className="py-2 px-2 text-right text-slate-900 dark:text-white font-black text-lg relative hover:z-[4000] focus-within:z-[4000]">
-                                                                    <div className="flex flex-col items-center gap-1 group/price relative z-[10] group-hover/price:z-[4000] group-focus-within/price:z-[4000]">
-                                                                        {products.find(p => p.id === item.product_id) && (
-                                                                            <div
-                                                                                className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 p-1
-                                                                                            bg-[#fbf9f4]/95 dark:bg-slate-900/95 backdrop-blur-2xl rounded-2xl border border-[#8b6f47]/30 dark:border-white/15 shadow-2xl shadow-[#8b6f47]/10 dark:shadow-black/50
-                                                                                            flex items-stretch whitespace-nowrap z-[9999] 
-                                                                                            opacity-0 group-hover/price:opacity-100 group-focus-within/price:opacity-100
-                                                                                            transition-all duration-300 pointer-events-none translate-y-2 group-hover/price:translate-y-0 group-focus-within/price:translate-y-0 ring-1 ring-black/5 dark:ring-white/5"
-                                                                            >
-                                                                                <div className="flex flex-col items-center px-4 py-2 hover:bg-black/5 dark:hover:bg-white/5 rounded-xl transition-colors">
-                                                                                    <span className="text-[9px] uppercase font-black text-slate-500/80 dark:text-slate-400 leading-none mb-1.5 tracking-[0.1em]">
-                                                                                        Vốn TB
-                                                                                    </span>
-                                                                                    <span className="text-sm font-black text-amber-700 dark:text-amber-300 tabular-nums">
-                                                                                        {formatNumber(products.find(p => p.id === item.product_id)?.cost_price || 0)}
-                                                                                        <span className="text-[10px] ml-1 opacity-60">đ</span>
-                                                                                    </span>
-                                                                                </div>
-                                                                                <div className="w-px my-2 bg-gradient-to-b from-transparent via-[#8b6f47]/20 dark:via-white/15 to-transparent" />
-                                                                                <div className="flex flex-col items-center px-4 py-2 hover:bg-black/5 dark:hover:bg-white/5 rounded-xl transition-colors">
-                                                                                    <span className="text-[9px] uppercase font-black text-[#8b6f47] dark:text-[#d4a574] leading-none mb-1.5 tracking-[0.1em]">
-                                                                                        Nhập cuối
-                                                                                    </span>
-                                                                                    <span className="text-sm font-black text-emerald-600 dark:text-emerald-400 tabular-nums">
-                                                                                        {formatNumber(products.find(p => p.id === item.product_id)?.latest_cost_price || 0)}
-                                                                                        <span className="text-[10px] ml-1 opacity-60">đ</span>
-                                                                                    </span>
-                                                                                </div>
-                                                                                <div className="absolute top-full left-1/2 -translate-x-1/2 border-[6px] border-transparent border-t-[#fbf9f4]/95 dark:border-t-slate-900/95 drop-shadow-xs" />
-                                                                            </div>
-                                                                        )}
+                                                                <td className="py-2 px-2 text-right text-slate-900 dark:text-white font-black text-lg relative">
+                                                                    <div className="flex flex-col items-center gap-1 group/price relative">
+                                                                        <PriceCostTooltip
+                                                                            costPrice={products.find(p => p.id === item.product_id)?.cost_price || 0}
+                                                                            latestCostPrice={products.find(p => p.id === item.product_id)?.latest_cost_price || 0}
+                                                                            placement="top"
+                                                                            disabled={!products.find(p => p.id === item.product_id)}
+                                                                            className="w-full"
+                                                                        >
                                                                         <div className={cn("relative w-full group/price transition-all", cartColorConfig?.enableTextPills && "rounded-2xl border shadow-xs")} style={cartColorConfig?.enableTextPills ? getCartTextPillStyle(cartColorConfig, 'price') : undefined}>
                                                                             <input
                                                                                 type="text"
@@ -4370,6 +4384,7 @@ export default function Purchase() {
                                                                                 </div>
                                                                             )}
                                                                         </div>
+                                                                        </PriceCostTooltip>
                                                                     </div>
                                                                 </td>
                                                                 <td className="py-2 px-4 text-right">
@@ -4466,6 +4481,8 @@ export default function Purchase() {
 
                                 </div>
                             </div>
+                                );
+                            })()}
 
                             {/* Floating Bubbles - Positioned cleanly below the cart frame when sidebar is collapsed */}
                             <AnimatePresence initial={false}>
@@ -4506,7 +4523,7 @@ export default function Purchase() {
                                     <div
                                         id="purchase-bottom-summary-resizer"
                                         onMouseDown={handleStartResizeBottom}
-                                        className="w-full h-3 -mt-3.5 mb-1 cursor-row-resize flex items-center justify-center group/resize-bar hover:bg-[#8b6f47]/10 transition-colors rounded-t-full"
+                                        className="w-full h-3 -mt-3.5 mb-1 cursor-row-resize flex items-center justify-center group/resize-bar hover:bg-primary/10 transition-colors rounded-t-full"
                                         title="Kéo để chỉnh độ cao thanh tổng kết"
                                     >
                                         <div className={cn(
@@ -4978,7 +4995,7 @@ export default function Purchase() {
                                             pointerEvents: isSidebarExpanded ? "auto" : "none",
                                         }}
                                         className={cn(
-                                            "transform-gpu absolute inset-y-1 right-1 w-[352px] flex flex-col p-3.5 z-20",
+                                            "manga-pos-expanded-panel transform-gpu absolute inset-y-1 right-1 w-[352px] flex flex-col p-3.5 z-20",
                                             isGlassTheme
                                                 ? "border rounded-[2rem]"
                                                 : "bg-transparent border-2 border-[#8b6f47]/30 dark:border-[#d4a574]/20 rounded-3xl shadow-2xl shadow-[#8b6f47]/10 dark:shadow-black/50"
@@ -4987,7 +5004,7 @@ export default function Purchase() {
                                                 {/* Close Button */}
                                                 <m.button
                                                     onClick={() => setIsSidebarExpanded(false)}
-                                                    className="absolute -left-5 top-7 w-9 h-9 bg-[#f6f2ea] dark:bg-[#151311] hover:bg-[#8b6f47] hover:text-white dark:hover:bg-[#d4a574] dark:hover:text-slate-900 rounded-full flex items-center justify-center text-[#8b6f47] dark:text-[#d4a574] border-2 border-[#8b6f47]/40 dark:border-[#d4a574]/40 z-[60] shadow-md hover:border-[#8b6f47] dark:hover:border-[#d4a574] transition-all cursor-pointer"
+                                                    className="absolute -left-5 top-7 w-9 h-9 bg-[#f6f2ea] dark:bg-[#151311] hover:bg-primary hover:text-white dark:hover:bg-primary dark:hover:text-slate-900 rounded-full flex items-center justify-center text-[#8b6f47] dark:text-[#d4a574] border-2 border-[#8b6f47]/40 dark:border-[#d4a574]/40 z-[60] shadow-md hover:border-primary dark:hover:border-primary transition-all cursor-pointer"
                                                     title="Thu gọn bảng thanh toán"
                                                 >
                                                     <ChevronRight size={18} strokeWidth={3.5} />
@@ -5005,7 +5022,7 @@ export default function Purchase() {
                                                                     partnerInputRef.current?.focus();
                                                                 }
                                                             }}
-                                                            className="bg-transparent p-3 rounded-2xl border border-[#8b6f47]/25 dark:border-[#d4a574]/20 shadow-sm hover:border-[#2d5016]/40 dark:hover:border-emerald-500/40 transition-colors cursor-pointer relative overflow-hidden"
+                                                            className="bg-transparent p-3 rounded-2xl border border-[#8b6f47]/25 dark:border-[#d4a574]/20 shadow-sm hover:border-primary/40 dark:hover:border-emerald-500/40 transition-colors cursor-pointer relative overflow-hidden"
                                                         >
                                                             <Sprout className="absolute -right-3 -bottom-3 w-20 h-20 text-[#2d5016]/5 dark:text-emerald-400/5 -rotate-12 pointer-events-none select-none" />
                                                             <div className="flex-1 min-w-0 relative z-10">
@@ -5087,20 +5104,20 @@ export default function Purchase() {
 
                                                         {/* ROWS: NỢ TRƯỚC / NỢ HIỆN TẠI / GỬI KHO */}
                                                         <div className="space-y-2">
-                                                            <div className="flex justify-between items-center bg-transparent border border-[#8b6f47]/20 dark:border-[#d4a574]/20 p-2.5 px-3.5 rounded-xl shadow-2xs hover:border-[#8b6f47]/35 transition-colors">
+                                                            <div className="flex justify-between items-center bg-transparent border border-[#8b6f47]/20 dark:border-[#d4a574]/20 p-2.5 px-3.5 rounded-xl shadow-2xs hover:border-primary/35 transition-colors">
                                                                 <span className="text-[10px] font-black text-[#8b6f47] dark:text-[#d4a574] uppercase tracking-wider">NỢ TRƯỚC ĐƠN:</span>
                                                                 <span className="font-black text-sm text-rose-600 dark:text-rose-400 tabular-nums">{formatNumber(oldDebt)}</span>
                                                             </div>
 
                                                             {selectedPartner && (
-                                                                <div className="flex justify-between items-center bg-transparent border border-[#8b6f47]/20 dark:border-[#d4a574]/20 p-2.5 px-3.5 rounded-xl shadow-2xs hover:border-[#8b6f47]/35 transition-colors">
+                                                                <div className="flex justify-between items-center bg-transparent border border-[#8b6f47]/20 dark:border-[#d4a574]/20 p-2.5 px-3.5 rounded-xl shadow-2xs hover:border-primary/35 transition-colors">
                                                                     <span className="text-[10px] font-black text-[#8b6f47] dark:text-[#d4a574] uppercase tracking-wider">NỢ HIỆN TẠI:</span>
                                                                     <span className="font-black text-sm text-amber-600 dark:text-amber-400 tabular-nums">{formatNumber(selectedPartner.debt_balance || 0)}</span>
                                                                 </div>
                                                             )}
 
                                                             {/* Consignment Order Toggle */}
-                                                            <div className="flex justify-between items-center bg-transparent border border-[#8b6f47]/20 dark:border-[#d4a574]/20 p-2.5 px-3.5 rounded-xl shadow-2xs hover:border-[#8b6f47]/35 transition-colors">
+                                                            <div className="flex justify-between items-center bg-transparent border border-[#8b6f47]/20 dark:border-[#d4a574]/20 p-2.5 px-3.5 rounded-xl shadow-2xs hover:border-primary/35 transition-colors">
                                                                 <div className="flex items-center gap-2">
                                                                     <Warehouse size={16} className="text-[#8b6f47] dark:text-[#d4a574]" />
                                                                     <span className="text-[10px] font-black text-[#8b6f47] dark:text-[#d4a574] uppercase tracking-wider">ĐƠN HÀNG GỬI KHO:</span>
@@ -5241,7 +5258,7 @@ export default function Purchase() {
                                                                 disabled={cart.length === 0}
                                                                 onClick={handleHold}
                                                                 style={getButtonComputedStyle(cartColorConfig, 'hold')}
-                                                                className="flex-1 bg-transparent text-[#8b6f47] dark:text-[#d4a574] border-2 border-[#8b6f47]/35 dark:border-[#d4a574]/35 hover:bg-[#8b6f47] hover:text-white rounded-xl font-black py-2.5 text-sm uppercase tracking-widest flex items-center justify-center gap-1.5 transition-colors shadow-xs disabled:opacity-40 cursor-pointer"
+                                                                className="flex-1 bg-transparent text-[#8b6f47] dark:text-[#d4a574] border-2 border-[#8b6f47]/35 dark:border-[#d4a574]/35 hover:bg-primary hover:text-white rounded-xl font-black py-2.5 text-sm uppercase tracking-widest flex items-center justify-center gap-1.5 transition-colors shadow-xs disabled:opacity-40 cursor-pointer"
                                                             >
                                                                 <DynamicIcon id="purchase.hold_btn" defaultIcon={Pause} label="Nút Tạm Lưu Đơn Nhập" size={18} strokeWidth={2.5} />
                                                                 <span>TẠM</span>
@@ -5250,7 +5267,7 @@ export default function Purchase() {
                                                                 disabled={cart.length === 0 || loading}
                                                                 onClick={() => handleSave(false)}
                                                                 style={getButtonComputedStyle(cartColorConfig, 'save')}
-                                                                className="flex-1 bg-transparent text-[#2d5016] dark:text-emerald-400 border-2 border-[#2d5016]/40 dark:border-emerald-500/40 hover:bg-[#2d5016] hover:text-white dark:hover:bg-emerald-600 rounded-xl font-black py-2.5 text-sm uppercase tracking-widest flex items-center justify-center gap-1.5 transition-colors shadow-xs disabled:opacity-40 cursor-pointer"
+                                                                className="flex-1 bg-transparent text-[#2d5016] dark:text-emerald-400 border-2 border-[#2d5016]/40 dark:border-emerald-500/40 hover:bg-primary hover:text-white dark:hover:bg-emerald-600 rounded-xl font-black py-2.5 text-sm uppercase tracking-widest flex items-center justify-center gap-1.5 transition-colors shadow-xs disabled:opacity-40 cursor-pointer"
                                                             >
                                                                 <DynamicIcon id="purchase.save_btn" defaultIcon={Save} label="Nút Lưu Đơn Nhập" size={18} strokeWidth={2.5} />
                                                                 <span>LƯU</span>
@@ -5302,40 +5319,8 @@ export default function Purchase() {
                                             visibility: !isSidebarExpanded ? "visible" : "hidden",
                                             pointerEvents: !isSidebarExpanded ? "auto" : "none",
                                         }}
-                                        className="transform-gpu absolute inset-y-1 right-1 w-[56px] flex flex-col items-center py-5 gap-4 z-10 no-print bg-transparent"
+                                        className="manga-pos-right-rail transform-gpu absolute inset-y-1 right-1 w-[56px] flex flex-col items-center py-5 gap-4 z-10 no-print bg-transparent"
                                     >
-                                                {/* Supplier Status Mini */}
-                                                <div
-                                                    onClick={() => {
-                                                        if (selectedPartner) {
-                                                            setEditingPartner(selectedPartner);
-                                                            setIsPartnerEditModalOpen(true);
-                                                        } else {
-                                                            partnerInputRef.current?.focus();
-                                                        }
-                                                    }}
-                                                    style={buttonGlassStyle}
-                                                    className={cn(
-                                                        "w-12 h-12 rounded-2xl flex items-center justify-center transition-all relative cursor-pointer",
-                                                        isGlassTheme
-                                                            ? "border hover:border-primary/45 hover:brightness-105 text-[#2d5016] dark:text-emerald-400"
-                                                            : cn(
-                                                                "border-2 shadow-md shadow-[#8b6f47]/5",
-                                                                selectedPartner
-                                                                    ? "bg-transparent text-[#2d5016] dark:text-emerald-400 border-[#8b6f47]/35 dark:border-[#d4a574]/35 hover:border-[#2d5016] dark:hover:border-emerald-400 hover:bg-[#8b6f47]/10"
-                                                                    : "bg-transparent text-[#8b6f47]/70 dark:text-[#d4a574]/70 border-[#8b6f47]/25 dark:border-[#d4a574]/25 hover:bg-black/5 dark:hover:bg-white/10"
-                                                            )
-                                                    )}
-                                                    title={selectedPartner ? `NCC: ${selectedPartner.name}` : "Chưa chọn NCC"}
-                                                >
-                                                    <Sprout size={21} />
-                                                    {selectedPartner && (
-                                                        <div className="absolute -top-1.5 -right-2 bg-gradient-to-tr from-[#2d5016] to-emerald-600 text-white text-[9px] font-black tracking-wider px-2 py-0.5 rounded-full border border-white/40 shadow-xs z-20">
-                                                            #{selectedPartner.id}
-                                                        </div>
-                                                    )}
-                                                </div>
-
                                                 {/* Toggle Button */}
                                                 <div className="flex-1 flex items-center justify-center w-full min-h-[60px] relative">
                                                     <button
@@ -5345,7 +5330,7 @@ export default function Purchase() {
                                                             "w-12 h-12 rounded-2xl flex items-center justify-center transition-all cursor-pointer",
                                                             isGlassTheme
                                                                 ? "border text-[#2d5016] dark:text-emerald-400 hover:border-primary/45 hover:brightness-105"
-                                                                : "bg-transparent text-[#8b6f47] dark:text-[#d4a574] hover:text-[#2d5016] dark:hover:text-emerald-400 border-2 border-[#8b6f47]/30 dark:border-[#d4a574]/30 hover:border-[#2d5016] dark:hover:border-emerald-400 shadow-md shadow-[#8b6f47]/5 hover:bg-black/5 dark:hover:bg-white/10"
+                                                                : "bg-transparent text-[#8b6f47] dark:text-[#d4a574] hover:text-primary dark:hover:text-emerald-400 border-2 border-[#8b6f47]/30 dark:border-[#d4a574]/30 hover:border-primary dark:hover:border-emerald-400 shadow-md shadow-[#8b6f47]/5 hover:bg-black/5 dark:hover:bg-white/10"
                                                         )}
                                                         title="Mở rộng bảng thanh toán"
                                                     >
@@ -5363,7 +5348,7 @@ export default function Purchase() {
                                                             "w-12 h-12 rounded-2xl flex items-center justify-center transition-all disabled:opacity-40 cursor-pointer",
                                                             isGlassTheme
                                                                 ? "border text-foreground hover:text-primary hover:border-primary/40 hover:brightness-105"
-                                                                : "bg-transparent text-[#8b6f47] dark:text-[#d4a574] border-2 border-[#8b6f47]/30 dark:border-[#d4a574]/30 hover:border-[#2d5016] dark:hover:border-emerald-400 hover:text-[#2d5016] shadow-md shadow-[#8b6f47]/5 hover:bg-black/5 dark:hover:bg-white/10"
+                                                                : "bg-transparent text-[#8b6f47] dark:text-[#d4a574] border-2 border-[#8b6f47]/30 dark:border-[#d4a574]/30 hover:border-primary dark:hover:border-emerald-400 hover:text-primary shadow-md shadow-[#8b6f47]/5 hover:bg-black/5 dark:hover:bg-white/10"
                                                         )}
                                                         title="Tạm đơn [F4]"
                                                     >
@@ -5377,7 +5362,7 @@ export default function Purchase() {
                                                             "w-12 h-12 rounded-2xl flex items-center justify-center transition-all disabled:opacity-40 cursor-pointer",
                                                             isGlassTheme
                                                                 ? "border text-[#2d5016] dark:text-emerald-400 hover:border-primary/45 hover:brightness-105"
-                                                                : "bg-transparent text-[#2d5016] dark:text-emerald-400 border-2 border-[#8b6f47]/30 dark:border-[#d4a574]/30 hover:border-[#2d5016] dark:hover:border-emerald-400 hover:bg-emerald-500/10 shadow-md shadow-[#8b6f47]/5 hover:bg-black/5 dark:hover:bg-white/10"
+                                                                : "bg-transparent text-[#2d5016] dark:text-emerald-400 border-2 border-[#8b6f47]/30 dark:border-[#d4a574]/30 hover:border-primary dark:hover:border-emerald-400 hover:bg-emerald-500/10 shadow-md shadow-[#8b6f47]/5 hover:bg-black/5 dark:hover:bg-white/10"
                                                         )}
                                                         title="Lưu đơn [Ctrl+S]"
                                                     >
@@ -5489,7 +5474,7 @@ export default function Purchase() {
                                                                 stiffness: 400,
                                                                 damping: 30
                                                             }}
-                                                            className="bg-white/90 dark:bg-[#25201b] border border-[#8b6f47]/25 dark:border-white/10 rounded-3xl p-4 hover:border-[#8b6f47]/50 transition-all group shadow-sm hover:shadow-lg"
+                                                            className="bg-white/90 dark:bg-[#25201b] border border-[#8b6f47]/25 dark:border-white/10 rounded-3xl p-4 hover:border-primary/50 transition-all group shadow-sm hover:shadow-lg"
                                                         >
                                                             <div className="flex justify-between items-start mb-3">
                                                                 <div className="flex-1 min-w-0 pr-2">
@@ -5615,182 +5600,22 @@ export default function Purchase() {
                         }}
                     />
 
-                    <AnimatePresence>
-                        {isScanModalOpen && (
-                            <Portal>
-                                <div className="fixed inset-0 z-[500000] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
-                                    <m.div
-                                        initial={{ opacity: 0 }}
-                                        animate={{ opacity: 1 }}
-                                        exit={{ opacity: 0 }}
-                                        className="fixed inset-0"
-                                        onClick={() => {
-                                            setIsScanModalOpen(false);
-                                            setScannedImages([]);
-                                        }}
-                                    />
-                                    <m.div
-                                        initial={{ opacity: 0, scale: 0.95, y: 10 }}
-                                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                                        exit={{ opacity: 0, scale: 0.95, y: 10 }}
-                                        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                                        className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white w-full max-w-lg rounded-3xl border border-slate-200 dark:border-slate-700/80 shadow-2xl dark:shadow-[0_20px_60px_rgba(0,0,0,0.9)] flex flex-col relative z-10 overflow-hidden max-h-[90vh]"
-                                    >
-                                        {/* Modal Header */}
-                                        <m.div
-                                            initial={{ opacity: 0, y: -10 }}
-                                            animate={{ opacity: 1, y: 0 }}
-                                            className="p-4 px-5 flex items-center justify-between border-b border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-800/80 shrink-0"
-                                        >
-                                            <div className="flex items-center gap-3">
-                                                <div className="w-10 h-10 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 rounded-2xl flex items-center justify-center border border-emerald-500/20 shadow-sm">
-                                                    <Bot size={20} />
-                                                </div>
-                                                <div className="flex flex-col min-w-0">
-                                                    <h3 className="text-base font-black text-foreground uppercase tracking-tight leading-relaxed py-0.5 truncate">
-                                                        Quét Hóa Đơn Bằng AI
-                                                    </h3>
-                                                    <p className="text-muted-foreground text-[10px] font-bold uppercase tracking-widest mt-0.5">Tự động nhận dạng & thêm vào giỏ bằng Gemini</p>
-                                                </div>
-                                            </div>
-                                            <button
-                                                onClick={() => {
-                                                    setIsScanModalOpen(false);
-                                                    setScannedImages([]);
-                                                }}
-                                                className="w-8 h-8 flex items-center justify-center rounded-xl bg-black/5 dark:bg-white/5 hover:bg-rose-500 hover:text-white text-muted-foreground transition-colors"
-                                            >
-                                                <X size={16} strokeWidth={2.5} />
-                                            </button>
-                                        </m.div>
-
-                                        {/* Modal Content */}
-                                        <div className="p-6 overflow-y-auto flex-1 space-y-6 custom-scrollbar">
-                                            {/* API Key Configuration if missing */}
-                                            {!settings.gemini_api_key && (
-                                                <div className="p-4 bg-amber-500/10 border border-amber-500/20 dark:border-amber-500/30 rounded-2xl space-y-2">
-                                                    <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400 font-black text-xs uppercase">
-                                                        <AlertTriangle size={16} /> Cần cấu hình API Key
-                                                    </div>
-                                                    <p className="text-xs text-slate-600 dark:text-slate-400">
-                                                        Vui lòng nhập <strong>Gemini API Key</strong> của bạn để tiếp tục.
-                                                    </p>
-                                                    <input
-                                                        type="password"
-                                                        value={scanApiKey}
-                                                        onChange={(e) => setScanApiKey(e.target.value)}
-                                                        placeholder="Nhập Gemini API Key..."
-                                                        className="w-full p-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-mono outline-none focus:border-emerald-500 text-slate-900 dark:text-white focus:ring-1 focus:ring-emerald-500/35 transition-all"
-                                                    />
-                                                </div>
-                                            )}
-
-                                            <div className="space-y-4 flex flex-col">
-                                                <div
-                                                    onDragOver={(e) => e.preventDefault()}
-                                                    onDrop={(e) => {
-                                                        e.preventDefault();
-                                                        if (e.dataTransfer?.files?.length) {
-                                                            const imgFiles = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'));
-                                                            if (imgFiles.length > 0) {
-                                                                const promises = imgFiles.map(file => new Promise(resolve => {
-                                                                    const reader = new FileReader();
-                                                                    reader.onloadend = () => resolve(reader.result);
-                                                                    reader.readAsDataURL(file);
-                                                                }));
-                                                                Promise.all(promises).then(results => {
-                                                                    setScannedImages(prev => [...prev, ...results]);
-                                                                    setToast({ message: `Đã thêm ${imgFiles.length} ảnh thả vào!`, type: 'success' });
-                                                                });
-                                                            }
-                                                        }
-                                                    }}
-                                                    className="flex-1 flex flex-col justify-center items-center border-2 border-dashed border-slate-200 dark:border-slate-700/80 hover:border-emerald-500/50 rounded-[2rem] p-6 bg-slate-50/50 dark:bg-slate-800/20 min-h-[260px] relative overflow-hidden group transition-all duration-300"
-                                                >
-                                                    {scannedImages.length > 0 ? (
-                                                        <div className="w-full h-full flex flex-col space-y-4">
-                                                            <div className="grid grid-cols-3 gap-3 max-h-[240px] overflow-y-auto p-1 custom-scrollbar">
-                                                                {scannedImages.map((img, index) => (
-                                                                    <div key={index} className="relative aspect-square rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700/80 group/thumb shadow-sm">
-                                                                        <img src={img} alt={`Preview ${index + 1}`} className="w-full h-full object-cover" />
-                                                                        <button
-                                                                            type="button"
-                                                                            onClick={() => setScannedImages(prev => prev.filter((_, i) => i !== index))}
-                                                                            className="absolute top-1.5 right-1.5 p-1.5 bg-rose-500 hover:bg-rose-600 text-white rounded-full transition-all shadow opacity-0 group-hover/thumb:opacity-100 duration-200"
-                                                                        >
-                                                                            <X size={10} />
-                                                                        </button>
-                                                                    </div>
-                                                                ))}
-                                                            </div>
-                                                            <div className="flex justify-center gap-3">
-                                                                <label
-                                                                    htmlFor="scan-image-upload"
-                                                                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs rounded-xl cursor-pointer transition-all uppercase tracking-wider flex items-center gap-1.5 shadow-sm active:scale-95"
-                                                                >
-                                                                    <Plus size={14} strokeWidth={3} /> Thêm ảnh
-                                                                </label>
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => setScannedImages([])}
-                                                                    className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-black text-xs rounded-xl transition-all uppercase tracking-wider shadow-sm active:scale-95"
-                                                                >
-                                                                    Xóa tất cả
-                                                                </button>
-                                                            </div>
-                                                        </div>
-                                                    ) : (
-                                                        <label
-                                                            htmlFor="scan-image-upload"
-                                                            className="flex flex-col items-center justify-center cursor-pointer space-y-4 w-full h-full py-8"
-                                                        >
-                                                            <div className="p-5 bg-emerald-500/10 text-emerald-600 rounded-full group-hover:scale-110 group-hover:bg-emerald-500/20 transition-all duration-300">
-                                                                <Camera size={36} />
-                                                            </div>
-                                                            <div className="text-center space-y-1.5">
-                                                                <p className="text-sm font-black text-slate-700 dark:text-slate-300">Chụp, tải hoặc dán ảnh (Ctrl + V)</p>
-                                                                <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Hỗ trợ Paste Clipboard, Kéo thả & Chọn tệp ảnh</p>
-                                                            </div>
-                                                        </label>
-                                                    )}
-                                                    <input
-                                                        type="file"
-                                                        accept="image/*"
-                                                        multiple
-                                                        capture="environment"
-                                                        onChange={handleImageSelect}
-                                                        className="hidden"
-                                                        id="scan-image-upload"
-                                                    />
-                                                </div>
-
-                                                {scannedImages.length > 0 && (
-                                                    <m.button
-                                                        whileTap={{ scale: 0.98 }}
-                                                        onClick={handleScanInvoice}
-                                                        disabled={isScanning || (!settings.gemini_api_key && !scanApiKey)}
-                                                        className="w-full p-4 bg-gradient-to-r from-emerald-600 via-emerald-600 to-teal-700 hover:brightness-110 disabled:opacity-50 text-white font-black uppercase text-xs tracking-wider rounded-2xl flex items-center justify-center gap-2 shadow-lg shadow-emerald-700/20 active:scale-[0.98] transition-all"
-                                                    >
-                                                        {isScanning ? (
-                                                            <>
-                                                                <Loader2 size={16} className="animate-spin text-white" />
-                                                                Đang phân tích hóa đơn bằng AI...
-                                                            </>
-                                                        ) : (
-                                                            <>
-                                                                <Sparkles size={16} className="text-white" />
-                                                                Bắt đầu phân tích hóa đơn (AI)
-                                                            </>
-                                                        )}
-                                                    </m.button>
-                                                )}
-                                            </div>
-                                        </div>
-                                    </m.div>
-                                </div>
-                            </Portal>
-                        )}
-                    </AnimatePresence>
+                    <AIScanInvoiceModal
+                        isOpen={isScanModalOpen}
+                        onClose={() => {
+                            setIsScanModalOpen(false);
+                            setScannedImages([]);
+                        }}
+                        settings={settings}
+                        apiKeyInput={scanApiKey}
+                        onApiKeyChange={setScanApiKey}
+                        previewImages={scannedImages}
+                        onSetPreviewImages={setScannedImages}
+                        onFileChange={handleImageSelect}
+                        onStartScan={handleScanInvoice}
+                        isScanning={isScanning}
+                        notify={setToast}
+                    />
 
 
 
@@ -5809,211 +5634,22 @@ export default function Purchase() {
                     />
 
 
-                    {/* Print Preview Studio (POS Style) */}
-                    <AnimatePresence>
-                        {showPreview && previewData && (
-                            <Portal>
-                                <div className="fixed inset-0 z-[1000] flex bg-slate-900/60 dark:bg-black/80 backdrop-blur-xl animate-in fade-in duration-300 font-sans overflow-hidden">
-                                    {/* Left Sidebar Settings Panel */}
-                                    <m.div
-                                        initial={{ x: -100, opacity: 0 }}
-                                        animate={{ x: 0, opacity: 1 }}
-                                        exit={{ x: -100, opacity: 0 }}
-                                        transition={{ type: "spring", stiffness: 220, damping: 25 }}
-                                        className="w-80 h-full bg-[#faf8f3] dark:bg-[#0c120c] text-slate-800 dark:text-slate-100 border-r border-[#8b6f47]/20 dark:border-white/10 flex flex-col z-50 relative shadow-2xl"
-                                        onClick={(e) => e.stopPropagation()}
-                                    >
-                                        <div className="p-6 border-b border-[#8b6f47]/15 dark:border-white/10 bg-white/40 dark:bg-white/[0.02]">
-                                            <div className="flex items-center gap-2">
-                                                <Printer className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-                                                <h3 className="text-lg font-black uppercase tracking-tight text-slate-900 dark:text-white">
-                                                    Thiết lập in
-                                                </h3>
-                                            </div>
-                                            <p className="text-[10.5px] font-bold text-slate-500 dark:text-white/40 uppercase tracking-widest mt-1">
-                                                Tùy chỉnh nội dung hiển thị
-                                            </p>
-                                        </div>
-
-                                        <div className="flex-1 overflow-y-auto p-5 space-y-5 no-scrollbar">
-                                            <div className="space-y-4">
-                                                <div className="flex bg-black/[0.04] dark:bg-white/5 p-1 rounded-2xl border border-black/5 dark:border-white/10 mb-3 gap-1">
-                                                    <button
-                                                        className="flex-1 py-2.5 px-2 rounded-xl text-[10.5px] font-black uppercase tracking-wider transition-all bg-emerald-600 text-white shadow-md shadow-emerald-600/30 flex items-center justify-center gap-1.5"
-                                                    >
-                                                        <FileText size={14} />
-                                                        <span>Phiếu nhập hàng</span>
-                                                    </button>
-                                                </div>
-
-                                                <div className="space-y-3">
-                                                    <div className="flex items-center justify-between px-1">
-                                                        <label className="text-[10px] font-black text-emerald-700 dark:text-emerald-400 uppercase tracking-[0.15em]">
-                                                            Thông tin tài chính
-                                                        </label>
-                                                        <div className="h-[1px] flex-1 bg-gradient-to-r from-emerald-500/30 to-transparent ml-3" />
-                                                    </div>
-
-                                                    <div className="grid gap-2.5">
-                                                        {[
-                                                            { id: 'showOldDebt', label: 'Hiển thị nợ cũ', icon: Coins, color: 'text-amber-500 dark:text-amber-400', bgActive: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30' },
-                                                            { id: 'showPayment', label: 'Hiển thị thanh toán', icon: Wallet, color: 'text-emerald-600 dark:text-emerald-400', bgActive: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30' },
-                                                            { id: 'showRemaining', label: 'Hiển thị còn lại', icon: FileText, color: 'text-blue-600 dark:text-blue-400', bgActive: 'bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/30' },
-                                                        ].map(opt => {
-                                                            const IconComp = opt.icon;
-                                                            const val = printOptions[opt.id];
-                                                            return (
-                                                                <m.button
-                                                                    key={opt.id}
-                                                                    whileHover={{ x: 4 }}
-                                                                    whileTap={{ scale: 0.97 }}
-                                                                    onClick={() => setPrintOptions(prev => ({ ...prev, [opt.id]: !prev[opt.id] }))}
-                                                                    className={cn(
-                                                                        "w-full p-3.5 rounded-2xl flex items-center justify-between transition-all duration-200 border group relative cursor-pointer select-none",
-                                                                        val
-                                                                            ? "bg-white dark:bg-white/[0.08] border-emerald-500/30 dark:border-emerald-500/40 shadow-sm"
-                                                                            : "bg-black/[0.02] dark:bg-white/[0.02] border-black/5 dark:border-white/5 opacity-70 hover:opacity-100 hover:bg-black/[0.04] dark:hover:bg-white/[0.05]"
-                                                                    )}
-                                                                >
-                                                                    <div className="flex items-center gap-3 relative z-10">
-                                                                        <div className={cn(
-                                                                            "w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-300",
-                                                                            val ? `${opt.bgActive} shadow-xs` : "bg-black/[0.05] dark:bg-white/5 text-slate-400 dark:text-white/30"
-                                                                        )}>
-                                                                            <IconComp size={18} strokeWidth={2.4} className={cn("transition-transform", val ? "scale-105" : "scale-95")} />
-                                                                        </div>
-                                                                        <div className="flex flex-col items-start">
-                                                                            <span className={cn(
-                                                                                "text-[12px] font-bold tracking-tight transition-colors",
-                                                                                val ? "text-slate-900 dark:text-white" : "text-slate-600 dark:text-white/50"
-                                                                            )}>
-                                                                                {opt.label}
-                                                                            </span>
-                                                                            <span className={cn(
-                                                                                "text-[9px] font-black uppercase tracking-wider",
-                                                                                val ? "text-emerald-600 dark:text-emerald-400" : "text-slate-400 dark:text-white/30"
-                                                                            )}>
-                                                                                {val ? "ĐANG HIỆN" : "ĐANG ẨN"}
-                                                                            </span>
-                                                                        </div>
-                                                                    </div>
-
-                                                                    {/* Custom Toggle switch */}
-                                                                    <div className={cn(
-                                                                        "w-11 h-6 rounded-full relative p-0.5 transition-colors duration-300",
-                                                                        val ? "bg-emerald-500" : "bg-slate-300 dark:bg-white/20"
-                                                                    )}>
-                                                                        <m.div
-                                                                            layout
-                                                                            animate={{ x: val ? 20 : 0 }}
-                                                                            transition={{ type: "spring", stiffness: 500, damping: 30 }}
-                                                                            className="w-5 h-5 rounded-full bg-white shadow-md"
-                                                                        />
-                                                                    </div>
-                                                                </m.button>
-                                                            );
-                                                        })}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        {/* Sidebar Action Buttons */}
-                                        <div className="p-6 border-t border-[#8b6f47]/15 dark:border-white/10 space-y-2.5 bg-white/40 dark:bg-white/[0.02]">
-                                            <m.button
-                                                whileHover={{ scale: 1.02 }}
-                                                whileTap={{ scale: 0.98 }}
-                                                onClick={() => {
-                                                    setShowPreview(false);
-                                                    handleSave(true);
-                                                }}
-                                                className="group w-full py-3.5 bg-gradient-to-r from-emerald-600 to-teal-500 text-white rounded-2xl font-black uppercase tracking-wider text-xs shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2.5 cursor-pointer active:scale-95 transition-all"
-                                            >
-                                                <Printer size={16} strokeWidth={2.5} className="group-hover:rotate-12 transition-transform" />
-                                                <span>Lưu & In Ngay</span>
-                                            </m.button>
-
-                                            <m.button
-                                                whileHover={{ scale: 1.02 }}
-                                                whileTap={{ scale: 0.98 }}
-                                                onClick={() => setShowPreview(false)}
-                                                className="w-full py-3 bg-black/5 dark:bg-white/5 text-slate-600 dark:text-white/60 hover:text-slate-900 dark:hover:text-white hover:bg-black/10 dark:hover:bg-white/10 rounded-2xl font-bold uppercase tracking-wider text-xs border border-black/5 dark:border-white/5 flex items-center justify-center gap-2 transition-all cursor-pointer"
-                                            >
-                                                <X size={16} />
-                                                <span>Đóng nhanh</span>
-                                            </m.button>
-                                        </div>
-                                    </m.div>
-
-                                    {/* Floating Bottom Zoom Controls */}
-                                    <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[2100] flex items-center gap-2 p-1.5 bg-[#faf8f3]/90 dark:bg-slate-900/90 rounded-2xl border border-[#8b6f47]/20 dark:border-white/15 backdrop-blur-2xl shadow-2xl select-none">
-                                        <m.button
-                                            whileHover={{ scale: 1.1 }}
-                                            whileTap={{ scale: 0.9 }}
-                                            onClick={() => setZoomScale(prev => Math.max(0.5, prev - 0.1))}
-                                            className="w-9 h-9 flex items-center justify-center rounded-xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-slate-700 dark:text-white transition-colors cursor-pointer"
-                                            title="Thu nhỏ"
-                                        >
-                                            <Minus size={16} />
-                                        </m.button>
-                                        <div className="px-3 text-xs font-black text-slate-800 dark:text-white min-w-[50px] text-center tabular-nums">
-                                            {Math.round(zoomScale * 100)}%
-                                        </div>
-                                        <m.button
-                                            whileHover={{ scale: 1.1 }}
-                                            whileTap={{ scale: 0.9 }}
-                                            onClick={() => setZoomScale(prev => Math.min(2, prev + 0.1))}
-                                            className="w-9 h-9 flex items-center justify-center rounded-xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-slate-700 dark:text-white transition-colors cursor-pointer"
-                                            title="Phóng to"
-                                        >
-                                            <Plus size={16} />
-                                        </m.button>
-                                        <div className="w-[1px] h-5 bg-black/10 dark:bg-white/15 mx-1" />
-                                        <m.button
-                                            whileHover={{ scale: 1.1 }}
-                                            whileTap={{ scale: 0.9 }}
-                                            onClick={() => setZoomScale(1)}
-                                            className="w-9 h-9 flex items-center justify-center rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-600 dark:text-emerald-400 transition-colors cursor-pointer"
-                                            title="Reset 100%"
-                                        >
-                                            <RotateCcw size={15} />
-                                        </m.button>
-                                    </div>
-
-                                    {/* Main Document Canvas */}
-                                    <div
-                                        className="flex-1 h-full overflow-auto no-scrollbar py-12 px-4 flex flex-col items-center cursor-zoom-out"
-                                        onClick={() => setShowPreview(false)}
-                                    >
-                                        <m.div
-                                            initial={{ scale: 0.92, opacity: 0, y: 20 }}
-                                            animate={{ scale: zoomScale, opacity: 1, y: 0 }}
-                                            exit={{ scale: 0.95, opacity: 0, y: 15 }}
-                                            transition={{ type: "spring", stiffness: 220, damping: 25 }}
-                                            onClick={(e) => e.stopPropagation()}
-                                            className="relative keep-white bg-white ring-1 ring-black/10 transform-gpu cursor-default origin-top shadow-2xl rounded-xs"
-                                        >
-                                            <PrintTemplate
-                                                data={previewData}
-                                                settings={settings}
-                                                type="Purchase"
-                                                isPreview={true}
-                                                showOldDebt={printOptions.showOldDebt}
-                                                showPayment={printOptions.showPayment}
-                                                showRemaining={printOptions.showRemaining}
-                                                showCashGiven={printOptions.showCashGiven}
-                                                showChange={printOptions.showChange}
-                                                products={products}
-                                            />
-                                        </m.div>
-                                        <p className="mt-8 text-[10.5px] font-bold text-white/50 dark:text-white/30 uppercase tracking-[0.25em] font-sans">
-                                            Cuộn để xem toàn bộ phiếu • LyangPOS Studio
-                                        </p>
-                                    </div>
-                                </div>
-                            </Portal>
-                        )}
-                    </AnimatePresence>
+                    {/* Print Preview Studio (Theme Glass) */}
+                    <POSPrintPreviewModal
+                        isOpen={Boolean(showPreview && previewData)}
+                        mode="purchase"
+                        invoiceType="Purchase"
+                        orderData={previewData}
+                        settings={settings}
+                        printOptions={printOptions}
+                        onTogglePrintOption={(optId) => setPrintOptions(prev => ({ ...prev, [optId]: !prev[optId] }))}
+                        onConfirmPrint={() => {
+                            setShowPreview(false);
+                            handleSave(true);
+                        }}
+                        onClose={() => setShowPreview(false)}
+                        products={products}
+                    />
                     <ConsignmentPanel
                         isOpen={isConsignmentPanelOpen}
                         onClose={() => setIsConsignmentPanelOpen(false)}

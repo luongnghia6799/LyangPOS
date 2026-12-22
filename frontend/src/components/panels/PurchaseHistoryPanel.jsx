@@ -209,7 +209,7 @@ export default function PurchaseHistoryPanel({ partner, isOpen, onClose, onAddTo
                                                     initial={{ opacity: 0, y: 10 }}
                                                     animate={{ opacity: 1, y: 0 }}
                                                     transition={{ delay: idx * 0.05 }}
-                                                    className="bg-transparent p-4 rounded-2xl border border-transparent hover:border-[#d4a574]/20 transition-all group cursor-pointer hover:shadow-md relative overflow-hidden"
+                                                    className="bg-transparent p-4 rounded-2xl border border-transparent hover:border-primary/20 transition-all group cursor-pointer hover:shadow-md relative overflow-hidden"
                                                     onClick={() => onViewOrder && onViewOrder(order)}
                                                 >
                                                     <div className="flex justify-between items-start mb-2">
@@ -249,7 +249,7 @@ export default function PurchaseHistoryPanel({ partner, isOpen, onClose, onAddTo
                                                                         e.stopPropagation(); 
                                                                         onEditOrder && onEditOrder(order); 
                                                                     }} 
-                                                                    className="p-1.5 bg-[#d4a574]/10 hover:bg-[#d4a574] text-[#d4a574] hover:text-white rounded-md transition-all shadow-sm"
+                                                                    className="p-1.5 bg-[#d4a574]/10 hover:bg-primary text-[#d4a574] hover:text-white rounded-md transition-all shadow-sm"
                                                                     title="Sửa phiếu"
                                                                 >
                                                                     <Edit size={12} strokeWidth={3} />
@@ -259,7 +259,7 @@ export default function PurchaseHistoryPanel({ partner, isOpen, onClose, onAddTo
                                                                         e.stopPropagation(); 
                                                                         toggleOrderExpansion(order.id); 
                                                                     }} 
-                                                                    className="p-1.5 bg-transparent dark:bg-slate-700 hover:bg-[#d4a574] text-slate-500 hover:text-white rounded-md transition-all shadow-sm"
+                                                                    className="p-1.5 bg-transparent dark:bg-slate-700 hover:bg-primary text-slate-500 hover:text-white rounded-md transition-all shadow-sm"
                                                                     title={isExpanded ? "Thu gọn" : "Xem nhanh ghi chú"}
                                                                 >
                                                                     {isExpanded ? <ChevronUp size={12} strokeWidth={3} /> : <ChevronDown size={12} strokeWidth={3} />}
@@ -325,7 +325,7 @@ export default function PurchaseHistoryPanel({ partner, isOpen, onClose, onAddTo
                                             <button
                                                 onClick={loadMore}
                                                 disabled={loading}
-                                                className="w-full py-3 rounded-xl border border-dashed border-[#d4a574]/30 text-[#d4a574] text-[10px] font-black uppercase tracking-[0.2em] hover:bg-[#d4a574]/5 transition-all disabled:opacity-50"
+                                                className="w-full py-3 rounded-xl border border-dashed border-[#d4a574]/30 text-[#d4a574] text-[10px] font-black uppercase tracking-[0.2em] hover:bg-primary/5 transition-all disabled:opacity-50"
                                             >
                                                 {loading ? "Đang tải..." : "Xem thêm giao dịch"}
                                             </button>
@@ -345,7 +345,7 @@ export default function PurchaseHistoryPanel({ partner, isOpen, onClose, onAddTo
                                             initial={{ opacity: 0, y: 10 }}
                                             animate={{ opacity: 1, y: 0 }}
                                             transition={{ delay: idx * 0.05 }}
-                                            className="bg-transparent p-4 rounded-2xl border border-transparent hover:border-[#d4a574]/20 transition-all group flex items-center justify-between"
+                                            className="bg-transparent p-4 rounded-2xl border border-transparent hover:border-primary/20 transition-all group flex items-center justify-between"
                                         >
                                             <div className="flex-1 min-w-0 pr-4">
                                                 <div className="font-black text-xs text-gray-800 dark:text-gray-100 uppercase truncate" title={p.name}>{p.name}</div>
@@ -357,7 +357,7 @@ export default function PurchaseHistoryPanel({ partner, isOpen, onClose, onAddTo
                                             </div>
                                             <button
                                                 onClick={() => onAddToCart(p)}
-                                                className="w-10 h-10 bg-white dark:bg-slate-700 text-[#d4a574] hover:bg-[#d4a574] hover:text-white rounded-xl shadow-sm flex items-center justify-center transition-all active:scale-90"
+                                                className="w-10 h-10 bg-white dark:bg-slate-700 text-[#d4a574] hover:bg-primary hover:text-white rounded-xl shadow-sm flex items-center justify-center transition-all active:scale-90"
                                                 title="Thêm vào phiếu nhập"
                                             >
                                                 <ChevronRight size={20} />

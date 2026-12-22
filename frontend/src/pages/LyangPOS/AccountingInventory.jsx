@@ -49,8 +49,11 @@ import { cn } from '../../lib/utils';
 import SearchableSelect from '../../components/forms/SearchableSelect';
 import { createPortal } from 'react-dom';
 import DailyInvoiceTracker from './DailyInvoiceTracker';
+import { useCardGlassStyle, useGlassTheme } from '../../utils/cardGlassStyle';
 
 export default function AccountingInventory() {
+    const isGlassTheme = useGlassTheme();
+    const cardGlassStyle = useCardGlassStyle({ opacityScale: 1.15, includeGlow: false });
     const [view, setView] = useState(() => localStorage.getItem('accounting_inventory_view') || 'list'); // 'list', 'import', or 'invoices'
     const [step, setStep] = useState(1); // 1: Upload, 2: Mapping, 3: Pre-check & Preview
     const [products, setProducts] = useState([]);
@@ -891,88 +894,87 @@ export default function AccountingInventory() {
 
     return (
         <div className="pt-2 px-3 md:px-6 pb-20 w-full min-h-screen transition-colors">
-            <div className="max-w-[1800px] mx-auto space-y-6 pb-32">
-                {/* Master Header (Theme: No White Box, No Outer Border) */}
-                <div className="relative overflow-hidden rounded-3xl bg-transparent p-2 md:p-4 border-0">
-                    <div className="relative z-10 flex flex-col xl:flex-row items-start xl:items-center justify-between gap-6">
-                        <div className="flex items-center gap-4">
-                            <div className="w-13 h-13 bg-primary/10 text-primary rounded-2xl flex items-center justify-center border border-primary/20 shadow-inner">
-                                <Scale size={28} />
+            <div className="max-w-[1800px] mx-auto space-y-4 pb-32">
+                {/* Master Header — Clean Single-Row Command Layout */}
+                <div className="relative pt-1 pb-1">
+                    <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+                        {/* Title + Status Pill */}
+                        <div className="flex items-center gap-3.5 min-w-0">
+                            <div className="w-12 h-12 bg-primary/12 dark:bg-primary/20 text-primary rounded-2xl flex items-center justify-center shrink-0">
+                                <Scale size={24} strokeWidth={2.3} />
                             </div>
-                            <div>
-                                <div className="flex items-center gap-3">
-                                    <h1 className="text-2xl font-black text-primary tracking-tight uppercase">
+                            <div className="min-w-0">
+                                <div className="flex items-center gap-2.5 flex-wrap">
+                                    <h1 className="text-xl md:text-2xl font-black text-slate-900 dark:text-white tracking-tight uppercase leading-tight">
                                         {view === 'invoices' ? 'Theo Dõi Xuất Hóa Đơn Khách Hàng' : 'Sổ Kế Toán & Đối Soát Kho'}
                                     </h1>
-                                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-primary/10 text-primary border border-primary/25">
+                                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-primary/12 text-primary">
                                         {view === 'invoices' ? 'Theo Ngày & Nợ HĐ' : (view === 'import' ? `Đối Soát Bước ${step}/3` : 'Sổ Sách Hiện Tại')}
                                     </span>
                                 </div>
-                                <p className="text-xs text-[var(--text-muted)] mt-1 font-medium">
+                                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-medium truncate">
                                     {view === 'invoices'
                                         ? 'Theo dõi hóa đơn đã xuất hoặc cần xuất thêm theo từng khách hàng, từng đơn hàng trong ngày và nợ HĐ.'
-                                        : 'Đối soát chênh lệch giữa Kho thực tế (POS) và Kho sổ sách (Kế toán), hỗ trợ xuất file Excel và kiểm kê nhanh.'}
+                                        : 'Đối soát chênh lệch giữa Kho thực tế (POS) và Kho sổ sách (Kế toán), hỗ trợ đồng bộ MISA & xuất Excel.'}
                                 </p>
                             </div>
                         </div>
 
-                        {/* Top Action Buttons */}
-                        <div className="flex flex-wrap items-center gap-3 w-full xl:w-auto justify-end">
-                            <motion.button
-                                whileHover={{ scale: 1.02, y: -1 }}
-                                whileTap={{ scale: 0.98 }}
-                                onClick={() => setShowGuideModal(true)}
-                                className="px-4 py-2.5 bg-transparent hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 rounded-2xl border border-emerald-300/80 dark:border-emerald-500/40 font-black text-xs uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer shadow-xs"
-                                title="Xem hướng dẫn sử dụng sổ kế toán & đối soát kho"
-                            >
-                                <HelpCircle size={16} />
-                                <span>Hướng Dẫn</span>
-                            </motion.button>
-
+                        {/* Top Action Buttons — Compact & Cohesive on 1 Row */}
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
                             {view === 'list' && (
                                 <>
-                                    <motion.button
-                                        whileHover={{ scale: 1.02, y: -1 }}
-                                        whileTap={{ scale: 0.98 }}
-                                        onClick={handleQuickMisaSync}
-                                        disabled={updating}
-                                        className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl font-black text-xs uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer shadow-xs disabled:opacity-50"
-                                        title="Đồng bộ ngay tồn kho MISA AMIS theo cấu hình đã lưu"
+                                    {/* MISA Sync Split Group */}
+                                    <div
+                                        style={isGlassTheme ? cardGlassStyle : undefined}
+                                        className={cn(
+                                            "inline-flex items-center rounded-2xl border overflow-hidden",
+                                            !isGlassTheme && "bg-white/80 dark:bg-white/[0.05] border-black/[0.08] dark:border-white/[0.1]"
+                                        )}
                                     >
-                                        <Cloud size={16} className={updating ? "animate-spin" : ""} />
-                                        <span>Đồng Bộ MISA Nhanh</span>
-                                    </motion.button>
+                                        <button
+                                            type="button"
+                                            onClick={handleQuickMisaSync}
+                                            disabled={updating}
+                                            className="px-3.5 py-2 hover:bg-primary/10 text-primary font-extrabold text-[11.5px] uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                                            title="Đồng bộ ngay tồn kho MISA AMIS theo cấu hình đã lưu"
+                                        >
+                                            <Cloud size={15} className={updating ? "animate-spin" : ""} />
+                                            <span>Đồng bộ MISA</span>
+                                        </button>
+                                        <div className="w-px h-5 bg-black/[0.08] dark:bg-white/[0.1]" />
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowMisaModal(true)}
+                                            className="px-2.5 py-2 hover:bg-primary/10 text-slate-500 dark:text-slate-300 hover:text-primary flex items-center justify-center transition-colors cursor-pointer"
+                                            title="Cấu hình kho, ngày chốt sổ và kết nối MISA AMIS"
+                                        >
+                                            <Settings size={15} />
+                                        </button>
+                                    </div>
 
-                                    <motion.button
-                                        whileHover={{ scale: 1.02, y: -1 }}
-                                        whileTap={{ scale: 0.98 }}
-                                        onClick={() => setShowMisaModal(true)}
-                                        className="px-3.5 py-2.5 bg-blue-50/60 hover:bg-blue-100/70 dark:bg-blue-950/30 dark:hover:bg-blue-900/40 text-blue-700 dark:text-blue-300 rounded-2xl font-black text-xs uppercase tracking-wider flex items-center gap-2 border border-blue-300 dark:border-blue-700 transition-all cursor-pointer shadow-xs"
-                                        title="Mở bảng cấu hình kho, ngày chốt sổ và kết nối MISA AMIS"
-                                    >
-                                        <Settings size={16} className="text-blue-600 dark:text-blue-400" />
-                                        <span>Cấu Hình MISA</span>
-                                    </motion.button>
-
-                                    <motion.button
-                                        whileHover={{ scale: 1.02, y: -1 }}
-                                        whileTap={{ scale: 0.98 }}
+                                    <button
+                                        type="button"
                                         onClick={handleExportDashboardData}
-                                        className="px-4.5 py-2.5 bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-2xl font-black text-xs uppercase tracking-wider flex items-center gap-2 border border-slate-300 dark:border-slate-700 transition-all cursor-pointer shadow-xs"
+                                        style={isGlassTheme ? cardGlassStyle : undefined}
+                                        className={cn(
+                                            "px-3.5 py-2 rounded-2xl border font-extrabold text-[11.5px] uppercase tracking-wider flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer text-slate-700 dark:text-slate-200 hover:text-primary",
+                                            !isGlassTheme && "bg-white/80 dark:bg-white/[0.05] border-black/[0.08] dark:border-white/[0.1]"
+                                        )}
+                                        title="Xuất sổ kế toán ra Excel"
                                     >
-                                        <FileSpreadsheet size={16} className="text-emerald-600 dark:text-emerald-400" />
-                                        <span>Xuất Sổ Excel</span>
-                                    </motion.button>
+                                        <FileSpreadsheet size={15} className="text-primary" />
+                                        <span>Xuất Excel</span>
+                                    </button>
 
-                                    <motion.button
-                                        whileHover={{ scale: 1.02, y: -1 }}
-                                        whileTap={{ scale: 0.98 }}
+                                    <button
+                                        type="button"
                                         onClick={() => { setView('import'); setStep(1); }}
-                                        className="px-5 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white rounded-2xl font-black text-xs uppercase tracking-wider flex items-center gap-2 shadow-md shadow-emerald-600/25 border border-emerald-500/30 transition-all cursor-pointer"
+                                        className="px-4 py-2 bg-primary hover:opacity-95 text-white rounded-2xl font-extrabold text-[11.5px] uppercase tracking-wider flex items-center gap-1.5 shadow-sm transition-all active:scale-95 cursor-pointer"
                                     >
-                                        <Upload size={16} />
-                                        <span>Đối Soát Excel Mới</span>
-                                    </motion.button>
+                                        <Upload size={15} />
+                                        <span>Đối Soát Mới</span>
+                                    </button>
                                 </>
                             )}
 
@@ -980,35 +982,36 @@ export default function AccountingInventory() {
                                 <>
                                     {step === 3 && (
                                         <>
-                                            <motion.button
-                                                whileHover={{ scale: 1.02, y: -1 }}
-                                                whileTap={{ scale: 0.98 }}
+                                            <button
+                                                type="button"
                                                 onClick={handleExportImportData}
-                                                className="px-5 py-2.5 bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-2xl font-black text-xs uppercase tracking-wider flex items-center gap-2 border border-slate-300 dark:border-slate-700 transition-all cursor-pointer shadow-xs"
+                                                style={isGlassTheme ? cardGlassStyle : undefined}
+                                                className={cn(
+                                                    "px-3.5 py-2 rounded-2xl border font-extrabold text-[11.5px] uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer text-slate-700 dark:text-slate-200 hover:text-primary",
+                                                    !isGlassTheme && "bg-white/80 dark:bg-white/[0.05] border-black/[0.08] dark:border-white/[0.1]"
+                                                )}
                                             >
-                                                <FileSpreadsheet size={16} className="text-emerald-600 dark:text-emerald-400" />
+                                                <FileSpreadsheet size={15} className="text-primary" />
                                                 <span>Xuất Báo Cáo</span>
-                                            </motion.button>
+                                            </button>
 
-                                            <motion.button
-                                                whileHover={{ scale: 1.02, y: -1 }}
-                                                whileTap={{ scale: 0.98 }}
+                                            <button
+                                                type="button"
                                                 onClick={handleUpdate}
                                                 disabled={updating || isUpdateSuccess}
                                                 className={cn(
-                                                    "px-5 py-2.5 text-white rounded-2xl font-black flex items-center gap-2.5 shadow-md transition-all disabled:opacity-50 text-xs uppercase tracking-wider cursor-pointer border",
-                                                    isUpdateSuccess
-                                                        ? "bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-300 dark:border-slate-700"
-                                                        : "bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 shadow-emerald-600/25 border-emerald-500/30"
+                                                    "px-4 py-2 text-white rounded-2xl font-extrabold flex items-center gap-2 shadow-sm transition-all disabled:opacity-50 text-[11.5px] uppercase tracking-wider cursor-pointer",
+                                                    isUpdateSuccess ? "bg-slate-400" : "bg-primary hover:opacity-95"
                                                 )}
                                             >
-                                                <CheckCircle size={16} />
-                                                <span>{updating ? 'Đang cập nhật...' : (isUpdateSuccess ? 'Đã Cập Nhật' : 'Cập Nhật Vào Hệ Thống')}</span>
-                                            </motion.button>
+                                                <CheckCircle size={15} />
+                                                <span>{updating ? 'Đang cập nhật...' : (isUpdateSuccess ? 'Đã Cập Nhật' : 'Cập Nhật Hệ Thống')}</span>
+                                            </button>
                                         </>
                                     )}
 
                                     <button
+                                        type="button"
                                         onClick={() => {
                                             if (isUpdateSuccess) {
                                                 setView('list');
@@ -1024,41 +1027,66 @@ export default function AccountingInventory() {
                                                 setView('list');
                                             }
                                         }}
-                                        className="px-5 py-2.5 bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-2xl font-black transition-all text-xs uppercase tracking-wider flex items-center gap-2 cursor-pointer border border-slate-300 dark:border-slate-700 shadow-xs"
+                                        style={isGlassTheme ? cardGlassStyle : undefined}
+                                        className={cn(
+                                            "px-3.5 py-2 rounded-2xl border font-extrabold transition-all text-[11.5px] uppercase tracking-wider flex items-center gap-1.5 cursor-pointer text-slate-700 dark:text-slate-200",
+                                            !isGlassTheme && "bg-white/80 dark:bg-white/[0.05] border-black/[0.08] dark:border-white/[0.1]"
+                                        )}
                                     >
-                                        <ArrowLeft size={16} />
+                                        <ArrowLeft size={15} />
                                         <span>{isUpdateSuccess ? 'Đóng đối soát' : (step === 1 ? 'Hủy bỏ' : 'Quay lại')}</span>
                                     </button>
                                 </>
                             )}
+
+                            <button
+                                type="button"
+                                onClick={() => setShowGuideModal(true)}
+                                style={isGlassTheme ? cardGlassStyle : undefined}
+                                className={cn(
+                                    "w-9 h-9 rounded-2xl border flex items-center justify-center transition-all active:scale-95 cursor-pointer text-slate-500 dark:text-slate-300 hover:text-primary",
+                                    !isGlassTheme && "bg-white/80 dark:bg-white/[0.05] border-black/[0.08] dark:border-white/[0.1]"
+                                )}
+                                title="Xem hướng dẫn sử dụng sổ kế toán & đối soát kho"
+                            >
+                                <HelpCircle size={17} />
+                            </button>
                         </div>
                     </div>
 
-                    {/* Navigation Tabs Bar inside Master Header (Seamless) */}
-                    <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
-                        <div className="flex items-center gap-1.5 p-1 bg-slate-200/50 dark:bg-slate-800/50 rounded-2xl border border-slate-300/40 dark:border-slate-700/40 shadow-xs">
+                    {/* Segmented Navigation Tabs */}
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                        <div
+                            style={isGlassTheme ? cardGlassStyle : undefined}
+                            className={cn(
+                                "inline-flex items-center gap-1 p-1 rounded-2xl border",
+                                !isGlassTheme && "bg-black/[0.04] dark:bg-white/[0.05] border-black/[0.06] dark:border-white/[0.08]"
+                            )}
+                        >
                             <button
+                                type="button"
                                 onClick={() => setView('list')}
                                 className={cn(
-                                    "px-4.5 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer",
+                                    "px-4 py-2 rounded-xl font-extrabold text-[11.5px] uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer",
                                     (view === 'list' || view === 'import')
-                                        ? "bg-gradient-to-r from-emerald-600 to-teal-700 text-white shadow-sm ring-1 ring-white/10"
-                                        : "text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                                        ? "bg-primary text-white shadow-xs"
+                                        : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                                 )}
                             >
-                                <Scale size={15} />
+                                <Scale size={14} strokeWidth={2.4} />
                                 <span>Sổ Kế Toán & Đối Soát Kho</span>
                             </button>
                             <button
+                                type="button"
                                 onClick={() => setView('invoices')}
                                 className={cn(
-                                    "px-4.5 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer",
+                                    "px-4 py-2 rounded-xl font-extrabold text-[11.5px] uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer",
                                     view === 'invoices'
-                                        ? "bg-gradient-to-r from-emerald-600 to-teal-700 text-white shadow-sm ring-1 ring-white/10"
-                                        : "text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                                        ? "bg-primary text-white shadow-xs"
+                                        : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                                 )}
                             >
-                                <Receipt size={15} />
+                                <Receipt size={14} strokeWidth={2.4} />
                                 <span>Theo Dõi Xuất Hóa Đơn Khách Hàng</span>
                             </button>
                         </div>
@@ -1072,193 +1100,258 @@ export default function AccountingInventory() {
 
                 {/* VIEW 1: DASHBOARD / SỔ SÁCH HIỆN TẠI */}
                 {view === 'list' && (
-                    <div className="space-y-5">
-                        {/* KPI Cards (Viền cùng màu, icon in vào card) */}
-                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+                    <div className="space-y-4">
+                        {/* Unified 4-Column Executive KPI Strip */}
+                        <div
+                            style={isGlassTheme ? cardGlassStyle : undefined}
+                            className={cn(
+                                "grid grid-cols-2 lg:grid-cols-4 rounded-[24px] border overflow-hidden lg:divide-x divide-black/[0.06] dark:divide-white/[0.08] shadow-[0_8px_30px_-14px_rgba(0,0,0,0.08)]",
+                                !isGlassTheme && "bg-white/85 dark:bg-white/[0.04] border-black/[0.08] dark:border-white/[0.08]"
+                            )}
+                        >
                             {/* Tổng danh mục */}
-                            <div className="p-3.5 rounded-2xl border border-cyan-400/40 bg-cyan-50/30 dark:bg-cyan-950/20 shadow-xs flex items-center justify-between gap-3 hover:-translate-y-0.5 transition-all">
-                                <div className="flex items-center gap-2.5 min-w-0">
-                                    <div className="w-9 h-9 bg-cyan-500/15 text-cyan-700 dark:text-cyan-400 rounded-xl flex items-center justify-center shrink-0">
-                                        <Package size={18} />
+                            <div className="p-4 md:px-5 flex items-center justify-between gap-3">
+                                <div className="flex items-center gap-3 min-w-0">
+                                    <div className="w-10 h-10 rounded-2xl bg-primary/10 dark:bg-primary/20 text-primary flex items-center justify-center shrink-0">
+                                        <Package size={19} strokeWidth={2.3} />
                                     </div>
-                                    <div className="truncate">
-                                        <p className="text-[10px] font-black text-cyan-800 dark:text-cyan-300 uppercase tracking-wider truncate">Tổng Danh Mục</p>
-                                        <div className="h-1 w-16 bg-cyan-200 dark:bg-cyan-900 rounded-full mt-1 overflow-hidden">
-                                            <div className="h-full bg-cyan-600 dark:bg-cyan-400 w-full" />
-                                        </div>
+                                    <div className="min-w-0">
+                                        <p className="text-[10px] font-extrabold text-slate-400 dark:text-slate-500 uppercase tracking-wider truncate">
+                                            Tổng danh mục
+                                        </p>
+                                        <p className="text-xl md:text-2xl font-black text-slate-900 dark:text-white tabular-nums leading-tight mt-0.5">
+                                            {globalStats.total.toLocaleString('vi-VN')}
+                                        </p>
                                     </div>
                                 </div>
-                                <p className="text-xl md:text-2xl font-black text-slate-900 dark:text-white tabular-nums shrink-0">{globalStats.total}</p>
                             </div>
 
                             {/* Có tồn kho */}
-                            <div className="p-3.5 rounded-2xl border border-emerald-400/40 bg-emerald-50/30 dark:bg-emerald-950/20 shadow-xs flex items-center justify-between gap-3 hover:-translate-y-0.5 transition-all">
-                                <div className="flex items-center gap-2.5 min-w-0">
-                                    <div className="w-9 h-9 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 rounded-xl flex items-center justify-center shrink-0">
-                                        <Database size={18} />
+                            <div className="p-4 md:px-5 flex items-center justify-between gap-3">
+                                <div className="flex items-center gap-3 min-w-0">
+                                    <div className="w-10 h-10 rounded-2xl bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                                        <Database size={19} strokeWidth={2.3} />
                                     </div>
-                                    <div className="truncate">
-                                        <p className="text-[10px] font-black text-emerald-800 dark:text-emerald-300 uppercase tracking-wider truncate">Có Tồn Kho</p>
-                                        <div className="h-1 w-16 bg-emerald-200 dark:bg-emerald-900 rounded-full mt-1 overflow-hidden">
-                                            <div className="h-full bg-emerald-600 dark:bg-emerald-500" style={{ width: `${globalStats.total ? (globalStats.withStock / globalStats.total) * 100 : 0}%` }} />
+                                    <div className="min-w-0">
+                                        <div className="flex items-center gap-1.5">
+                                            <p className="text-[10px] font-extrabold text-slate-400 dark:text-slate-500 uppercase tracking-wider truncate">
+                                                Có tồn kho
+                                            </p>
+                                            {globalStats.total > 0 && (
+                                                <span className="text-[9.5px] font-extrabold px-1.5 py-0.2 rounded-full bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 tabular-nums">
+                                                    {Math.round((globalStats.withStock / globalStats.total) * 100)}%
+                                                </span>
+                                            )}
                                         </div>
+                                        <p className="text-xl md:text-2xl font-black text-emerald-700 dark:text-emerald-400 tabular-nums leading-tight mt-0.5">
+                                            {globalStats.withStock.toLocaleString('vi-VN')}
+                                        </p>
                                     </div>
                                 </div>
-                                <p className="text-xl md:text-2xl font-black text-emerald-700 dark:text-emerald-400 tabular-nums shrink-0">{globalStats.withStock}</p>
                             </div>
 
-                            {/* Lệch tồn */}
-                            <div className="p-3.5 rounded-2xl border border-rose-400/40 bg-rose-50/30 dark:bg-rose-950/20 shadow-xs flex items-center justify-between gap-3 hover:-translate-y-0.5 transition-all">
-                                <div className="flex items-center gap-2.5 min-w-0">
-                                    <div className="w-9 h-9 bg-rose-500/15 text-rose-700 dark:text-rose-400 rounded-xl flex items-center justify-center shrink-0">
-                                        <AlertTriangle size={18} className={cn(globalStats.discrepancy > 0 && "animate-pulse")} />
+                            {/* Lệch tồn kho (clickable quick filter) */}
+                            <button
+                                type="button"
+                                onClick={() => setShowDiscrepancyOnly((v) => !v)}
+                                className={cn(
+                                    "p-4 md:px-5 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer border-t lg:border-t-0 border-black/[0.06] dark:border-white/[0.08]",
+                                    showDiscrepancyOnly
+                                        ? "bg-rose-500/[0.08] dark:bg-rose-500/[0.12]"
+                                        : "hover:bg-black/[0.02] dark:hover:bg-white/[0.03]"
+                                )}
+                                title="Bấm để lọc nhanh các mặt hàng bị lệch tồn kho"
+                            >
+                                <div className="flex items-center gap-3 min-w-0">
+                                    <div className="w-10 h-10 rounded-2xl bg-rose-500/12 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                                        <AlertTriangle size={19} strokeWidth={2.3} />
                                     </div>
-                                    <div className="truncate">
-                                        <p className="text-[10px] font-black text-rose-800 dark:text-rose-300 uppercase tracking-wider truncate">Lệch Tồn Kho</p>
-                                        <div className="h-1 w-16 bg-rose-200 dark:bg-rose-900 rounded-full mt-1 overflow-hidden">
-                                            <div className="h-full bg-rose-600 dark:bg-rose-500" style={{ width: `${globalStats.total ? (globalStats.discrepancy / globalStats.total) * 100 : 0}%` }} />
+                                    <div className="min-w-0">
+                                        <div className="flex items-center gap-1.5">
+                                            <p className="text-[10px] font-extrabold text-slate-400 dark:text-slate-500 uppercase tracking-wider truncate">
+                                                Lệch tồn kho
+                                            </p>
+                                            {showDiscrepancyOnly && (
+                                                <span className="text-[9px] font-black px-1.5 py-0.2 rounded-full bg-rose-500 text-white uppercase">
+                                                    Đang lọc
+                                                </span>
+                                            )}
                                         </div>
+                                        <p className="text-xl md:text-2xl font-black text-rose-600 dark:text-rose-400 tabular-nums leading-tight mt-0.5">
+                                            {globalStats.discrepancy.toLocaleString('vi-VN')}
+                                        </p>
                                     </div>
                                 </div>
-                                <p className="text-xl md:text-2xl font-black text-rose-700 dark:text-rose-400 tabular-nums shrink-0">
-                                    {globalStats.discrepancy}
-                                </p>
-                            </div>
+                            </button>
 
-                            {/* Tổng trị giá */}
-                            <div className="p-3.5 rounded-2xl border border-amber-400/40 bg-amber-50/30 dark:bg-amber-950/20 shadow-xs flex items-center justify-between gap-3 hover:-translate-y-0.5 transition-all">
-                                <div className="flex items-center gap-2.5 min-w-0">
-                                    <div className="w-9 h-9 bg-amber-500/15 text-amber-700 dark:text-amber-400 rounded-xl flex items-center justify-center shrink-0">
-                                        <Calculator size={18} />
+                            {/* Trị giá sổ sách */}
+                            <div className="p-4 md:px-5 flex items-center justify-between gap-3 border-t lg:border-t-0 border-black/[0.06] dark:border-white/[0.08]">
+                                <div className="flex items-center gap-3 min-w-0">
+                                    <div className="w-10 h-10 rounded-2xl bg-amber-500/12 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                                        <Calculator size={19} strokeWidth={2.3} />
                                     </div>
-                                    <div className="truncate">
-                                        <p className="text-[10px] font-black text-amber-800 dark:text-amber-300 uppercase tracking-wider truncate">Trị Giá Sổ Sách</p>
-                                        <div className="h-1 w-16 bg-amber-200 dark:bg-amber-900/60 rounded-full mt-1 overflow-hidden">
-                                            <div className="h-full bg-amber-600 dark:bg-amber-500 animate-pulse" style={{ width: '100%' }} />
-                                        </div>
+                                    <div className="min-w-0">
+                                        <p className="text-[10px] font-extrabold text-slate-400 dark:text-slate-500 uppercase tracking-wider truncate">
+                                            Trị giá sổ sách
+                                        </p>
+                                        <p className="text-lg md:text-xl font-black text-slate-900 dark:text-white tabular-nums tracking-tight leading-tight mt-0.5 truncate">
+                                            {(globalStats.totalValue || 0).toLocaleString('vi-VN')}đ
+                                        </p>
                                     </div>
                                 </div>
-                                <p className="text-lg md:text-xl font-black text-slate-900 dark:text-white tabular-nums tracking-tight shrink-0">{(globalStats.totalValue || 0).toLocaleString()}đ</p>
                             </div>
                         </div>
 
-                        {/* Search & Filter bar (No outer box border) */}
-                        <div className="flex flex-col xl:flex-row items-center gap-3">
-                            <div className="relative flex-1 group w-full">
-                                <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-emerald-600 dark:group-focus-within:text-emerald-400 transition-colors" />
-                                <input
-                                    type="text"
-                                    placeholder="Tìm kiếm theo mã hàng hoặc tên sản phẩm..."
-                                    value={searchQuery}
-                                    onChange={(e) => setSearchQuery(e.target.value)}
-                                    className="w-full pl-11 pr-4 py-2.5 bg-transparent border border-slate-300 dark:border-slate-700 focus:border-emerald-500 rounded-2xl outline-none font-bold text-sm text-slate-900 dark:text-white transition-all placeholder:text-slate-400"
-                                />
-                            </div>
-                            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                                <button
-                                    onClick={() => setShowDiscrepancyOnly(!showDiscrepancyOnly)}
-                                    className={cn(
-                                        "flex items-center gap-2 px-4 py-2.5 rounded-2xl cursor-pointer select-none border font-black text-xs uppercase tracking-wider transition-all",
-                                        showDiscrepancyOnly
-                                            ? "bg-rose-500 border-rose-500 text-white shadow-sm"
-                                            : "bg-transparent border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-rose-400"
+                        {/* Unified Glass Table Card with Integrated Search & Filter Toolbar */}
+                        <div
+                            style={isGlassTheme ? cardGlassStyle : undefined}
+                            className={cn(
+                                "rounded-[24px] border shadow-[0_12px_36px_-16px_rgba(0,0,0,0.1)] overflow-hidden min-h-[500px] flex flex-col",
+                                !isGlassTheme && "bg-white/90 dark:bg-white/[0.04] border-black/[0.08] dark:border-white/[0.08]"
+                            )}
+                        >
+                            {/* Integrated Toolbar */}
+                            <div className="px-4 md:px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-col lg:flex-row items-stretch lg:items-center gap-3">
+                                <div className="relative flex-1 group">
+                                    <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-colors" />
+                                    <input
+                                        type="text"
+                                        placeholder="Tìm kiếm theo mã hàng hoặc tên sản phẩm..."
+                                        value={searchQuery}
+                                        onChange={(e) => setSearchQuery(e.target.value)}
+                                        className="w-full pl-10 pr-9 py-2 bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.06] dark:border-white/[0.08] focus:border-primary/50 focus:bg-white dark:focus:bg-white/[0.08] rounded-xl outline-none font-semibold text-sm text-slate-900 dark:text-white transition-all placeholder:text-slate-400"
+                                    />
+                                    {searchQuery && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setSearchQuery('')}
+                                            className="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-lg hover:bg-black/[0.06] dark:hover:bg-white/[0.1] text-slate-400 hover:text-slate-600 flex items-center justify-center cursor-pointer"
+                                        >
+                                            <X size={13} />
+                                        </button>
                                     )}
-                                >
-                                    <AlertTriangle size={15} />
-                                    <span>Chỉ xem lệch tồn</span>
-                                </button>
+                                </div>
 
-                                <button
-                                    onClick={() => setShowOnlyCoded(!showOnlyCoded)}
-                                    className={cn(
-                                        "flex items-center gap-2 px-4 py-2.5 rounded-2xl cursor-pointer select-none border font-black text-xs uppercase tracking-wider transition-all",
-                                        showOnlyCoded
-                                            ? "bg-emerald-600 border-emerald-600 text-white shadow-sm"
-                                            : "bg-transparent border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-emerald-400"
-                                    )}
-                                >
-                                    <Tag size={15} />
-                                    <span>Có mã hàng</span>
-                                </button>
+                                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowDiscrepancyOnly(!showDiscrepancyOnly)}
+                                        className={cn(
+                                            "flex items-center gap-1.5 px-3.5 py-2 rounded-xl cursor-pointer select-none border font-extrabold text-[11px] uppercase tracking-wider transition-all",
+                                            showDiscrepancyOnly
+                                                ? "bg-rose-500 border-rose-500 text-white shadow-xs"
+                                                : "bg-black/[0.03] dark:bg-white/[0.05] border-black/[0.06] dark:border-white/[0.08] text-slate-600 dark:text-slate-300 hover:border-rose-400 hover:text-rose-600"
+                                        )}
+                                    >
+                                        <AlertTriangle size={14} />
+                                        <span>Chỉ xem lệch tồn</span>
+                                    </button>
 
-                                <button
-                                    onClick={() => fetchProducts()}
-                                    className="p-2.5 bg-transparent border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 rounded-2xl hover:text-emerald-600 hover:border-emerald-500 transition-all cursor-pointer"
-                                    title="Tải lại danh sách"
-                                >
-                                    <RefreshCw size={17} />
-                                </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowOnlyCoded(!showOnlyCoded)}
+                                        className={cn(
+                                            "flex items-center gap-1.5 px-3.5 py-2 rounded-xl cursor-pointer select-none border font-extrabold text-[11px] uppercase tracking-wider transition-all",
+                                            showOnlyCoded
+                                                ? "bg-primary border-primary text-white shadow-xs"
+                                                : "bg-black/[0.03] dark:bg-white/[0.05] border-black/[0.06] dark:border-white/[0.08] text-slate-600 dark:text-slate-300 hover:border-primary/40 hover:text-primary"
+                                        )}
+                                    >
+                                        <Tag size={14} />
+                                        <span>Có mã hàng</span>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => fetchProducts()}
+                                        className="w-9 h-9 bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.06] dark:border-white/[0.08] text-slate-500 dark:text-slate-300 rounded-xl hover:text-primary hover:border-primary/40 flex items-center justify-center transition-all cursor-pointer active:scale-95"
+                                        title="Tải lại danh sách"
+                                    >
+                                        <RefreshCw size={15} />
+                                    </button>
+                                </div>
                             </div>
-                        </div>
 
-                        {/* Product Sổ Kế Toán Table */}
-                        <div className="bg-transparent rounded-[2rem] border border-slate-300 dark:border-slate-800 shadow-sm overflow-hidden min-h-[500px] flex flex-col">
-                            <div className="overflow-x-auto">
+                            {/* Table */}
+                            <div className="overflow-x-auto flex-1">
                                 <table className="w-full text-left border-collapse">
-                                    <thead className="bg-transparent text-slate-800 dark:text-slate-200 border-b border-slate-300 dark:border-slate-800 text-xs">
-                                        <tr>
-                                            <th className="px-6 py-4 uppercase font-black tracking-wider cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800/40 transition-colors" onClick={() => handleSort('code')}>
-                                                <div className="flex items-center gap-2">Mã hàng <SortIcon columnKey="code" /></div>
+                                    <thead>
+                                        <tr className="bg-black/[0.025] dark:bg-white/[0.03] border-b border-black/[0.06] dark:border-white/[0.08] text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                            <th className="px-5 py-3 cursor-pointer hover:text-slate-800 dark:hover:text-white transition-colors" onClick={() => handleSort('code')}>
+                                                <div className="flex items-center gap-1.5">Mã hàng <SortIcon columnKey="code" /></div>
                                             </th>
-                                            <th className="px-6 py-4 uppercase font-black tracking-wider cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800/40 transition-colors" onClick={() => handleSort('name')}>
-                                                <div className="flex items-center gap-2">Tên sản phẩm <SortIcon columnKey="name" /></div>
+                                            <th className="px-5 py-3 cursor-pointer hover:text-slate-800 dark:hover:text-white transition-colors" onClick={() => handleSort('name')}>
+                                                <div className="flex items-center gap-1.5">Tên sản phẩm <SortIcon columnKey="name" /></div>
                                             </th>
-                                            <th className="px-6 py-4 uppercase font-black tracking-wider text-right cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800/40 transition-colors" onClick={() => handleSort('stock')}>
-                                                <div className="flex items-center justify-end gap-2 text-emerald-600 dark:text-emerald-400">Kho Thực Tế (POS) <SortIcon columnKey="stock" /></div>
+                                            <th className="px-5 py-3 text-right cursor-pointer hover:text-primary transition-colors" onClick={() => handleSort('stock')}>
+                                                <div className="flex items-center justify-end gap-1.5 text-primary">Kho Thực Tế (POS) <SortIcon columnKey="stock" /></div>
                                             </th>
-                                            <th className="px-6 py-4 uppercase font-black tracking-wider text-right cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800/40 transition-colors" onClick={() => handleSort('accounting_stock')}>
-                                                <div className="flex items-center justify-end gap-2 text-blue-600 dark:text-blue-400">Kho Sổ Sách (KT) <SortIcon columnKey="accounting_stock" /></div>
+                                            <th className="px-5 py-3 text-right cursor-pointer hover:text-sky-600 transition-colors" onClick={() => handleSort('accounting_stock')}>
+                                                <div className="flex items-center justify-end gap-1.5 text-sky-600 dark:text-sky-400">Kho Sổ Sách (KT) <SortIcon columnKey="accounting_stock" /></div>
                                             </th>
-                                            <th className="px-6 py-4 uppercase font-black tracking-wider text-right cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800/40 transition-colors" onClick={() => handleSort('diff')}>
-                                                <div className="flex items-center justify-end gap-2 text-rose-600 dark:text-rose-400">Chênh lệch <SortIcon columnKey="diff" /></div>
+                                            <th className="px-5 py-3 text-right cursor-pointer hover:text-rose-600 transition-colors" onClick={() => handleSort('diff')}>
+                                                <div className="flex items-center justify-end gap-1.5 text-rose-600 dark:text-rose-400">Chênh lệch <SortIcon columnKey="diff" /></div>
                                             </th>
-                                            <th className="px-6 py-4 uppercase font-black tracking-wider text-center">Trạng thái đối soát</th>
+                                            <th className="px-5 py-3 text-center">Trạng thái đối soát</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-slate-200 dark:divide-slate-800 text-sm">
+                                    <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.06] text-sm">
                                         {paginatedProducts.map((p) => {
                                             const diff = (p.stock || 0) - (p.accounting_stock || 0);
 
                                             return (
-                                                <tr key={p.id} className="hover:bg-slate-100/50 dark:hover:bg-slate-800/40 transition-colors">
-                                                    <td className="px-6 py-4 font-mono font-bold text-xs text-slate-600 dark:text-slate-400">
-                                                        <span className="bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700">
-                                                            {p.code || '---'}
+                                                <tr key={p.id} className="hover:bg-primary/[0.035] dark:hover:bg-white/[0.03] transition-colors">
+                                                    <td className="px-5 py-3 font-mono font-bold text-[11.5px] text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                                                        <span className="bg-black/[0.045] dark:bg-white/[0.07] px-2.5 py-1 rounded-lg">
+                                                            {p.code || '—'}
                                                         </span>
                                                     </td>
-                                                    <td className="px-6 py-4 font-black text-slate-900 dark:text-white">
-                                                        <div className="flex flex-col">
-                                                            <span>{p.name}</span>
-                                                            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">{p.unit || 'ĐVT'}</span>
+                                                    <td className="px-5 py-3">
+                                                        <div className="flex flex-col min-w-0">
+                                                            <span className="font-extrabold text-[13.5px] text-slate-900 dark:text-white leading-snug">
+                                                                {p.name}
+                                                            </span>
+                                                            <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mt-0.5">
+                                                                {p.unit || 'ĐVT'}
+                                                            </span>
                                                         </div>
                                                     </td>
-                                                    <td className="px-6 py-4 text-right font-black tabular-nums text-slate-900 dark:text-white">
-                                                        <span className="text-base text-emerald-700 dark:text-emerald-400">{p.stock || 0}</span>
+                                                    <td className="px-5 py-3 text-right font-black tabular-nums whitespace-nowrap">
+                                                        <span className={cn(
+                                                            "text-[15px]",
+                                                            (p.stock || 0) < 0 ? "text-rose-600 dark:text-rose-400" : "text-primary"
+                                                        )}>
+                                                            {(p.stock || 0).toLocaleString('vi-VN')}
+                                                        </span>
                                                     </td>
-                                                    <td className="px-6 py-4 text-right font-black tabular-nums text-blue-700 dark:text-blue-400">
-                                                        <span className="text-base">{p.accounting_stock || 0}</span>
+                                                    <td className="px-5 py-3 text-right font-black tabular-nums text-sky-600 dark:text-sky-400 whitespace-nowrap">
+                                                        <span className="text-[15px]">{(p.accounting_stock || 0).toLocaleString('vi-VN')}</span>
                                                     </td>
-                                                    <td className="px-6 py-4 text-right font-black tabular-nums">
+                                                    <td className="px-5 py-3 text-right font-black tabular-nums whitespace-nowrap">
                                                         {diff === 0 ? (
-                                                            <span className="text-slate-500 font-bold">0</span>
+                                                            <span className="text-slate-400 font-bold text-xs">0</span>
                                                         ) : diff > 0 ? (
-                                                            <span className="text-emerald-700 dark:text-emerald-400 font-black">+{diff} (Thừa)</span>
+                                                            <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-xs font-black">
+                                                                +{diff.toLocaleString('vi-VN')}
+                                                            </span>
                                                         ) : (
-                                                            <span className="text-rose-700 dark:text-rose-400 font-black">{diff} (Thiếu)</span>
+                                                            <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 text-xs font-black">
+                                                                {diff.toLocaleString('vi-VN')}
+                                                            </span>
                                                         )}
                                                     </td>
-                                                    <td className="px-6 py-4 text-center">
+                                                    <td className="px-5 py-3 text-center whitespace-nowrap">
                                                         {diff === 0 ? (
-                                                            <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 text-xs font-black rounded-lg uppercase border border-emerald-300 dark:border-emerald-500/30">
-                                                                <CheckCircle2 size={13} /> Khớp hoàn toàn
+                                                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-[11px] font-extrabold rounded-full uppercase tracking-wide">
+                                                                <CheckCircle2 size={12} /> Khớp hoàn toàn
                                                             </span>
                                                         ) : diff > 0 ? (
-                                                            <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 text-xs font-black rounded-lg uppercase border border-emerald-300 dark:border-emerald-500/30">
-                                                                <TrendingUp size={13} /> Thực tế nhiều hơn
+                                                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-primary/10 text-primary text-[11px] font-extrabold rounded-full uppercase tracking-wide">
+                                                                <TrendingUp size={12} /> Thực tế nhiều hơn
                                                             </span>
                                                         ) : (
-                                                            <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300 text-xs font-black rounded-lg uppercase border border-rose-300 dark:border-rose-500/30">
-                                                                <AlertTriangle size={13} /> Sổ sách nhiều hơn
+                                                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-rose-500/10 text-rose-600 dark:text-rose-400 text-[11px] font-extrabold rounded-full uppercase tracking-wide">
+                                                                <AlertTriangle size={12} /> Sổ sách nhiều hơn
                                                             </span>
                                                         )}
                                                     </td>
@@ -1271,31 +1364,33 @@ export default function AccountingInventory() {
 
                             {paginatedProducts.length === 0 && (
                                 <div className="flex-1 flex flex-col items-center justify-center py-20 text-slate-400">
-                                    <Search size={40} className="mb-3 opacity-30 animate-pulse" />
-                                    <p className="font-black uppercase tracking-widest text-sm">Không tìm thấy mặt hàng nào</p>
+                                    <Search size={36} className="mb-3 opacity-30" />
+                                    <p className="font-extrabold uppercase tracking-wider text-xs">Không tìm thấy mặt hàng nào</p>
                                 </div>
                             )}
 
                             {/* Pagination */}
-                            <div className="p-4 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4">
-                                <p className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                                    Hiển thị {Math.min(filteredProducts.length, (currentPage - 1) * itemsPerPage + 1)} - {Math.min(filteredProducts.length, currentPage * itemsPerPage)} trong {filteredProducts.length} mặt hàng
+                            <div className="px-5 py-3.5 border-t border-black/[0.06] dark:border-white/[0.08] flex flex-col sm:flex-row items-center justify-between gap-3">
+                                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+                                    Hiển thị <strong className="text-slate-800 dark:text-slate-200">{filteredProducts.length === 0 ? 0 : Math.min(filteredProducts.length, (currentPage - 1) * itemsPerPage + 1)}–{Math.min(filteredProducts.length, currentPage * itemsPerPage)}</strong> / {filteredProducts.length.toLocaleString('vi-VN')} mặt hàng
                                 </p>
                                 <div className="flex items-center gap-2">
                                     <button
+                                        type="button"
                                         disabled={currentPage === 1}
                                         onClick={() => setCurrentPage(currentPage - 1)}
-                                        className="px-4 py-2 bg-transparent border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 rounded-xl font-bold text-xs disabled:opacity-30 cursor-pointer"
+                                        className="px-3.5 py-1.5 bg-black/[0.04] dark:bg-white/[0.06] hover:bg-primary/12 hover:text-primary text-slate-700 dark:text-slate-300 rounded-xl font-bold text-xs disabled:opacity-35 transition-colors cursor-pointer"
                                     >
                                         Trang trước
                                     </button>
-                                    <span className="text-xs font-black text-slate-900 dark:text-white px-2">
-                                        Trang {currentPage} / {Math.max(1, Math.ceil(filteredProducts.length / itemsPerPage))}
+                                    <span className="text-xs font-extrabold text-slate-800 dark:text-white px-2 tabular-nums">
+                                        {currentPage} / {Math.max(1, Math.ceil(filteredProducts.length / itemsPerPage))}
                                     </span>
                                     <button
+                                        type="button"
                                         disabled={currentPage >= Math.ceil(filteredProducts.length / itemsPerPage)}
                                         onClick={() => setCurrentPage(currentPage + 1)}
-                                        className="px-4 py-2 bg-transparent border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 rounded-xl font-bold text-xs disabled:opacity-30 cursor-pointer"
+                                        className="px-3.5 py-1.5 bg-black/[0.04] dark:bg-white/[0.06] hover:bg-primary/12 hover:text-primary text-slate-700 dark:text-slate-300 rounded-xl font-bold text-xs disabled:opacity-35 transition-colors cursor-pointer"
                                     >
                                         Trang sau
                                     </button>
@@ -1310,13 +1405,21 @@ export default function AccountingInventory() {
                     <div className="space-y-6">
                         {/* STEP 1: UPLOAD FILE */}
                         {step === 1 && (
-                            <div className="bg-transparent p-10 md:p-14 rounded-[2.5rem] border border-slate-300 dark:border-slate-800 shadow-sm max-w-2xl mx-auto text-center flex flex-col items-center">
-                                <div className="w-20 h-20 bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-400 rounded-3xl flex items-center justify-center mb-6 shadow-inner border border-emerald-300 dark:border-emerald-500/30">
-                                    <FileSpreadsheet size={40} />
+                            <div
+                                style={isGlassTheme ? cardGlassStyle : undefined}
+                                className={cn(
+                                    "p-7 md:p-10 rounded-[28px] border shadow-[0_16px_44px_-16px_rgba(0,0,0,0.12)] max-w-2xl mx-auto text-center flex flex-col items-center",
+                                    !isGlassTheme && "bg-white/90 dark:bg-white/[0.04] border-black/[0.08] dark:border-white/[0.08]"
+                                )}
+                            >
+                                <div className="w-16 h-16 bg-primary/12 dark:bg-primary/20 text-primary rounded-2xl flex items-center justify-center mb-4">
+                                    <FileSpreadsheet size={32} strokeWidth={2.2} />
                                 </div>
-                                <h2 className="text-2xl font-black text-slate-900 dark:text-slate-100 mb-2">Tải Lên File Excel Đối Soát</h2>
-                                <p className="text-slate-600 dark:text-slate-400 text-sm max-w-md mb-8 font-medium">
-                                    Nhập file Excel xuất từ LyangPOS (<code>danh_sach_san_pham.xlsx</code>) hoặc bất kỳ bảng kê kiểm kho kế toán nào để đối chiếu với kho thực tế.
+                                <h2 className="text-xl md:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+                                    Tải Lên File Excel Đối Soát
+                                </h2>
+                                <p className="text-slate-500 dark:text-slate-400 text-xs md:text-sm max-w-md mt-1.5 mb-6 font-medium leading-relaxed">
+                                    Nhập file Excel xuất từ LyangPOS (<code className="px-1.5 py-0.5 rounded bg-black/[0.05] dark:bg-white/[0.08] text-slate-700 dark:text-slate-200 text-[11px]">danh_sach_san_pham.xlsx</code>) hoặc bảng kê kiểm kho kế toán để đối chiếu với kho thực tế.
                                 </p>
 
                                 <div className="relative group w-full">
@@ -1326,39 +1429,43 @@ export default function AccountingInventory() {
                                         onChange={handleFileUpload}
                                         className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
                                     />
-                                    <div className="border-2 border-dashed border-slate-300 dark:border-slate-700 group-hover:border-emerald-500 rounded-3xl p-10 transition-all bg-transparent group-hover:bg-emerald-50/20 text-center">
-                                        <Upload className={cn("mx-auto mb-4 transition-all duration-300", analyzing ? "animate-bounce text-emerald-600" : "text-slate-400 group-hover:text-emerald-500")} size={40} />
-                                        <p className="text-sm font-black text-slate-800 dark:text-slate-200 uppercase tracking-wider">
+                                    <div className="border-2 border-dashed border-black/[0.12] dark:border-white/[0.14] group-hover:border-primary/60 rounded-2xl p-8 md:p-10 transition-all bg-black/[0.02] dark:bg-white/[0.025] group-hover:bg-primary/[0.045] text-center">
+                                        <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto mb-3.5 group-hover:scale-105 transition-transform">
+                                            <Upload className={cn(analyzing && "animate-bounce")} size={24} strokeWidth={2.3} />
+                                        </div>
+                                        <p className="text-xs md:text-sm font-black text-slate-800 dark:text-white uppercase tracking-wider">
                                             {analyzing ? "Đang đọc dữ liệu..." : "Kéo thả hoặc bấm để chọn file Excel"}
                                         </p>
-                                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 font-medium">Hỗ trợ định dạng .xlsx, .xls, .csv</p>
+                                        <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1.5 font-semibold">
+                                            Hỗ trợ định dạng .xlsx, .xls, .csv
+                                        </p>
                                     </div>
                                 </div>
 
-                                <div className="mt-8 pt-8 border-t border-slate-200 dark:border-slate-800 w-full flex flex-col items-center">
-                                    <span className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-4">Hoặc đồng bộ trực tuyến</span>
-                                    <motion.button
+                                <div className="mt-6 pt-6 border-t border-black/[0.06] dark:border-white/[0.08] w-full flex flex-col items-center">
+                                    <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-[0.2em] mb-3.5">
+                                        Hoặc đồng bộ trực tuyến
+                                    </span>
+                                    <button
                                         type="button"
-                                        whileHover={{ scale: 1.01, y: -1 }}
-                                        whileTap={{ scale: 0.99 }}
                                         onClick={() => setShowMisaModal(true)}
-                                        className="w-full py-4 px-6 rounded-3xl bg-blue-50/50 hover:bg-blue-100/60 dark:bg-blue-950/20 dark:hover:bg-blue-900/30 border-2 border-dashed border-blue-300 dark:border-blue-700 hover:border-blue-500 dark:hover:border-blue-400 flex items-center justify-between transition-all group cursor-pointer shadow-xs"
+                                        className="w-full p-4 rounded-2xl bg-primary/[0.06] hover:bg-primary/[0.11] dark:bg-primary/[0.12] dark:hover:bg-primary/[0.18] border border-primary/20 hover:border-primary/40 flex items-center justify-between gap-3 transition-all group cursor-pointer active:scale-[0.99]"
                                     >
-                                        <div className="flex items-center gap-4 text-left">
-                                            <div className="w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-500/25 group-hover:scale-105 transition-transform">
-                                                <Cloud size={24} />
+                                        <div className="flex items-center gap-3.5 text-left min-w-0">
+                                            <div className="w-11 h-11 rounded-2xl bg-primary text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform shrink-0">
+                                                <Cloud size={21} strokeWidth={2.2} />
                                             </div>
-                                            <div>
-                                                <div className="text-sm font-black text-slate-900 dark:text-slate-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                                            <div className="min-w-0">
+                                                <div className="text-xs md:text-sm font-black text-slate-900 dark:text-white group-hover:text-primary transition-colors">
                                                     Lấy Tồn Kho Trực Tiếp Từ MISA AMIS Kế Toán (API)
                                                 </div>
-                                                <div className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+                                                <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">
                                                     Kết nối Open API, lấy số dư tồn kho tức thì không cần xuất file Excel thủ công
                                                 </div>
                                             </div>
                                         </div>
-                                        <ArrowRight size={20} className="text-blue-600 dark:text-blue-400 group-hover:translate-x-1 transition-transform shrink-0" />
-                                    </motion.button>
+                                        <ArrowRight size={18} className="text-primary group-hover:translate-x-1 transition-transform shrink-0" />
+                                    </button>
                                 </div>
                             </div>
                         )}

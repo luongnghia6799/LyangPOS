@@ -71,7 +71,8 @@ import {
     SlidersHorizontal,
     Sliders,
     Layers,
-    Droplet
+    Droplet,
+    Crown
 } from 'lucide-react';
 import { formatCurrency, formatNumber, formatDebt, cn } from '../../lib/utils';
 import { createGlassTooltip } from '../../utils/chartGlassTooltip';
@@ -81,8 +82,9 @@ import Toast from '../../components/widgets/Toast';
 import LoadingOverlay from '../../components/layout/LoadingOverlay';
 import Portal from '../../components/widgets/Portal';
 import AnimatedNumber from '../../components/widgets/AnimatedNumber';
-import { getMangaTheme, setMangaTheme, sakugaVfx } from '../../lib/sakugaVfx';
-import { getGlassTheme, setGlassTheme, useGlassTheme, syncGlassCssVars } from '../../utils/cardGlassStyle';
+import { getMangaTheme, setMangaTheme, sakugaVfx, MANGA_THEME_HIDDEN } from '../../lib/sakugaVfx';
+import { getGlassTheme, setGlassTheme, useGlassTheme, getLuxuryTheme, setLuxuryTheme, useLuxuryTheme, syncGlassCssVars, runThemeTransition } from '../../utils/cardGlassStyle';
+import { applyCartThemeToDom } from '../../components/modals/CartColorCustomizerModal';
 
 
 ChartJS.register(
@@ -157,11 +159,13 @@ const applyMangaBorderVars = (color, borderWidth, shadowSize) => {
 const MangaThemeToggleButton = memo(() => {
     const [activeTheme, setActiveTheme] = useState(() => {
         if (getMangaTheme()) return 'manga';
+        if (getLuxuryTheme()) return 'luxury';
         if (getGlassTheme()) return 'glass';
         return 'blur';
     });
     const isManga = activeTheme === 'manga';
     const isGlass = activeTheme === 'glass';
+    const isLuxury = activeTheme === 'luxury';
     const [showMenu, setShowMenu] = useState(false);
     const [menuPos, setMenuPos] = useState({ top: 0, right: 16 });
     const [borderColor, setBorderColor] = useState(() => localStorage.getItem('manga_border_color') || '');
@@ -182,14 +186,17 @@ const MangaThemeToggleButton = memo(() => {
     useEffect(() => {
         const sync = () => {
             if (getMangaTheme()) setActiveTheme('manga');
+            else if (getLuxuryTheme()) setActiveTheme('luxury');
             else if (getGlassTheme()) setActiveTheme('glass');
             else setActiveTheme('blur');
         };
         window.addEventListener('manga_theme_changed', sync);
         window.addEventListener('glass_theme_changed', sync);
+        window.addEventListener('luxury_theme_changed', sync);
         return () => {
             window.removeEventListener('manga_theme_changed', sync);
             window.removeEventListener('glass_theme_changed', sync);
+            window.removeEventListener('luxury_theme_changed', sync);
         };
     }, []);
 
@@ -227,28 +234,74 @@ const MangaThemeToggleButton = memo(() => {
 
     const selectTheme = (mode, e) => {
         e?.stopPropagation();
-        if (mode === 'manga') {
-            setGlassTheme(false);
-            setMangaTheme(true);
-            setActiveTheme('manga');
-            if (e?.currentTarget) {
-                const rect = e.currentTarget.getBoundingClientRect();
-                requestAnimationFrame(() => {
-                    sakugaVfx.impactBurst(rect.left + rect.width * 0.5, rect.top + rect.height * 0.5, 'MANGA!', {
-                        accent: '#facc15',
-                        sfxFill: '#facc15',
-                        fontSize: 22
-                    });
-                });
+        const triggerRect = mode === 'manga' && e?.currentTarget
+            ? e.currentTarget.getBoundingClientRect()
+            : null;
+
+        runThemeTransition(() => {
+            if (mode === 'manga') {
+                setLuxuryTheme(false);
+                setGlassTheme(false);
+                setMangaTheme(true);
+                setActiveTheme('manga');
+                applyCartThemeToDom();
+            } else if (mode === 'luxury') {
+                setMangaTheme(false);
+                setGlassTheme(false);
+                setLuxuryTheme(true);
+                setActiveTheme('luxury');
+                try {
+                    const rawCfg = localStorage.getItem('pos_cart_color_config');
+                    if (rawCfg) {
+                        const parsed = JSON.parse(rawCfg);
+                        const palId = parsed?.appPaletteId;
+                        if (palId && !['default', 'luxury', 'velvet'].includes(palId)) {
+                            const nextCfg = {
+                                ...parsed,
+                                appPaletteId: 'default',
+                                pageBgColor: 'default',
+                            };
+                            const nextStr = JSON.stringify(nextCfg);
+                            localStorage.setItem('pos_cart_color_config', nextStr);
+                            window.dispatchEvent(new CustomEvent('pos_cart_color_config_changed', { detail: nextCfg }));
+                            try {
+                                const syncChan = new BroadcastChannel('pos_data_sync');
+                                syncChan.postMessage({
+                                    type: 'CART_COLOR_CONFIG_UPDATED',
+                                    key: 'pos_cart_color_config',
+                                    value: nextStr,
+                                });
+                                syncChan.close();
+                            } catch {}
+                            applyCartThemeToDom(nextCfg);
+                            return;
+                        }
+                    }
+                } catch {}
+                applyCartThemeToDom();
+            } else if (mode === 'glass') {
+                setMangaTheme(false);
+                setLuxuryTheme(false);
+                setGlassTheme(true);
+                setActiveTheme('glass');
+                applyCartThemeToDom();
+            } else {
+                setMangaTheme(false);
+                setLuxuryTheme(false);
+                setGlassTheme(false);
+                setActiveTheme('blur');
+                applyCartThemeToDom();
             }
-        } else if (mode === 'glass') {
-            setMangaTheme(false);
-            setGlassTheme(true);
-            setActiveTheme('glass');
-        } else {
-            setMangaTheme(false);
-            setGlassTheme(false);
-            setActiveTheme('blur');
+        });
+
+        if (triggerRect) {
+            requestAnimationFrame(() => {
+                sakugaVfx.impactBurst(triggerRect.left + triggerRect.width * 0.5, triggerRect.top + triggerRect.height * 0.5, 'MANGA!', {
+                    accent: '#facc15',
+                    sfxFill: '#facc15',
+                    fontSize: 22
+                });
+            });
         }
     };
 
@@ -267,31 +320,33 @@ const MangaThemeToggleButton = memo(() => {
             >
                 <Leaf size={13} strokeWidth={2.5} />
             </button>
-            <button
-                type="button"
-                onClick={(e) => selectTheme('manga', e)}
-                onContextMenu={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    if (wrapRef.current) {
-                        const rect = wrapRef.current.getBoundingClientRect();
-                        setMenuPos({
-                            top: Math.round(rect.bottom + 8),
-                            right: Math.max(12, Math.round(window.innerWidth - rect.right))
-                        });
-                    }
-                    setShowMenu((v) => !v);
-                }}
-                title="Theme Manga / Anime (Chuột phải để chỉnh viền)"
-                className={cn(
-                    'manga-toggle-btn w-7 h-7 rounded-full flex items-center justify-center cursor-pointer transition-all duration-150',
-                    isManga
-                        ? 'bg-amber-400 text-zinc-950 shadow-xs'
-                        : 'text-slate-500 dark:text-slate-400 hover:text-amber-600 dark:hover:text-amber-300'
-                )}
-            >
-                <Zap size={13} strokeWidth={2.6} />
-            </button>
+            {!MANGA_THEME_HIDDEN && (
+                <button
+                    type="button"
+                    onClick={(e) => selectTheme('manga', e)}
+                    onContextMenu={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        if (wrapRef.current) {
+                            const rect = wrapRef.current.getBoundingClientRect();
+                            setMenuPos({
+                                top: Math.round(rect.bottom + 8),
+                                right: Math.max(12, Math.round(window.innerWidth - rect.right))
+                            });
+                        }
+                        setShowMenu((v) => !v);
+                    }}
+                    title="Theme Manga / Anime (Chuột phải để chỉnh viền)"
+                    className={cn(
+                        'manga-toggle-btn w-7 h-7 rounded-full flex items-center justify-center cursor-pointer transition-all duration-150',
+                        isManga
+                            ? 'bg-amber-400 text-zinc-950 shadow-xs'
+                            : 'text-slate-500 dark:text-slate-400 hover:text-amber-600 dark:hover:text-amber-300'
+                    )}
+                >
+                    <Zap size={13} strokeWidth={2.6} />
+                </button>
+            )}
             <button
                 type="button"
                 onClick={(e) => selectTheme('glass', e)}
@@ -304,6 +359,19 @@ const MangaThemeToggleButton = memo(() => {
                 )}
             >
                 <Droplets size={13} strokeWidth={2.5} />
+            </button>
+            <button
+                type="button"
+                onClick={(e) => selectTheme('luxury', e)}
+                title="Theme Luxury (L'Amour Couture — Ivory & Vàng Champagne)"
+                className={cn(
+                    'w-7 h-7 rounded-full flex items-center justify-center cursor-pointer transition-all duration-150',
+                    isLuxury
+                        ? 'bg-gradient-to-br from-[#141915] via-[#262e27] to-[#9c7c46] text-[#f3dfb5] shadow-xs ring-1 ring-[#c5a267]/50'
+                        : 'text-slate-500 dark:text-slate-400 hover:text-[#9c7c46] dark:hover:text-[#dec292]'
+                )}
+            >
+                <Crown size={13} strokeWidth={2.4} />
             </button>
 
             {showMenu && typeof document !== 'undefined' && createPortal(
@@ -551,6 +619,7 @@ export default function Dashboard() {
     });
 
     const isGlassTheme = useGlassTheme();
+    const isLuxuryTheme = useLuxuryTheme();
     const chartTheme = useChartTheme();
     const notifyCardGlassChanged = () => {
         syncGlassCssVars();
@@ -624,6 +693,43 @@ export default function Dashboard() {
         const isDark = typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
         const opacity = (cardGlassOpacity ?? 40) / 100;
         const blur = cardGlassBlur ?? 16;
+
+        // Theme Luxury: L'Amour Editorial Quiet Luxury (Couture Double-Line Ivory / Velvet Noir Frame)
+        if (isLuxuryTheme) {
+            const hasWp = Boolean(appWallpaper.image);
+            const luxuryStyle = {
+                backgroundColor: isDark ? 'rgba(20, 25, 21, 0.90)' : 'rgba(252, 250, 246, 0.94)',
+                backgroundImage: isDark
+                    ? 'radial-gradient(circle at 0% 0%, rgba(197, 162, 103, 0.11) 0%, transparent 52%), radial-gradient(circle at 100% 100%, rgba(78, 91, 71, 0.10) 0%, transparent 54%)'
+                    : 'radial-gradient(circle at 0% 0%, rgba(255, 255, 255, 0.90) 0%, transparent 52%), radial-gradient(circle at 100% 100%, rgba(197, 162, 103, 0.11) 0%, transparent 54%)',
+                borderColor: isDark ? 'rgba(197, 162, 103, 0.22)' : 'rgba(197, 162, 103, 0.30)',
+                borderWidth: '1px',
+                borderRadius: '6px',
+                boxShadow: hasWp
+                    ? (isDark
+                        ? '0 20px 48px -18px rgba(0, 0, 0, 0.74), inset 0 1px 0 rgba(222, 194, 146, 0.13)'
+                        : '0 18px 44px -18px rgba(20, 25, 21, 0.10), 0 2px 8px -2px rgba(197, 162, 103, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95)')
+                    : (isDark
+                        ? '0 22px 52px -18px rgba(0, 0, 0, 0.76), inset 0 1px 0 rgba(222, 194, 146, 0.14), inset 0 0 0 2.5px rgba(20, 25, 21, 0.85), inset 0 0 0 3.25px rgba(197, 162, 103, 0.14)'
+                        : '0 20px 50px -20px rgba(20, 25, 21, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.96), inset 0 0 0 2.5px rgba(252, 250, 246, 0.85), inset 0 0 0 3.25px rgba(197, 162, 103, 0.16)'),
+            };
+            if (cardGlassEnabled && appWallpaper.image) {
+                luxuryStyle.backgroundColor = isDark
+                    ? `rgba(23, 29, 24, ${Math.min(1, opacity * 0.92)})`
+                    : `rgba(252, 250, 246, ${opacity})`;
+                if (blur > 0) {
+                    luxuryStyle.backdropFilter = `blur(${blur}px) saturate(140%)`;
+                    luxuryStyle.WebkitBackdropFilter = `blur(${blur}px) saturate(140%)`;
+                }
+            }
+            if (cardGlowEnabled && cardGlowSize > 0) {
+                const glowAlpha = (cardGlowOpacity ?? 50) / 100;
+                const color = cardGlowColor || '#c5a267';
+                luxuryStyle.boxShadow = `0 0 ${cardGlowSize}px ${Math.round(cardGlowSize * 0.25)}px ${hexToRgba(color, glowAlpha)}, 0 6px 20px rgba(20,25,21,0.08)`;
+                luxuryStyle.borderColor = hexToRgba(color, Math.min(1, glowAlpha + 0.3));
+            }
+            return luxuryStyle;
+        }
 
         // Theme Transparent (Original): crystal-clear translucent cards without botanical milky blur
         if (!isGlassTheme) {
@@ -1307,7 +1413,7 @@ export default function Dashboard() {
                 initial="hidden"
                 animate="visible"
                 variants={containerVariants}
-                className={cn("manga-dashboard-surface px-2 sm:px-3 lg:px-4 py-2.5 sm:py-3 space-y-4 min-h-screen w-full relative overflow-y-auto no-scrollbar bg-transparent transition-colors duration-700", gpuDisabled ? "gpu-disabled-mode" : "")}
+                className={cn("manga-dashboard-surface px-2 sm:px-3 lg:px-4 py-2.5 sm:py-3 space-y-4 min-h-screen w-full relative overflow-y-auto no-scrollbar bg-transparent transition-colors duration-200", gpuDisabled ? "gpu-disabled-mode" : "")}
             >
 
                 {/* Avatar Customization Modal */}
@@ -1433,17 +1539,17 @@ export default function Dashboard() {
                         variants={itemVariants}
                         className="md:col-span-12 xl:col-span-7 relative z-30 flex flex-col justify-center py-1"
                     >
-                        <div className="flex flex-col sm:flex-row items-center sm:items-stretch gap-5 lg:gap-6 relative z-10 text-center sm:text-left w-full h-full">
-                            {/* Modern Avatar Container - Full Height Proportion */}
-                            <div className="relative group shrink-0 self-center sm:self-stretch flex items-center justify-center">
+                        <div className="flex flex-col sm:flex-row items-center gap-5 lg:gap-7 relative z-10 text-center sm:text-left w-full">
+                            {/* Large Gallery-Framed Hero Avatar */}
+                            <div className="relative group shrink-0 flex items-center justify-center">
                                 <m.div
-                                    whileHover={{ scale: 1.04 }}
-                                    whileTap={{ scale: 0.96 }}
+                                    whileHover={{ scale: 1.03 }}
+                                    whileTap={{ scale: 0.97 }}
                                     onClick={() => setShowAvatarModal(true)}
                                     className={cn(
-                                        "w-32 h-32 sm:w-auto sm:h-full aspect-square shrink-0 rounded-3xl cursor-pointer overflow-hidden relative flex items-center justify-center transition-all min-h-[140px] max-h-[170px]",
+                                        "w-44 h-44 sm:w-48 sm:h-48 lg:w-[208px] lg:h-[208px] aspect-square shrink-0 rounded-[2rem] cursor-pointer overflow-hidden relative flex items-center justify-center transition-all duration-300",
                                         getAvatarSrc(avatarUrl)
-                                            ? "bg-[#2d5016]/5 dark:bg-white/5 border border-[#8b6f47]/20 dark:border-white/10 shadow-sm hover:shadow-md"
+                                            ? "bg-[#2d5016]/5 dark:bg-white/5 border-2 border-white/80 dark:border-white/15 ring-1 ring-[#8b6f47]/20 dark:ring-white/10 shadow-[0_14px_34px_-12px_rgba(45,80,22,0.24)] dark:shadow-[0_16px_36px_-12px_rgba(0,0,0,0.55)] hover:shadow-[0_18px_40px_-10px_rgba(45,80,22,0.32)]"
                                             : "dashboard-default-logo bg-transparent border-0 shadow-none"
                                     )}
                                 >
@@ -1451,7 +1557,7 @@ export default function Dashboard() {
                                         <img
                                             src={getAvatarSrc(avatarUrl)}
                                             alt="Avatar"
-                                            className="w-full h-full aspect-square object-cover"
+                                            className="w-full h-full aspect-square object-cover transition-transform duration-500 group-hover:scale-105"
                                             onError={(e) => {
                                                 e.currentTarget.onerror = null;
                                                 e.currentTarget.src = "/logo.png";
@@ -1463,10 +1569,15 @@ export default function Dashboard() {
                                         </div>
                                     )}
 
+                                    {/* Subtle inner highlight ring */}
+                                    {getAvatarSrc(avatarUrl) && (
+                                        <div className="pointer-events-none absolute inset-0 rounded-[2rem] ring-1 ring-inset ring-white/30 dark:ring-white/10" />
+                                    )}
+
                                     {/* Hover Camera Badge */}
-                                    <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px] opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1 text-white">
-                                        <Camera size={20} className="drop-shadow-sm" />
-                                        <span className="text-[9.5px] font-black uppercase tracking-wider">Đổi ảnh</span>
+                                    <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px] opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1.5 text-white">
+                                        <Camera size={24} className="drop-shadow-sm" />
+                                        <span className="text-[10px] font-black uppercase tracking-wider">Đổi ảnh</span>
                                     </div>
                                 </m.div>
                                 <input
@@ -1478,82 +1589,83 @@ export default function Dashboard() {
                                 />
                             </div>
 
-                            {/* Greeting Message & Agency Info */}
-                            <div className="flex-1 min-w-0 flex flex-col justify-between py-1">
-                                {/* Agency / Store Info Badge Header */}
-                                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 mb-1">
-                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-[#2d5016]/10 dark:bg-emerald-500/15 border border-[#2d5016]/20 dark:border-emerald-500/30 text-[10px] font-black text-[#2d5016] dark:text-emerald-300 shadow-2xs tracking-wide">
-                                        <Leaf size={11} className="text-[#2d5016] dark:text-emerald-400" />
+                            {/* Greeting Message & Agency Info — Height-Matched to Avatar for Clean Symmetry */}
+                            <div className="flex-1 min-w-0 flex flex-col justify-between sm:min-h-[192px] lg:min-h-[208px] py-1.5 gap-3 sm:gap-0">
+                                {/* Top: Agency / Store Info Badges */}
+                                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5">
+                                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 dark:bg-emerald-500/15 border border-primary/20 dark:border-emerald-500/30 text-[10.5px] font-black text-primary dark:text-emerald-300 shadow-2xs tracking-wide">
+                                        <Leaf size={11} className="text-primary dark:text-emerald-400 shrink-0" />
                                         <span className="uppercase tracking-wider font-extrabold">{shopInfo.shop_name || 'Lyang Nghĩa'}</span>
                                     </span>
                                     {shopInfo.shop_phone && (
-                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-black/[0.03] dark:bg-white/5 border border-border text-[9.5px] font-bold text-muted-foreground">
-                                            Hotline: <strong className="text-foreground/80">{shopInfo.shop_phone}</strong>
+                                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/[0.035] dark:bg-white/[0.06] border border-border text-[10px] font-bold text-muted-foreground">
+                                            Hotline: <strong className="text-foreground/85">{shopInfo.shop_phone}</strong>
                                         </span>
                                     )}
                                     {shopInfo.shop_address && (
-                                        <span className="hidden xl:inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-black/[0.03] dark:bg-white/5 border border-border text-[9.5px] font-medium text-muted-foreground truncate max-w-[220px]" title={shopInfo.shop_address}>
-                                            <MapPin size={9} className="shrink-0 text-muted-foreground" />
+                                        <span className="hidden xl:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/[0.035] dark:bg-white/[0.06] border border-border text-[10px] font-medium text-muted-foreground truncate max-w-[235px]" title={shopInfo.shop_address}>
+                                            <MapPin size={10} className="shrink-0 text-muted-foreground" />
                                             <span className="truncate">{shopInfo.shop_address}</span>
                                         </span>
                                     )}
                                 </div>
 
-                                {/* Greeting Title (Editable on Click) */}
-                                <div
-                                    className="group/greet inline-flex items-center justify-center sm:justify-start gap-2.5 cursor-pointer w-fit max-w-full my-1"
-                                    onClick={() => {
-                                        setTempGreetingTitle(customGreetingTitle || greeting.text);
-                                        setTempGreetingSubtitle(customGreetingSubtitle || greeting.desc);
-                                        setShowGreetingModal(true);
-                                    }}
-                                    title="Bấm để chỉnh sửa lời chào"
-                                >
-                                    <h2 className="text-3xl sm:text-4xl lg:text-[42px] xl:text-5xl font-black text-primary dark:text-foreground tracking-tight leading-none transition-colors group-hover/greet:opacity-85">
-                                        {customGreetingTitle || greeting.text}
-                                    </h2>
-                                    <Edit size={16} className="text-muted-foreground/40 group-hover/greet:text-primary transition-all shrink-0" />
+                                {/* Center: Greeting Title + Subtitle */}
+                                <div className="flex flex-col items-center sm:items-start gap-2 my-auto py-1">
+                                    <div
+                                        className="group/greet inline-flex items-center justify-center sm:justify-start gap-2.5 cursor-pointer w-fit max-w-full"
+                                        onClick={() => {
+                                            setTempGreetingTitle(customGreetingTitle || greeting.text);
+                                            setTempGreetingSubtitle(customGreetingSubtitle || greeting.desc);
+                                            setShowGreetingModal(true);
+                                        }}
+                                        title="Bấm để chỉnh sửa lời chào"
+                                    >
+                                        <h2 className="text-3xl sm:text-4xl lg:text-[44px] xl:text-[50px] font-black text-primary dark:text-foreground tracking-tight leading-[1.06] transition-colors group-hover/greet:opacity-85">
+                                            {customGreetingTitle || greeting.text}
+                                        </h2>
+                                        <Edit size={16} className="text-muted-foreground/40 group-hover/greet:text-primary transition-all shrink-0 mt-1" />
+                                    </div>
+
+                                    <p
+                                        className="text-sm sm:text-[15px] text-[var(--text-muted)] font-bold flex items-center justify-center sm:justify-start gap-2 tracking-normal cursor-pointer hover:opacity-80 transition-opacity max-w-full"
+                                        onClick={() => {
+                                            setTempGreetingTitle(customGreetingTitle || greeting.text);
+                                            setTempGreetingSubtitle(customGreetingSubtitle || greeting.desc);
+                                            setShowGreetingModal(true);
+                                        }}
+                                        title="Bấm để chỉnh sửa thông điệp"
+                                    >
+                                        <Wheat size={16} className="text-primary shrink-0 opacity-85" />
+                                        <span className="truncate">{customGreetingSubtitle || greeting.desc}</span>
+                                    </p>
                                 </div>
 
-                                {/* Greeting Subtitle */}
-                                <p
-                                    className="text-sm sm:text-base text-[var(--text-muted)] font-bold flex items-center justify-center sm:justify-start gap-2 tracking-normal cursor-pointer hover:opacity-80 transition-opacity"
-                                    onClick={() => {
-                                        setTempGreetingTitle(customGreetingTitle || greeting.text);
-                                        setTempGreetingSubtitle(customGreetingSubtitle || greeting.desc);
-                                        setShowGreetingModal(true);
-                                    }}
-                                    title="Bấm để chỉnh sửa thông điệp"
-                                >
-                                    <Wheat size={16} className="text-primary shrink-0 opacity-80" />
-                                    <span className="truncate">{customGreetingSubtitle || greeting.desc}</span>
-                                </p>
-
-                                {/* Action Buttons Row */}
-                                <div className="flex items-center justify-center sm:justify-start gap-2 pt-1">
-
-                                    {/* Appearance Customizer Button */}
+                                {/* Bottom: Balanced Quick Action Pills */}
+                                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                                    {/* Appearance Customizer Pill */}
                                     <button
                                         onClick={() => setShowWallpaperSettings(true)}
                                         className={cn(
-                                            "w-8 h-8 rounded-full border active:scale-90 hover:scale-110 transition-all duration-200 flex items-center justify-center cursor-pointer shadow-2xs",
+                                            "h-8 px-3.5 rounded-full border active:scale-95 hover:scale-[1.03] transition-all duration-200 inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs text-[11px] font-extrabold tracking-wide",
                                             (appWallpaper.image || cardGlassEnabled || cardGlowEnabled)
                                                 ? "bg-primary text-white border-primary shadow-xs"
                                                 : "bg-primary/10 text-primary border-primary/20 hover:bg-primary hover:text-white"
                                         )}
                                         title="Tùy chỉnh Giao diện: Hình nền, Kính mờ & Viền Glow"
                                     >
-                                        <Sparkles size={14} className={(appWallpaper.image || cardGlassEnabled || cardGlowEnabled) ? "text-amber-300" : "text-primary"} />
+                                        <Sparkles size={13} className={(appWallpaper.image || cardGlassEnabled || cardGlowEnabled) ? "text-amber-300" : "text-current"} />
+                                        <span>Giao diện</span>
                                     </button>
 
-                                    {/* Ẩn/Hiện Chỉ Số Button */}
+                                    {/* Ẩn/Hiện Chỉ Số Pill */}
                                     <button
                                         onClick={() => setHideStats(prev => {
                                             const next = !prev;
                                             localStorage.setItem('hide_dashboard_stats', String(next));
                                             return next;
                                         })}
-                                        className="w-8 h-8 rounded-full bg-primary/10 dark:bg-white/5 text-[var(--text-muted)] hover:text-foreground border border-[var(--border-color)] hover:border-primary/40 hover:scale-110 active:scale-90 transition-all duration-200 flex items-center justify-center cursor-pointer shadow-2xs"
+                                        className="h-8 px-3.5 rounded-full bg-black/[0.035] dark:bg-white/[0.06] text-[var(--text-muted)] hover:text-foreground border border-[var(--border-color)] hover:border-primary/40 hover:scale-[1.03] active:scale-95 transition-all duration-200 inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs text-[11px] font-extrabold tracking-wide"
                                         title={hideStats ? "Hiện số liệu" : "Ẩn số liệu"}
                                     >
                                         <AnimatePresence mode="wait">
@@ -1565,9 +1677,10 @@ export default function Dashboard() {
                                                 transition={{ duration: 0.15 }}
                                                 className="flex items-center justify-center"
                                             >
-                                                {hideStats ? <EyeOff size={14} /> : <Eye size={14} />}
+                                                {hideStats ? <EyeOff size={13} /> : <Eye size={13} />}
                                             </m.div>
                                         </AnimatePresence>
+                                        <span>{hideStats ? "Hiện số liệu" : "Ẩn số liệu"}</span>
                                     </button>
                                 </div>
                             </div>
@@ -2644,7 +2757,7 @@ export default function Dashboard() {
                                                                                 "py-2 px-2 rounded-xl text-xs font-bold transition-all border text-center cursor-pointer",
                                                                                 isSel
                                                                                     ? "bg-[#2d5016] text-white border-[#2d5016] dark:bg-emerald-600 dark:border-emerald-500 shadow-xs"
-                                                                                    : "bg-black/[0.03] dark:bg-white/[0.05] border-border/80 text-foreground/80 hover:border-[#2d5016]/40"
+                                                                                    : "bg-black/[0.03] dark:bg-white/[0.05] border-border/80 text-foreground/80 hover:border-primary/40"
                                                                             )}
                                                                         >
                                                                             <div className="leading-tight">{p.label}</div>
@@ -2893,7 +3006,7 @@ export default function Dashboard() {
                                                             setTempGreetingTitle(item.t);
                                                             setTempGreetingSubtitle(item.s);
                                                         }}
-                                                        className="p-2 rounded-xl text-left bg-[#8b6f47]/5 hover:bg-[#2d5016]/10 dark:bg-white/5 dark:hover:bg-white/10 border border-[#8b6f47]/15 dark:border-white/10 transition-all cursor-pointer"
+                                                        className="p-2 rounded-xl text-left bg-[#8b6f47]/5 hover:bg-primary/10 dark:bg-white/5 dark:hover:bg-white/10 border border-[#8b6f47]/15 dark:border-white/10 transition-all cursor-pointer"
                                                     >
                                                         <div className="text-[11px] font-black text-[#2d5016] dark:text-emerald-300 truncate">{item.t}</div>
                                                         <div className="text-[9.5px] text-muted-foreground truncate">{item.s}</div>
@@ -2914,7 +3027,7 @@ export default function Dashboard() {
                                                 setShowGreetingModal(false);
                                                 setToast({ message: 'Đã đặt lại lời chào theo khung giờ mặc định', type: 'info' });
                                             }}
-                                            className="px-3.5 py-2 rounded-2xl text-xs font-black text-[#8b6f47] dark:text-[#d4a574] hover:bg-[#8b6f47]/10 transition-all cursor-pointer"
+                                            className="px-3.5 py-2 rounded-2xl text-xs font-black text-[#8b6f47] dark:text-[#d4a574] hover:bg-primary/10 transition-all cursor-pointer"
                                         >
                                             Mặc định theo giờ
                                         </button>
@@ -2936,7 +3049,7 @@ export default function Dashboard() {
                                                     setShowGreetingModal(false);
                                                     setToast({ message: 'Đã lưu lời chào & khẩu hiệu mới!', type: 'success' });
                                                 }}
-                                                className="px-5 py-2 rounded-2xl text-xs font-black bg-[#2d5016] text-white hover:bg-[#3d6820] shadow-md transition-all cursor-pointer"
+                                                className="px-5 py-2 rounded-2xl text-xs font-black bg-[#2d5016] text-white hover:bg-primary shadow-md transition-all cursor-pointer"
                                             >
                                                 Lưu thay đổi
                                             </button>

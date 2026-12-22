@@ -9,8 +9,20 @@ import OrderDetailViewModal from '../modals/OrderDetailViewModal';
 import QuickVoucherModal from '../modals/QuickVoucherModal';
 import QuickDebtModal from '../modals/QuickDebtModal';
 import { BACKDROP_MOTION, DRAWER_RIGHT_MOTION, BACKDROP_STYLE, DRAWER_STYLE } from '../../lib/modalMotion';
+import { useCardGlassStyle, useGlassTheme } from '../../utils/cardGlassStyle';
 
 export default function POSHistoryPanel({ partner, isOpen, onClose, onAddToCart, onViewOrder, onEditOrder, onDeleteOrder, onPrintOrder, onEditVoucher, onDeleteVoucher, context = 'POS', defaultType = 'Sale' }) {
+    const isGlassTheme = useGlassTheme();
+    const rawGlassStyle = useCardGlassStyle({ opacityScale: 1.5, includeGlow: false });
+    const isDarkDoc = typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
+    const drawerGlassStyle = isGlassTheme
+        ? {
+            ...DRAWER_STYLE,
+            backgroundColor: rawGlassStyle.backgroundColor || (isDarkDoc ? 'rgba(14, 20, 17, 0.92)' : 'rgba(255, 255, 255, 0.92)'),
+            ...(rawGlassStyle.backgroundImage ? { backgroundImage: rawGlassStyle.backgroundImage } : {}),
+            borderColor: rawGlassStyle.borderColor || (isDarkDoc ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)'),
+        }
+        : DRAWER_STYLE;
     const [orders, setOrders] = useState([]);
     const [boughtProducts, setBoughtProducts] = useState([]);
     const [productSearch, setProductSearch] = useState('');
@@ -329,89 +341,107 @@ export default function POSHistoryPanel({ partner, isOpen, onClose, onAddToCart,
             <Portal zIndex={99999}>
                 <AnimatePresence>
                 {isOpen && (
-                    <div className="fixed inset-0 z-[99999] flex justify-end items-stretch p-2.5 sm:p-3.5 font-sans" style={{ contain: 'layout style' }}>
+                    <m.div
+                        key="pos-history-drawer-root"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.16 }}
+                        className="fixed inset-0 z-[99999] flex justify-end items-stretch p-2.5 sm:p-3.5 font-sans"
+                        style={{ contain: 'layout style' }}
+                    >
                         <m.div
                             {...BACKDROP_MOTION}
                             onClick={onClose}
-                            className="fixed inset-0 bg-slate-950/45 dark:bg-black/70 transform-gpu"
+                            className="fixed inset-0 bg-slate-950/45 dark:bg-black/65 backdrop-blur-[2px] transform-gpu"
                             style={BACKDROP_STYLE}
                         />
                         <m.div
                             {...DRAWER_RIGHT_MOTION}
-                            className="manga-drawer relative w-full max-w-[450px] h-full bg-[#fcfbf9] dark:bg-[#071510] rounded-[26px] shadow-[0_24px_64px_-16px_rgba(0,0,0,0.32)] dark:shadow-[0_24px_64px_-16px_rgba(0,0,0,0.75)] flex flex-col border border-stone-200 dark:border-white/10 overflow-hidden text-stone-900 dark:text-white transform-gpu"
-                            style={DRAWER_STYLE}
+                            className={cn(
+                                "manga-drawer relative w-full max-w-[460px] h-full rounded-[26px] shadow-[0_24px_64px_-16px_rgba(0,0,0,0.35)] dark:shadow-[0_24px_64px_-16px_rgba(0,0,0,0.75)] flex flex-col border overflow-hidden text-slate-900 dark:text-white transform-gpu",
+                                !isGlassTheme && "bg-[#fbfaf7] dark:bg-[#141917] border-black/[0.08] dark:border-white/[0.1]"
+                            )}
+                            style={drawerGlassStyle}
                         >
                         {/* Header */}
-                        <div className="p-5 border-b border-stone-200 dark:border-white/10 relative overflow-hidden group bg-white/70 dark:bg-transparent transition-colors">
-                            <div className="absolute top-0 right-0 p-8 opacity-[0.04] dark:opacity-[0.03] -rotate-12 translate-x-4 -translate-y-4 pointer-events-none transition-transform group-hover:scale-110 duration-700 text-stone-900 dark:text-white">
-                                <History size={100} />
-                            </div>
-                            
+                        <div className="px-5 py-4 border-b border-black/[0.06] dark:border-white/[0.08] relative overflow-hidden group bg-black/[0.015] dark:bg-white/[0.02] shrink-0">
                             <div className="flex justify-between items-center relative z-10">
-                                <div className="flex items-center gap-4">
-                                    <div className="w-9 h-9 bg-emerald-50 dark:bg-white/10 rounded-xl flex items-center justify-center text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-white/10 shadow-2xs">
-                                        <History size={18} strokeWidth={2.5} />
+                                <div className="flex items-center gap-3 min-w-0">
+                                    <div className="w-10 h-10 bg-primary/12 dark:bg-primary/20 rounded-2xl flex items-center justify-center text-primary border border-primary/15 shrink-0">
+                                        <History size={18} strokeWidth={2.4} />
                                     </div>
-                                    <div>
-                                        <h3 className="font-black text-[14px] text-stone-900 dark:text-white uppercase tracking-tighter leading-none mb-1">Lịch sử GD</h3>
-                                        <p className="text-[9px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-widest flex items-center gap-2">
-                                            <span className="w-1 h-1 rounded-full bg-emerald-500" />
-                                            {partner?.name || '---'}
+                                    <div className="min-w-0">
+                                        <h3 className="font-black text-sm text-slate-900 dark:text-white uppercase tracking-tight leading-snug">Lịch sử GD</h3>
+                                        <p className="text-[10.5px] font-extrabold text-primary uppercase tracking-wider flex items-center gap-1.5 truncate">
+                                            <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
+                                            <span className="truncate">{partner?.name || '---'}</span>
                                         </p>
                                     </div>
                                 </div>
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-1.5 shrink-0">
                                     <button
+                                        type="button"
                                         onClick={() => setShowInfo(!showInfo)}
-                                        className="w-9 h-9 flex items-center justify-center bg-stone-100 hover:bg-stone-200 text-stone-600 hover:text-stone-900 dark:bg-white/10 dark:hover:bg-white/20 dark:text-white/60 dark:hover:text-white rounded-xl transition-all border border-stone-200 dark:border-white/10 shadow-2xs"
+                                        className="w-9 h-9 flex items-center justify-center bg-black/[0.04] hover:bg-primary/12 text-slate-500 hover:text-primary dark:bg-white/[0.06] dark:hover:bg-primary/20 dark:text-slate-300 rounded-xl transition-colors cursor-pointer"
                                         title={showInfo ? "Chế độ riêng tư" : "Hiện thông tin chi tiết"}
                                     >
-                                        {showInfo ? <Eye size={16} strokeWidth={2.5} /> : <EyeOff size={16} strokeWidth={2.5} />}
+                                        {showInfo ? <Eye size={16} strokeWidth={2.3} /> : <EyeOff size={16} strokeWidth={2.3} />}
                                     </button>
                                     <button
+                                        type="button"
                                         onClick={onClose}
-                                        className="w-9 h-9 flex items-center justify-center bg-stone-100 hover:bg-rose-50 text-stone-600 hover:text-rose-600 dark:bg-white/10 dark:hover:bg-rose-500/20 dark:text-white/60 dark:hover:text-rose-400 rounded-xl transition-all hover:rotate-90 border border-stone-200 dark:border-white/10 shadow-2xs"
+                                        className="w-9 h-9 flex items-center justify-center bg-black/[0.04] hover:bg-rose-500/15 text-slate-500 hover:text-rose-500 dark:bg-white/[0.06] dark:hover:bg-rose-500/20 dark:text-slate-300 rounded-xl transition-colors cursor-pointer"
                                     >
-                                        <X size={16} strokeWidth={3} />
+                                        <X size={16} strokeWidth={2.5} />
                                     </button>
                                 </div>
                             </div>
                         </div>
 
                         {/* Tabs */}
-                        <div className="flex p-3 gap-2 bg-stone-100/60 dark:bg-transparent border-b border-stone-200/60 dark:border-transparent transition-colors">
-                            <button
-                                onClick={() => setActiveTab('invoices')}
-                                className={cn(
-                                    "flex-1 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 border-2",
-                                    activeTab === 'invoices' ? "bg-emerald-600 border-emerald-600 dark:border-white/10 text-white shadow-md shadow-emerald-600/20" : "bg-white dark:bg-white/5 border-stone-200 dark:border-white/5 text-stone-500 dark:text-white/50 hover:text-stone-900 dark:hover:text-white hover:bg-stone-50 dark:hover:bg-white/10"
-                                )}
-                            >
-                                <Clock size={14} strokeWidth={3} /> Hóa đơn
-                            </button>
-                            <button
-                                onClick={() => setActiveTab('products')}
-                                className={cn(
-                                    "flex-1 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 border-2",
-                                    activeTab === 'products' ? "bg-emerald-600 border-emerald-600 dark:border-white/10 text-white shadow-md shadow-emerald-600/20" : "bg-white dark:bg-white/5 border-stone-200 dark:border-white/5 text-stone-500 dark:text-white/50 hover:text-stone-900 dark:hover:text-white hover:bg-stone-50 dark:hover:bg-white/10"
-                                )}
-                            >
-                                <ShoppingBag size={14} strokeWidth={3} /> Sản phẩm
-                            </button>
+                        <div className="px-4 py-3 border-b border-black/[0.06] dark:border-white/[0.08] shrink-0">
+                            <div className="grid grid-cols-2 p-1 rounded-2xl bg-black/[0.04] dark:bg-white/[0.06] border border-black/[0.05] dark:border-white/[0.07] gap-1">
+                                <button
+                                    type="button"
+                                    onClick={() => setActiveTab('invoices')}
+                                    className={cn(
+                                        "py-2 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer",
+                                        activeTab === 'invoices'
+                                            ? "bg-primary text-white shadow-xs"
+                                            : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                                    )}
+                                >
+                                    <Clock size={14} strokeWidth={2.5} /> Hóa đơn
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setActiveTab('products')}
+                                    className={cn(
+                                        "py-2 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer",
+                                        activeTab === 'products'
+                                            ? "bg-primary text-white shadow-xs"
+                                            : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                                    )}
+                                >
+                                    <ShoppingBag size={14} strokeWidth={2.5} /> Sản phẩm
+                                </button>
+                            </div>
                         </div>
 
                         {/* Filters */}
                         <AnimatePresence>
                             {activeTab === 'invoices' && (
-                                <m.div 
-                                    initial={{ opacity: 0, y: -10 }}
+                                <m.div
+                                    initial={{ opacity: 0, y: -6 }}
                                     animate={{ opacity: 1, y: 0 }}
-                                    exit={{ opacity: 0, y: -10 }}
-                                    className="px-5 pb-3 pt-2 flex flex-col gap-2 border-b border-stone-200/80 dark:border-white/5 bg-stone-50/50 dark:bg-transparent transition-colors"
+                                    exit={{ opacity: 0, y: -6 }}
+                                    transition={{ duration: 0.14 }}
+                                    className="px-4 py-3 flex flex-col gap-2.5 border-b border-black/[0.06] dark:border-white/[0.08] bg-black/[0.015] dark:bg-white/[0.015] shrink-0"
                                 >
                                     {/* Filters Row */}
                                     <div className="flex items-center justify-between gap-2">
-                                        <div className="flex gap-1.5">
+                                        <div className="flex gap-1">
                                             {[
                                                 { id: 'all', label: 'Tất cả' },
                                                 { id: 'cash', label: 'Tiền mặt' },
@@ -419,10 +449,13 @@ export default function POSHistoryPanel({ partner, isOpen, onClose, onAddToCart,
                                             ].map((f) => (
                                                 <button
                                                     key={f.id}
+                                                    type="button"
                                                     onClick={() => setFilterType(f.id)}
                                                     className={cn(
-                                                        "px-2.5 py-1 rounded-md text-[8px] font-black uppercase tracking-widest transition-all border shadow-2xs",
-                                                        filterType === f.id ? "bg-emerald-700 text-white border-emerald-700 dark:bg-white/20 dark:border-white/40 dark:text-white" : "bg-white dark:bg-transparent border-stone-200 dark:border-white/5 text-stone-500 dark:text-white/30 hover:text-stone-900 dark:hover:text-white/60 hover:border-stone-300"
+                                                        "px-2.5 py-1 rounded-lg text-[10px] font-extrabold uppercase tracking-wider transition-all border cursor-pointer",
+                                                        filterType === f.id
+                                                            ? "bg-primary text-white border-primary shadow-xs"
+                                                            : "bg-black/[0.03] dark:bg-white/[0.05] border-black/[0.06] dark:border-white/[0.08] text-slate-600 dark:text-slate-300 hover:border-primary/40"
                                                     )}
                                                 >
                                                     {f.label}
@@ -431,6 +464,7 @@ export default function POSHistoryPanel({ partner, isOpen, onClose, onAddToCart,
                                         </div>
 
                                         <button
+                                            type="button"
                                             onClick={() => {
                                                 const next = !includeOtherOrders;
                                                 setIncludeOtherOrders(next);
@@ -440,16 +474,14 @@ export default function POSHistoryPanel({ partner, isOpen, onClose, onAddToCart,
                                                 fetchHistory(1, next);
                                             }}
                                             className={cn(
-                                                "px-2.5 py-1 rounded-md text-[8px] font-black uppercase tracking-widest transition-all border flex items-center gap-1.5 shadow-2xs",
+                                                "px-2.5 py-1 rounded-lg text-[10px] font-extrabold uppercase tracking-wider transition-all border flex items-center gap-1.5 cursor-pointer",
                                                 includeOtherOrders
-                                                    ? (isPurchaseContext
-                                                        ? "bg-emerald-50 border-emerald-300 text-emerald-700 dark:bg-emerald-500/20 dark:border-emerald-500/40 dark:text-emerald-400"
-                                                        : "bg-indigo-50 border-indigo-300 text-indigo-700 dark:bg-indigo-500/20 dark:border-indigo-500/40 dark:text-indigo-300")
-                                                    : "bg-white dark:bg-transparent border-stone-200 dark:border-white/5 text-stone-500 dark:text-white/30 hover:text-stone-900 dark:hover:text-white/60"
+                                                    ? "bg-primary/12 border-primary/30 text-primary"
+                                                    : "bg-black/[0.03] dark:bg-white/[0.05] border-black/[0.06] dark:border-white/[0.08] text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                                             )}
                                             title={isPurchaseContext ? "Bật/Tắt hiển thị các đơn bán hàng cho đối tác này" : "Bật/Tắt hiển thị các đơn nhập hàng từ đối tác này"}
                                         >
-                                            <span className={cn("w-1.5 h-1.5 rounded-full", includeOtherOrders ? (isPurchaseContext ? "bg-emerald-500 animate-pulse" : "bg-indigo-500 animate-pulse") : "bg-stone-300 dark:bg-white/20")} />
+                                            <span className={cn("w-1.5 h-1.5 rounded-full", includeOtherOrders ? "bg-primary animate-pulse" : "bg-slate-300 dark:bg-white/25")} />
                                             {isPurchaseContext
                                                 ? (includeOtherOrders ? "Kèm Đơn Bán" : "+ Đơn Bán")
                                                 : (includeOtherOrders ? "Kèm Đơn Nhập" : "+ Đơn Nhập")}
@@ -457,7 +489,7 @@ export default function POSHistoryPanel({ partner, isOpen, onClose, onAddToCart,
                                     </div>
 
                                     {/* Payment Range Mode */}
-                                    <div className="flex gap-2 bg-stone-100 dark:bg-white/[0.02] p-1 rounded-lg border border-stone-200 dark:border-white/5">
+                                    <div className="flex gap-1 bg-black/[0.04] dark:bg-white/[0.05] p-1 rounded-xl border border-black/[0.05] dark:border-white/[0.07]">
                                         {[
                                             { id: 'all', label: 'Hiện Full' },
                                             { id: 'latest', label: 'Trả gần nhất → Nay' },
@@ -465,10 +497,13 @@ export default function POSHistoryPanel({ partner, isOpen, onClose, onAddToCart,
                                         ].map((m) => (
                                             <button
                                                 key={m.id}
+                                                type="button"
                                                 onClick={() => setRangeMode(m.id)}
                                                 className={cn(
-                                                    "flex-1 py-1 rounded-md text-[7px] font-black uppercase tracking-wider transition-all border",
-                                                    rangeMode === m.id ? "bg-white dark:bg-emerald-500/20 border-stone-300 dark:border-emerald-500/40 text-emerald-800 dark:text-emerald-400 shadow-2xs" : "bg-transparent border-transparent text-stone-500 dark:text-white/40 hover:text-stone-900 dark:hover:text-white/70"
+                                                    "flex-1 py-1 rounded-lg text-[9.5px] font-extrabold uppercase tracking-wider transition-all cursor-pointer",
+                                                    rangeMode === m.id
+                                                        ? "bg-white dark:bg-white/[0.12] text-primary shadow-xs"
+                                                        : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                                                 )}
                                             >
                                                 {m.label}
@@ -476,21 +511,21 @@ export default function POSHistoryPanel({ partner, isOpen, onClose, onAddToCart,
                                         ))}
                                     </div>
 
-                                    {/* Search Input for Invoices (by date, amount, code) */}
-                                    <div className="relative mt-0.5">
-                                        <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-stone-400 dark:text-white/40 pointer-events-none" />
+                                    {/* Search Input for Invoices */}
+                                    <div className="relative">
+                                        <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                                         <input
                                             type="text"
                                             placeholder="Tìm ngày (21/09), số tiền (430k, 17tr), mã đơn..."
                                             value={orderSearch}
                                             onChange={(e) => setOrderSearch(e.target.value)}
-                                            className="w-full bg-white dark:bg-white/5 border border-stone-200 dark:border-white/10 rounded-xl pl-8 pr-7 py-1.5 text-[11px] font-bold text-stone-800 dark:text-white placeholder-stone-400 dark:placeholder-white/30 outline-none focus:border-emerald-500 focus:bg-emerald-50/20 dark:focus:bg-white/10 transition-all shadow-2xs"
+                                            className="w-full bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.08] dark:border-white/[0.1] rounded-xl pl-8 pr-7 py-1.5 text-xs font-bold text-slate-900 dark:text-white placeholder:text-slate-400 placeholder:font-medium outline-none focus:border-primary/60 transition-all"
                                         />
                                         {orderSearch && (
                                             <button
                                                 type="button"
                                                 onClick={() => setOrderSearch('')}
-                                                className="absolute right-2 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 dark:text-white/40 dark:hover:text-white p-0.5 rounded-full transition-colors"
+                                                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 p-0.5 rounded-full transition-colors"
                                                 title="Xóa tìm kiếm"
                                             >
                                                 <X size={12} />
@@ -500,13 +535,13 @@ export default function POSHistoryPanel({ partner, isOpen, onClose, onAddToCart,
 
                                     {/* Custom Dropdowns */}
                                     {rangeMode === 'custom' && (
-                                        <div className="flex gap-2 items-center mt-1 bg-stone-100 dark:bg-white/5 p-2 rounded-lg border border-stone-200 dark:border-white/5">
+                                        <div className="flex gap-2 items-center bg-black/[0.03] dark:bg-white/[0.05] p-2 rounded-xl border border-black/[0.06] dark:border-white/[0.08]">
                                             <div className="flex-1 flex flex-col gap-0.5">
-                                                <span className="text-[7px] text-stone-500 dark:text-white/40 uppercase font-black">Từ lần trả</span>
+                                                <span className="text-[9px] text-slate-500 dark:text-slate-400 uppercase font-extrabold">Từ lần trả</span>
                                                 <select
                                                     value={startReceiptId}
                                                     onChange={(e) => setStartReceiptId(e.target.value)}
-                                                    className="w-full bg-white dark:bg-[#022c22] border border-stone-300 dark:border-white/10 text-stone-800 dark:text-white text-[9px] rounded p-1 font-bold outline-none focus:border-emerald-500"
+                                                    className="w-full bg-white dark:bg-slate-900 border border-black/[0.08] dark:border-white/[0.1] text-slate-800 dark:text-white text-[10px] rounded-lg p-1.5 font-bold outline-none focus:border-primary"
                                                 >
                                                     <option value="">-- Chọn --</option>
                                                     {receiptVouchers.map(v => (
@@ -516,13 +551,13 @@ export default function POSHistoryPanel({ partner, isOpen, onClose, onAddToCart,
                                                     ))}
                                                 </select>
                                             </div>
-                                            <span className="text-[8px] text-stone-400 dark:text-white/30 font-bold self-end mb-1.5">→</span>
+                                            <span className="text-xs text-slate-400 font-bold self-end mb-1.5">→</span>
                                             <div className="flex-1 flex flex-col gap-0.5">
-                                                <span className="text-[7px] text-stone-500 dark:text-white/40 uppercase font-black">Đến lần trả</span>
+                                                <span className="text-[9px] text-slate-500 dark:text-slate-400 uppercase font-extrabold">Đến lần trả</span>
                                                 <select
                                                     value={endReceiptId}
                                                     onChange={(e) => setEndReceiptId(e.target.value)}
-                                                    className="w-full bg-white dark:bg-[#022c22] border border-stone-300 dark:border-white/10 text-stone-800 dark:text-white text-[9px] rounded p-1 font-bold outline-none focus:border-emerald-500"
+                                                    className="w-full bg-white dark:bg-slate-900 border border-black/[0.08] dark:border-white/[0.1] text-slate-800 dark:text-white text-[10px] rounded-lg p-1.5 font-bold outline-none focus:border-primary"
                                                 >
                                                     <option value="">-- Chọn --</option>
                                                     {receiptVouchers.map(v => (
@@ -539,17 +574,17 @@ export default function POSHistoryPanel({ partner, isOpen, onClose, onAddToCart,
                         </AnimatePresence>
 
                         {/* Main Content */}
-                        <div className="flex-1 overflow-y-auto no-scrollbar px-5 pb-6 space-y-3">
+                        <div className="flex-1 overflow-y-auto no-scrollbar px-4 pb-6 space-y-2.5">
                             {loading && page === 1 ? (
-                                <div className="flex flex-col items-center justify-center py-32">
-                                    <div className="w-10 h-10 border-[3px] border-stone-200 dark:border-white/10 border-t-emerald-500 rounded-full animate-spin mb-6" />
-                                    <span className="font-black text-[10px] text-emerald-600 dark:text-emerald-400 uppercase tracking-[0.4em]">Đang nạp dữ liệu...</span>
+                                <div className="flex flex-col items-center justify-center py-28">
+                                    <div className="w-9 h-9 border-[3px] border-primary/20 border-t-primary rounded-full animate-spin mb-4" />
+                                    <span className="font-black text-[10.5px] text-primary uppercase tracking-[0.25em]">Đang nạp dữ liệu...</span>
                                 </div>
                             ) : activeTab === 'invoices' ? (
                                 orders.length === 0 ? (
-                                    <div className="text-center py-40 text-stone-400 dark:text-white/20">
-                                        <History size={60} strokeWidth={1} className="mx-auto mb-8 opacity-40" />
-                                        <p className="font-black uppercase text-[10px] tracking-[0.4em]">Trống trải...</p>
+                                    <div className="text-center py-28 text-slate-400">
+                                        <History size={48} strokeWidth={1.3} className="mx-auto mb-4 opacity-40" />
+                                        <p className="font-black uppercase text-[11px] tracking-[0.25em]">Chưa có giao dịch</p>
                                     </div>
                                 ) : (() => {
                                     let displayOrders = [...orders];
@@ -578,15 +613,15 @@ export default function POSHistoryPanel({ partner, isOpen, onClose, onAddToCart,
 
                                     if (filteredOrders.length === 0) {
                                         return (
-                                            <div className="text-center py-28 text-stone-400 dark:text-white/40 space-y-2">
-                                                <Search size={36} className="mx-auto opacity-30" />
+                                            <div className="text-center py-24 text-slate-400 space-y-2">
+                                                <Search size={32} className="mx-auto opacity-35" />
                                                 <p className="text-xs font-bold uppercase tracking-wider">
                                                     Không tìm thấy đơn nào khớp "{orderSearch}"
                                                 </p>
                                                 <button
                                                     type="button"
                                                     onClick={() => setOrderSearch('')}
-                                                    className="text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400 underline hover:opacity-80"
+                                                    className="text-xs font-extrabold text-primary hover:underline cursor-pointer"
                                                 >
                                                     Xóa tìm kiếm
                                                 </button>
@@ -595,203 +630,201 @@ export default function POSHistoryPanel({ partner, isOpen, onClose, onAddToCart,
                                     }
 
                                     return (
-                                        <div className="relative pl-7 space-y-2 pt-4">
-                                            <div className="absolute left-[13px] top-4 bottom-4 w-px bg-stone-200 dark:bg-white/10" />
-                                            {filteredOrders.map((order, idx) => (
-                                                <div key={order.id || idx} className="relative">
-                                                    <div className={cn(
-                                                        "absolute left-[-22px] top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full border-2 border-white dark:border-slate-950 z-10",
-                                                        order.type === 'Purchase' ? "bg-indigo-500 shadow-[0_0_8px_rgba(99,102,241,0.8)]" : (order.type === 'DebtIncrease' ? "bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.8)]" : (order.type === 'Receipt' ? "bg-teal-500 shadow-[0_0_8px_rgba(20,184,166,0.8)]" : (order.type === 'Payment' ? "bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.8)]" : "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]")))
-                                                    )} />
-                                                    <div
-                                                        className={cn(
-                                                            "p-3 rounded-2xl border transition-all group flex flex-col cursor-pointer relative overflow-hidden shadow-2xs hover:shadow-md backdrop-blur-sm",
-                                                            order.type === 'Purchase'
-                                                                ? "bg-white hover:bg-indigo-50/40 border-indigo-200 hover:border-indigo-400 dark:bg-gradient-to-br dark:from-indigo-950/60 dark:via-slate-900/70 dark:to-indigo-950/40 dark:border-indigo-500/40 dark:hover:border-indigo-400"
-                                                                : (order.type === 'DebtIncrease'
-                                                                    ? "bg-white hover:bg-amber-50/40 border-amber-200 hover:border-amber-400 dark:bg-gradient-to-br dark:from-amber-950/50 dark:via-slate-900/70 dark:to-amber-950/30 dark:border-amber-500/40 dark:hover:border-amber-400"
-                                                                    : (order.type === 'Receipt'
-                                                                        ? "bg-white hover:bg-teal-50/40 border-teal-200 hover:border-teal-400 dark:bg-gradient-to-br dark:from-teal-950/50 dark:via-slate-900/70 dark:to-teal-950/30 dark:border-teal-500/40 dark:hover:border-teal-400"
-                                                                        : (order.type === 'Payment'
-                                                                            ? "bg-white hover:bg-rose-50/40 border-rose-200 hover:border-rose-400 dark:bg-gradient-to-br dark:from-rose-950/50 dark:via-slate-900/70 dark:to-rose-950/30 dark:border-rose-500/40 dark:hover:border-rose-400"
-                                                                            : "bg-white hover:bg-emerald-50/40 border-emerald-200 hover:border-emerald-400 dark:bg-gradient-to-br dark:from-emerald-950/40 dark:via-slate-900/70 dark:to-emerald-950/20 dark:border-emerald-500/35 dark:hover:border-emerald-400")))
-                                                        )}
-                                                        onClick={(e) => {
-                                                            if (!order.is_voucher) {
-                                                                setViewingOrder(order);
-                                                            }
-                                                        }}
-                                                    >
-                                                        <div className="flex items-center justify-between w-full">
-                                                            <div className="flex items-center gap-2.5 flex-1 min-w-0">
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={(e) => {
-                                                                        if (!order.is_voucher) {
-                                                                            e.stopPropagation();
-                                                                            setViewingOrder(order);
-                                                                        }
-                                                                    }}
-                                                                    title={!order.is_voucher ? "Xem chi tiết hóa đơn" : undefined}
-                                                                    className={cn(
-                                                                        "w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border transition-all",
-                                                                        !order.is_voucher && "cursor-pointer hover:scale-105 active:scale-95",
-                                                                        order.type === 'Purchase'
-                                                                            ? "bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-500/20 dark:text-indigo-300 dark:border-indigo-500/30"
-                                                                            : (order.type === 'DebtIncrease'
-                                                                                ? "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/30"
-                                                                                : (order.type === 'Receipt'
-                                                                                    ? "bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-500/20 dark:text-teal-300 dark:border-teal-500/30"
-                                                                                    : (order.type === 'Payment'
-                                                                                        ? "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/20 dark:text-rose-300 dark:border-rose-500/30"
-                                                                                        : "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-500/30")))
-                                                                    )}
-                                                                >
-                                                                    {order.type === 'Purchase' ? <Package size={14} strokeWidth={2.5} /> : (order.type === 'DebtIncrease' ? <BookOpen size={14} strokeWidth={2.5} /> : (order.is_voucher ? <ReceiptText size={14} strokeWidth={2.5} /> : (showInfo ? <Eye size={14} strokeWidth={2.5} /> : <EyeOff size={14} strokeWidth={2.5} />)))}
-                                                                </button>
-                                                                <div className="min-w-0">
-                                                                    <div className={cn(
-                                                                        "text-[12px] font-black uppercase tracking-wide leading-none mb-1 truncate pr-2 flex items-center gap-1",
-                                                                        order.type === 'Purchase'
-                                                                            ? "text-indigo-800 dark:text-indigo-200 font-extrabold"
-                                                                            : (order.type === 'DebtIncrease'
-                                                                                ? "text-amber-800 dark:text-amber-200 font-extrabold"
-                                                                                : (order.type === 'Receipt'
-                                                                                    ? "text-teal-800 dark:text-teal-200 font-extrabold"
-                                                                                    : (order.type === 'Payment'
-                                                                                        ? "text-rose-800 dark:text-rose-200 font-extrabold"
-                                                                                        : "text-emerald-900 dark:text-emerald-100 font-extrabold")))
-                                                                    )}>
-                                                                        {order.type === 'Receipt' && <Wallet size={12} className="shrink-0" />}
-                                                                        {showInfo ? (order.is_voucher ? (order.type === 'DebtIncrease' ? 'Ghi nợ' : (order.type === 'Receipt' ? `Thu tiền #${order.id.split('_')[1]}` : `Chi tiền #${order.id.split('_')[1]}`)) : (order.display_id ? `#${order.display_id}` : `#${order.id}`)) : '********'}
-                                                                    </div>
-                                                                    <div className="flex items-center gap-2">
-                                                                        <span className="text-[9px] font-black text-stone-400 dark:text-white/40 tabular-nums uppercase">{showInfo ? order.time : '--:--'}</span>
-                                                                        {order.type === 'Purchase' ? (
-                                                                            <div className={cn(
-                                                                                "text-[8px] font-black px-1.5 py-0.5 rounded-md uppercase tracking-wider border",
-                                                                                (order.total_amount || 0) < 0 ? "bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-500/25 dark:text-purple-200 dark:border-purple-400/40" : "bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-500/25 dark:text-indigo-200 dark:border-indigo-400/40"
+                                        <div className="relative pl-6 space-y-2.5 pt-3.5">
+                                            <div className="absolute left-[10px] top-4 bottom-4 w-px bg-black/[0.08] dark:bg-white/[0.1]" />
+                                            {filteredOrders.map((order, idx) => {
+                                                const isPurchase = order.type === 'Purchase';
+                                                const isDebtInc = order.type === 'DebtIncrease';
+                                                const isReceipt = order.type === 'Receipt';
+                                                const isPayment = order.type === 'Payment';
+                                                return (
+                                                    <div key={order.id || idx} className="relative">
+                                                        <div className={cn(
+                                                            "absolute left-[-19px] top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full border-2 border-[#fbfaf7] dark:border-[#141917] z-10",
+                                                            isPurchase ? "bg-indigo-500"
+                                                                : isDebtInc ? "bg-amber-500"
+                                                                    : isReceipt ? "bg-sky-500"
+                                                                        : isPayment ? "bg-rose-500"
+                                                                            : "bg-primary"
+                                                        )} />
+                                                        <div
+                                                            className={cn(
+                                                                "p-3 rounded-2xl border transition-all group flex flex-col cursor-pointer relative overflow-hidden bg-white/80 dark:bg-white/[0.04] hover:bg-primary/[0.04] dark:hover:bg-white/[0.07]",
+                                                                isPurchase
+                                                                    ? "border-indigo-500/20 hover:border-indigo-500/45"
+                                                                    : isDebtInc
+                                                                        ? "border-amber-500/20 hover:border-amber-500/45"
+                                                                        : isReceipt
+                                                                            ? "border-sky-500/20 hover:border-sky-500/45"
+                                                                            : isPayment
+                                                                                ? "border-rose-500/20 hover:border-rose-500/45"
+                                                                                : "border-black/[0.07] dark:border-white/[0.08] hover:border-primary/45"
+                                                            )}
+                                                            onClick={() => {
+                                                                if (!order.is_voucher) {
+                                                                    setViewingOrder(order);
+                                                                }
+                                                            }}
+                                                        >
+                                                            <div className="flex items-center justify-between w-full gap-2">
+                                                                <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={(e) => {
+                                                                            if (!order.is_voucher) {
+                                                                                e.stopPropagation();
+                                                                                setViewingOrder(order);
+                                                                            }
+                                                                        }}
+                                                                        title={!order.is_voucher ? "Xem chi tiết hóa đơn" : undefined}
+                                                                        className={cn(
+                                                                            "w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border transition-all",
+                                                                            !order.is_voucher && "cursor-pointer hover:scale-105 active:scale-95",
+                                                                            isPurchase
+                                                                                ? "bg-indigo-500/12 text-indigo-600 dark:text-indigo-300 border-indigo-500/20"
+                                                                                : isDebtInc
+                                                                                    ? "bg-amber-500/12 text-amber-600 dark:text-amber-300 border-amber-500/20"
+                                                                                    : isReceipt
+                                                                                        ? "bg-sky-500/12 text-sky-600 dark:text-sky-300 border-sky-500/20"
+                                                                                        : isPayment
+                                                                                            ? "bg-rose-500/12 text-rose-600 dark:text-rose-300 border-rose-500/20"
+                                                                                            : "bg-primary/12 text-primary border-primary/20"
+                                                                        )}
+                                                                    >
+                                                                        {isPurchase ? <Package size={14} strokeWidth={2.4} /> : (isDebtInc ? <BookOpen size={14} strokeWidth={2.4} /> : (order.is_voucher ? <ReceiptText size={14} strokeWidth={2.4} /> : (showInfo ? <Eye size={14} strokeWidth={2.4} /> : <EyeOff size={14} strokeWidth={2.4} />)))}
+                                                                    </button>
+                                                                    <div className="min-w-0">
+                                                                        <div className="text-xs font-black uppercase tracking-tight leading-snug truncate flex items-center gap-1 text-slate-900 dark:text-white">
+                                                                            {isReceipt && <Wallet size={12} className="shrink-0 text-sky-500" />}
+                                                                            {showInfo ? (order.is_voucher ? (isDebtInc ? 'Ghi nợ' : (isReceipt ? `Thu tiền #${order.id.split('_')[1]}` : `Chi tiền #${order.id.split('_')[1]}`)) : (order.display_id ? `#${order.display_id}` : `#${order.id}`)) : '********'}
+                                                                        </div>
+                                                                        <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                                                                            <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums">{showInfo ? order.time : '--:--'}</span>
+                                                                            {isPurchase ? (
+                                                                                <span className={cn(
+                                                                                    "text-[8.5px] font-extrabold px-1.5 py-0.5 rounded-md uppercase border",
+                                                                                    (order.total_amount || 0) < 0 ? "bg-purple-500/10 text-purple-600 dark:text-purple-300 border-purple-500/20" : "bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border-indigo-500/20"
+                                                                                )}>
+                                                                                    {(order.total_amount || 0) < 0 ? 'TRẢ NCC' : 'NHẬP'}
+                                                                                </span>
+                                                                            ) : (!order.is_voucher && (
+                                                                                <span className={cn(
+                                                                                    "text-[8.5px] font-extrabold px-1.5 py-0.5 rounded-md uppercase border",
+                                                                                    (order.total_amount || 0) < 0 ? "bg-purple-500/10 text-purple-600 dark:text-purple-300 border-purple-500/20" : "bg-primary/10 text-primary border-primary/20"
+                                                                                )}>
+                                                                                    {(order.total_amount || 0) < 0 ? 'TRẢ HÀNG' : 'BÁN'}
+                                                                                </span>
+                                                                            ))}
+                                                                            <span className={cn(
+                                                                                "text-[8.5px] font-extrabold px-1.5 py-0.5 rounded-md uppercase border",
+                                                                                order.payment_method === 'Debt'
+                                                                                    ? "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/20"
+                                                                                    : "bg-black/[0.04] dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 border-black/[0.06] dark:border-white/[0.08]"
                                                                             )}>
-                                                                                {(order.total_amount || 0) < 0 ? 'TRẢ NCC' : 'NHẬP'}
-                                                                            </div>
-                                                                        ) : (!order.is_voucher && (
-                                                                            <div className={cn(
-                                                                                "text-[8px] font-black px-1.5 py-0.5 rounded-md uppercase tracking-wider border",
-                                                                                (order.total_amount || 0) < 0 ? "bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-500/25 dark:text-purple-200 dark:border-purple-400/40" : "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/25 dark:text-emerald-200 dark:border-emerald-400/40"
-                                                                            )}>
-                                                                                {(order.total_amount || 0) < 0 ? 'TRẢ HÀNG' : 'BÁN'}
-                                                                            </div>
-                                                                        ))}
-                                                                        <div className={cn("text-[8px] font-black px-1.5 py-0.5 rounded-md uppercase tracking-tight border", order.payment_method === 'Debt' ? "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/30" : "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-500/30")}>
-                                                                            {order.payment_method === 'Debt' ? 'NỢ' : 'T.MẶT'}
+                                                                                {order.payment_method === 'Debt' ? 'NỢ' : 'T.MẶT'}
+                                                                            </span>
                                                                         </div>
                                                                     </div>
                                                                 </div>
-                                                            </div>
-                                                            <div className="flex items-center gap-2 pl-2 shrink-0">
-                                                                <div className={cn(
-                                                                    "text-[15px] font-black tracking-tighter tabular-nums text-right leading-none drop-shadow-2xs",
-                                                                    order.type === 'Purchase'
-                                                                        ? "text-indigo-700 dark:text-indigo-300"
-                                                                        : (order.type === 'DebtIncrease'
-                                                                            ? "text-amber-700 dark:text-amber-300"
-                                                                            : (order.type === 'Receipt'
-                                                                                ? "text-teal-700 dark:text-teal-300"
-                                                                                : (order.type === 'Payment'
-                                                                                    ? "text-rose-700 dark:text-rose-300"
-                                                                                    : "text-emerald-700 dark:text-emerald-300")))
-                                                                )}>
-                                                                    {formatNumber(order.total_amount || order.total)}
-                                                                </div>
-                                                                <div className="flex items-center gap-1">
-                                                                    <button 
-                                                                        type="button"
-                                                                        onClick={(e) => { 
-                                                                            e.stopPropagation(); 
-                                                                            if (order.is_voucher) {
-                                                                                handleEditVoucher(order);
-                                                                            } else {
-                                                                                onEditOrder && onEditOrder(order);
-                                                                            }
-                                                                        }} 
-                                                                        className="p-1.5 bg-stone-100 hover:bg-emerald-50 text-stone-500 hover:text-emerald-700 rounded-lg transition-all border border-stone-200 hover:border-emerald-300 dark:bg-white/10 dark:hover:bg-emerald-500/30 dark:text-white/60 dark:hover:text-emerald-300 dark:border-white/10 dark:hover:border-emerald-400/40 shadow-xs"
-                                                                        title={order.is_voucher ? "Sửa phiếu thu/chi" : "Nạp đơn ra giỏ hàng để sửa"}
-                                                                    >
-                                                                        <Edit size={12} strokeWidth={2.5} />
-                                                                    </button>
-                                                                    <button 
-                                                                        type="button"
-                                                                        onClick={(e) => { 
-                                                                            e.stopPropagation(); 
-                                                                            if (order.is_voucher) {
-                                                                                handleDeleteVoucher(order);
-                                                                            } else {
-                                                                                onDeleteOrder && onDeleteOrder(order.id);
-                                                                            }
-                                                                        }} 
-                                                                        className="p-1.5 bg-stone-100 hover:bg-rose-50 text-stone-500 hover:text-rose-600 rounded-lg transition-all border border-stone-200 hover:border-rose-300 dark:bg-rose-500/10 dark:hover:bg-rose-500/30 dark:text-white/50 dark:hover:text-rose-300 dark:border-rose-500/20 shadow-xs"
-                                                                        title={order.is_voucher ? "Xóa phiếu thu/chi" : "Xóa đơn hàng"}
-                                                                    >
-                                                                        <Trash2 size={12} strokeWidth={2.5} />
-                                                                    </button>
+                                                                <div className="flex items-center gap-2 shrink-0">
+                                                                    <div className={cn(
+                                                                        "text-[15px] font-black tracking-tight tabular-nums text-right leading-none",
+                                                                        isPurchase ? "text-indigo-600 dark:text-indigo-300"
+                                                                            : isDebtInc ? "text-amber-600 dark:text-amber-300"
+                                                                                : isReceipt ? "text-sky-600 dark:text-sky-300"
+                                                                                    : isPayment ? "text-rose-600 dark:text-rose-300"
+                                                                                        : "text-primary"
+                                                                    )}>
+                                                                        {formatNumber(order.total_amount || order.total)}
+                                                                    </div>
+                                                                    <div className="flex items-center gap-1">
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={(e) => {
+                                                                                e.stopPropagation();
+                                                                                if (order.is_voucher) {
+                                                                                    handleEditVoucher(order);
+                                                                                } else {
+                                                                                    onEditOrder && onEditOrder(order);
+                                                                                }
+                                                                            }}
+                                                                            className="w-7 h-7 flex items-center justify-center bg-black/[0.04] hover:bg-primary/15 text-slate-500 hover:text-primary dark:bg-white/[0.06] dark:hover:bg-primary/25 dark:text-slate-300 rounded-lg transition-colors cursor-pointer"
+                                                                            title={order.is_voucher ? "Sửa phiếu thu/chi" : "Nạp đơn ra giỏ hàng để sửa"}
+                                                                        >
+                                                                            <Edit size={12} strokeWidth={2.4} />
+                                                                        </button>
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={(e) => {
+                                                                                e.stopPropagation();
+                                                                                if (order.is_voucher) {
+                                                                                    handleDeleteVoucher(order);
+                                                                                } else {
+                                                                                    onDeleteOrder && onDeleteOrder(order.id);
+                                                                                }
+                                                                            }}
+                                                                            className="w-7 h-7 flex items-center justify-center bg-black/[0.04] hover:bg-rose-500/15 text-slate-500 hover:text-rose-500 dark:bg-white/[0.06] dark:hover:bg-rose-500/25 dark:text-slate-300 rounded-lg transition-colors cursor-pointer"
+                                                                            title={order.is_voucher ? "Xóa phiếu thu/chi" : "Xóa đơn hàng"}
+                                                                        >
+                                                                            <Trash2 size={12} strokeWidth={2.4} />
+                                                                        </button>
+                                                                    </div>
                                                                 </div>
                                                             </div>
-                                                        </div>
 
-                                                        {/* MINI CHIPS PREVIEW */}
-                                                        {showInfo && order.details && order.details.length > 0 && (
-                                                            <div className="border-t border-stone-100 dark:border-white/10 mt-2.5 pt-2 flex flex-wrap gap-1">
-                                                                {order.details.slice(0, 3).map((d, dIdx) => (
-                                                                    <div 
-                                                                        key={dIdx} 
-                                                                        className={cn(
-                                                                            "px-1.5 py-0.5 border rounded-md text-[8px] font-black uppercase flex items-center gap-1 transition-all",
-                                                                            order.type === 'Purchase'
-                                                                                ? "bg-indigo-50/70 border-indigo-200 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-500/15 dark:border-indigo-500/30 dark:text-indigo-200 dark:hover:bg-indigo-500/25"
-                                                                                : "bg-emerald-50/70 border-emerald-200 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-500/15 dark:border-emerald-500/30 dark:text-emerald-200 dark:hover:bg-emerald-500/25"
-                                                                        )}
-                                                                    >
-                                                                        <span className="truncate max-w-[70px]">{d.product_name}</span>
-                                                                        <div className={cn("w-px h-1.5", order.type === 'Purchase' ? "bg-indigo-300 dark:bg-indigo-500/40" : "bg-emerald-300 dark:bg-emerald-500/40")} />
-                                                                        <span className={cn(order.type === 'Purchase' ? "text-indigo-700 dark:text-indigo-300" : "text-emerald-700 dark:text-emerald-300")}>{formatNumber(d.quantity)}</span>
-                                                                    </div>
-                                                                ))}
-                                                                {order.details.length > 3 && (
-                                                                    <div className="px-1.5 py-0.5 bg-stone-100 border border-stone-200 dark:bg-white/5 dark:border-white/10 rounded-md text-[8px] font-black text-stone-500 dark:text-white/40 uppercase tracking-tighter">
-                                                                        +{order.details.length - 3} món
-                                                                    </div>
-                                                                )}
-                                                            </div>
-                                                        )}
+                                                            {/* MINI CHIPS PREVIEW */}
+                                                            {showInfo && order.details && order.details.length > 0 && (
+                                                                <div className="border-t border-black/[0.05] dark:border-white/[0.07] mt-2.5 pt-2 flex flex-wrap gap-1">
+                                                                    {order.details.slice(0, 3).map((d, dIdx) => (
+                                                                        <div
+                                                                            key={dIdx}
+                                                                            className="px-2 py-0.5 border border-black/[0.07] dark:border-white/[0.08] bg-black/[0.025] dark:bg-white/[0.04] rounded-md text-[9px] font-extrabold text-slate-700 dark:text-slate-200 uppercase flex items-center gap-1"
+                                                                        >
+                                                                            <span className="truncate max-w-[95px]">{d.product_name}</span>
+                                                                            <span className="text-primary font-black tabular-nums">×{formatNumber(d.quantity)}</span>
+                                                                        </div>
+                                                                    ))}
+                                                                    {order.details.length > 3 && (
+                                                                        <div className="px-1.5 py-0.5 bg-primary/10 text-primary rounded-md text-[9px] font-black uppercase">
+                                                                            +{order.details.length - 3} món
+                                                                        </div>
+                                                                    )}
+                                                                </div>
+                                                            )}
+                                                        </div>
                                                     </div>
-                                                </div>
-                                            ))}
+                                                );
+                                            })}
                                             {hasMore && (
-                                                <button onClick={loadMore} disabled={loading} className="w-full py-3 rounded-xl border border-stone-200 dark:border-white/5 text-stone-400 dark:text-white/30 text-[8px] font-black uppercase tracking-[0.4em] hover:bg-stone-100 dark:hover:bg-white/5 hover:text-stone-700 dark:hover:text-white transition-all active:scale-[0.98]">
-                                                    {loading ? "Đang truy xuất..." : "Tải thêm"}
+                                                <button
+                                                    type="button"
+                                                    onClick={loadMore}
+                                                    disabled={loading}
+                                                    className="w-full py-2.5 rounded-xl bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.06] dark:border-white/[0.08] text-slate-500 dark:text-slate-400 text-[10px] font-black uppercase tracking-widest hover:bg-primary/10 hover:text-primary transition-all cursor-pointer"
+                                                >
+                                                    {loading ? "Đang tải..." : "Tải thêm giao dịch"}
                                                 </button>
                                             )}
                                         </div>
                                     );
                                 })()
                             ) : (
-                                <div className="space-y-2.5">
-                                    {/* Search input for products */}
+                                <div className="space-y-2.5 pt-3">
                                     {boughtProducts.length > 0 && (
-                                        <div className="relative mb-2">
-                                            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 dark:text-white/40" />
+                                        <div className="relative">
+                                            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                                             <input
                                                 type="text"
                                                 placeholder="Tìm kiếm sản phẩm (A - Z)..."
                                                 value={productSearch}
                                                 onChange={(e) => setProductSearch(e.target.value)}
-                                                className="w-full bg-white dark:bg-white/5 border border-stone-200 dark:border-white/10 rounded-xl pl-9 pr-8 py-2 text-xs font-bold text-stone-900 dark:text-white placeholder-stone-400 dark:placeholder-white/30 outline-none focus:border-emerald-500 focus:bg-emerald-50/20 dark:focus:bg-white/10 transition-all shadow-2xs"
+                                                className="w-full bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.08] dark:border-white/[0.1] rounded-xl pl-9 pr-8 py-2 text-xs font-bold text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:border-primary/60 transition-all"
                                             />
                                             {productSearch && (
                                                 <button
                                                     type="button"
                                                     onClick={() => setProductSearch('')}
-                                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 dark:text-white/40 dark:hover:text-white p-1 rounded-full transition-colors"
+                                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 p-1 rounded-full transition-colors"
                                                     title="Xóa tìm kiếm"
                                                 >
                                                     <X size={13} />
@@ -801,29 +834,34 @@ export default function POSHistoryPanel({ partner, isOpen, onClose, onAddToCart,
                                     )}
 
                                     {boughtProducts.length === 0 ? (
-                                        <div className="text-center py-40 text-stone-400 dark:text-white/20">
-                                            <Package size={60} strokeWidth={1} className="mx-auto mb-8 opacity-40" />
-                                            <p className="font-black uppercase text-[10px] tracking-[0.4em]">Trống trải...</p>
+                                        <div className="text-center py-28 text-slate-400">
+                                            <Package size={48} strokeWidth={1.3} className="mx-auto mb-4 opacity-40" />
+                                            <p className="font-black uppercase text-[11px] tracking-[0.25em]">Chưa có sản phẩm</p>
                                         </div>
                                     ) : filteredProducts.length === 0 ? (
-                                        <div className="text-center py-20 text-stone-400 dark:text-white/40 space-y-2">
-                                            <Search size={32} className="mx-auto opacity-30" />
+                                        <div className="text-center py-20 text-slate-400 space-y-2">
+                                            <Search size={32} className="mx-auto opacity-35" />
                                             <p className="text-xs font-bold uppercase tracking-wider">
                                                 Không tìm thấy sản phẩm nào khớp "{productSearch}"
                                             </p>
                                         </div>
                                     ) : (
                                         filteredProducts.map((p) => (
-                                            <div key={p.id} className="bg-white dark:bg-white/[0.04] p-3 rounded-xl border border-stone-200 dark:border-white/5 hover:border-emerald-400 dark:hover:border-emerald-500/40 transition-colors flex items-center justify-between hover:bg-stone-50 dark:hover:bg-white/[0.08] shadow-2xs">
+                                            <div key={p.id} className="bg-white/80 dark:bg-white/[0.04] p-3 rounded-xl border border-black/[0.07] dark:border-white/[0.08] hover:border-primary/45 transition-colors flex items-center justify-between hover:bg-primary/[0.035]">
                                                 <div className="flex-1 min-w-0 pr-3">
-                                                    <div className="font-black text-[12px] text-stone-900 dark:text-white uppercase truncate mb-1" title={p.name}>{p.name}</div>
+                                                    <div className="font-black text-xs text-slate-900 dark:text-white uppercase truncate mb-1" title={p.name}>{p.name}</div>
                                                     <div className="flex items-center gap-2">
-                                                        <span className="text-[9px] font-black text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/5 px-1.5 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-500/5 tabular-nums">Tổng {formatNumber(p.total_qty)} {p.unit}</span>
-                                                        <span className="text-[9px] font-black text-stone-400 dark:text-white/20 tabular-nums">Giá cuối: {formatNumber(p.last_price)}</span>
+                                                        <span className="text-[10px] font-extrabold text-primary bg-primary/10 px-1.5 py-0.5 rounded-md border border-primary/20 tabular-nums">Tổng {formatNumber(p.total_qty)} {p.unit}</span>
+                                                        <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums">Giá cuối: {formatNumber(p.last_price)}đ</span>
                                                     </div>
                                                 </div>
-                                                <button onClick={() => onAddToCart(p)} className="w-8 h-8 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-600 hover:text-white rounded-lg shadow-2xs flex items-center justify-center transition-all border border-emerald-200 dark:border-emerald-500/5 active:scale-90">
-                                                    <PlusIcon size={14} strokeWidth={2.5} />
+                                                <button
+                                                    type="button"
+                                                    onClick={() => onAddToCart(p)}
+                                                    className="w-8 h-8 bg-primary/12 text-primary hover:bg-primary hover:text-white rounded-xl flex items-center justify-center transition-all border border-primary/20 active:scale-95 cursor-pointer shrink-0"
+                                                    title="Thêm vào giỏ hàng"
+                                                >
+                                                    <PlusIcon size={14} strokeWidth={2.6} />
                                                 </button>
                                             </div>
                                         ))
@@ -832,7 +870,7 @@ export default function POSHistoryPanel({ partner, isOpen, onClose, onAddToCart,
                             )}
                         </div>
                     </m.div>
-                </div>
+                </m.div>
             )}
         </AnimatePresence>
         </Portal>

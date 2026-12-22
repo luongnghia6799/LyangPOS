@@ -4,6 +4,7 @@ import { motion, useMotionValue, useSpring } from 'framer-motion';
 import { getLucideIconComponent } from '../../lib/iconConfig';
 import { preloadIconNode } from '../../lib/customIcon';
 import { getMangaTheme } from '../../lib/sakugaVfx';
+import { getLuxuryTheme } from '../../utils/cardGlassStyle';
 
 const hexToRgba = (hex, alpha = 1) => {
   if (!hex || typeof hex !== 'string') return `rgba(16, 185, 129, ${alpha})`;
@@ -25,6 +26,7 @@ const CustomCursor = () => {
   const [isVisible, setIsVisible] = useState(false);
   const [isPressed, setIsPressed] = useState(false);
   const [isMangaTheme, setIsMangaTheme] = useState(() => getMangaTheme());
+  const [isLuxuryTheme, setIsLuxuryTheme] = useState(() => getLuxuryTheme());
   const [isMobile, setIsMobile] = useState(false);
   const [gpuDisabled, setGpuDisabled] = useState(() => {
     return localStorage.getItem("pos_gpu_disabled") === "true";
@@ -67,7 +69,11 @@ const CustomCursor = () => {
     const checkMangaTheme = () => {
       setIsMangaTheme(getMangaTheme());
     };
+    const checkLuxuryTheme = () => {
+      setIsLuxuryTheme(getLuxuryTheme());
+    };
     window.addEventListener("manga_theme_changed", checkMangaTheme);
+    window.addEventListener("luxury_theme_changed", checkLuxuryTheme);
     window.addEventListener("gpu_state_changed", checkSettings);
     window.addEventListener("liteThemeChange", checkSettings);
     window.addEventListener("storage", checkSettings);
@@ -77,6 +83,7 @@ const CustomCursor = () => {
     window.addEventListener("cursor_glow_changed", checkSettings);
     return () => {
       window.removeEventListener("manga_theme_changed", checkMangaTheme);
+      window.removeEventListener("luxury_theme_changed", checkLuxuryTheme);
       window.removeEventListener("gpu_state_changed", checkSettings);
       window.removeEventListener("liteThemeChange", checkSettings);
       window.removeEventListener("storage", checkSettings);
@@ -193,7 +200,7 @@ const CustomCursor = () => {
       const isColorTarget = Boolean(
         target.type === 'color' ||
         target.closest('input[type="color"], .color-swatch, [data-color-picker], [data-color], .cursor-color-btn') ||
-        (target.getAttribute('title')?.startsWith('#') ?? false)
+        ((target.getAttribute('title') || target.getAttribute('data-native-title'))?.startsWith('#') ?? false)
       );
 
       if (isClickable !== isHoveringRef.current) {
@@ -244,7 +251,9 @@ const CustomCursor = () => {
         <motion.div
           className={isMangaTheme
             ? "cursor-follower manga-cursor-ring fixed top-0 left-0 pointer-events-none select-none will-change-transform"
-            : "cursor-follower fixed top-0 left-0 pointer-events-none select-none will-change-transform"
+            : isLuxuryTheme
+              ? "cursor-follower luxury-cursor-ring fixed top-0 left-0 pointer-events-none select-none will-change-transform flex items-center justify-center"
+              : "cursor-follower fixed top-0 left-0 pointer-events-none select-none will-change-transform"
           }
           style={isMangaTheme ? {
             top: 0,
@@ -258,6 +267,20 @@ const CustomCursor = () => {
             boxShadow: 'none',
             zIndex: 2147483646,
             opacity: isVisible ? (isHoveringColor ? 0 : 0.78) : 0,
+          } : isLuxuryTheme ? {
+            top: 0,
+            left: 0,
+            x: followerX,
+            y: followerY,
+            marginLeft: -17,
+            marginTop: -17,
+            borderColor: isHovering ? 'rgba(222, 194, 146, 0.95)' : 'rgba(197, 162, 103, 0.78)',
+            backgroundColor: isHovering ? 'rgba(222, 194, 146, 0.12)' : 'transparent',
+            boxShadow: (cursorGlowDisabled || isHoveringColor)
+              ? 'none'
+              : (isHovering ? '0 0 22px rgba(222, 194, 146, 0.28)' : '0 0 14px rgba(197, 162, 103, 0.16)'),
+            zIndex: 2147483646,
+            opacity: isVisible ? (isHoveringColor ? 0 : 0.92) : 0,
           } : {
             top: 0,
             left: 0,
@@ -273,11 +296,20 @@ const CustomCursor = () => {
           animate={isMangaTheme ? {
             scale: isHoveringColor ? 0 : (isHovering ? 1.45 : 1),
             rotate: isHovering ? 45 : 0,
+          } : isLuxuryTheme ? {
+            scale: isHoveringColor ? 0 : (isPressed ? 0.82 : (isHovering ? 1.48 : 1)),
+            rotate: isHovering ? 18 : 0,
           } : {
             scale: isHoveringColor ? 0 : (isHovering ? 1.55 : 1),
           }}
           transition={{ type: "spring", stiffness: 360, damping: 28 }}
-        />
+        >
+          {isLuxuryTheme && isHovering && !isHoveringColor && (
+            <span
+              className="w-[74%] h-[74%] rounded-full border border-dashed border-[#dec292]/60 pointer-events-none"
+            />
+          )}
+        </motion.div>
       )}
 
       {/* Core: Custom Icon, Cel-Shaded Anime Pointer (when Manga enabled), or Default Dot */}
@@ -358,6 +390,31 @@ const CustomCursor = () => {
             )}
           </svg>
         </motion.div>
+      ) : isLuxuryTheme ? (
+        <motion.div
+          className="cursor-dot luxury-cursor-dot fixed top-0 left-0 pointer-events-none flex items-center justify-center rounded-full select-none will-change-transform"
+          style={{
+            top: 0,
+            left: 0,
+            x: mouseX,
+            y: mouseY,
+            marginLeft: -4,
+            marginTop: -4,
+            width: 8,
+            height: 8,
+            backgroundColor: '#dec292',
+            border: '1px solid rgba(20, 25, 21, 0.45)',
+            boxShadow: (cursorGlowDisabled || isHoveringColor)
+              ? 'none'
+              : '0 0 10px rgba(222, 194, 146, 0.85)',
+            zIndex: 2147483647,
+            opacity: isVisible ? 1 : 0,
+          }}
+          animate={{
+            scale: isPressed ? 0.8 : (isHovering ? 0.72 : 1),
+          }}
+          transition={{ type: "spring", stiffness: 450, damping: 24 }}
+        />
       ) : (
         <motion.div
           className="cursor-dot fixed top-0 left-0 pointer-events-none flex items-center justify-center rounded-full select-none will-change-transform"

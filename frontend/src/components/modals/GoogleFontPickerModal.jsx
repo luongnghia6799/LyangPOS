@@ -91,7 +91,7 @@ export default function GoogleFontPickerModal({
                         </div>
                         <button
                             onClick={onClose}
-                            className="w-9 h-9 rounded-full bg-[#8b6f47]/10 hover:bg-[#8b6f47]/20 dark:bg-white/5 dark:hover:bg-white/10 text-[#8b6f47] dark:text-[#d4a574] flex items-center justify-center transition-colors"
+                            className="w-9 h-9 rounded-full bg-[#8b6f47]/10 hover:bg-primary/20 dark:bg-white/5 dark:hover:bg-white/10 text-[#8b6f47] dark:text-[#d4a574] flex items-center justify-center transition-colors"
                         >
                             <X size={18} />
                         </button>
@@ -139,7 +139,7 @@ export default function GoogleFontPickerModal({
                                     className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap ${
                                         selectedCategory === cat
                                             ? 'bg-gradient-to-r from-[#2d5016] to-[#4a7c59] text-white shadow-none'
-                                            : 'text-[#8b6f47] hover:bg-[#d4a574]/15 dark:hover:bg-slate-800'
+                                            : 'text-[#8b6f47] hover:bg-primary/15 dark:hover:bg-slate-800'
                                     }`}
                                 >
                                     {cat === 'All' ? 'Tất cả' : cat}
@@ -163,7 +163,7 @@ export default function GoogleFontPickerModal({
                                         className={`relative p-4 rounded-2xl border cursor-pointer transition-all flex flex-col justify-between group ${
                                             isSelected
                                                 ? 'bg-[#2d5016]/10 border-[#2d5016] dark:border-[#4ade80] shadow-sm ring-2 ring-[#2d5016]/20'
-                                                : 'bg-transparent dark:bg-slate-900/30 border-[#8b6f47]/20 dark:border-white/10 hover:border-[#2d5016] dark:hover:border-[#d4a574] hover:shadow-md'
+                                                : 'bg-transparent dark:bg-slate-900/30 border-[#8b6f47]/20 dark:border-white/10 hover:border-primary dark:hover:border-primary hover:shadow-md'
                                         }`}
                                     >
                                         {/* Top Info */}

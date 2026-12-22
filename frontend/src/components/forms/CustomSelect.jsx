@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { m, AnimatePresence } from 'framer-motion';
 import { ChevronDown, Check, Search, X } from 'lucide-react';
@@ -21,7 +21,7 @@ export default function CustomSelect({
     const [dropUp, setDropUp] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
     const [highlightedIndex, setHighlightedIndex] = useState(-1);
-    const [coords, setCoords] = useState({ top: 0, left: 0, width: 0, bottom: 0 });
+    const [coords, setCoords] = useState(null);
     const containerRef = useRef(null);
     const searchInputRef = useRef(null);
     const listRef = useRef(null);
@@ -70,9 +70,9 @@ export default function CustomSelect({
         });
     }, [normalizedOptions, searchTerm]);
 
-    // Update coordinates when opened
-    const updateCoords = () => {
-        if (!containerRef.current) return;
+    // Measure and store coordinates BEFORE paint to prevent 1-frame top-left flicker
+    const measureCoords = () => {
+        if (!containerRef.current) return null;
         const rect = containerRef.current.getBoundingClientRect();
         const spaceBelow = window.innerHeight - rect.bottom;
         const shouldDropUp = spaceBelow < 220 && rect.top > 220;
@@ -84,18 +84,26 @@ export default function CustomSelect({
             left = Math.max(8, window.innerWidth - targetWidth - 8);
         }
 
-        setCoords({
+        const nextCoords = {
             top: rect.bottom,
             bottom: window.innerHeight - rect.top,
             left: Math.max(8, left),
             width: Math.min(targetWidth, window.innerWidth - 16)
-        });
+        };
+        setCoords(nextCoords);
+        return nextCoords;
     };
+
+    // Synchronously update coords before browser paint when opening
+    useLayoutEffect(() => {
+        if (isOpen) {
+            measureCoords();
+        }
+    }, [isOpen]);
 
     // Initialize highlight and focus when opening
     useEffect(() => {
         if (isOpen) {
-            updateCoords();
             setSearchTerm('');
             isUsingKeyboardRef.current = false;
             const selectedIdx = normalizedOptions.findIndex(opt =>
@@ -105,13 +113,13 @@ export default function CustomSelect({
             setHighlightedIndex(initialIdx);
 
             if (shouldShowSearch) {
-                setTimeout(() => {
+                requestAnimationFrame(() => {
                     searchInputRef.current?.focus();
-                }, 50);
+                });
             }
 
             // Scroll to initial selected item
-            setTimeout(() => {
+            requestAnimationFrame(() => {
                 if (listRef.current && initialIdx >= 0) {
                     const el = itemRefs.current[initialIdx];
                     if (el) {
@@ -124,7 +132,7 @@ export default function CustomSelect({
                         }
                     }
                 }
-            }, 60);
+            });
         }
     }, [isOpen]);
 
@@ -184,6 +192,7 @@ export default function CustomSelect({
 
     const handleToggle = () => {
         if (disabled) return;
+        if (!isOpen) measureCoords();
         setIsOpen(!isOpen);
     };
 
@@ -299,8 +308,8 @@ export default function CustomSelect({
                 disabled={disabled}
                 className={cn(
                     "w-full flex items-center justify-between gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all focus:outline-none cursor-pointer select-none",
-                    "text-stone-800 dark:text-stone-100",
-                    isOpen && "ring-2 ring-emerald-500/20 border-emerald-600 dark:border-emerald-500",
+                    "text-slate-800 dark:text-slate-100",
+                    isOpen && "ring-2 ring-primary/20 border-primary/60",
                     disabled && "opacity-50 cursor-not-allowed",
                     buttonClassName
                 )}
@@ -308,7 +317,7 @@ export default function CustomSelect({
                 <span
                     className={cn(
                         "truncate font-preview-sample flex items-center gap-1.5 min-w-0",
-                        !selectedOption && "text-stone-400 dark:text-stone-500 font-normal italic"
+                        !selectedOption && "text-slate-400 dark:text-slate-500 font-normal italic"
                     )}
                     style={selectedOption?.fontFamily ? { fontFamily: selectedOption.fontFamily } : undefined}
                 >
@@ -322,43 +331,42 @@ export default function CustomSelect({
                 <ChevronDown
                     size={13}
                     className={cn(
-                        "text-stone-400 dark:text-stone-500 transition-transform duration-200 shrink-0",
-                        isOpen && "rotate-180 text-emerald-600 dark:text-emerald-400"
+                        "text-slate-400 dark:text-slate-500 transition-transform duration-200 shrink-0",
+                        isOpen && "rotate-180 text-primary"
                     )}
                 />
             </button>
 
             {createPortal(
                 <AnimatePresence>
-                    {isOpen && (
+                    {isOpen && coords && (
                         <m.div
-                            initial={{ opacity: 0, y: dropUp ? 4 : -4, scale: 0.96 }}
-                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                            exit={{ opacity: 0, y: dropUp ? 4 : -4, scale: 0.96 }}
-                            transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
+                            initial={{ opacity: 0, y: dropUp ? 4 : -4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: dropUp ? 3 : -3 }}
+                            transition={{ duration: 0.12, ease: [0.22, 1, 0.36, 1] }}
                             tabIndex={-1}
                             onKeyDown={(e) => {
                                 if (e.target === searchInputRef.current) return;
                                 handleKeyDown(e);
                             }}
                             className={cn(
-                                "fixed max-h-60 overflow-hidden rounded-2xl border border-stone-300/80 dark:border-white/10 bg-[#faf8f5]/95 dark:bg-[#142018]/95 backdrop-blur-xl shadow-2xl p-1.5 outline-none z-[99999999] custom-select-dropdown",
-                                "flex flex-col shadow-emerald-950/15",
+                                "fixed max-h-64 overflow-hidden rounded-2xl border border-black/[0.08] dark:border-white/[0.1] frosted-glass dropdown-frosted-glass shadow-2xl p-1.5 outline-none z-[99999999] custom-select-dropdown flex flex-col",
                                 dropdownClassName
                             )}
                             style={{
                                 left: coords.left,
                                 width: coords.width,
                                 minWidth: '160px',
-                                top: dropUp ? 'auto' : coords.top + 4,
-                                bottom: dropUp ? coords.bottom + 4 : 'auto',
+                                top: dropUp ? 'auto' : coords.top + 6,
+                                bottom: dropUp ? coords.bottom + 6 : 'auto',
                             }}
                         >
                             {/* SEARCH BOX IF OPTIONS > 6 */}
                             {shouldShowSearch && (
-                                <div className="p-1 mb-1 border-b border-stone-200/70 dark:border-white/10">
+                                <div className="p-1 mb-1 border-b border-black/[0.06] dark:border-white/[0.08]">
                                     <div className="relative flex items-center">
-                                        <Search size={12} className="absolute left-2.5 text-stone-400 pointer-events-none" />
+                                        <Search size={12} className="absolute left-2.5 text-slate-400 pointer-events-none" />
                                         <input
                                             ref={searchInputRef}
                                             type="text"
@@ -366,13 +374,13 @@ export default function CustomSelect({
                                             onChange={(e) => setSearchTerm(e.target.value)}
                                             onKeyDown={handleKeyDown}
                                             placeholder={searchPlaceholder}
-                                            className="w-full pl-7 pr-7 py-1 text-xs font-semibold rounded-lg bg-black/5 dark:bg-white/10 border-none outline-none text-stone-800 dark:text-stone-100 placeholder:text-stone-400"
+                                            className="w-full pl-7 pr-7 py-1.5 text-xs font-semibold rounded-lg bg-black/[0.04] dark:bg-white/[0.08] border-none outline-none text-slate-800 dark:text-slate-100 placeholder:text-slate-400"
                                         />
                                         {searchTerm && (
                                             <button
                                                 type="button"
                                                 onClick={() => setSearchTerm('')}
-                                                className="absolute right-2 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200"
+                                                className="absolute right-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
                                             >
                                                 <X size={12} />
                                             </button>
@@ -397,25 +405,36 @@ export default function CustomSelect({
                                                 key={String(option.value)}
                                                 ref={el => (itemRefs.current[idx] = el)}
                                                 type="button"
+                                                role="option"
+                                                aria-selected={isSelected}
                                                 onClick={() => handleSelect(option.value)}
-                                                onMouseEnter={() => {
-                                                    if (!isUsingKeyboardRef.current) {
+                                                onMouseMove={(e) => {
+                                                    if (!isUsingKeyboardRef.current && highlightedIndex !== idx && (e.movementX !== 0 || e.movementY !== 0)) {
                                                         setHighlightedIndex(idx);
                                                     }
                                                 }}
-                                                style={option.fontFamily ? { fontFamily: option.fontFamily } : undefined}
+                                                style={option.fontFamily ? { fontFamily: option.fontFamily, contain: 'layout style' } : { contain: 'layout style' }}
                                                 className={cn(
-                                                    "w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs text-left transition-colors duration-150 cursor-pointer font-preview-sample select-none",
-                                                    isClearOption && !isSelected && "text-stone-400 dark:text-stone-400 italic",
-                                                    isSelected && "bg-emerald-600 dark:bg-emerald-600 text-white font-bold shadow-xs",
-                                                    isSelected && isHighlighted && "bg-emerald-700 dark:bg-emerald-500 text-white",
-                                                    !isSelected && isHighlighted && "bg-stone-200/60 dark:bg-white/10 text-stone-900 dark:text-stone-100 font-semibold",
-                                                    !isSelected && !isHighlighted && "text-stone-700 dark:text-stone-300 font-medium"
+                                                    "pos-search-row relative w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs text-left cursor-pointer font-preview-sample select-none border",
+                                                    isClearOption && !isSelected && "text-slate-400 dark:text-slate-400 italic",
+                                                    isSelected
+                                                        ? "is-selected bg-primary text-white font-black border-primary shadow-xs"
+                                                        : isHighlighted
+                                                            ? "is-active"
+                                                            : "border-transparent text-slate-700 dark:text-slate-200 font-semibold"
                                                 )}
                                             >
-                                                <span className="truncate flex items-center gap-2 min-w-0">
+                                                {!isSelected && (
+                                                    <span
+                                                        className={cn(
+                                                            "pos-search-accent absolute left-1 top-1.5 bottom-1.5 w-[3px] rounded-full",
+                                                            isHighlighted ? "opacity-100" : "opacity-0"
+                                                        )}
+                                                    />
+                                                )}
+                                                <span className={cn("pos-search-title truncate flex items-center gap-2 min-w-0", !isSelected && "pl-1")}>
                                                     {option.icon && (
-                                                        <span className={cn("shrink-0 inline-flex items-center", isSelected ? "text-white" : "text-primary/80 dark:text-emerald-400/80")}>
+                                                        <span className={cn("shrink-0 inline-flex items-center", isSelected ? "text-current" : "text-primary/80")}>
                                                             {option.icon}
                                                         </span>
                                                     )}
@@ -424,7 +443,7 @@ export default function CustomSelect({
                                                 {isSelected && (
                                                     <Check
                                                         size={14}
-                                                        className="shrink-0 text-white"
+                                                        className="shrink-0 text-current"
                                                         strokeWidth={2.5}
                                                     />
                                                 )}
@@ -432,7 +451,7 @@ export default function CustomSelect({
                                         );
                                     })
                                 ) : (
-                                    <div className="py-3 px-2 text-center text-xs text-stone-400 italic">
+                                    <div className="py-3 px-2 text-center text-xs text-slate-400 italic">
                                         Không tìm thấy lựa chọn
                                     </div>
                                 )}

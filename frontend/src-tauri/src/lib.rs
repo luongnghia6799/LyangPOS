@@ -4,7 +4,7 @@ use tauri::{Emitter, Manager};
 use serde::{Deserialize, Serialize};
 
 const GITHUB_UPDATE_OWNER: &str = "luongnghia6799";
-const GITHUB_UPDATE_REPO: &str = "lyangpos_thi";
+const GITHUB_UPDATE_REPO: &str = "LyangPOS";
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -18,7 +18,67 @@ struct UpdateCheckResult {
   download_url: String,
   asset_name: String,
   asset_size: u64,
+  asset_digest: String,
+  asset_updated_at: String,
+  installed_digest: String,
   release_url: String,
+}
+
+#[derive(Debug, Default, Serialize, Deserialize)]
+struct InstalledUpdateMeta {
+  #[serde(default)]
+  version: String,
+  #[serde(default)]
+  digest: String,
+  #[serde(default)]
+  updated_at: String,
+}
+
+fn update_meta_path(app: &tauri::AppHandle) -> Option<std::path::PathBuf> {
+  app.path().app_data_dir().ok().map(|d| d.join("installed_update_meta.json"))
+}
+
+fn load_installed_update_meta(app: &tauri::AppHandle) -> InstalledUpdateMeta {
+  update_meta_path(app)
+    .and_then(|p| std::fs::read_to_string(p).ok())
+    .and_then(|s| serde_json::from_str::<InstalledUpdateMeta>(&s).ok())
+    .unwrap_or_default()
+}
+
+fn save_installed_update_meta(app: &tauri::AppHandle, meta: &InstalledUpdateMeta) {
+  if let Some(path) = update_meta_path(app) {
+    if let Some(parent) = path.parent() {
+      let _ = std::fs::create_dir_all(parent);
+    }
+    if let Ok(json) = serde_json::to_string_pretty(meta) {
+      let _ = std::fs::write(path, json);
+    }
+  }
+}
+
+/// Parse ISO-8601 UTC timestamp like "2026-12-20T03:44:44Z" into Unix seconds.
+fn parse_iso8601_utc_to_unix_secs(s: &str) -> Option<u64> {
+  let s = s.trim().trim_end_matches('Z');
+  let (date_part, time_part) = s.split_once('T')?;
+  let mut d_it = date_part.split('-');
+  let year: i64 = d_it.next()?.parse().ok()?;
+  let month: i64 = d_it.next()?.parse().ok()?;
+  let day: i64 = d_it.next()?.parse().ok()?;
+  let mut t_it = time_part.split(':');
+  let hour: i64 = t_it.next()?.parse().ok()?;
+  let min: i64 = t_it.next()?.parse().ok()?;
+  let sec: i64 = t_it.next()?.split('.').next()?.parse().ok()?;
+
+  // Howard Hinnant's days-from-civil algorithm (UTC)
+  let y = year - if month <= 2 { 1 } else { 0 };
+  let era = if y >= 0 { y } else { y - 399 } / 400;
+  let yoe = y - era * 400;
+  let m = month + if month > 2 { -3 } else { 9 };
+  let doy = (153 * m + 2) / 5 + day - 1;
+  let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+  let days = era * 146097 + doe - 719468;
+  let total_secs = days * 86400 + hour * 3600 + min * 60 + sec;
+  if total_secs >= 0 { Some(total_secs as u64) } else { None }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -82,6 +142,9 @@ async fn check_app_update(app: tauri::AppHandle) -> Result<UpdateCheckResult, St
       download_url: String::new(),
       asset_name: String::new(),
       asset_size: 0,
+      asset_digest: String::new(),
+      asset_updated_at: String::new(),
+      installed_digest: String::new(),
       release_url: format!(
         "https://github.com/{}/{}/releases",
         GITHUB_UPDATE_OWNER, GITHUB_UPDATE_REPO
@@ -135,6 +198,8 @@ async fn check_app_update(app: tauri::AppHandle) -> Result<UpdateCheckResult, St
   let mut download_url = String::new();
   let mut asset_name = String::new();
   let mut asset_size: u64 = 0;
+  let mut asset_digest = String::new();
+  let mut asset_updated_at = String::new();
 
   if let Some(assets) = json.get("assets").and_then(|v| v.as_array()) {
     let chosen = assets
@@ -166,12 +231,52 @@ async fn check_app_update(app: tauri::AppHandle) -> Result<UpdateCheckResult, St
         .unwrap_or("")
         .to_string();
       asset_size = asset.get("size").and_then(|v| v.as_u64()).unwrap_or(0);
+      asset_digest = asset
+        .get("digest")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim()
+        .to_string();
+      asset_updated_at = asset
+        .get("updated_at")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim()
+        .to_string();
     }
   }
 
+  let effective_published_at = if !asset_updated_at.is_empty() {
+    asset_updated_at.clone()
+  } else {
+    published_at
+  };
+
+  let installed_meta = load_installed_update_meta(&app);
+  let build_time_secs: u64 = option_env!("LYANG_BUILD_TIME")
+    .and_then(|s| s.parse::<u64>().ok())
+    .unwrap_or(0);
+
+  let semver_newer = is_newer_version(&latest_version, &current_version);
+  let same_semver = parse_semver_tuple(&latest_version) == parse_semver_tuple(&current_version);
+  let same_semver_new_asset = if same_semver {
+    if !installed_meta.digest.is_empty() && !asset_digest.is_empty() {
+      // Exact SHA-256 comparison against last installed release asset
+      installed_meta.digest != asset_digest
+    } else if let Some(asset_secs) = parse_iso8601_utc_to_unix_secs(&asset_updated_at) {
+      // No saved digest yet: compare GitHub asset upload time against this binary's compile time
+      // (with a 10-minute grace window so a freshly built & uploaded exe doesn't self-trigger)
+      build_time_secs == 0 || asset_secs > build_time_secs.saturating_add(600)
+    } else {
+      false
+    }
+  } else {
+    false
+  };
+
   let has_update = !latest_version.is_empty()
     && !download_url.is_empty()
-    && is_newer_version(&latest_version, &current_version);
+    && (semver_newer || same_semver_new_asset);
 
   Ok(UpdateCheckResult {
     current_version,
@@ -179,10 +284,13 @@ async fn check_app_update(app: tauri::AppHandle) -> Result<UpdateCheckResult, St
     has_update,
     release_name,
     release_notes,
-    published_at,
+    published_at: effective_published_at,
     download_url,
     asset_name,
     asset_size,
+    asset_digest,
+    asset_updated_at,
+    installed_digest: installed_meta.digest,
     release_url,
   })
 }
@@ -192,14 +300,19 @@ async fn download_and_install_update(
   app: tauri::AppHandle,
   download_url: String,
   latest_version: String,
+  asset_digest: Option<String>,
+  asset_updated_at: Option<String>,
 ) -> Result<(), String> {
-  let allowed_prefix = format!(
-    "https://github.com/{}/{}/",
-    GITHUB_UPDATE_OWNER, GITHUB_UPDATE_REPO
-  );
-  if !download_url.starts_with(&allowed_prefix)
-    && !download_url.starts_with("https://objects.githubusercontent.com/")
-    && !download_url.starts_with("https://release-assets.githubusercontent.com/")
+  let clean_download_url = download_url.trim();
+  let url_lower = clean_download_url.to_ascii_lowercase();
+  let owner_lower = GITHUB_UPDATE_OWNER.to_ascii_lowercase();
+  let repo_lower = GITHUB_UPDATE_REPO.to_ascii_lowercase();
+  let allowed_prefix = format!("https://github.com/{}/{}/", owner_lower, repo_lower);
+  let legacy_prefix = format!("https://github.com/{}/lyangpos_thi/", owner_lower);
+  if !url_lower.starts_with(&allowed_prefix)
+    && !url_lower.starts_with(&legacy_prefix)
+    && !url_lower.starts_with("https://objects.githubusercontent.com/")
+    && !url_lower.starts_with("https://release-assets.githubusercontent.com/")
   {
     return Err("Đường dẫn tải bản cập nhật không hợp lệ.".to_string());
   }
@@ -221,7 +334,7 @@ async fn download_and_install_update(
     .map_err(|e| format!("Lỗi khởi tạo tải xuống: {}", e))?;
 
   let mut response = client
-    .get(&download_url)
+    .get(clean_download_url)
     .header("User-Agent", "LyangPOS-Updater")
     .send()
     .await
@@ -297,6 +410,17 @@ async fn download_and_install_update(
       total,
       percent: 100.0,
       message: "Đang khởi chạy trình cài đặt và tự động cập nhật...".to_string(),
+    },
+  );
+
+  // Persist installed asset digest/timestamp before launching installer so the next launch
+  // recognizes this exact SHA-256 build and won't re-prompt on the same tag (e.g. v0.1.0)
+  save_installed_update_meta(
+    &app,
+    &InstalledUpdateMeta {
+      version: latest_version.clone(),
+      digest: asset_digest.unwrap_or_default(),
+      updated_at: asset_updated_at.unwrap_or_default(),
     },
   );
 

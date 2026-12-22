@@ -135,7 +135,7 @@ function GlassPrintDropdown({
           'bg-white/80 dark:bg-white/[0.06] text-slate-800 dark:text-white',
           open
             ? 'border-[#2d5016] dark:border-emerald-400 ring-2 ring-[#2d5016]/15 dark:ring-emerald-400/20'
-            : 'border-[#2d5016]/20 dark:border-white/15 hover:border-[#2d5016]/45 dark:hover:border-emerald-400/40'
+            : 'border-[#2d5016]/20 dark:border-white/15 hover:border-primary/45 dark:hover:border-emerald-400/40'
         )}
       >
         <span className="truncate">{displayLabel || placeholder}</span>
@@ -210,7 +210,7 @@ function GlassPrintDropdown({
                           'group flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs transition-colors cursor-pointer select-none',
                           isSelected
                             ? 'bg-[#2d5016] text-white dark:bg-emerald-600 font-black'
-                            : 'text-slate-700 dark:text-slate-200 hover:bg-[#2d5016]/10 dark:hover:bg-white/10 font-semibold'
+                            : 'text-slate-700 dark:text-slate-200 hover:bg-primary/10 dark:hover:bg-white/10 font-semibold'
                         )}
                       >
                         <div className="min-w-0 flex-1">
@@ -647,7 +647,14 @@ export default function NativePrintModal() {
           try {
             await printWebviewSilent(currentPrefs);
             const targetName = currentPrefs.printerName || 'Máy in mặc định';
-            toast.success(`Đã in nhanh tới ${targetName} (Ctrl+Shift+P để mở tùy chỉnh in)`);
+            toast.success(
+              <div className="flex flex-col leading-snug">
+                <span className="font-bold">Đã in nhanh tới {targetName}</span>
+                <span className="text-[11px] opacity-75 mt-0.5">
+                  Ctrl+Shift+P để mở tùy chỉnh in
+                </span>
+              </div>
+            );
           } catch (err) {
             const msg = typeof err === 'string' ? err : err?.message || 'In nhanh thất bại';
             toast.error(msg);
@@ -665,15 +672,16 @@ export default function NativePrintModal() {
     window.__openNativePrintModal = openModal;
 
     const handleShortcut = (e) => {
-      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'p') {
+      if (e.ctrlKey && e.shiftKey && !e.altKey && (e.key.toLowerCase() === 'p' || e.code === 'KeyP')) {
         e.preventDefault();
+        e.stopPropagation();
         openModal();
       }
     };
-    window.addEventListener('keydown', handleShortcut);
+    window.addEventListener('keydown', handleShortcut, true);
 
     return () => {
-      window.removeEventListener('keydown', handleShortcut);
+      window.removeEventListener('keydown', handleShortcut, true);
       if (typeof window.__nativeBrowserPrint === 'function') {
         window.print = window.__nativeBrowserPrint;
       }
@@ -894,7 +902,7 @@ export default function NativePrintModal() {
                       <button
                         type="button"
                         onClick={() => updatePref({ copies: Math.max(1, prefs.copies - 1) })}
-                        className="w-8 h-8 rounded-xl bg-white/80 dark:bg-white/[0.07] border border-[#2d5016]/15 dark:border-white/15 flex items-center justify-center hover:bg-[#2d5016]/10 cursor-pointer"
+                        className="w-8 h-8 rounded-xl bg-white/80 dark:bg-white/[0.07] border border-[#2d5016]/15 dark:border-white/15 flex items-center justify-center hover:bg-primary/10 cursor-pointer"
                       >
                         <Minus size={14} />
                       </button>
@@ -911,7 +919,7 @@ export default function NativePrintModal() {
                       <button
                         type="button"
                         onClick={() => updatePref({ copies: Math.min(99, prefs.copies + 1) })}
-                        className="w-8 h-8 rounded-xl bg-white/80 dark:bg-white/[0.07] border border-[#2d5016]/15 dark:border-white/15 flex items-center justify-center hover:bg-[#2d5016]/10 cursor-pointer"
+                        className="w-8 h-8 rounded-xl bg-white/80 dark:bg-white/[0.07] border border-[#2d5016]/15 dark:border-white/15 flex items-center justify-center hover:bg-primary/10 cursor-pointer"
                       >
                         <Plus size={14} />
                       </button>
@@ -1023,7 +1031,7 @@ export default function NativePrintModal() {
                           <button
                             type="button"
                             onClick={() => updatePref({ scaleFactor: 1 })}
-                            className="p-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 text-slate-400 hover:text-[#2d5016] cursor-pointer"
+                            className="p-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 text-slate-400 hover:text-primary cursor-pointer"
                             title="Đặt lại 100%"
                           >
                             <RotateCcw size={12} />

@@ -26,7 +26,7 @@ export async function checkAppUpdate() {
     return await invoke('check_app_update');
 }
 
-export async function downloadAndInstallUpdate(downloadUrl, latestVersion) {
+export async function downloadAndInstallUpdate(downloadUrl, latestVersion, assetDigest = '', assetUpdatedAt = '') {
     if (!isTauriDesktop()) {
         throw new Error('Tính năng tự động cài đặt chỉ hoạt động trên ứng dụng Desktop (Windows).');
     }
@@ -34,6 +34,8 @@ export async function downloadAndInstallUpdate(downloadUrl, latestVersion) {
     return await invoke('download_and_install_update', {
         downloadUrl,
         latestVersion,
+        assetDigest: assetDigest || null,
+        assetUpdatedAt: assetUpdatedAt || null,
     });
 }
 

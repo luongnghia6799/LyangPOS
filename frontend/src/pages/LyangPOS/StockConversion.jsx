@@ -17,8 +17,11 @@ import ProductAutocomplete from '../../components/forms/ProductAutocomplete';
 import { useProductData } from '../../queries/useProductData';
 import StockConversionMappingModal from '../../components/modals/StockConversionMappingModal';
 import AIScanStockConversionModal from '../../components/modals/AIScanStockConversionModal';
+import { useCardGlassStyle, useGlassTheme } from '../../utils/cardGlassStyle';
 
 export default function StockConversion() {
+    const isGlassTheme = useGlassTheme();
+    const cardGlassStyle = useCardGlassStyle({ opacityScale: 1.15, includeGlow: false });
     const queryClient = useQueryClient();
     const { data: productsData } = useProductData();
     const allProducts = productsData || [];
@@ -407,466 +410,496 @@ export default function StockConversion() {
     };
 
     return (
-        <div className="pt-2 px-4 pb-2 w-full transition-colors duration-300 h-[calc(100vh-30px)] overflow-hidden flex flex-col font-sans relative">
-            <div className="flex-1 flex flex-col overflow-hidden">
+        <div className="pt-2 px-4 pb-3 w-full transition-colors duration-300 h-[calc(100vh-24px)] overflow-hidden flex flex-col font-sans relative">
+            <div className="flex-1 flex flex-col overflow-hidden gap-3.5">
             {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
             
-            {/* Header */}
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-4 relative z-10">
-                <div>
-                    <h1 className="text-3xl md:text-4xl font-black text-primary uppercase tracking-tight flex items-center gap-3 pt-2 pb-0.5 leading-relaxed">
-                        <ArrowLeftRight className="text-primary" size={32} />
-                        QUY ĐỔI KHO HÀNG
-                    </h1>
-                    <div className="flex items-center gap-2">
-                        <span className="px-2 py-0.5 bg-primary/10 text-primary text-[10px] font-black uppercase rounded-lg tracking-tighter">LyangPOS by Lyang</span>
-                        <span className="w-1.5 h-1.5 rounded-full bg-primary"></span>
-                        <p className="text-[11px] font-bold text-gray-400 dark:text-gray-500">
-                            {mode === 'convert' ? 'Tạo lệnh quy đổi bao sang ký lẻ' : 'Lịch sử quy đổi kho'}
+            {/* Compact Command Header */}
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 relative z-10 shrink-0 pt-1">
+                <div className="flex items-center gap-3.5">
+                    <div className="w-11 h-11 rounded-2xl bg-primary/12 dark:bg-primary/20 text-primary flex items-center justify-center shrink-0 border border-primary/15">
+                        <ArrowLeftRight size={22} />
+                    </div>
+                    <div>
+                        <div className="flex items-center gap-2.5">
+                            <h1 className="text-xl md:text-2xl font-black text-slate-900 dark:text-white uppercase tracking-tight leading-snug pt-0.5">
+                                QUY ĐỔI KHO HÀNG
+                            </h1>
+                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-primary/12 text-primary border border-primary/20">
+                                {mode === 'convert' ? `${pendingItems.length} chờ lưu` : `${history.length} bản ghi`}
+                            </span>
+                        </div>
+                        <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+                            {mode === 'convert' ? 'Tạo lệnh xé bao quy đổi sang đơn vị lẻ' : 'Tra cứu lịch sử các lệnh quy đổi kho'}
                         </p>
                     </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2.5">
+                <div className="flex flex-wrap items-center gap-2">
                     <m.button
-                        whileHover={{ y: -2 }}
-                        whileTap={{ scale: 0.96 }}
+                        whileHover={{ y: -1 }}
+                        whileTap={{ scale: 0.97 }}
                         onClick={() => setIsAiScanModalOpen(true)}
-                        className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-[11px] uppercase tracking-wider flex items-center gap-2 shadow-sm transition-all active:scale-95"
+                        className="px-4 py-2 rounded-xl bg-primary hover:opacity-95 text-white font-black text-[11px] uppercase tracking-wider flex items-center gap-2 shadow-xs transition-all"
                     >
-                        <Sparkles size={16} />
+                        <Sparkles size={15} />
                         <span>AI Scan Ảnh</span>
                     </m.button>
 
                     <m.button
-                        whileHover={{ y: -2 }}
-                        whileTap={{ scale: 0.96 }}
+                        whileHover={{ y: -1 }}
+                        whileTap={{ scale: 0.97 }}
                         onClick={() => setIsMappingModalOpen(true)}
-                        className="px-3.5 py-2.5 rounded-2xl bg-card border border-primary/20 hover:border-primary/50 text-primary font-black text-[11px] uppercase tracking-wider flex items-center gap-2 transition-all shadow-2xs active:scale-95"
+                        style={isGlassTheme ? cardGlassStyle : undefined}
+                        className={cn(
+                            "px-3.5 py-2 rounded-xl border hover:border-primary/50 text-slate-700 dark:text-slate-200 font-extrabold text-[11px] uppercase tracking-wider flex items-center gap-2 transition-all",
+                            !isGlassTheme && "bg-white/90 dark:bg-white/[0.05] border-black/[0.08] dark:border-white/[0.1]"
+                        )}
                     >
-                        <LinkIcon size={14} />
-                        <span>Cài Đặt Liên Kết ({mappings.length})</span>
+                        <LinkIcon size={14} className="text-primary" />
+                        <span>Liên Kết</span>
+                        <span className="px-1.5 py-0.5 rounded-md bg-primary/12 text-primary text-[10px] font-black tabular-nums">{mappings.length}</span>
                     </m.button>
 
-                    <div className="flex p-1.5 bg-transparent border border-border rounded-2xl relative">
-                    <button
-                        onClick={() => setMode('convert')}
+                    <div
+                        style={isGlassTheme ? cardGlassStyle : undefined}
                         className={cn(
-                            "relative z-10 px-8 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-widest transition-all",
-                            mode === 'convert' ? "text-white" : "text-[#8b6f47] hover:text-[#2d5016] dark:text-[#d4a574]/60 dark:hover:text-[#d4a574]"
+                            "inline-flex p-1 rounded-2xl border relative",
+                            !isGlassTheme && "bg-white/90 dark:bg-white/[0.05] border-black/[0.08] dark:border-white/[0.08]"
                         )}
                     >
-                        QUY ĐỔI
-                        {mode === 'convert' && (
-                            <m.div
-                                layoutId="stockConversionModeIndicator"
-                                className="absolute inset-0 bg-primary rounded-xl -z-10"
-                                transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
-                            />
-                        )}
-                    </button>
-                    <button
-                        onClick={() => setMode('history')}
-                        className={cn(
-                            "relative z-10 px-8 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-widest transition-all",
-                            mode === 'history' ? "text-white" : "text-[#8b6f47] hover:text-[#2d5016] dark:text-[#d4a574]/60 dark:hover:text-[#d4a574]"
-                        )}
-                    >
-                        LỊCH SỬ
-                        {mode === 'history' && (
-                            <m.div
-                                layoutId="stockConversionModeIndicator"
-                                className="absolute inset-0 bg-primary rounded-xl -z-10"
-                                transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
-                            />
-                        )}
-                    </button>
+                        <button
+                            onClick={() => setMode('convert')}
+                            className={cn(
+                                "relative z-10 px-5 py-1.5 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5",
+                                mode === 'convert'
+                                    ? "text-white"
+                                    : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+                            )}
+                        >
+                            <ArrowLeftRight size={13} />
+                            QUY ĐỔI
+                            {mode === 'convert' && (
+                                <m.div
+                                    layoutId="stockConversionModeIndicator"
+                                    className="absolute inset-0 bg-primary rounded-xl -z-10 shadow-xs"
+                                    transition={{ type: "spring", bounce: 0.2, duration: 0.5 }}
+                                />
+                            )}
+                        </button>
+                        <button
+                            onClick={() => setMode('history')}
+                            className={cn(
+                                "relative z-10 px-5 py-1.5 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5",
+                                mode === 'history'
+                                    ? "text-white"
+                                    : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+                            )}
+                        >
+                            <History size={13} />
+                            LỊCH SỬ
+                            {mode === 'history' && (
+                                <m.div
+                                    layoutId="stockConversionModeIndicator"
+                                    className="absolute inset-0 bg-primary rounded-xl -z-10 shadow-xs"
+                                    transition={{ type: "spring", bounce: 0.2, duration: 0.5 }}
+                                />
+                            )}
+                        </button>
+                    </div>
                 </div>
             </div>
-            </div>
 
-            <div className="flex-1 pos-card rounded-2xl border border-border overflow-hidden flex flex-col shadow-none">
+            <div
+                style={isGlassTheme ? cardGlassStyle : undefined}
+                className={cn(
+                    "flex-1 rounded-[24px] border overflow-hidden flex flex-col shadow-[0_12px_36px_-16px_rgba(0,0,0,0.1)] min-h-0",
+                    !isGlassTheme && "bg-white/90 dark:bg-white/[0.04] border-black/[0.08] dark:border-white/[0.08]"
+                )}
+            >
                 <AnimatePresence mode="wait">
                     {mode === 'convert' ? (
                         <m.div
                             key="convert"
-                            initial={{ opacity: 0, y: 20 }}
+                            initial={{ opacity: 0, y: 12 }}
                             animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -20 }}
-                            className="flex-1 overflow-hidden p-6 flex flex-col gap-6"
+                            exit={{ opacity: 0, y: -12 }}
+                            className="flex-1 overflow-hidden p-4 md:p-5 flex flex-col min-h-0"
                         >
-                            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 flex-1 overflow-hidden">
-                                {/* LEFT COLUMN: INPUTS & ACTIONS */}
-                                <div className="lg:col-span-5 flex flex-col gap-5 overflow-y-auto pr-1 no-scrollbar pb-6">
-                                    {/* SOURCE PRODUCT CARD */}
-                                    <m.div 
-                                        whileHover={{ y: -2 }}
-                                        transition={{ type: "spring", stiffness: 300, damping: 20 }}
-                                        className={cn(
-                                            "pos-card rounded-2xl p-6 border transition-all flex flex-col gap-6 relative focus-within:z-50 bg-transparent shadow-none",
-                                            sourceProduct ? "border-primary/50" : "border-border"
-                                        )}
-                                    >
-                                        <div className="flex items-center justify-between mb-2">
-                                            <div className="flex items-center gap-2">
-                                                <Layers className="text-orange-500" size={20} />
-                                                <h3 className="font-black text-sm uppercase tracking-widest text-muted">Sản phẩm Nguồn (Bao)</h3>
-                                            </div>
-                                            {sourceProduct && (
-                                                <m.button 
-                                                    whileHover={{ scale: 1.1 }} 
-                                                    whileTap={{ scale: 0.9 }} 
-                                                    onClick={() => setSourceProduct(null)} 
-                                                    className="p-2 hover:bg-rose-500/10 text-rose-500 rounded-lg transition-colors"
-                                                >
-                                                    <RotateCcw size={16} />
-                                                </m.button>
+                            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 overflow-hidden min-h-0">
+                                {/* LEFT COLUMN: INPUTS & PINNED ACTION */}
+                                <div className="lg:col-span-5 flex flex-col min-h-0 overflow-hidden">
+                                    <div className="flex-1 overflow-y-auto space-y-3.5 pr-1 no-scrollbar pb-2">
+                                        {/* SOURCE PRODUCT CARD */}
+                                        <div
+                                            className={cn(
+                                                "rounded-2xl p-4 border transition-all flex flex-col gap-3.5 relative focus-within:z-50 bg-black/[0.02] dark:bg-white/[0.03]",
+                                                sourceProduct ? "border-primary/45" : "border-black/[0.07] dark:border-white/[0.08]"
                                             )}
+                                        >
+                                            <div className="flex items-center justify-between">
+                                                <div className="flex items-center gap-2">
+                                                    <div className="w-7 h-7 rounded-lg bg-amber-500/12 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                                                        <Layers size={15} />
+                                                    </div>
+                                                    <h3 className="font-black text-xs uppercase tracking-wider text-slate-800 dark:text-slate-100">Sản phẩm Nguồn (Bao)</h3>
+                                                </div>
+                                                {sourceProduct && (
+                                                    <button
+                                                        onClick={() => setSourceProduct(null)}
+                                                        className="p-1.5 hover:bg-rose-500/10 text-rose-500 rounded-lg transition-colors"
+                                                        title="Chọn lại sản phẩm nguồn"
+                                                    >
+                                                        <RotateCcw size={14} />
+                                                    </button>
+                                                )}
+                                            </div>
+
+                                            {!sourceProduct ? (
+                                                <ProductAutocomplete
+                                                    ref={sourceSearchRef}
+                                                    allProducts={allProducts}
+                                                    value={sourceProduct?.id || null}
+                                                    onChange={(productId) => {
+                                                        const p = allProducts.find(prod => prod.id === productId);
+                                                        if (p) {
+                                                            setSourceProduct(p);
+                                                            const map = mappings.find(m => m.source_product_id === p.id);
+                                                            if (map) {
+                                                                const mappedDest = allProducts.find(prod => prod.id === map.dest_product_id);
+                                                                if (mappedDest) {
+                                                                    setDestProduct(mappedDest);
+                                                                    setMultiplier(map.multiplier || (p.multiplier > 1 ? p.multiplier : 50));
+                                                                    showToast(`⚡ Đã tự động chọn "${mappedDest.name}" theo liên kết xé lẻ!`);
+                                                                    setTimeout(() => sourceQtyRef.current?.focus(), 50);
+                                                                    return;
+                                                                }
+                                                            }
+                                                            if (p.multiplier > 1) setMultiplier(p.multiplier);
+                                                            setTimeout(() => sourceQtyRef.current?.focus(), 50);
+                                                        }
+                                                    }}
+                                                    placeholder="Tìm sản phẩm nguyên bao..."
+                                                    className="w-full"
+                                                />
+                                            ) : (
+                                                <m.div initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} className="bg-primary/[0.06] p-3.5 rounded-xl border border-primary/15 w-full space-y-2">
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <div className="text-sm font-black text-primary uppercase leading-tight truncate">{sourceProduct.name}</div>
+                                                        {currentSourceMapping && (
+                                                            <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[9px] font-black uppercase flex items-center gap-1 shrink-0 border border-emerald-500/20">
+                                                                <CheckCircle2 size={10} /> Đã liên kết
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                    <div className="flex items-center gap-5">
+                                                        <div>
+                                                            <div className="text-[9.5px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Tồn hiện tại</div>
+                                                            <div className="text-base font-black text-slate-900 dark:text-white tabular-nums">{sourceProduct.stock} <span className="text-[10px] font-bold text-slate-400">{sourceProduct.unit}</span></div>
+                                                        </div>
+                                                        <div className="w-px h-7 bg-primary/15" />
+                                                        <div>
+                                                            <div className="text-[9.5px] font-extrabold text-amber-600 dark:text-amber-400 uppercase tracking-wider">Giá vốn (Bao)</div>
+                                                            <div className="text-base font-black text-amber-600 dark:text-amber-400 tabular-nums">{formatNumber(sourceProduct.cost_price)} <span className="text-[10px]">đ</span></div>
+                                                        </div>
+                                                    </div>
+                                                </m.div>
+                                            )}
+
+                                            <div className="grid grid-cols-2 gap-3">
+                                                <div>
+                                                    <label className="block text-[9.5px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Mất đi (Số bao xuất)</label>
+                                                    <div className="relative">
+                                                        <input
+                                                            ref={sourceQtyRef}
+                                                            type="number"
+                                                            className="w-full bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.08] dark:border-white/[0.1] focus:border-primary/60 rounded-xl py-2.5 pl-3.5 pr-12 font-black text-lg text-amber-600 dark:text-amber-400 outline-none tabular-nums transition-all"
+                                                            value={sourceQty}
+                                                            onChange={e => setSourceQty(e.target.value)}
+                                                            onKeyDown={e => e.key === 'Enter' && multiplierRef.current?.focus()}
+                                                            onFocus={e => e.target.select()}
+                                                        />
+                                                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-extrabold text-slate-400 uppercase">{sourceProduct?.unit || 'Bao'}</span>
+                                                    </div>
+                                                </div>
+                                                <div>
+                                                    <label className="block text-[9.5px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Dự kiến (Kg lẻ/bao)</label>
+                                                    <div className="relative">
+                                                        <input
+                                                            ref={multiplierRef}
+                                                            type="number"
+                                                            className="w-full bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.08] dark:border-white/[0.1] focus:border-primary/60 rounded-xl py-2.5 pl-3.5 pr-16 font-black text-lg text-primary outline-none tabular-nums transition-all"
+                                                            value={multiplier}
+                                                            onChange={e => setMultiplier(e.target.value)}
+                                                            onKeyDown={e => e.key === 'Enter' && destSearchRef.current?.focus()}
+                                                            onFocus={e => e.target.select()}
+                                                        />
+                                                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-extrabold text-slate-400 uppercase">Ký/Bao</span>
+                                                    </div>
+                                                </div>
+                                            </div>
                                         </div>
 
-                                        {!sourceProduct ? (
-                                            <ProductAutocomplete
-                                                ref={sourceSearchRef}
-                                                allProducts={allProducts}
-                                                value={sourceProduct?.id || null}
-                                                onChange={(productId) => {
-                                                    const p = allProducts.find(prod => prod.id === productId);
-                                                    if (p) {
-                                                        setSourceProduct(p);
-                                                        const map = mappings.find(m => m.source_product_id === p.id);
-                                                        if (map) {
-                                                            const mappedDest = allProducts.find(prod => prod.id === map.dest_product_id);
-                                                            if (mappedDest) {
-                                                                setDestProduct(mappedDest);
-                                                                setMultiplier(map.multiplier || (p.multiplier > 1 ? p.multiplier : 50));
-                                                                showToast(`⚡ Đã tự động chọn "${mappedDest.name}" theo liên kết xé lẻ!`);
-                                                                setTimeout(() => sourceQtyRef.current?.focus(), 50);
-                                                                return;
-                                                            }
+                                        {/* DESTINATION PRODUCT CARD */}
+                                        <div
+                                            className={cn(
+                                                "rounded-2xl p-4 border transition-all flex flex-col gap-3.5 relative focus-within:z-50 bg-black/[0.02] dark:bg-white/[0.03]",
+                                                destProduct ? "border-primary/45" : "border-black/[0.07] dark:border-white/[0.08]"
+                                            )}
+                                        >
+                                            <div className="flex items-center justify-between">
+                                                <div className="flex items-center gap-2">
+                                                    <div className="w-7 h-7 rounded-lg bg-primary/12 text-primary flex items-center justify-center">
+                                                        <ArrowRight size={15} />
+                                                    </div>
+                                                    <h3 className="font-black text-xs uppercase tracking-wider text-slate-800 dark:text-slate-100">Sản phẩm Đích (Lẻ)</h3>
+                                                </div>
+                                                {destProduct && (
+                                                    <button
+                                                        onClick={() => setDestProduct(null)}
+                                                        className="p-1.5 hover:bg-rose-500/10 text-rose-500 rounded-lg transition-colors"
+                                                        title="Chọn lại sản phẩm đích"
+                                                    >
+                                                        <RotateCcw size={14} />
+                                                    </button>
+                                                )}
+                                            </div>
+
+                                            {!destProduct ? (
+                                                <ProductAutocomplete
+                                                    ref={destSearchRef}
+                                                    allProducts={allProducts}
+                                                    value={destProduct?.id || null}
+                                                    onChange={(productId) => {
+                                                        const p = allProducts.find(prod => prod.id === productId);
+                                                        if (p) {
+                                                            setDestProduct(p);
+                                                            setTimeout(() => destQtyRef.current?.focus(), 50);
                                                         }
-                                                        if (p.multiplier > 1) setMultiplier(p.multiplier);
-                                                        setTimeout(() => sourceQtyRef.current?.focus(), 50);
-                                                    }
-                                                }}
-                                                placeholder="TÌM SẢN PHẨM NGUYÊN BAO..."
-                                                className="w-full"
-                                            />
-                                        ) : (
-                                            <m.div initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} className="bg-primary/5 p-4 rounded-xl border border-primary/10 w-full space-y-2">
-                                                <div className="flex items-center justify-between gap-2">
-                                                    <div className="text-lg font-black text-primary uppercase leading-tight truncate">{sourceProduct.name}</div>
-                                                    {currentSourceMapping && (
-                                                        <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[9px] font-black uppercase flex items-center gap-1 shrink-0 border border-emerald-500/20">
-                                                            <CheckCircle2 size={11} /> Đã Cài Liên Kết
+                                                    }}
+                                                    placeholder="Tìm sản phẩm ký lẻ..."
+                                                    className="w-full"
+                                                />
+                                            ) : (
+                                                <m.div initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} className="bg-primary/[0.06] p-3.5 rounded-xl border border-primary/15 w-full space-y-2">
+                                                    <div className="text-sm font-black text-primary uppercase leading-tight truncate">{destProduct.name}</div>
+                                                    <div className="flex items-center gap-5">
+                                                        <div>
+                                                            <div className="text-[9.5px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Tồn hiện tại</div>
+                                                            <div className="text-base font-black text-slate-900 dark:text-white tabular-nums">{destProduct.stock} <span className="text-[10px] font-bold text-slate-400">{destProduct.unit}</span></div>
+                                                        </div>
+                                                        <div className="w-px h-7 bg-primary/15" />
+                                                        <div>
+                                                            <div className="text-[9.5px] font-extrabold text-sky-600 dark:text-sky-400 uppercase tracking-wider">Giá vốn lẻ (Dự tính)</div>
+                                                            <div className="text-base font-black text-sky-600 dark:text-sky-400 tabular-nums">
+                                                                {sourceProduct && destQtyActual > 0
+                                                                    ? formatNumber((sourceProduct.cost_price * sourceQty) / destQtyActual)
+                                                                    : 0
+                                                                } <span className="text-[10px]">đ/kg</span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </m.div>
+                                            )}
+
+                                            {/* Mapping Quick Save / Status */}
+                                            {sourceProduct && destProduct && (
+                                                <div className="flex items-center justify-between text-[11px] px-0.5">
+                                                    {isCurrentPairMapped ? (
+                                                        <span className="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1.5">
+                                                            <CheckCircle2 size={13} /> Đã lưu mặc định ({multiplier} {destProduct.unit}/{sourceProduct.unit})
+                                                        </span>
+                                                    ) : (
+                                                        <button
+                                                            type="button"
+                                                            onClick={handleQuickSaveCurrentMapping}
+                                                            className="text-primary hover:underline font-extrabold flex items-center gap-1.5 transition-all text-[11px]"
+                                                        >
+                                                            <BookmarkPlus size={13} /> Lưu cặp liên kết mặc định
+                                                        </button>
+                                                    )}
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setIsMappingModalOpen(true)}
+                                                        className="text-slate-500 hover:text-slate-900 dark:hover:text-white text-[10px] font-bold flex items-center gap-1 ml-auto"
+                                                    >
+                                                        <LinkIcon size={11} /> Cài đặt
+                                                    </button>
+                                                </div>
+                                            )}
+
+                                            <div>
+                                                <div className="flex items-center justify-between mb-1">
+                                                    <label className="text-[9.5px] font-extrabold text-primary uppercase tracking-wider">Nhận được (Thực tế sau hao hụt)</label>
+                                                    {sourceProduct && destQtyActual > 0 && (
+                                                        <span className="text-[9.5px] font-extrabold uppercase">
+                                                            {destQtyActual === sourceQty * multiplier ? (
+                                                                <span className="text-emerald-600 dark:text-emerald-400">Đủ 100%</span>
+                                                            ) : destQtyActual < sourceQty * multiplier ? (
+                                                                <span className="text-rose-500">Hao hụt: {(sourceQty * multiplier - destQtyActual).toFixed(2)} {destProduct?.unit}</span>
+                                                            ) : (
+                                                                <span className="text-sky-500">Dôi dư: {(destQtyActual - sourceQty * multiplier).toFixed(2)} {destProduct?.unit}</span>
+                                                            )}
                                                         </span>
                                                     )}
                                                 </div>
-                                                <div className="grid grid-cols-3 gap-6">
-                                                    <div>
-                                                        <div className="text-[10px] font-black text-muted uppercase tracking-widest mb-1">Tồn hiện tại</div>
-                                                        <div className="text-lg font-black text-foreground tabular-nums">{sourceProduct.stock} <span className="text-[10px]">{sourceProduct.unit}</span></div>
-                                                    </div>
-                                                    <div className="w-px h-10 bg-primary/10" />
-                                                    <div>
-                                                        <div className="text-[10px] font-black text-orange-500 uppercase tracking-widest mb-1">Giá vốn (Bao)</div>
-                                                        <div className="text-lg font-black text-orange-600 tabular-nums">{formatNumber(sourceProduct.cost_price)} <span className="text-[10px]">đ</span></div>
-                                                    </div>
+                                                <div className="relative">
+                                                    <input
+                                                        ref={destQtyRef}
+                                                        type="number"
+                                                        className="w-full bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.08] dark:border-white/[0.1] focus:border-primary/60 rounded-xl py-2.5 pl-3.5 pr-12 font-black text-lg text-primary outline-none tabular-nums transition-all"
+                                                        value={destQtyActual}
+                                                        onChange={e => setDestQtyActual(e.target.value)}
+                                                        onKeyDown={e => e.key === 'Enter' && noteRef.current?.focus()}
+                                                        onFocus={e => e.target.select()}
+                                                    />
+                                                    <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-extrabold text-primary uppercase">{destProduct?.unit || 'Kg'}</span>
                                                 </div>
-                                            </m.div>
-                                        )}
-
-                                        <div className="grid grid-cols-2 gap-4">
-                                            <div className="relative">
-                                                <label className="absolute -top-2.5 left-4 px-2 bg-card border border-border rounded-lg text-[9px] font-black text-muted uppercase tracking-widest shadow-none z-10">Mất đi (Số bao xuất)</label>
-                                                <input
-                                                    ref={sourceQtyRef}
-                                                    type="number"
-                                                    className="w-full bg-transparent border border-border focus:ring-1 focus:ring-primary/20 rounded-xl py-3 px-4 font-black text-xl text-orange-600 outline-none tabular-nums transition-all"
-                                                    value={sourceQty}
-                                                    onChange={e => setSourceQty(e.target.value)}
-                                                    onKeyDown={e => e.key === 'Enter' && multiplierRef.current?.focus()}
-                                                    onFocus={e => e.target.select()}
-                                                />
-                                                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black text-slate-400 uppercase">{sourceProduct?.unit || 'Bao'}</span>
-                                            </div>
-                                            <div className="relative">
-                                                <label className="absolute -top-2.5 left-4 px-2 bg-card border border-border rounded-lg text-[9px] font-black text-muted uppercase tracking-widest shadow-none z-10">Dự kiến (Kg lẻ/bao)</label>
-                                                <input
-                                                    ref={multiplierRef}
-                                                    type="number"
-                                                    className="w-full bg-transparent border border-border focus:ring-1 focus:ring-primary/20 rounded-xl py-3 px-4 font-black text-xl text-primary outline-none tabular-nums transition-all"
-                                                    value={multiplier}
-                                                    onChange={e => setMultiplier(e.target.value)}
-                                                    onKeyDown={e => e.key === 'Enter' && destSearchRef.current?.focus()}
-                                                    onFocus={e => e.target.select()}
-                                                />
-                                                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black text-slate-400 uppercase">Ký / Bao</span>
                                             </div>
                                         </div>
-                                    </m.div>
 
-                                    {/* DESTINATION PRODUCT CARD */}
-                                    <m.div 
-                                        whileHover={{ y: -2 }}
-                                        transition={{ type: "spring", stiffness: 300, damping: 20 }}
-                                        className={cn(
-                                            "pos-card rounded-2xl p-6 border transition-all flex flex-col gap-6 relative focus-within:z-50 bg-transparent shadow-none",
-                                            destProduct ? "border-primary/50" : "border-border"
-                                        )}
-                                    >
-                                         <div className="flex items-center justify-between mb-2">
-                                            <div className="flex items-center gap-2">
-                                                <ArrowRight className="text-primary" size={20} />
-                                                <h3 className="font-black text-sm uppercase tracking-widest text-muted">Sản phẩm đích (Lẻ)</h3>
-                                            </div>
-                                            {destProduct && (
-                                                <m.button 
-                                                    whileHover={{ scale: 1.1 }} 
-                                                    whileTap={{ scale: 0.9 }} 
-                                                    onClick={() => setDestProduct(null)} 
-                                                    className="p-2 hover:bg-rose-500/10 text-rose-500 rounded-lg transition-colors"
-                                                >
-                                                    <RotateCcw size={16} />
-                                                </m.button>
-                                            )}
-                                        </div>
-
-                                        {!destProduct ? (
-                                            <ProductAutocomplete
-                                                ref={destSearchRef}
-                                                allProducts={allProducts}
-                                                value={destProduct?.id || null}
-                                                onChange={(productId) => {
-                                                    const p = allProducts.find(prod => prod.id === productId);
-                                                    if (p) {
-                                                        setDestProduct(p);
-                                                        setTimeout(() => destQtyRef.current?.focus(), 50);
-                                                    }
-                                                }}
-                                                placeholder="TÌM SẢN PHẨM KÝ LẺ..."
-                                                className="w-full"
-                                            />
-                                        ) : (
-                                            <m.div initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} className="bg-primary/5 p-4 rounded-xl border border-primary/10 w-full">
-                                                <div className="text-lg font-black text-primary uppercase leading-tight mb-2">{destProduct.name}</div>
-                                                <div className="grid grid-cols-3 gap-6">
-                                                    <div>
-                                                        <div className="text-[10px] font-black text-muted uppercase tracking-widest mb-1">Tồn hiện tại</div>
-                                                        <div className="text-lg font-black text-foreground tabular-nums">{destProduct.stock} <span className="text-[10px]">{destProduct.unit}</span></div>
-                                                    </div>
-                                                    <div className="w-px h-10 bg-primary/10" />
-                                                    <div>
-                                                        <div className="text-[10px] font-black text-blue-500 uppercase tracking-widest mb-1">Giá vốn lẻ (Dự tính)</div>
-                                                        <div className="text-lg font-black text-blue-600 tabular-nums">
-                                                            {sourceProduct && destQtyActual > 0 
-                                                                ? formatNumber((sourceProduct.cost_price * sourceQty) / destQtyActual) 
-                                                                : 0
-                                                            } <span className="text-[10px]">đ/kg</span>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </m.div>
-                                        )}
-
-                                        {/* Mapping Quick Save / Status */}
-                                        {sourceProduct && destProduct && (
-                                            <div className="flex items-center justify-between text-[11px] px-1 pt-1">
-                                                {isCurrentPairMapped ? (
-                                                    <span className="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1.5">
-                                                        <CheckCircle2 size={13} /> Đã lưu cặp xé lẻ mặc định ({multiplier} {destProduct.unit}/{sourceProduct.unit})
-                                                    </span>
-                                                ) : (
-                                                    <button
-                                                        type="button"
-                                                        onClick={handleQuickSaveCurrentMapping}
-                                                        className="text-primary hover:underline font-black flex items-center gap-1.5 transition-all text-xs"
-                                                    >
-                                                        <BookmarkPlus size={14} /> ⭐ Lưu cặp này làm liên kết mặc định
-                                                    </button>
-                                                )}
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setIsMappingModalOpen(true)}
-                                                    className="text-muted-foreground hover:text-foreground text-[10px] font-bold flex items-center gap-1 ml-auto"
-                                                >
-                                                    <LinkIcon size={11} /> Cài đặt liên kết
-                                                </button>
-                                            </div>
-                                        )}
-
-                                        <div className="relative">
-                                            <label className="absolute -top-2.5 left-4 px-2 bg-card border border-border rounded-lg text-[9px] font-black text-primary uppercase tracking-widest shadow-none z-10">Nhận được (Số Kg thực tế sau hao hụt)</label>
-                                            <input
-                                                ref={destQtyRef}
-                                                type="number"
-                                                className="w-full bg-transparent border border-border focus:ring-1 focus:ring-primary/20 rounded-xl py-3 px-4 font-black text-xl text-primary outline-none tabular-nums transition-all"
-                                                value={destQtyActual}
-                                                onChange={e => setDestQtyActual(e.target.value)}
-                                                onKeyDown={e => e.key === 'Enter' && noteRef.current?.focus()}
-                                                onFocus={e => e.target.select()}
-                                            />
-                                            <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-black text-primary uppercase">{destProduct?.unit || 'Kg'}</span>
-                                            
-                                            {/* Loss Indicator */}
-                                            {sourceProduct && destQtyActual > 0 && (
-                                                <div className="absolute top-2 right-4 text-[9px] font-black uppercase flex items-center gap-1.5 px-3 py-0.5 bg-card rounded-full border border-border">
-                                                    {destQtyActual === sourceQty * multiplier ? (
-                                                        <span className="text-emerald-500">Đầy đủ 100%</span>
-                                                    ) : destQtyActual < sourceQty * multiplier ? (
-                                                        <span className="text-rose-500">Hao hụt: {(sourceQty * multiplier - destQtyActual).toFixed(2)} {destProduct?.unit}</span>
-                                                    ) : (
-                                                        <span className="text-blue-500 font-bold">Dôi dư: {(destQtyActual - sourceQty * multiplier).toFixed(2)} {destProduct?.unit}</span>
-                                                    )}
-                                                </div>
-                                            )}
-                                        </div>
-                                    </m.div>
-
-                                    {/* SUBMIT SECTION */}
-                                    <div className="flex flex-col gap-6 mt-2">
-                                        <div className="relative">
-                                            <label className="absolute -top-2 left-4 px-2 bg-card border border-border rounded-lg text-[9px] font-black text-muted uppercase tracking-widest shadow-none z-10">Ghi chú quan trọng</label>
+                                        {/* NOTE */}
+                                        <div>
+                                            <label className="block text-[9.5px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1 px-0.5">Ghi chú quan trọng</label>
                                             <textarea
                                                 ref={noteRef}
-                                                className="w-full bg-transparent border border-border focus:ring-1 focus:ring-primary/20 rounded-xl p-4 pt-6 outline-none font-medium text-sm min-h-[80px] text-foreground transition-all"
+                                                className="w-full bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.08] dark:border-white/[0.1] focus:border-primary/60 rounded-xl px-3.5 py-2.5 outline-none font-medium text-xs min-h-[58px] resize-none text-slate-900 dark:text-white placeholder:text-slate-400 transition-all"
                                                 placeholder="Ví dụ: Xẻ đợt hàng nhập ngày 20/10, hao hụt do rơi vãi..."
                                                 value={note}
                                                 onChange={e => setNote(e.target.value)}
                                                 onKeyDown={e => e.key === 'Enter' && e.ctrlKey && (editingHistoryItem ? handleUpdateHistory() : addToQueue())}
                                             />
                                         </div>
-                                        
-                                        <div className="flex items-center gap-4">
-                                            {editingHistoryItem && (
-                                                <m.button
-                                                    whileHover={{ y: -2 }}
-                                                    whileTap={{ scale: 0.98 }}
-                                                    onClick={() => {
-                                                        setEditingHistoryItem(null);
-                                                        setSourceProduct(null);
-                                                        setNote('');
-                                                        setMode('history');
-                                                    }}
-                                                    className="px-6 py-3.5 rounded-xl border border-rose-500/20 text-rose-500 font-black uppercase text-[10px] tracking-widest hover:bg-rose-500/10 transition-all"
-                                                >
-                                                    Hủy Sửa
-                                                </m.button>
-                                            )}
+                                    </div>
+
+                                    {/* PINNED SUBMIT BAR — NEVER CLIPPED */}
+                                    <div className="shrink-0 pt-3 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center gap-2.5">
+                                        {editingHistoryItem && (
                                             <m.button
-                                                whileHover={{ y: -2 }}
                                                 whileTap={{ scale: 0.98 }}
-                                                onClick={editingHistoryItem ? handleUpdateHistory : addToQueue}
-                                                disabled={!sourceProduct || !destProduct || destQtyActual <= 0}
-                                                className="group relative flex-1 bg-primary border border-primary text-white hover:shadow-lg rounded-xl py-3.5 px-6 transition-all flex items-center justify-center gap-3 active:scale-[0.98] disabled:opacity-40 disabled:hover:translate-y-0 hover:bg-primary/95"
+                                                onClick={() => {
+                                                    setEditingHistoryItem(null);
+                                                    setSourceProduct(null);
+                                                    setNote('');
+                                                    setMode('history');
+                                                }}
+                                                className="px-4 py-3 rounded-xl border border-rose-500/25 bg-rose-500/10 text-rose-600 dark:text-rose-400 font-black uppercase text-[11px] tracking-wider hover:bg-rose-500/15 transition-all"
                                             >
-                                                {editingHistoryItem ? <Save size={20} /> : <Plus size={20} />}
-                                                <span className="text-sm font-black uppercase tracking-wider">
-                                                    {editingHistoryItem ? 'Cập nhật & Cân Bằng Kho' : 'Thêm vào danh sách chờ'}
-                                                </span>
+                                                Hủy Sửa
                                             </m.button>
-                                        </div>
+                                        )}
+                                        <m.button
+                                            whileHover={{ scale: (!sourceProduct || !destProduct || destQtyActual <= 0) ? 1 : 1.01 }}
+                                            whileTap={{ scale: (!sourceProduct || !destProduct || destQtyActual <= 0) ? 1 : 0.99 }}
+                                            onClick={editingHistoryItem ? handleUpdateHistory : addToQueue}
+                                            disabled={!sourceProduct || !destProduct || destQtyActual <= 0}
+                                            className="flex-1 bg-primary hover:opacity-95 text-white rounded-xl py-3 px-5 transition-all flex items-center justify-center gap-2.5 disabled:opacity-40 disabled:cursor-not-allowed shadow-sm"
+                                        >
+                                            {editingHistoryItem ? <Save size={17} /> : <Plus size={17} />}
+                                            <span className="text-xs font-black uppercase tracking-wider">
+                                                {editingHistoryItem ? 'Cập nhật & Cân Bằng Kho' : 'Thêm vào danh sách chờ'}
+                                            </span>
+                                        </m.button>
                                     </div>
                                 </div>
 
                                 {/* RIGHT COLUMN: PENDING QUEUE */}
-                                <div className="lg:col-span-7 flex flex-col border border-border rounded-2xl p-6 overflow-hidden bg-transparent">
-                                    <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-                                         <div className="flex items-center gap-2">
-                                             <ListChecks className="text-primary" size={22} />
-                                             <div>
-                                                 <h2 className="text-lg font-black text-foreground uppercase">Danh sách chờ quy đổi</h2>
-                                                 <p className="text-[10px] font-bold text-muted uppercase tracking-widest mt-1">
-                                                     {pendingItems.length > 0 ? `Đang có ${pendingItems.length} mặt hàng trong hàng đợi` : 'Chưa có mặt hàng nào'}
-                                                 </p>
-                                             </div>
-                                         </div>
-                                         {pendingItems.length > 0 && (
-                                             <m.button
-                                                 whileHover={{ y: -2 }}
-                                                 whileTap={{ scale: 0.98 }}
-                                                 onClick={handleBulkSubmit}
-                                                 disabled={isSubmitting}
-                                                 className="bg-primary border border-primary text-white hover:shadow-lg rounded-xl py-3 px-6 font-black uppercase tracking-widest text-xs transition-all flex items-center gap-2.5 disabled:opacity-50 hover:bg-primary/95"
-                                             >
-                                                 {isSubmitting ? <RefreshCw size={16} className="animate-spin" /> : <Save size={16} />}
-                                                 Xác nhận Lưu Tất Cả ({pendingItems.length})
-                                             </m.button>
-                                         )}
+                                <div className="lg:col-span-7 flex flex-col border border-black/[0.07] dark:border-white/[0.08] rounded-2xl p-4 md:p-5 overflow-hidden bg-black/[0.015] dark:bg-white/[0.015] min-h-0">
+                                    <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-black/[0.06] dark:border-white/[0.08] shrink-0">
+                                        <div className="flex items-center gap-3">
+                                            <div className="w-9 h-9 rounded-xl bg-primary/12 text-primary flex items-center justify-center">
+                                                <ListChecks size={18} />
+                                            </div>
+                                            <div>
+                                                <h2 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-tight">Danh sách chờ quy đổi</h2>
+                                                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                                                    {pendingItems.length > 0 ? `Đang có ${pendingItems.length} mặt hàng trong hàng đợi` : 'Chưa có mặt hàng nào'}
+                                                </p>
+                                            </div>
+                                        </div>
+                                        {pendingItems.length > 0 && (
+                                            <m.button
+                                                whileHover={{ y: -1 }}
+                                                whileTap={{ scale: 0.98 }}
+                                                onClick={handleBulkSubmit}
+                                                disabled={isSubmitting}
+                                                className="bg-primary hover:opacity-95 text-white rounded-xl py-2.5 px-5 font-black uppercase tracking-wider text-xs transition-all flex items-center gap-2 disabled:opacity-50 shadow-sm"
+                                            >
+                                                {isSubmitting ? <RefreshCw size={15} className="animate-spin" /> : <Save size={15} />}
+                                                Xác nhận Lưu ({pendingItems.length})
+                                            </m.button>
+                                        )}
                                     </div>
 
                                     {pendingItems.length === 0 ? (
-                                        <div className="flex-1 flex flex-col items-center justify-center text-center py-20 space-y-3">
-                                            <div className="p-4 rounded-full bg-primary/10 text-primary">
-                                                <ListChecks size={36} />
+                                        <div className="flex-1 flex flex-col items-center justify-center text-center py-12 space-y-3">
+                                            <div className="w-14 h-14 rounded-2xl bg-primary/12 text-primary flex items-center justify-center">
+                                                <ListChecks size={28} />
                                             </div>
                                             <div>
-                                                <span className="font-black text-xs uppercase tracking-[0.25em] text-foreground block">Trống danh sách chờ</span>
-                                                <p className="text-[11px] text-muted-foreground mt-1 max-w-xs mx-auto">
+                                                <span className="font-black text-xs uppercase tracking-[0.2em] text-slate-800 dark:text-slate-100 block">Trống danh sách chờ</span>
+                                                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-xs mx-auto">
                                                     Chọn sản phẩm bên trái hoặc sử dụng AI Scan để tự động thêm các mặt hàng xé lẻ
                                                 </p>
                                             </div>
                                             <button
                                                 type="button"
                                                 onClick={() => setIsAiScanModalOpen(true)}
-                                                className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-sm active:scale-95 transition-all mt-2"
+                                                className="px-4 py-2.5 rounded-xl bg-primary hover:opacity-95 text-white font-black text-xs uppercase tracking-wider flex items-center gap-2 shadow-sm active:scale-95 transition-all mt-1"
                                             >
                                                 <Sparkles size={14} /> Quét Ảnh Bằng AI Ngay
                                             </button>
                                         </div>
                                     ) : (
-                                        <div className="flex-1 overflow-y-auto no-scrollbar">
-                                             <table className="w-full text-left border-collapse">
-                                                 <thead>
-                                                     <tr className="text-[10px] font-black text-muted uppercase tracking-widest border-b border-border">
-                                                         <th className="px-6 py-3">Mặt hàng quy đổi</th>
-                                                         <th className="px-6 py-3">S.Lượng Xuất</th>
-                                                         <th className="px-6 py-3">Kết Quả Nhận</th>
-                                                         <th className="px-6 py-3">Giá Vốn Dự Tính</th>
-                                                         <th className="px-6 py-3 text-center">Hành động</th>
-                                                     </tr>
-                                                 </thead>
-                                                 <tbody className="divide-y divide-border">
-                                                     {pendingItems.map((item) => (
-                                                         <tr key={item.id} className="group hover:bg-primary/5 transition-colors">
-                                                             <td className="px-6 py-3.5">
-                                                                 <div className="flex items-center gap-3">
-                                                                     <div className="flex flex-col">
-                                                                         <span className="font-black text-xs text-foreground uppercase">{item.source_product.name}</span>
-                                                                         <div className="flex items-center gap-1 mt-1">
-                                                                             <ArrowRight size={10} className="text-primary" />
-                                                                             <span className="font-bold text-[10px] text-primary uppercase">{item.dest_product.name}</span>
-                                                                         </div>
-                                                                     </div>
-                                                                 </div>
-                                                             </td>
-                                                             <td className="px-6 py-3.5">
-                                                                 <span className="font-black text-sm text-orange-600">{item.source_qty}</span>
-                                                                 <span className="text-[10px] font-bold text-muted uppercase ml-1">{item.source_product.unit}</span>
-                                                             </td>
-                                                             <td className="px-6 py-3.5">
-                                                                 <span className="font-black text-sm text-primary">{item.dest_qty_actual}</span>
-                                                                 <span className="text-[10px] font-bold text-muted uppercase ml-1">{item.dest_product.unit}</span>
-                                                             </td>
-                                                             <td className="px-6 py-3.5">
-                                                                 <div className="flex flex-col">
-                                                                     <span className="font-black text-sm text-blue-600">{formatNumber(item.cost_price_dest)} đ</span>
-                                                                     <span className="text-[9px] font-bold text-muted uppercase">Mỗi {item.dest_product.unit}</span>
-                                                                 </div>
-                                                             </td>
-                                                             <td className="px-6 py-3.5 text-center">
-                                                                 <m.button 
-                                                                     whileHover={{ scale: 1.1 }}
-                                                                     whileTap={{ scale: 0.9 }}
-                                                                     onClick={() => removeFromQueue(item.id)}
-                                                                     className="p-2 hover:bg-rose-500/10 text-rose-500 rounded-lg transition-all"
-                                                                 >
-                                                                     <Trash2 size={16} />
-                                                                 </m.button>
-                                                             </td>
-                                                         </tr>
-                                                     ))}
-                                                 </tbody>
-                                             </table>
+                                        <div className="flex-1 overflow-y-auto no-scrollbar pt-2">
+                                            <table className="w-full text-left border-collapse">
+                                                <thead>
+                                                    <tr className="text-[10.5px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider border-b border-black/[0.06] dark:border-white/[0.08]">
+                                                        <th className="px-4 py-2.5">Mặt hàng quy đổi</th>
+                                                        <th className="px-4 py-2.5">S.Lượng Xuất</th>
+                                                        <th className="px-4 py-2.5">Kết Quả Nhận</th>
+                                                        <th className="px-4 py-2.5">Giá Vốn Dự Tính</th>
+                                                        <th className="px-4 py-2.5 text-center">Xóa</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+                                                    {pendingItems.map((item) => (
+                                                        <tr key={item.id} className="group hover:bg-primary/[0.04] transition-colors">
+                                                            <td className="px-4 py-3">
+                                                                <div className="flex flex-col">
+                                                                    <span className="font-black text-xs text-slate-900 dark:text-white uppercase">{item.source_product.name}</span>
+                                                                    <div className="flex items-center gap-1 mt-0.5">
+                                                                        <ArrowRight size={10} className="text-primary" />
+                                                                        <span className="font-bold text-[10.5px] text-primary uppercase">{item.dest_product.name}</span>
+                                                                    </div>
+                                                                </div>
+                                                            </td>
+                                                            <td className="px-4 py-3">
+                                                                <span className="font-black text-sm text-amber-600 dark:text-amber-400 tabular-nums">{item.source_qty}</span>
+                                                                <span className="text-[10px] font-bold text-slate-400 uppercase ml-1">{item.source_product.unit}</span>
+                                                            </td>
+                                                            <td className="px-4 py-3">
+                                                                <span className="font-black text-sm text-primary tabular-nums">{item.dest_qty_actual}</span>
+                                                                <span className="text-[10px] font-bold text-slate-400 uppercase ml-1">{item.dest_product.unit}</span>
+                                                            </td>
+                                                            <td className="px-4 py-3">
+                                                                <div className="flex flex-col">
+                                                                    <span className="font-black text-sm text-sky-600 dark:text-sky-400 tabular-nums">{formatNumber(item.cost_price_dest)} đ</span>
+                                                                    <span className="text-[9.5px] font-semibold text-slate-400 uppercase">Mỗi {item.dest_product.unit}</span>
+                                                                </div>
+                                                            </td>
+                                                            <td className="px-4 py-3 text-center">
+                                                                <button
+                                                                    onClick={() => removeFromQueue(item.id)}
+                                                                    className="p-1.5 hover:bg-rose-500/10 text-rose-500 rounded-lg transition-all"
+                                                                >
+                                                                    <Trash2 size={15} />
+                                                                </button>
+                                                            </td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </table>
                                         </div>
                                     )}
                                 </div>
@@ -875,24 +908,24 @@ export default function StockConversion() {
                     ) : (
                         <m.div
                             key="history"
-                            initial={{ opacity: 0, scale: 0.98 }}
+                            initial={{ opacity: 0, scale: 0.99 }}
                             animate={{ opacity: 1, scale: 1 }}
-                            exit={{ opacity: 0, scale: 0.98 }}
+                            exit={{ opacity: 0, scale: 0.99 }}
                             className="flex-1 flex flex-col overflow-hidden"
                         >
-                            <div className="p-4 border-b border-border flex items-center justify-between bg-transparent shrink-0">
+                            <div className="px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between shrink-0">
                                 <div className="flex items-center gap-3">
-                                    <h3 className="font-black text-xs uppercase tracking-[0.25em] text-muted">Nhật ký quy đổi</h3>
+                                    <h3 className="font-black text-xs uppercase tracking-wider text-slate-600 dark:text-slate-300">Nhật ký quy đổi</h3>
                                     
                                     {/* Dropdown Calendar Trigger */}
                                     <div className="relative" ref={calendarRef}>
                                         <button
                                             onClick={() => setShowCalendar(!showCalendar)}
-                                            className="px-3.5 py-1.5 bg-primary/10 border border-primary/20 hover:bg-primary/20 text-primary rounded-xl text-xs font-black uppercase tracking-wider flex items-center gap-2 transition-all active:scale-[0.98]"
+                                            className="px-3.5 py-1.5 bg-primary/10 border border-primary/20 hover:bg-primary/15 text-primary rounded-xl text-xs font-extrabold uppercase tracking-wider flex items-center gap-2 transition-all"
                                         >
                                             <Calendar size={14} />
-                                            {selectedDate 
-                                                ? `Ngày: ${new Date(selectedDate).toLocaleDateString('vi-VN')}` 
+                                            {selectedDate
+                                                ? `Ngày: ${new Date(selectedDate).toLocaleDateString('vi-VN')}`
                                                 : 'Tất cả các ngày'}
                                         </button>
 
@@ -902,20 +935,20 @@ export default function StockConversion() {
                                                     initial={{ opacity: 0, y: 8 }}
                                                     animate={{ opacity: 1, y: 0 }}
                                                     exit={{ opacity: 0, y: 8 }}
-                                                    className="dropdown-premium backdrop-blur-2xl border border-[#8b6f47]/30 dark:border-white/10 shadow-2xl absolute left-0 mt-2 w-[340px] p-5 z-50 flex flex-col gap-4"
+                                                    className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl rounded-2xl border border-black/[0.08] dark:border-white/[0.1] shadow-2xl absolute left-0 mt-2 w-[330px] p-4 z-50 flex flex-col gap-3.5"
                                                 >
                                                     <div className="flex items-center justify-between">
                                                         <h4 className="font-black text-xs uppercase tracking-wider text-primary">Bộ lọc ngày</h4>
                                                         <button
-                                                            onClick={() => { 
-                                                                setSelectedDate(null); 
-                                                                setShowCalendar(false); 
+                                                            onClick={() => {
+                                                                setSelectedDate(null);
+                                                                setShowCalendar(false);
                                                             }}
                                                             className={cn(
-                                                                "px-3.5 py-1.5 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all border",
+                                                                "px-3 py-1 rounded-xl text-[10.5px] font-extrabold uppercase tracking-wider transition-all border",
                                                                 selectedDate === null
                                                                     ? "bg-primary text-white border-primary"
-                                                                    : "bg-transparent hover:bg-primary/5 text-muted border-border"
+                                                                    : "bg-black/[0.03] dark:bg-white/[0.05] hover:bg-primary/10 text-slate-600 dark:text-slate-300 border-black/[0.06] dark:border-white/[0.08]"
                                                             )}
                                                         >
                                                             Xem tất cả
@@ -923,27 +956,27 @@ export default function StockConversion() {
                                                     </div>
 
                                                     {/* Month Selector */}
-                                                    <div className="flex items-center justify-between px-1 py-2 border-y border-border">
-                                                        <button onClick={handlePrevMonth} className="p-1.5 hover:bg-primary/5 rounded-lg text-primary transition-all">
-                                                            <ChevronLeft size={18} />
+                                                    <div className="flex items-center justify-between px-1 py-2 border-y border-black/[0.06] dark:border-white/[0.08]">
+                                                        <button onClick={handlePrevMonth} className="p-1.5 hover:bg-primary/10 rounded-lg text-primary transition-all">
+                                                            <ChevronLeft size={17} />
                                                         </button>
-                                                        <span className="text-sm font-black uppercase tracking-widest text-foreground font-sans">
+                                                        <span className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">
                                                             Tháng {currentMonth.getMonth() + 1}, {currentMonth.getFullYear()}
                                                         </span>
-                                                        <button onClick={handleNextMonth} className="p-1.5 hover:bg-primary/5 rounded-lg text-primary transition-all">
-                                                            <ChevronRight size={18} />
+                                                        <button onClick={handleNextMonth} className="p-1.5 hover:bg-primary/10 rounded-lg text-primary transition-all">
+                                                            <ChevronRight size={17} />
                                                         </button>
                                                     </div>
 
                                                     {/* Days of Week Header */}
                                                     <div className="grid grid-cols-7 text-center gap-1">
                                                         {['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map(d => (
-                                                            <span key={d} className="text-[10px] font-black text-muted uppercase tracking-wider py-1">{d}</span>
+                                                            <span key={d} className="text-[10px] font-extrabold text-slate-400 uppercase py-1">{d}</span>
                                                         ))}
                                                     </div>
 
                                                     {/* Calendar Grid Cells */}
-                                                    <div className="grid grid-cols-7 gap-1.5 text-center">
+                                                    <div className="grid grid-cols-7 gap-1 text-center">
                                                         {calendarDays.map((cell, idx) => {
                                                             const dStr = cell.date.toISOString().split('T')[0];
                                                             const hasConversions = datesWithConversions.has(dStr);
@@ -953,27 +986,25 @@ export default function StockConversion() {
                                                             return (
                                                                 <button
                                                                     key={idx}
-                                                                    onClick={() => { 
-                                                                        setSelectedDate(dStr); 
-                                                                        setShowCalendar(false); 
+                                                                    onClick={() => {
+                                                                        setSelectedDate(dStr);
+                                                                        setShowCalendar(false);
                                                                     }}
                                                                     className={cn(
-                                                                        "aspect-square rounded-xl text-xs font-black flex flex-col items-center justify-center relative transition-all border border-transparent py-2.5",
+                                                                        "aspect-square rounded-xl text-xs font-black flex flex-col items-center justify-center relative transition-all border border-transparent py-2",
                                                                         !cell.isCurrentMonth && "opacity-30",
-                                                                        isSelected 
-                                                                            ? "bg-primary text-white shadow-lg shadow-primary/20"
-                                                                            : isToday 
-                                                                                ? "bg-primary/10 text-primary border-primary/20" 
-                                                                                : "hover:bg-primary/5 text-slate-700 dark:text-slate-300",
+                                                                        isSelected
+                                                                            ? "bg-primary text-white shadow-sm"
+                                                                            : isToday
+                                                                                ? "bg-primary/12 text-primary border-primary/25"
+                                                                                : "hover:bg-primary/10 text-slate-700 dark:text-slate-300",
                                                                     )}
                                                                 >
                                                                     <span>{cell.date.getDate()}</span>
-                                                                    
-                                                                    {/* Glowing dot for dates with conversions */}
                                                                     {hasConversions && (
                                                                         <span className={cn(
-                                                                            "w-1.5 h-1.5 rounded-full absolute bottom-1.5",
-                                                                            isSelected ? "bg-white" : "bg-emerald-500 animate-pulse"
+                                                                            "w-1.5 h-1.5 rounded-full absolute bottom-1",
+                                                                            isSelected ? "bg-white" : "bg-emerald-500"
                                                                         )} />
                                                                     )}
                                                                 </button>
@@ -986,126 +1017,119 @@ export default function StockConversion() {
                                     </div>
                                 </div>
 
-                                <m.button 
-                                    whileHover={{ scale: 1.1 }}
-                                    whileTap={{ scale: 0.9 }}
-                                    onClick={fetchHistory} 
+                                <button
+                                    onClick={fetchHistory}
                                     className="p-2 text-primary hover:bg-primary/10 rounded-xl transition-all"
+                                    title="Làm mới"
                                 >
                                     <RotateCw size={16} />
-                                </m.button>
+                                </button>
                             </div>
                             
-                            <div className="flex-1 flex flex-col overflow-hidden p-6">
-                                {/* FULL WIDTH GROUPED TABLE LIST */}
-                                <div className="w-full flex-1 flex flex-col overflow-hidden border border-border rounded-2xl pos-card bg-transparent shadow-none">
+                            <div className="flex-1 flex flex-col overflow-hidden p-4 md:p-5">
+                                <div className="w-full flex-1 flex flex-col overflow-hidden border border-black/[0.06] dark:border-white/[0.08] rounded-2xl bg-black/[0.015] dark:bg-white/[0.015]">
                                     <div className="flex-1 overflow-y-auto no-scrollbar">
                                         {isLoadingHistory ? (
                                             <div className="h-full flex items-center justify-center py-20">
                                                 <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
                                             </div>
                                         ) : history.length === 0 ? (
-                                            <div className="h-full flex flex-col items-center justify-center opacity-20 grayscale py-20">
-                                                <History size={48} strokeWidth={1.5} className="mb-3" />
-                                                <span className="font-black text-xs uppercase tracking-[0.3em] text-muted">Trống nhật ký</span>
+                                            <div className="h-full flex flex-col items-center justify-center text-slate-400 py-20">
+                                                <History size={40} strokeWidth={1.5} className="mb-3 opacity-50" />
+                                                <span className="font-black text-xs uppercase tracking-[0.25em]">Trống nhật ký</span>
                                             </div>
                                         ) : (
                                             <table className="w-full text-left border-collapse">
-                                                <thead className="sticky top-0 bg-primary/5 dark:bg-slate-900/60 backdrop-blur-md z-10 border-b border-border">
+                                                <thead className="sticky top-0 bg-black/[0.025] dark:bg-white/[0.03] backdrop-blur-md z-10 border-b border-black/[0.06] dark:border-white/[0.08]">
                                                     <tr>
-                                                        <th className="px-4 py-3 text-[9px] font-black uppercase text-muted">Thời gian</th>
-                                                        <th className="px-4 py-3 text-[9px] font-black uppercase text-muted">Nội dung quy đổi</th>
-                                                        <th className="px-4 py-3 text-[9px] font-black uppercase text-muted text-right">Tỷ lệ & Hiệu quả</th>
-                                                        <th className="px-4 py-3 text-[9px] font-black uppercase text-muted text-right">Giá vốn lẻ</th>
-                                                        <th className="px-4 py-3 text-[9px] font-black uppercase text-muted text-center">Ghi chú</th>
-                                                        <th className="px-4 py-3 text-[9px] font-black uppercase text-muted text-center">Thao tác</th>
+                                                        <th className="px-4 py-3 text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Thời gian</th>
+                                                        <th className="px-4 py-3 text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Nội dung quy đổi</th>
+                                                        <th className="px-4 py-3 text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-right">Tỷ lệ & Hiệu quả</th>
+                                                        <th className="px-4 py-3 text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-right">Giá vốn lẻ</th>
+                                                        <th className="px-4 py-3 text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-center">Ghi chú</th>
+                                                        <th className="px-4 py-3 text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-center">Thao tác</th>
                                                     </tr>
                                                 </thead>
-                                                <tbody className="divide-y divide-border">
+                                                <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
                                                     {Object.keys(groupedHistory).length === 0 ? (
                                                         <tr>
-                                                            <td colSpan={6} className="px-6 py-12 text-center text-xs text-muted-foreground italic">
+                                                            <td colSpan={6} className="px-6 py-12 text-center text-xs text-slate-500 italic">
                                                                 Không có lịch sử quy đổi trong ngày đã chọn
                                                             </td>
                                                         </tr>
                                                     ) : (
                                                         Object.entries(groupedHistory).map(([dateLabel, items]) => (
                                                             <React.Fragment key={dateLabel}>
-                                                                {/* Date Group Header Row */}
-                                                                <tr className="bg-transparent/50 dark:bg-slate-800/25">
-                                                                    <td colSpan={6} className="px-4 py-2 border-y border-border">
+                                                                <tr className="bg-black/[0.02] dark:bg-white/[0.025]">
+                                                                    <td colSpan={6} className="px-4 py-2 border-y border-black/[0.05] dark:border-white/[0.06]">
                                                                         <div className="flex items-center gap-2">
                                                                             <Calendar size={12} className="text-primary" />
                                                                             <span className="font-black text-[11px] text-primary uppercase">{dateLabel}</span>
-                                                                            <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[8px] font-black">{items.length} quy đổi</span>
+                                                                            <span className="px-2 py-0.5 rounded-full bg-primary/12 text-primary text-[9.5px] font-extrabold">{items.length} quy đổi</span>
                                                                         </div>
                                                                     </td>
                                                                 </tr>
                                                                 {items.map(item => {
                                                                     const loss = (item.source_qty * item.multiplier) - item.dest_qty_actual;
                                                                     return (
-                                                                        <tr key={item.id} className="group hover:bg-primary/5 transition-colors">
+                                                                        <tr key={item.id} className="group hover:bg-primary/[0.04] transition-colors">
                                                                             <td className="px-4 py-3">
-                                                                                 <div className="font-black text-xs text-foreground tabular-nums">
+                                                                                <div className="font-black text-xs text-slate-900 dark:text-white tabular-nums">
                                                                                     {new Date(item.date).toLocaleDateString('vi-VN')}
                                                                                 </div>
-                                                                                <div className="text-[9px] font-bold text-muted uppercase mt-0.5">
+                                                                                <div className="text-[10px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
                                                                                     {new Date(item.date).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
                                                                                 </div>
                                                                             </td>
                                                                             <td className="px-4 py-3">
-                                                                                <div className="flex items-center gap-3">
+                                                                                <div className="flex items-center gap-2.5">
                                                                                     <div className="flex flex-col">
-                                                                                        <span className="text-[11px] font-black text-orange-600 uppercase mb-0.5">{item.source_product_name}</span>
-                                                                                        <span className="text-[10px] font-black tabular-nums">-{item.source_qty} bao</span>
+                                                                                        <span className="text-xs font-black text-amber-600 dark:text-amber-400 uppercase">{item.source_product_name}</span>
+                                                                                        <span className="text-[10.5px] font-bold text-slate-600 dark:text-slate-300 tabular-nums">-{item.source_qty} bao</span>
                                                                                     </div>
-                                                                                    <ArrowRight size={12} className="text-muted" />
+                                                                                    <ArrowRight size={12} className="text-slate-400 shrink-0" />
                                                                                     <div className="flex flex-col">
-                                                                                        <span className="text-[11px] font-black text-primary uppercase mb-0.5">{item.dest_product_name}</span>
-                                                                                        <span className="text-[10px] font-black tabular-nums">+{item.dest_qty_actual} kg</span>
+                                                                                        <span className="text-xs font-black text-primary uppercase">{item.dest_product_name}</span>
+                                                                                        <span className="text-[10.5px] font-bold text-slate-600 dark:text-slate-300 tabular-nums">+{item.dest_qty_actual} kg</span>
                                                                                     </div>
                                                                                 </div>
                                                                             </td>
                                                                             <td className="px-4 py-3 text-right">
-                                                                                <div className="text-[11px] font-black text-foreground tabular-nums">1 Bao = {item.multiplier} Kg</div>
+                                                                                <div className="text-xs font-black text-slate-900 dark:text-white tabular-nums">1 Bao = {item.multiplier} Kg</div>
                                                                                 <div className={cn(
-                                                                                    "text-[9px] font-bold uppercase mt-0.5",
-                                                                                    loss <= 0 ? "text-primary" : "text-rose-500"
+                                                                                    "text-[10px] font-extrabold uppercase mt-0.5",
+                                                                                    loss <= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-500"
                                                                                 )}>
                                                                                     {loss > 0 ? `Hao hụt ${loss.toFixed(2)}kg` : `Đủ số lượng`}
                                                                                 </div>
                                                                             </td>
                                                                             <td className="px-4 py-3 text-right">
-                                                                                <div className="text-xs font-black text-blue-600 tabular-nums">
+                                                                                <div className="text-xs font-black text-sky-600 dark:text-sky-400 tabular-nums">
                                                                                     {formatNumber(item.dest_qty_actual > 0 ? (item.cost_price_at_conversion * item.source_qty / item.dest_qty_actual) : 0)} đ
                                                                                 </div>
-                                                                                <div className="text-[9px] font-bold text-muted uppercase mt-0.5">Giá vốn lẻ</div>
+                                                                                <div className="text-[9.5px] font-semibold text-slate-400 uppercase mt-0.5">Giá vốn lẻ</div>
                                                                             </td>
                                                                             <td className="px-4 py-3 text-center">
-                                                                                <p className="text-[10px] font-bold text-muted max-w-[150px] truncate mx-auto italic">
+                                                                                <p className="text-xs font-medium text-slate-500 dark:text-slate-400 max-w-[150px] truncate mx-auto italic">
                                                                                     {item.note || '---'}
                                                                                 </p>
                                                                             </td>
                                                                             <td className="px-4 py-3 text-center">
-                                                                                <div className="flex items-center justify-center gap-1.5 opacity-0 group-hover:opacity-100 transition-all">
-                                                                                    <m.button 
-                                                                                        whileHover={{ scale: 1.1 }}
-                                                                                        whileTap={{ scale: 0.9 }}
+                                                                                <div className="flex items-center justify-center gap-1 opacity-70 group-hover:opacity-100 transition-all">
+                                                                                    <button
                                                                                         onClick={() => startEditingHistory(item)}
-                                                                                        className="w-7 h-7 rounded-lg flex items-center justify-center text-muted hover:text-primary hover:bg-primary/10 transition-all"
+                                                                                        className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-500 hover:text-primary hover:bg-primary/10 transition-all"
                                                                                         title="Sửa bản ghi này"
                                                                                     >
                                                                                         <Edit3 size={14} />
-                                                                                    </m.button>
-                                                                                    <m.button 
-                                                                                        whileHover={{ scale: 1.1 }}
-                                                                                        whileTap={{ scale: 0.9 }}
+                                                                                    </button>
+                                                                                    <button
                                                                                         onClick={() => handleDeleteHistory(item.id)}
-                                                                                        className="w-7 h-7 rounded-lg flex items-center justify-center text-muted hover:text-rose-500 hover:bg-rose-500/10 transition-all"
+                                                                                        className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-500 hover:text-rose-500 hover:bg-rose-500/10 transition-all"
                                                                                         title="Xóa và hoàn kho"
                                                                                     >
                                                                                         <Trash2 size={14} />
-                                                                                    </m.button>
+                                                                                    </button>
                                                                                 </div>
                                                                             </td>
                                                                         </tr>
@@ -1121,7 +1145,6 @@ export default function StockConversion() {
                                 </div>
                             </div>
                         </m.div>
-
                     )}
                 </AnimatePresence>
             </div>

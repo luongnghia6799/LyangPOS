@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { m, AnimatePresence } from 'framer-motion';
 import { ChevronDown, Check, Search, X, Plus, Droplets, Leaf, Boxes, Store } from 'lucide-react';
@@ -20,7 +20,7 @@ export default function UnitSelect({
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedTab, setSelectedTab] = useState('all'); // 'all' | 'liquid' | 'solid' | 'packaging' | 'used'
     const [highlightedIndex, setHighlightedIndex] = useState(0);
-    const [coords, setCoords] = useState({ top: 0, left: 0, width: 0, bottom: 0 });
+    const [coords, setCoords] = useState(null);
 
     const containerRef = useRef(null);
     const searchInputRef = useRef(null);
@@ -111,12 +111,15 @@ export default function UnitSelect({
         });
     };
 
+    useLayoutEffect(() => {
+        if (isOpen) updateCoords();
+    }, [isOpen]);
+
     useEffect(() => {
         if (isOpen) {
-            updateCoords();
             setSearchTerm('');
             isUsingKeyboardRef.current = false;
-            setTimeout(() => {
+            requestAnimationFrame(() => {
                 searchInputRef.current?.focus();
             }, 60);
         }
@@ -303,7 +306,7 @@ export default function UnitSelect({
             {/* DROPDOWN PORTAL */}
             {typeof document !== 'undefined' && createPortal(
                 <AnimatePresence>
-                    {isOpen && (
+                    {isOpen && coords && (
                         <m.div
                             ref={dropdownRef}
                             tabIndex={-1}
@@ -311,10 +314,10 @@ export default function UnitSelect({
                                 if (e.target === searchInputRef.current) return;
                                 handleKeyDown(e);
                             }}
-                            initial={{ opacity: 0, y: dropUp ? 4 : -4, scale: 0.96 }}
-                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                            exit={{ opacity: 0, y: dropUp ? 4 : -4, scale: 0.96 }}
-                            transition={{ duration: 0.15, ease: 'easeOut' }}
+                            initial={{ opacity: 0, y: dropUp ? 4 : -4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: dropUp ? 3 : -3 }}
+                            transition={{ duration: 0.12, ease: [0.22, 1, 0.36, 1] }}
                             style={{
                                 position: 'fixed',
                                 top: dropUp ? 'auto' : coords.top + 4,

@@ -1264,7 +1264,7 @@ export default function Settings() {
                                                         'p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex items-start gap-3',
                                                         printDialogMode === 'custom'
                                                             ? 'bg-emerald-500/10 border-[#2d5016] dark:border-emerald-400 ring-1 ring-[#2d5016]/20 dark:ring-emerald-400/20'
-                                                            : 'bg-white/60 dark:bg-slate-950/40 border-stone-200/80 dark:border-slate-800 hover:border-[#2d5016]/40 dark:hover:border-emerald-500/40'
+                                                            : 'bg-white/60 dark:bg-slate-950/40 border-stone-200/80 dark:border-slate-800 hover:border-primary/40 dark:hover:border-emerald-500/40'
                                                     )}
                                                 >
                                                     <div className={cn(
@@ -1297,7 +1297,7 @@ export default function Settings() {
                                                         'p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex items-start gap-3',
                                                         printDialogMode === 'system'
                                                             ? 'bg-emerald-500/10 border-[#2d5016] dark:border-emerald-400 ring-1 ring-[#2d5016]/20 dark:ring-emerald-400/20'
-                                                            : 'bg-white/60 dark:bg-slate-950/40 border-stone-200/80 dark:border-slate-800 hover:border-[#2d5016]/40 dark:hover:border-emerald-500/40'
+                                                            : 'bg-white/60 dark:bg-slate-950/40 border-stone-200/80 dark:border-slate-800 hover:border-primary/40 dark:hover:border-emerald-500/40'
                                                     )}
                                                 >
                                                     <div className={cn(

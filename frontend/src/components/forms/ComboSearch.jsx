@@ -1,8 +1,8 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { m, AnimatePresence } from 'framer-motion';
 import { Search, X, ChevronDown } from 'lucide-react';
-import { cn } from '../../lib/utils';
+import { cn, removeAccents } from '../../lib/utils';
 
 export default function ComboSearch({
     value,
@@ -22,33 +22,43 @@ export default function ComboSearch({
     const containerRef = useRef(null);
     const inputRef = useRef(null);
     const listRef = useRef(null);
-    const [coords, setCoords] = useState({ top: 0, bottom: 0, left: 0, width: 0 });
+    const [coords, setCoords] = useState(null);
 
     const filteredOptions = options.filter(opt => {
         const label = typeof opt === 'string' ? opt : opt[displayKey];
         const sub = typeof opt === 'object' ? `${opt.code || ''} ${opt.phone || ''} ${opt.address || ''}` : '';
         const searchTarget = `${label || ''} ${sub}`.toLowerCase();
-        return searchTarget.includes(String(value || "").trim().toLowerCase());
+        const term = String(value || "").trim().toLowerCase();
+        if (!term) return true;
+        return searchTarget.includes(term) || removeAccents(searchTarget).includes(removeAccents(term));
     }).slice(0, 50);
 
     const updateCoords = () => {
         if (containerRef.current) {
             const rect = containerRef.current.getBoundingClientRect();
             const spaceBelow = window.innerHeight - rect.bottom;
-            const shouldDropUp = spaceBelow < 220 && rect.top > 220;
+            const shouldDropUp = spaceBelow < 240 && rect.top > 240;
             setDropUp(shouldDropUp);
+            const width = Math.max(rect.width, 280);
+            let left = rect.left;
+            if (left + width > window.innerWidth - 8) {
+                left = Math.max(8, window.innerWidth - width - 8);
+            }
             setCoords({
                 top: rect.bottom,
                 bottom: window.innerHeight - rect.top,
-                left: rect.left,
-                width: Math.max(rect.width, 220)
+                left,
+                width: Math.min(width, window.innerWidth - 16)
             });
         }
     };
 
+    useLayoutEffect(() => {
+        if (isOpen) updateCoords();
+    }, [isOpen]);
+
     useEffect(() => {
         if (!isOpen) return;
-        updateCoords();
         const handleScrollOrResize = (e) => {
             if (e && e.target && e.target.closest && e.target.closest('.combo-search-dropdown')) {
                 return;
@@ -131,7 +141,7 @@ export default function ComboSearch({
 
     return (
         <div className={cn("relative flex-1 min-w-[180px]", className)} ref={containerRef}>
-            <Icon className="absolute left-3 top-2.5 text-emerald-500/50 z-10" size={16} />
+            <Icon className="absolute left-3 top-1/2 -translate-y-1/2 text-primary/70 z-10 pointer-events-none" size={14} />
             <input
                 ref={inputRef}
                 type="text"
@@ -141,48 +151,48 @@ export default function ComboSearch({
                     onChange(e.target.value);
                     updateCoords();
                     setIsOpen(true);
-                    setActiveIndex(-1);
+                    setActiveIndex(0);
                 }}
                 onFocus={() => {
                     updateCoords();
                     setIsOpen(true);
                 }}
                 onKeyDown={handleKeyDown}
-                className="w-full pl-9 pr-14 py-2 bg-transparent border border-border focus:border-emerald-500 rounded-xl focus:outline-none font-bold transition-all text-xs dark:text-white"
+                className="w-full pl-8 pr-14 py-1.5 bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.08] dark:border-white/[0.1] focus:border-primary/60 rounded-xl focus:outline-none font-bold transition-all text-xs text-slate-900 dark:text-white placeholder:text-slate-400"
             />
             {value && (
                 <button
                     type="button"
                     onClick={() => { onChange(''); inputRef.current?.focus(); }}
-                    className="absolute right-7 top-1/2 -translate-y-1/2 text-gray-400 hover:text-rose-500 transition-colors z-10"
+                    className="absolute right-7 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 transition-colors z-10"
                 >
                     <X size={13} />
                 </button>
             )}
-            <button 
+            <button
                 type="button"
                 onClick={() => {
                     if (!isOpen) updateCoords();
                     setIsOpen(!isOpen);
                 }}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-emerald-500/40 hover:text-emerald-500 transition-colors z-10"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-primary transition-colors z-10"
             >
-                <ChevronDown size={14} className={cn("transition-transform duration-200", isOpen && "rotate-180")} />
+                <ChevronDown size={14} className={cn("transition-transform duration-200", isOpen && "rotate-180 text-primary")} />
             </button>
 
             {createPortal(
                 <AnimatePresence>
-                    {isOpen && filteredOptions.length > 0 && (
+                    {isOpen && coords && filteredOptions.length > 0 && (
                         <m.div
-                            initial={{ opacity: 0, y: dropUp ? -6 : 6, scale: 0.98 }}
-                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                            exit={{ opacity: 0, y: dropUp ? -6 : 6, scale: 0.98 }}
-                            transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
-                            className="combo-search-dropdown fixed max-h-60 overflow-y-auto no-scrollbar rounded-2xl border border-[#8b6f47]/25 dark:border-white/10 bg-[#faf8f3]/95 dark:bg-[#0f172a]/95 backdrop-blur-2xl shadow-2xl p-1.5 outline-none z-[99999999]"
+                            initial={{ opacity: 0, y: dropUp ? -4 : 4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: dropUp ? -3 : 3 }}
+                            transition={{ duration: 0.12, ease: [0.22, 1, 0.36, 1] }}
+                            className="combo-search-dropdown fixed max-h-64 overflow-y-auto no-scrollbar rounded-2xl border border-black/[0.08] dark:border-white/[0.1] frosted-glass dropdown-frosted-glass shadow-2xl p-1.5 outline-none z-[99999999]"
                             style={{
                                 left: coords.left,
                                 width: coords.width,
-                                minWidth: '180px',
+                                minWidth: '240px',
                                 top: dropUp ? 'auto' : coords.top + 6,
                                 bottom: dropUp ? coords.bottom + 6 : 'auto',
                             }}
@@ -192,21 +202,39 @@ export default function ComboSearch({
                                     const label = typeof opt === 'string' ? opt : opt[displayKey];
                                     const subLabel = typeof opt === 'object' ? (opt.code || opt.phone || opt.unit || null) : null;
                                     const isSelected = String(label).toLowerCase() === String(value || "").toLowerCase();
+                                    const isActive = idx === activeIndex;
 
                                     return (
                                         <div
                                             key={idx}
-                                            onClick={() => handleSelect(opt)}
-                                            onMouseEnter={() => setActiveIndex(idx)}
+                                            onMouseDown={(e) => {
+                                                e.preventDefault();
+                                                handleSelect(opt);
+                                            }}
+                                            onMouseMove={(e) => {
+                                                if (!isActive && (e.movementX !== 0 || e.movementY !== 0)) {
+                                                    setActiveIndex(idx);
+                                                }
+                                            }}
+                                            style={{ contain: 'layout style' }}
                                             className={cn(
-                                                "px-3 py-2 rounded-xl cursor-pointer transition-all flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-[#2d5016]/10 hover:text-[#2d5016] dark:hover:bg-white/[0.08] dark:hover:text-emerald-400",
-                                                idx === activeIndex && "bg-[#2d5016]/10 text-[#2d5016] dark:bg-white/[0.08] dark:text-emerald-400",
-                                                isSelected && "bg-[#2d5016]/15 text-[#2d5016] dark:bg-emerald-950/60 dark:text-emerald-400 font-black"
+                                                "pos-search-row relative px-3 py-2 rounded-xl cursor-pointer flex items-center justify-between gap-2 text-xs font-bold select-none border",
+                                                isActive
+                                                    ? "is-active"
+                                                    : isSelected
+                                                        ? "bg-primary/10 border-primary/20 text-primary font-black"
+                                                        : "border-transparent text-slate-800 dark:text-slate-100"
                                             )}
                                         >
-                                            <span className="truncate">{label}</span>
+                                            <span
+                                                className={cn(
+                                                    "pos-search-accent absolute left-1 top-1.5 bottom-1.5 w-[3px] rounded-full",
+                                                    isActive ? "opacity-100" : "opacity-0"
+                                                )}
+                                            />
+                                            <span className="pos-search-title truncate pl-1 font-extrabold">{label}</span>
                                             {subLabel && (
-                                                <span className="text-[10px] opacity-60 font-semibold uppercase ml-2 shrink-0 px-1.5 py-0.5 bg-black/5 dark:bg-white/10 rounded">
+                                                <span className="pos-search-code text-[10px] font-bold uppercase shrink-0 px-1.5 py-0.5 bg-black/[0.05] dark:bg-white/[0.08] text-slate-500 dark:text-slate-400 rounded-md tabular-nums">
                                                     {subLabel}
                                                 </span>
                                             )}

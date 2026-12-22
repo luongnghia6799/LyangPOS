@@ -415,6 +415,92 @@ export const APP_PALETTES = [
             buttonGradient: 'linear-gradient(135deg, #334155 0%, #475569 100%)',
         },
     },
+    {
+        id: 'luxury',
+        name: "L'Amour Hoàng Kim",
+        desc: 'Ngà Ivory & Vàng Champagne',
+        preview: ['#f7f3ec', '#141915', '#c5a267'],
+        light: {
+            bg: '#f7f3ec',
+            surface2: '#efe8dc',
+            primary: '#1c231e',
+            primaryHover: '#9c7c46',
+            primaryRgb: '28, 35, 30',
+            secondary: '#9c7c46',
+            accent: '#c5a267',
+            gold: '#c5a267',
+            leaf: '#4e5b47',
+            earth: '#7a6241',
+            textMain: '#1f2420',
+            textMuted: '#5a6056',
+            border: 'rgba(197, 162, 103, 0.34)',
+            borderSubtle: 'rgba(197, 162, 103, 0.18)',
+            borderStrong: 'rgba(156, 124, 70, 0.55)',
+            topNavGradient: 'linear-gradient(160deg, #141915 0%, #1d241e 55%, #262e27 100%)',
+            buttonGradient: 'linear-gradient(135deg, #141915 0%, #242d26 60%, #1b221d 100%)',
+            mainGradient: 'linear-gradient(155deg, #fcfaf6 0%, #f7f3ec 52%, #efe8dc 100%)',
+        },
+        dark: {
+            bg: '#101511',
+            primary: '#dec292',
+            primaryHover: '#c5a267',
+            primaryRgb: '222, 194, 146',
+            secondary: '#c5a267',
+            accent: '#dec292',
+            gold: '#e7cfa3',
+            leaf: '#8fa684',
+            textMain: '#f7f3ec',
+            textMuted: '#a9a293',
+            border: 'rgba(197, 162, 103, 0.28)',
+            borderStrong: 'rgba(222, 194, 146, 0.52)',
+            topNavGradient: 'linear-gradient(165deg, #0b0f0c 0%, #141915 60%, #1d241e 100%)',
+            buttonGradient: 'linear-gradient(135deg, #b59154 0%, #dec292 52%, #c5a267 100%)',
+            mainGradient: 'linear-gradient(155deg, #1b231d 0%, #111612 60%, #0b0f0c 100%)',
+        },
+    },
+    {
+        id: 'velvet',
+        name: 'Nhung Rượu Vang',
+        desc: 'Linen ấm & Đỏ sáp hoàng gia',
+        preview: ['#f7f3ec', '#7a2c2b', '#c5a267'],
+        light: {
+            bg: '#f7f3ec',
+            surface2: '#efe6dc',
+            primary: '#7a2c2b',
+            primaryHover: '#5e1f1e',
+            primaryRgb: '122, 44, 43',
+            secondary: '#b37a6b',
+            accent: '#c5a267',
+            gold: '#c5a267',
+            leaf: '#9e4240',
+            earth: '#6c493e',
+            textMain: '#2b1817',
+            textMuted: '#6d5753',
+            border: 'rgba(197, 162, 103, 0.34)',
+            borderSubtle: 'rgba(122, 44, 43, 0.14)',
+            borderStrong: 'rgba(122, 44, 43, 0.45)',
+            topNavGradient: 'linear-gradient(160deg, #4b1818 0%, #7a2c2b 55%, #9e4240 100%)',
+            buttonGradient: 'linear-gradient(135deg, #5e1f1e 0%, #7a2c2b 55%, #9e4240 100%)',
+            mainGradient: 'linear-gradient(155deg, #fcfaf6 0%, #f7f3ec 52%, #efe6dc 100%)',
+        },
+        dark: {
+            bg: '#140b0c',
+            primary: '#dec292',
+            primaryHover: '#c5a267',
+            primaryRgb: '222, 194, 146',
+            secondary: '#e29a95',
+            accent: '#c5a267',
+            gold: '#e7cfa3',
+            leaf: '#d4827d',
+            textMain: '#f7f0ec',
+            textMuted: '#b89f9b',
+            border: 'rgba(197, 162, 103, 0.28)',
+            borderStrong: 'rgba(226, 154, 149, 0.48)',
+            topNavGradient: 'linear-gradient(165deg, #1a0b0d 0%, #2a1214 60%, #3a191b 100%)',
+            buttonGradient: 'linear-gradient(135deg, #8b3230 0%, #b54e49 55%, #c5a267 100%)',
+            mainGradient: 'linear-gradient(155deg, #211012 0%, #140b0c 60%, #0d0708 100%)',
+        },
+    },
 ];
 
 export const getAppPaletteById = (id) => {
@@ -496,13 +582,15 @@ export const applyAppPaletteToDom = (paletteId, isDark) => {
         root.style.setProperty('--main-gradient', l.mainGradient);
         root.style.setProperty('--custom-page-bg', l.bg);
     } else {
+        const darkBg = palette.dark?.bg || '#000000';
+        const darkGrad = palette.dark?.mainGradient || 'linear-gradient(180deg, #000000 0%, #080605 100%)';
         root.style.removeProperty('--earth-brown');
         root.style.removeProperty('--border-subtle');
         root.style.removeProperty('--surface-2');
-        root.style.setProperty('--bg-color', '#000000');
-        root.style.setProperty('--color-app-bg', '#000000');
-        root.style.setProperty('--color-background', '#000000');
-        root.style.setProperty('--main-gradient', 'linear-gradient(180deg, #000000 0%, #080605 100%)');
+        root.style.setProperty('--bg-color', darkBg);
+        root.style.setProperty('--color-app-bg', darkBg);
+        root.style.setProperty('--color-background', darkBg);
+        root.style.setProperty('--main-gradient', darkGrad);
         root.style.removeProperty('--custom-page-bg');
     }
 };

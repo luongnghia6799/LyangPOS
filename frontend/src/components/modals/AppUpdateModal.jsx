@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
+import { m, AnimatePresence } from 'framer-motion';
 import {
     Download,
     RefreshCw,
@@ -12,6 +13,13 @@ import {
     Loader2,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import Portal from '../widgets/Portal';
+import {
+    BACKDROP_MOTION,
+    MODAL_CARD_MOTION,
+    BACKDROP_STYLE,
+    MODAL_CARD_STYLE,
+} from '../../lib/modalMotion';
 import {
     UPDATE_MODAL_EVENT,
     UPDATE_STATUS_EVENT,
@@ -68,7 +76,8 @@ export default function AppUpdateModal() {
 
                 if (silent) {
                     const skipped = localStorage.getItem(SKIPPED_VERSION_KEY);
-                    if (skipped !== result.latestVersion) {
+                    const releaseKey = `${result.latestVersion || ''}@${result.assetDigest || result.publishedAt || ''}`;
+                    if (skipped !== releaseKey && skipped !== result.latestVersion) {
                         setIsOpen(true);
                     }
                 } else {
@@ -181,7 +190,12 @@ export default function AppUpdateModal() {
         });
 
         try {
-            await downloadAndInstallUpdate(updateInfo.downloadUrl, updateInfo.latestVersion);
+            await downloadAndInstallUpdate(
+                updateInfo.downloadUrl,
+                updateInfo.latestVersion,
+                updateInfo.assetDigest,
+                updateInfo.assetUpdatedAt
+            );
             setStatus('installing');
         } catch (err) {
             isInstallingRef.current = false;
@@ -193,7 +207,7 @@ export default function AppUpdateModal() {
     };
 
     const handleOpenReleasePage = async () => {
-        const url = updateInfo?.releaseUrl || 'https://github.com/luongnghia6799/lyangpos_thi/releases';
+        const url = updateInfo?.releaseUrl || 'https://github.com/luongnghia6799/LyangPOS/releases';
         try {
             if (isTauriDesktop()) {
                 const { open } = await import('@tauri-apps/plugin-shell');
@@ -208,14 +222,27 @@ export default function AppUpdateModal() {
 
     const handleSkipVersion = () => {
         if (updateInfo?.latestVersion) {
-            localStorage.setItem(SKIPPED_VERSION_KEY, updateInfo.latestVersion);
+            const releaseKey = `${updateInfo.latestVersion}@${updateInfo.assetDigest || updateInfo.publishedAt || ''}`;
+            localStorage.setItem(SKIPPED_VERSION_KEY, releaseKey);
         }
         setIsOpen(false);
     };
 
     const canClose = status !== 'downloading' && status !== 'installing';
 
-    if (!isOpen) return null;
+    // Close modal on Escape key when allowed
+    useEffect(() => {
+        if (!isOpen || !canClose) return;
+        const handleKeyDown = (e) => {
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                e.stopPropagation();
+                setIsOpen(false);
+            }
+        };
+        window.addEventListener('keydown', handleKeyDown, true);
+        return () => window.removeEventListener('keydown', handleKeyDown, true);
+    }, [isOpen, canClose]);
 
     const publishedDateStr = updateInfo?.publishedAt
         ? new Date(updateInfo.publishedAt).toLocaleString('vi-VN', {
@@ -228,14 +255,27 @@ export default function AppUpdateModal() {
         : '';
 
     return (
-        <div
-            className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-950/55 backdrop-blur-sm animate-[fadeIn_0.18s_ease-out]"
-            onClick={() => canClose && setIsOpen(false)}
-        >
-            <div
-                className="w-full max-w-lg rounded-3xl bg-white/95 dark:bg-slate-900/95 border border-primary/20 dark:border-emerald-500/25 shadow-2xl overflow-hidden"
-                onClick={(e) => e.stopPropagation()}
-            >
+        <Portal>
+            <AnimatePresence>
+                {isOpen && (
+                    <div
+                        key="app-update-modal-wrapper"
+                        className="fixed inset-0 z-[9999] flex items-center justify-center p-4"
+                    >
+                        <m.div
+                            key="app-update-modal-backdrop"
+                            {...BACKDROP_MOTION}
+                            style={BACKDROP_STYLE}
+                            className="fixed inset-0 bg-slate-950/55 backdrop-blur-sm transform-gpu"
+                            onClick={() => canClose && setIsOpen(false)}
+                        />
+                        <m.div
+                            key="app-update-modal-card"
+                            {...MODAL_CARD_MOTION}
+                            style={MODAL_CARD_STYLE}
+                            className="relative z-10 w-full max-w-lg rounded-3xl bg-white/95 dark:bg-slate-900/95 border border-primary/20 dark:border-emerald-500/25 shadow-2xl overflow-hidden transform-gpu"
+                            onClick={(e) => e.stopPropagation()}
+                        >
                 {/* Header */}
                 <div className="px-6 py-4 bg-gradient-to-r from-primary/12 via-emerald-500/10 to-transparent dark:from-emerald-500/15 dark:via-emerald-900/10 border-b border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
@@ -309,6 +349,11 @@ export default function AppUpdateModal() {
                                     <ArrowRight size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
                                     <span className="px-2.5 py-1 rounded-lg bg-primary text-white dark:bg-emerald-500 dark:text-slate-950 text-xs font-black shadow-xs">
                                         v{updateInfo.latestVersion}
+                                        {updateInfo.assetDigest && (
+                                            <span className="ml-1.5 opacity-80 font-mono text-[10px]">
+                                                ({updateInfo.assetDigest.replace(/^sha256:/i, '').slice(0, 7)})
+                                            </span>
+                                        )}
                                     </span>
                                 </div>
                                 <div className="text-right text-[11px] font-bold text-slate-500 dark:text-slate-400 shrink-0">
@@ -430,7 +475,10 @@ export default function AppUpdateModal() {
                         )}
                     </div>
                 </div>
-            </div>
-        </div>
+                        </m.div>
+                    </div>
+                )}
+            </AnimatePresence>
+        </Portal>
     );
 }

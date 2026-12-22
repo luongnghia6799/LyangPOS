@@ -201,8 +201,8 @@ function POSFloatingBubbles({
               className={cn(
                 "flex group/partner-bubble cursor-pointer transition-[border-color,background-color,box-shadow,filter] duration-150 hover:brightness-105 relative overflow-hidden",
                 isGlassTheme
-                  ? "rounded-[1.375rem] border hover:border-[#2d5016]/50 dark:hover:border-emerald-400/50"
-                  : "rounded-2xl border-2 border-[#8b6f47]/40 dark:border-[#d4a574]/35 bg-[#fbf9f4] dark:bg-[#1a1e17] hover:border-[#2d5016] shadow-[0_10px_22px_-2px_rgba(139,111,71,0.24)]",
+                  ? "rounded-[1.375rem] border hover:border-primary/50 dark:hover:border-emerald-400/50"
+                  : "rounded-2xl border-2 border-[#8b6f47]/40 dark:border-[#d4a574]/35 bg-[#fbf9f4] dark:bg-[#1a1e17] hover:border-primary shadow-[0_10px_22px_-2px_rgba(139,111,71,0.24)]",
                 isClassic ? "p-3 px-5 min-h-[74px] items-start" : "h-[74px] px-4 items-center"
               )}
             >
@@ -328,7 +328,7 @@ function POSFloatingBubbles({
                     "w-11 h-11 rounded-2xl flex items-center justify-center transition-all duration-150 cursor-pointer border-2 shadow-[0_8px_18px_rgba(139,111,71,0.22)] dark:shadow-[0_8px_18px_rgba(0,0,0,0.6)] hover:shadow-[0_12px_24px_rgba(139,111,71,0.28)] hover:-translate-y-0.5 active:scale-95", 
                     orderNote || isNoteOpen 
                       ? "bg-gradient-to-tr from-[#2d5016] to-emerald-600 text-white border-[#2d5016] dark:border-emerald-400 shadow-md shadow-[#2d5016]/25" 
-                      : "bg-[#fbf9f4] dark:bg-[#1a1e17] text-[#8b6f47] dark:text-[#d4a574] border-[#8b6f47]/40 dark:border-[#d4a574]/35 hover:border-[#2d5016] dark:hover:border-emerald-400"
+                      : "bg-[#fbf9f4] dark:bg-[#1a1e17] text-[#8b6f47] dark:text-[#d4a574] border-[#8b6f47]/40 dark:border-[#d4a574]/35 hover:border-primary dark:hover:border-emerald-400"
                   )}
                   title="Ghi chú hóa đơn"
                 >
@@ -360,7 +360,7 @@ function POSFloatingBubbles({
                     "w-11 h-11 rounded-2xl flex items-center justify-center transition-all duration-150 cursor-pointer border-2 shadow-[0_8px_18px_rgba(139,111,71,0.22)] dark:shadow-[0_8px_18px_rgba(0,0,0,0.6)] hover:shadow-[0_12px_24px_rgba(139,111,71,0.28)] hover:-translate-y-0.5 active:scale-95", 
                     shippingStatus === "Shipping" 
                       ? "bg-gradient-to-tr from-[#2d5016] to-emerald-600 text-white border-[#2d5016] dark:border-emerald-400 shadow-md shadow-[#2d5016]/25" 
-                      : "bg-[#fbf9f4] dark:bg-[#1a1e17] text-[#8b6f47] dark:text-[#d4a574] border-[#8b6f47]/40 dark:border-[#d4a574]/35 hover:border-[#2d5016] dark:hover:border-emerald-400"
+                      : "bg-[#fbf9f4] dark:bg-[#1a1e17] text-[#8b6f47] dark:text-[#d4a574] border-[#8b6f47]/40 dark:border-[#d4a574]/35 hover:border-primary dark:hover:border-emerald-400"
                   )}
                   title="Giao hàng tận nơi"
                 >
@@ -399,8 +399,8 @@ function POSFloatingBubbles({
               className={cn(
                 "h-[74px] min-w-[210px] sm:min-w-[230px] p-2.5 px-4 relative overflow-hidden flex flex-col justify-between cursor-pointer group/debt-bubble pointer-events-auto transition-[border-color,background-color,box-shadow,filter] duration-150",
                 isGlassTheme
-                  ? "rounded-[1.375rem] border hover:border-[#2d5016]/50 dark:hover:border-emerald-400/50 hover:brightness-105"
-                  : "rounded-2xl border-2 border-[#8b6f47]/40 dark:border-[#d4a574]/35 bg-[#fbf9f4] dark:bg-[#1a1e17] hover:border-[#2d5016] shadow-[0_10px_22px_-2px_rgba(139,111,71,0.24)]"
+                  ? "rounded-[1.375rem] border hover:border-primary/50 dark:hover:border-emerald-400/50 hover:brightness-105"
+                  : "rounded-2xl border-2 border-[#8b6f47]/40 dark:border-[#d4a574]/35 bg-[#fbf9f4] dark:bg-[#1a1e17] hover:border-primary shadow-[0_10px_22px_-2px_rgba(139,111,71,0.24)]"
               )}
               title="Biến động công nợ"
             >
@@ -568,17 +568,23 @@ function POSFloatingBubbles({
             className={cn(
               "transform-gpu pointer-events-auto flex items-center group/cash-calculator cursor-pointer transition-[border-color,background-color,box-shadow] duration-150 py-1.5 px-3 relative overflow-hidden min-w-[175px] h-[60px]",
               isGlassTheme
-                ? "rounded-[1.375rem] border hover:border-[#2d5016]/50 dark:hover:border-emerald-400/50"
-                : "rounded-2xl border-[1.5px] border-[#8b6f47]/35 dark:border-[#d4a574]/30 bg-[#fbf9f4] dark:bg-[#1a1e17] hover:border-[#2d5016] dark:hover:border-emerald-400 shadow-[0_6px_16px_-4px_rgba(139,111,71,0.2)] dark:shadow-[0_8px_18px_-4px_rgba(0,0,0,0.6)]"
+                ? "rounded-[1.375rem] border hover:border-primary/50 dark:hover:border-emerald-400/50"
+                : "rounded-2xl border-[1.5px] border-[#8b6f47]/35 dark:border-[#d4a574]/30 bg-[#fbf9f4] dark:bg-[#1a1e17] hover:border-primary dark:hover:border-emerald-400 shadow-[0_6px_16px_-4px_rgba(139,111,71,0.2)] dark:shadow-[0_8px_18px_-4px_rgba(0,0,0,0.6)]"
             )}
           >
             <RefreshCcw 
-              className="absolute -right-2.5 -bottom-2.5 w-14 h-14 text-[#8b6f47]/8 dark:text-[#d4a574]/8 -rotate-12 transition-transform group-hover/cash-calculator:scale-110 pointer-events-none select-none" 
+              className={cn(
+                "absolute -right-2.5 -bottom-2.5 w-14 h-14 -rotate-12 transition-transform group-hover/cash-calculator:scale-110 pointer-events-none select-none",
+                isGlassTheme ? "text-primary/[0.07] dark:text-emerald-400/[0.08]" : "text-[#8b6f47]/8 dark:text-[#d4a574]/8"
+              )}
               style={cashStyle?.color ? { color: cashStyle.color, opacity: 0.08 } : undefined} 
             />
             <div className="flex flex-col justify-center h-full relative z-10 w-full">
               <span 
-                className="text-[8.5px] font-black uppercase tracking-[0.12em] text-[#8b6f47] dark:text-[#d4a574] mb-0.5 leading-none whitespace-nowrap" 
+                className={cn(
+                  "text-[8.5px] font-black uppercase tracking-[0.12em] mb-0.5 leading-none whitespace-nowrap",
+                  isGlassTheme ? "text-slate-500 dark:text-slate-400" : "text-[#8b6f47] dark:text-[#d4a574]"
+                )}
                 style={cashStyle?.color ? { color: cashStyle.color } : undefined}
               >
                 Khách đưa (F1)
@@ -593,7 +599,12 @@ function POSFloatingBubbles({
                     ref={cashGivenInputRef} 
                     type="text" 
                     style={cashStyle?.color ? { color: cashStyle.color } : undefined} 
-                    className="absolute inset-0 w-full h-full bg-transparent border-b border-[#8b6f47]/30 focus:border-[#2d5016] dark:focus:border-emerald-400 outline-none font-black text-base text-[#2d5016] dark:text-emerald-400 p-0 tabular-nums transition-all z-10" 
+                    className={cn(
+                      "absolute inset-0 w-full h-full bg-transparent border-b outline-none font-black text-base p-0 tabular-nums transition-all z-10",
+                      isGlassTheme
+                        ? "border-primary/25 dark:border-emerald-400/25 focus:border-primary dark:focus:border-emerald-400 text-primary dark:text-emerald-400"
+                        : "border-[#8b6f47]/30 focus:border-[#2d5016] dark:focus:border-emerald-400 text-[#2d5016] dark:text-emerald-400"
+                    )}
                     value={formatNumber(cashGiven)} 
                     autoComplete="off" 
                     onChange={e => onChangeCashGiven?.(parseFloat(e.target.value.replace(/,/g, "")) || 0)} 
@@ -601,9 +612,15 @@ function POSFloatingBubbles({
                   />
                 </div>
                 {cashGiven > 0 && (
-                  <div className="flex flex-col items-end border-l border-[#8b6f47]/20 dark:border-[#d4a574]/20 pl-2 overflow-hidden">
+                  <div className={cn(
+                    "flex flex-col items-end border-l pl-2 overflow-hidden",
+                    isGlassTheme ? "border-black/[0.08] dark:border-white/[0.1]" : "border-[#8b6f47]/20 dark:border-[#d4a574]/20"
+                  )}>
                     <span 
-                      className="text-[7px] font-black text-[#8b6f47] dark:text-[#d4a574] uppercase leading-none mb-0.5 whitespace-nowrap" 
+                      className={cn(
+                        "text-[7px] font-black uppercase leading-none mb-0.5 whitespace-nowrap",
+                        isGlassTheme ? "text-slate-500 dark:text-slate-400" : "text-[#8b6f47] dark:text-[#d4a574]"
+                      )}
                       style={cashStyle?.color ? { color: cashStyle.color } : undefined}
                     >
                       Tiền thối
@@ -643,18 +660,24 @@ function POSFloatingBubbles({
             className={cn(
               "transform-gpu pointer-events-auto flex items-center group/pay-calculator cursor-pointer transition-[border-color,background-color,box-shadow] duration-150 py-1.5 px-3 relative overflow-hidden min-w-[200px] h-[60px]",
               isGlassTheme
-                ? "rounded-[1.375rem] border hover:border-[#2d5016]/50 dark:hover:border-emerald-400/50"
-                : "rounded-2xl border-[1.5px] border-[#8b6f47]/35 dark:border-[#d4a574]/30 bg-[#fbf9f4] dark:bg-[#1a1e17] hover:border-[#2d5016] dark:hover:border-emerald-400 shadow-[0_6px_16px_-4px_rgba(139,111,71,0.2)] dark:shadow-[0_8px_18px_-4px_rgba(0,0,0,0.6)]"
+                ? "rounded-[1.375rem] border hover:border-primary/50 dark:hover:border-emerald-400/50"
+                : "rounded-2xl border-[1.5px] border-[#8b6f47]/35 dark:border-[#d4a574]/30 bg-[#fbf9f4] dark:bg-[#1a1e17] hover:border-primary dark:hover:border-emerald-400 shadow-[0_6px_16px_-4px_rgba(139,111,71,0.2)] dark:shadow-[0_8px_18px_-4px_rgba(0,0,0,0.6)]"
             )}
           >
             <Coins 
-              className="absolute -right-2.5 -bottom-2.5 w-14 h-14 text-[#8b6f47]/8 dark:text-[#d4a574]/8 -rotate-12 transition-transform group-hover/pay-calculator:scale-110 pointer-events-none select-none" 
+              className={cn(
+                "absolute -right-2.5 -bottom-2.5 w-14 h-14 -rotate-12 transition-transform group-hover/pay-calculator:scale-110 pointer-events-none select-none",
+                isGlassTheme ? "text-primary/[0.07] dark:text-emerald-400/[0.08]" : "text-[#8b6f47]/8 dark:text-[#d4a574]/8"
+              )}
               style={cashStyle?.color ? { color: cashStyle.color, opacity: 0.08 } : undefined} 
             />
             <div className="flex flex-col justify-between h-full relative z-10 w-full py-0.5">
               <div className="flex items-center justify-between leading-none gap-2">
                 <span 
-                  className="text-[8.5px] font-black uppercase tracking-[0.1em] text-[#8b6f47] dark:text-[#d4a574] whitespace-nowrap" 
+                  className={cn(
+                    "text-[8.5px] font-black uppercase tracking-[0.1em] whitespace-nowrap",
+                    isGlassTheme ? "text-slate-500 dark:text-slate-400" : "text-[#8b6f47] dark:text-[#d4a574]"
+                  )}
                   style={cashStyle?.color ? { color: cashStyle.color } : undefined}
                 >
                   Thanh toán (F1)
@@ -666,7 +689,12 @@ function POSFloatingBubbles({
                       e.stopPropagation();
                       onChangeAmountPaid?.(effectiveTotal);
                     }}
-                    className="px-1.5 py-[1.5px] bg-emerald-600/15 hover:bg-emerald-600 text-emerald-700 hover:text-white dark:text-emerald-400 dark:hover:text-white rounded-md text-[7.5px] font-black uppercase tracking-wider border border-emerald-500/30 transition-colors cursor-pointer active:scale-95 leading-tight"
+                    className={cn(
+                      "px-1.5 py-[1.5px] rounded-full text-[7.5px] font-black uppercase tracking-wider border transition-colors cursor-pointer active:scale-95 leading-tight",
+                      isGlassTheme
+                        ? "bg-primary/12 hover:bg-primary text-primary hover:text-white border-primary/25"
+                        : "bg-emerald-600/15 hover:bg-emerald-600 text-emerald-700 hover:text-white dark:text-emerald-400 dark:hover:text-white border-emerald-500/30 rounded-md"
+                    )}
                     title="Khách trả toàn bộ tiền đơn này"
                   >
                     Trả hết
@@ -677,7 +705,12 @@ function POSFloatingBubbles({
                       e.stopPropagation();
                       onChangeAmountPaid?.(0);
                     }}
-                    className="px-1.5 py-[1.5px] bg-rose-600/15 hover:bg-rose-600 text-rose-700 hover:text-white dark:text-rose-400 dark:hover:text-white rounded-md text-[7.5px] font-black uppercase tracking-wider border border-rose-500/30 transition-colors cursor-pointer active:scale-95 leading-tight"
+                    className={cn(
+                      "px-1.5 py-[1.5px] rounded-full text-[7.5px] font-black uppercase tracking-wider border transition-colors cursor-pointer active:scale-95 leading-tight",
+                      isGlassTheme
+                        ? "bg-rose-500/12 hover:bg-rose-500 text-rose-600 dark:text-rose-400 hover:text-white border-rose-500/25"
+                        : "bg-rose-600/15 hover:bg-rose-600 text-rose-700 hover:text-white dark:text-rose-400 dark:hover:text-white border-rose-500/30 rounded-md"
+                    )}
                     title="Khách nợ toàn bộ (trả 0đ)"
                   >
                     Nợ hết
@@ -696,7 +729,10 @@ function POSFloatingBubbles({
                     readOnly={isRemoteInspect}
                     style={cashStyle?.color ? { color: cashStyle.color } : undefined} 
                     className={cn(
-                      "absolute inset-0 w-full h-full bg-transparent border-b border-[#8b6f47]/30 focus:border-[#2d5016] dark:focus:border-emerald-400 outline-none font-black text-base text-[#2d5016] dark:text-emerald-400 p-0 tabular-nums leading-none transition-colors z-10",
+                      "absolute inset-0 w-full h-full bg-transparent border-b outline-none font-black text-base p-0 tabular-nums leading-none transition-colors z-10",
+                      isGlassTheme
+                        ? "border-primary/25 dark:border-emerald-400/25 focus:border-primary dark:focus:border-emerald-400 text-primary dark:text-emerald-400"
+                        : "border-[#8b6f47]/30 focus:border-[#2d5016] dark:focus:border-emerald-400 text-[#2d5016] dark:text-emerald-400",
                       isRemoteInspect && "opacity-75 cursor-not-allowed"
                     )}
                     value={formatNumber(effectiveAmountPaid)} 
@@ -705,9 +741,15 @@ function POSFloatingBubbles({
                     onFocus={e => e.target.select()} 
                   />
                 </div>
-                <div className="flex flex-col items-end border-l border-[#8b6f47]/20 dark:border-[#d4a574]/20 pl-2.5 overflow-hidden shrink-0">
+                <div className={cn(
+                  "flex flex-col items-end border-l pl-2.5 overflow-hidden shrink-0",
+                  isGlassTheme ? "border-black/[0.08] dark:border-white/[0.1]" : "border-[#8b6f47]/20 dark:border-[#d4a574]/20"
+                )}>
                   <span 
-                    className="text-[7px] font-black uppercase leading-none mb-0.5 whitespace-nowrap text-[#8b6f47] dark:text-[#d4a574]" 
+                    className={cn(
+                      "text-[7px] font-black uppercase leading-none mb-0.5 whitespace-nowrap",
+                      isGlassTheme ? "text-slate-500 dark:text-slate-400" : "text-[#8b6f47] dark:text-[#d4a574]"
+                    )}
                     style={cashStyle?.color ? { color: cashStyle.color } : undefined}
                   >
                     {effectiveAmountPaid > effectiveTotal ? "Giảm nợ cũ" : "Còn nợ đơn"}
@@ -748,8 +790,8 @@ function POSFloatingBubbles({
             className={cn(
               "transform-gpu w-[140px] pointer-events-auto flex items-center p-1 group/payment-toggle relative h-[60px] transition-[border-color,background-color,box-shadow] duration-150",
               isGlassTheme
-                ? "rounded-[1.375rem] border hover:border-[#2d5016]/50 dark:hover:border-emerald-400/50"
-                : "bg-[#fbf9f4] dark:bg-[#1a1e17] rounded-2xl border-[1.5px] border-[#8b6f47]/35 dark:border-[#d4a574]/30 shadow-[0_6px_16px_-4px_rgba(139,111,71,0.2)] dark:shadow-[0_8px_18px_-4px_rgba(0,0,0,0.6)] hover:border-[#2d5016] dark:hover:border-emerald-400"
+                ? "rounded-[1.375rem] border hover:border-primary/50 dark:hover:border-emerald-400/50"
+                : "bg-[#fbf9f4] dark:bg-[#1a1e17] rounded-2xl border-[1.5px] border-[#8b6f47]/35 dark:border-[#d4a574]/30 shadow-[0_6px_16px_-4px_rgba(139,111,71,0.2)] dark:shadow-[0_8px_18px_-4px_rgba(0,0,0,0.6)] hover:border-primary dark:hover:border-emerald-400"
             )}
           >
             <div
@@ -778,7 +820,7 @@ function POSFloatingBubbles({
                   ? (getBubbleBadgeStyle(cartColorConfig, "payment").color || "#ffffff") 
                   : (paymentStyle?.color || undefined)
               }}
-              className={cn("flex-1 h-full rounded-lg flex flex-col items-center justify-center transition-colors duration-200 relative z-10 gap-0.5 cursor-pointer", isCash ? "" : "text-[#8b6f47] dark:text-[#d4a574] hover:text-[#2d5016] dark:hover:text-emerald-400")}
+              className={cn("flex-1 h-full rounded-lg flex flex-col items-center justify-center transition-colors duration-200 relative z-10 gap-0.5 cursor-pointer", isCash ? "" : "text-[#8b6f47] dark:text-[#d4a574] hover:text-primary dark:hover:text-emerald-400")}
             >
               <RefreshCcw size={12} className={cn("transition-transform duration-300", isCash ? "opacity-100 scale-110 rotate-0" : "opacity-45 scale-95 -rotate-45")} />
               <span className="text-[8.5px] font-black uppercase tracking-wider leading-none">Tiền mặt</span>
@@ -799,7 +841,7 @@ function POSFloatingBubbles({
                   ? (getBubbleBadgeStyle(cartColorConfig, "payment").color || "#ffffff") 
                   : (paymentStyle?.color || undefined)
               }}
-              className={cn("flex-1 h-full rounded-lg flex flex-col items-center justify-center transition-colors duration-200 relative z-10 gap-0.5 cursor-pointer", !isCash ? "" : "text-[#8b6f47] dark:text-[#d4a574] hover:text-[#2d5016] dark:hover:text-emerald-400")}
+              className={cn("flex-1 h-full rounded-lg flex flex-col items-center justify-center transition-colors duration-200 relative z-10 gap-0.5 cursor-pointer", !isCash ? "" : "text-[#8b6f47] dark:text-[#d4a574] hover:text-primary dark:hover:text-emerald-400")}
             >
               <History size={12} className={cn("transition-transform duration-300", !isCash ? "opacity-100 scale-110 rotate-0" : "opacity-45 scale-95 rotate-12")} />
               <span className="text-[8.5px] font-black uppercase tracking-wider leading-none">Ghi nợ</span>
@@ -859,8 +901,8 @@ function POSFloatingBubbles({
             className={cn(
               "px-4.5 py-2 min-h-[74px] min-w-[165px] flex flex-col justify-center items-end group/total relative overflow-hidden select-none cursor-pointer transition-[border-color,transform] duration-150 hover:-translate-y-0.5",
               isGlassTheme
-                ? cn("rounded-[1.375rem] border", (isAdmin && isProfitRevealed) ? "border-emerald-500" : "hover:border-[#2d5016]/50 dark:hover:border-emerald-400/50")
-                : cn("rounded-2xl border-[1.5px] bg-[#fbf9f4] dark:bg-[#1a1e17] shadow-[0_6px_16px_-4px_rgba(139,111,71,0.2)]", (isAdmin && isProfitRevealed) ? "border-emerald-500" : "border-[#8b6f47]/35 dark:border-[#d4a574]/30 hover:border-[#2d5016]")
+                ? cn("rounded-[1.375rem] border", (isAdmin && isProfitRevealed) ? "border-emerald-500" : "hover:border-primary/50 dark:hover:border-emerald-400/50")
+                : cn("rounded-2xl border-[1.5px] bg-[#fbf9f4] dark:bg-[#1a1e17] shadow-[0_6px_16px_-4px_rgba(139,111,71,0.2)]", (isAdmin && isProfitRevealed) ? "border-emerald-500" : "border-[#8b6f47]/35 dark:border-[#d4a574]/30 hover:border-primary")
             )}
             title={isAdmin ? "Bấm giữ để mở Lợi nhuận bí mật đơn hàng" : "Tổng tiền đơn hàng"}
           >
@@ -916,7 +958,7 @@ function POSFloatingBubbles({
             exit={{ opacity: 0, y: 10, scale: 0.8 }}
             transition={{ type: "spring", stiffness: 450, damping: 25 }}
             onClick={onScrollDownCart}
-            className={cn("manga-scroll-down-pill absolute left-1/2 -translate-x-1/2 z-[115] cursor-pointer flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#fbf9f4]/95 dark:bg-[#1a1e17]/95 backdrop-blur-md border border-[#8b6f47]/40 dark:border-[#d4a574]/40 shadow-[0_4px_14px_rgba(0,0,0,0.12)] text-[#2d5016] dark:text-emerald-400 hover:border-[#2d5016] dark:hover:border-emerald-400 transition-all duration-150 hover:-translate-y-0.5 hover:scale-110 active:scale-95 select-none group pointer-events-auto", cartColorConfig?.splitFrameAboveBubbles ? "bottom-2" : "bottom-3")}
+            className={cn("manga-scroll-down-pill absolute left-1/2 -translate-x-1/2 z-[115] cursor-pointer flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#fbf9f4]/95 dark:bg-[#1a1e17]/95 backdrop-blur-md border border-[#8b6f47]/40 dark:border-[#d4a574]/40 shadow-[0_4px_14px_rgba(0,0,0,0.12)] text-[#2d5016] dark:text-emerald-400 hover:border-primary dark:hover:border-emerald-400 transition-all duration-150 hover:-translate-y-0.5 hover:scale-110 active:scale-95 select-none group pointer-events-auto", cartColorConfig?.splitFrameAboveBubbles ? "bottom-2" : "bottom-3")}
             title="Còn sản phẩm bên dưới - Bấm để cuộn xuống"
           >
             <span className="relative flex h-2 w-2 shrink-0">

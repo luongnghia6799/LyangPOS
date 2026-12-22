@@ -11,8 +11,31 @@ import {
 import { formatDate, formatNumber, cn } from '../../lib/utils';
 import toast from 'react-hot-toast';
 import { useQueryClient } from '@tanstack/react-query';
+import { useCardGlassStyle, useGlassTheme } from '../../utils/cardGlassStyle';
 
 export default function ShippingPanel({ isOpen, onClose, onViewOrder }) {
+    const isGlassTheme = useGlassTheme();
+    const rawGlassStyle = useCardGlassStyle({ opacityScale: 1.5, includeGlow: false });
+    const isDarkDoc = typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
+    const drawerGlassStyle = isGlassTheme
+        ? {
+            ...DRAWER_STYLE,
+            backgroundColor: rawGlassStyle.backgroundColor || (isDarkDoc ? 'rgba(14, 20, 17, 0.90)' : 'rgba(255, 255, 255, 0.90)'),
+            ...(rawGlassStyle.backgroundImage ? { backgroundImage: rawGlassStyle.backgroundImage } : {}),
+            borderColor: rawGlassStyle.borderColor || (isDarkDoc ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)'),
+            ...(rawGlassStyle.boxShadow ? { boxShadow: rawGlassStyle.boxShadow } : {}),
+            ...(rawGlassStyle.backdropFilter ? { backdropFilter: rawGlassStyle.backdropFilter, WebkitBackdropFilter: rawGlassStyle.WebkitBackdropFilter } : {}),
+        }
+        : DRAWER_STYLE;
+    const subModalGlassStyle = isGlassTheme
+        ? {
+            backgroundColor: rawGlassStyle.backgroundColor || (isDarkDoc ? 'rgba(14, 20, 17, 0.92)' : 'rgba(255, 255, 255, 0.92)'),
+            ...(rawGlassStyle.backgroundImage ? { backgroundImage: rawGlassStyle.backgroundImage } : {}),
+            borderColor: rawGlassStyle.borderColor || (isDarkDoc ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)'),
+            ...(rawGlassStyle.boxShadow ? { boxShadow: rawGlassStyle.boxShadow } : {}),
+            ...(rawGlassStyle.backdropFilter ? { backdropFilter: rawGlassStyle.backdropFilter, WebkitBackdropFilter: rawGlassStyle.WebkitBackdropFilter } : {}),
+        }
+        : undefined;
     const queryClient = useQueryClient();
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(false);
@@ -163,11 +186,19 @@ export default function ShippingPanel({ isOpen, onClose, onViewOrder }) {
                         {/* Floating Shipping Sheet */}
                         <m.div
                             {...DRAWER_RIGHT_MOTION}
-                            className="manga-drawer relative w-full max-w-[620px] h-full bg-[#fbfbf9] dark:bg-[#151914] rounded-[26px] flex flex-col border border-black/10 dark:border-white/10 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.32)] overflow-hidden text-slate-800 dark:text-slate-100 select-none transform-gpu"
-                            style={DRAWER_STYLE}
+                            className={cn(
+                                "manga-drawer relative w-full max-w-[620px] h-full rounded-[26px] flex flex-col border shadow-[0_24px_64px_-16px_rgba(0,0,0,0.32)] overflow-hidden text-slate-800 dark:text-slate-100 select-none transform-gpu",
+                                !isGlassTheme && "bg-[#fbfbf9] dark:bg-[#151914] border-black/10 dark:border-white/10"
+                            )}
+                            style={drawerGlassStyle}
                         >
                             {/* Header */}
-                            <div className="p-4 px-5 border-b border-black/5 dark:border-white/10 bg-[#fbfbf9] dark:bg-[#151914] flex justify-between items-center shrink-0">
+                            <div className={cn(
+                                "p-4 px-5 border-b flex justify-between items-center shrink-0",
+                                isGlassTheme
+                                    ? "border-black/[0.06] dark:border-white/[0.08] bg-black/[0.015] dark:bg-white/[0.02]"
+                                    : "border-black/5 dark:border-white/10 bg-[#fbfbf9] dark:bg-[#151914]"
+                            )}>
                                 <div className="flex items-center gap-3">
                                     <div className="w-10 h-10 bg-emerald-600 text-white rounded-2xl flex items-center justify-center shadow-md shadow-emerald-600/20">
                                         <Truck size={20} strokeWidth={2.5} />
@@ -201,14 +232,24 @@ export default function ShippingPanel({ isOpen, onClose, onViewOrder }) {
                             </div>
 
                             {/* Search & Tabs Filter Bar */}
-                            <div className="p-4 space-y-3 bg-[#fbfbf9] dark:bg-[#151914] border-b border-black/5 dark:border-white/10">
+                            <div className={cn(
+                                "p-4 space-y-3 border-b",
+                                isGlassTheme
+                                    ? "bg-transparent border-black/[0.06] dark:border-white/[0.08]"
+                                    : "bg-[#fbfbf9] dark:bg-[#151914] border-black/5 dark:border-white/10"
+                            )}>
                                 <div className="flex gap-2.5">
                                     <div className="relative flex-1 group">
                                         <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-emerald-600 transition-colors" size={16} />
                                         <input
                                             type="text"
                                             placeholder="Tìm mã đơn, tên khách, SĐT, địa chỉ..."
-                                            className="w-full h-10.5 pl-10 pr-9 bg-white dark:bg-white/[0.04] border border-black/10 dark:border-white/10 focus:border-emerald-500 dark:focus:border-emerald-400 rounded-2xl text-xs font-bold text-slate-800 dark:text-white placeholder:text-slate-400 outline-none transition-all shadow-2xs"
+                                            className={cn(
+                                                "w-full h-10.5 pl-10 pr-9 border focus:border-emerald-500 dark:focus:border-emerald-400 rounded-2xl text-xs font-bold text-slate-800 dark:text-white placeholder:text-slate-400 outline-none transition-all shadow-2xs",
+                                                isGlassTheme
+                                                    ? "bg-white/65 dark:bg-white/[0.05] border-black/[0.08] dark:border-white/[0.1]"
+                                                    : "bg-white dark:bg-white/[0.04] border-black/10 dark:border-white/10"
+                                            )}
                                             value={searchTerm}
                                             onChange={(e) => setSearchTerm(e.target.value)}
                                         />
@@ -226,7 +267,12 @@ export default function ShippingPanel({ isOpen, onClose, onViewOrder }) {
                                         <Calendar className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={15} />
                                         <input
                                             type="date"
-                                            className="w-full h-10.5 pl-9 pr-2 bg-white dark:bg-white/[0.04] border border-black/10 dark:border-white/10 focus:border-emerald-500 dark:focus:border-emerald-400 rounded-2xl text-[11px] font-black uppercase text-slate-800 dark:text-white outline-none transition-all shadow-2xs"
+                                            className={cn(
+                                                "w-full h-10.5 pl-9 pr-2 border focus:border-emerald-500 dark:focus:border-emerald-400 rounded-2xl text-[11px] font-black uppercase text-slate-800 dark:text-white outline-none transition-all shadow-2xs",
+                                                isGlassTheme
+                                                    ? "bg-white/65 dark:bg-white/[0.05] border-black/[0.08] dark:border-white/[0.1]"
+                                                    : "bg-white dark:bg-white/[0.04] border-black/10 dark:border-white/10"
+                                            )}
                                             value={filterDate}
                                             onChange={(e) => setFilterDate(e.target.value)}
                                             title="Lọc ngày nhận hàng"
@@ -234,7 +280,12 @@ export default function ShippingPanel({ isOpen, onClose, onViewOrder }) {
                                     </div>
                                 </div>
 
-                                <div className="flex bg-black/[0.03] dark:bg-white/[0.04] p-1 rounded-2xl border border-black/[0.04] dark:border-white/[0.06] gap-1.5">
+                                <div className={cn(
+                                    "flex p-1 rounded-2xl border gap-1.5",
+                                    isGlassTheme
+                                        ? "bg-black/[0.04] dark:bg-white/[0.06] border-black/[0.05] dark:border-white/[0.07]"
+                                        : "bg-black/[0.03] dark:bg-white/[0.04] border-black/[0.04] dark:border-white/[0.06]"
+                                )}>
                                     {[
                                         { label: `Đang giao (${shippingCount})`, value: 'Shipping', icon: Clock },
                                         { label: `Đã giao (${deliveredCount})`, value: 'Delivered', icon: CheckCircle2 },
@@ -249,7 +300,9 @@ export default function ShippingPanel({ isOpen, onClose, onViewOrder }) {
                                                 className={cn(
                                                     "flex-1 py-2 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer",
                                                     isActive
-                                                        ? "bg-white dark:bg-white/10 text-emerald-800 dark:text-emerald-300 shadow-sm border border-black/[0.04] dark:border-white/10"
+                                                        ? isGlassTheme
+                                                            ? "bg-white/85 dark:bg-white/15 text-emerald-800 dark:text-emerald-300 shadow-sm border border-black/[0.05] dark:border-white/10 backdrop-blur-sm"
+                                                            : "bg-white dark:bg-white/10 text-emerald-800 dark:text-emerald-300 shadow-sm border border-black/[0.04] dark:border-white/10"
                                                         : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                                                 )}
                                             >
@@ -291,10 +344,15 @@ export default function ShippingPanel({ isOpen, onClose, onViewOrder }) {
                                                 animate={{ opacity: 1, y: 0 }}
                                                 transition={{ delay: idx * 0.03 }}
                                                 className={cn(
-                                                    "rounded-3xl border transition-all group/card flex flex-col relative overflow-hidden bg-white dark:bg-[#181d17] p-4 gap-3 shadow-[0_4px_20px_rgba(0,0,0,0.03)] hover:shadow-[0_8px_30px_rgba(0,0,0,0.06)] dark:shadow-black/20",
+                                                    "rounded-3xl border transition-all group/card flex flex-col relative overflow-hidden p-4 gap-3 shadow-[0_4px_20px_rgba(0,0,0,0.03)] hover:shadow-[0_8px_30px_rgba(0,0,0,0.06)] dark:shadow-black/20",
+                                                    isGlassTheme
+                                                        ? "bg-white/65 dark:bg-white/[0.04] backdrop-blur-md"
+                                                        : "bg-white dark:bg-[#181d17]",
                                                     isDelivered
                                                         ? "border-blue-500/20 hover:border-blue-500/40"
-                                                        : "border-black/[0.05] dark:border-white/[0.06] hover:border-emerald-500/30"
+                                                        : isGlassTheme
+                                                            ? "border-black/[0.07] dark:border-white/[0.08] hover:border-emerald-500/35"
+                                                            : "border-black/[0.05] dark:border-white/[0.06] hover:border-emerald-500/30"
                                                 )}
                                             >
                                                 {/* Card Header Top Row */}
@@ -367,7 +425,10 @@ export default function ShippingPanel({ isOpen, onClose, onViewOrder }) {
                                                 </div>
 
                                                 {/* Shipping Address & Phone Box - Borderless Minimal Theme */}
-                                                <div className="flex flex-col sm:flex-row gap-2 bg-slate-50 dark:bg-white/[0.03] p-2.5 px-3.5 rounded-2xl text-xs">
+                                                <div className={cn(
+                                                    "flex flex-col sm:flex-row gap-2 p-2.5 px-3.5 rounded-2xl text-xs",
+                                                    isGlassTheme ? "bg-black/[0.03] dark:bg-white/[0.04]" : "bg-slate-50 dark:bg-white/[0.03]"
+                                                )}>
                                                     <div className="flex items-center gap-2 flex-1 min-w-0">
                                                         <MapPin size={13} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
                                                         <span className="font-medium text-slate-700 dark:text-slate-200 truncate">
@@ -390,7 +451,12 @@ export default function ShippingPanel({ isOpen, onClose, onViewOrder }) {
 
                                                 {/* Inline Product Items List Accordion */}
                                                 {isInlineOpen && order.details && order.details.length > 0 && (
-                                                    <div className="bg-slate-50 dark:bg-white/[0.02] rounded-2xl p-3 space-y-2 border border-black/[0.02] dark:border-white/[0.03]">
+                                                    <div className={cn(
+                                                        "rounded-2xl p-3 space-y-2 border",
+                                                        isGlassTheme
+                                                            ? "bg-black/[0.025] dark:bg-white/[0.03] border-black/[0.05] dark:border-white/[0.06]"
+                                                            : "bg-slate-50 dark:bg-white/[0.02] border-black/[0.02] dark:border-white/[0.03]"
+                                                    )}>
                                                         <div className="flex justify-between items-center px-1 text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
                                                             <span>Hàng cần giao ({order.details.length} món)</span>
                                                             <span>Đã bốc / Đặt</span>
@@ -405,7 +471,9 @@ export default function ShippingPanel({ isOpen, onClose, onViewOrder }) {
                                                                             "flex items-center justify-between p-2.5 rounded-xl text-xs font-bold transition-colors",
                                                                             itemDone
                                                                                 ? "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"
-                                                                                : "bg-white dark:bg-white/[0.03] text-slate-800 dark:text-slate-200 shadow-2xs"
+                                                                                : isGlassTheme
+                                                                                    ? "bg-white/70 dark:bg-white/[0.04] text-slate-800 dark:text-slate-200 shadow-2xs"
+                                                                                    : "bg-white dark:bg-white/[0.03] text-slate-800 dark:text-slate-200 shadow-2xs"
                                                                         )}
                                                                     >
                                                                         <div className="min-w-0 flex-1 truncate pr-2">
@@ -517,7 +585,11 @@ export default function ShippingPanel({ isOpen, onClose, onViewOrder }) {
                                         initial={{ scale: 0.95, opacity: 0, y: 15 }}
                                         animate={{ scale: 1, opacity: 1, y: 0 }}
                                         exit={{ scale: 0.95, opacity: 0, y: 15 }}
-                                        className="relative w-full max-w-xl bg-white dark:bg-[#181d17] rounded-3xl overflow-hidden shadow-2xl border border-black/10 dark:border-white/10 text-slate-800 dark:text-slate-100 flex flex-col max-h-[85vh]"
+                                        style={subModalGlassStyle}
+                                        className={cn(
+                                            "relative w-full max-w-xl rounded-3xl overflow-hidden shadow-2xl border text-slate-800 dark:text-slate-100 flex flex-col max-h-[85vh]",
+                                            !isGlassTheme && "bg-white dark:bg-[#181d17] border-black/10 dark:border-white/10"
+                                        )}
                                     >
                                         {(() => {
                                             const order = orders.find(o => o.id === expandedOrderId);
@@ -529,7 +601,12 @@ export default function ShippingPanel({ isOpen, onClose, onViewOrder }) {
                                             return (
                                                 <>
                                                     {/* Header */}
-                                                    <div className="p-5 border-b border-black/5 dark:border-white/10 bg-slate-50 dark:bg-black/20 flex justify-between items-center shrink-0">
+                                                    <div className={cn(
+                                                        "p-5 border-b flex justify-between items-center shrink-0",
+                                                        isGlassTheme
+                                                            ? "border-black/[0.06] dark:border-white/[0.08] bg-black/[0.02] dark:bg-white/[0.02]"
+                                                            : "border-black/5 dark:border-white/10 bg-slate-50 dark:bg-black/20"
+                                                    )}>
                                                         <div className="flex items-center gap-3">
                                                             <div className="w-10 h-10 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-md shadow-emerald-600/20">
                                                                 <PackageSearch size={20} />
@@ -581,7 +658,9 @@ export default function ShippingPanel({ isOpen, onClose, onViewOrder }) {
                                                                         "flex items-center gap-3 p-3.5 rounded-2xl transition-all",
                                                                         isDone
                                                                             ? "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"
-                                                                            : "bg-slate-50 dark:bg-white/[0.03] text-slate-800 dark:text-slate-100 shadow-2xs"
+                                                                            : isGlassTheme
+                                                                                ? "bg-white/60 dark:bg-white/[0.04] text-slate-800 dark:text-slate-100 shadow-2xs"
+                                                                                : "bg-slate-50 dark:bg-white/[0.03] text-slate-800 dark:text-slate-100 shadow-2xs"
                                                                     )}
                                                                 >
                                                                     <div className="flex-1 min-w-0">
@@ -659,7 +738,12 @@ export default function ShippingPanel({ isOpen, onClose, onViewOrder }) {
                                                     </div>
 
                                                     {/* Footer */}
-                                                    <div className="p-4 border-t border-black/5 dark:border-white/10 bg-slate-50 dark:bg-black/20 shrink-0">
+                                                    <div className={cn(
+                                                        "p-4 border-t shrink-0",
+                                                        isGlassTheme
+                                                            ? "border-black/[0.06] dark:border-white/[0.08] bg-black/[0.02] dark:bg-white/[0.02]"
+                                                            : "border-black/5 dark:border-white/10 bg-slate-50 dark:bg-black/20"
+                                                    )}>
                                                         <button
                                                             type="button"
                                                             onClick={() => setExpandedOrderId(null)}
@@ -691,7 +775,11 @@ export default function ShippingPanel({ isOpen, onClose, onViewOrder }) {
                                         initial={{ scale: 0.95, opacity: 0, y: 15 }}
                                         animate={{ scale: 1, opacity: 1, y: 0 }}
                                         exit={{ scale: 0.95, opacity: 0, y: 15 }}
-                                        className="relative w-full max-w-sm bg-white dark:bg-[#181d17] rounded-3xl p-6 shadow-2xl overflow-hidden border border-rose-500/20 text-slate-800 dark:text-slate-100"
+                                        style={subModalGlassStyle}
+                                        className={cn(
+                                            "relative w-full max-w-sm rounded-3xl p-6 shadow-2xl overflow-hidden border border-rose-500/20 text-slate-800 dark:text-slate-100",
+                                            !isGlassTheme && "bg-white dark:bg-[#181d17]"
+                                        )}
                                     >
                                         <div className="w-14 h-14 bg-rose-500/10 rounded-2xl flex items-center justify-center text-rose-500 mb-4 mx-auto">
                                             <AlertCircle size={28} />

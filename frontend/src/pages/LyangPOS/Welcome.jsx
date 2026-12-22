@@ -512,7 +512,7 @@ export default function Welcome() {
                     textColor: isDark ? '#FDFBF7' : '#3E2723',
                     textMuted: isDark ? '#d4a574' : '#8D6E63',
                     borderClass: isDark ? 'border-[#d4a574]/25' : 'border-[#8B5A2B]/20',
-                    hoverBorderClass: 'hover:border-[#d4a574]',
+                    hoverBorderClass: 'hover:border-primary',
                     buttonGradient: 'bg-gradient-to-r from-[#8B5A2B] via-[#9E6938] to-[#d4a574]',
                     brandGradient: isDark 
                         ? 'from-[#d4a574] via-[#FDFBF7] to-[#d4a574]' 

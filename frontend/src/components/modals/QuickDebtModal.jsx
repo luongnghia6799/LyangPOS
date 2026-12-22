@@ -1,12 +1,62 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import { m, AnimatePresence } from 'framer-motion';
-import { X, CreditCard, Calendar, Clock } from 'lucide-react';
+import { X, CreditCard, Calendar, ArrowRight, Trash2 } from 'lucide-react';
 import { cn, formatNumber, getLocalDateString } from '../../lib/utils';
 import Portal from '../widgets/Portal';
-import { BACKDROP_MOTION, MODAL_CARD_MOTION, BACKDROP_STYLE, MODAL_CARD_STYLE } from '../../lib/modalMotion';
+import { useCardGlassStyle, useGlassTheme } from '../../utils/cardGlassStyle';
+
+const QUICK_ADD_AMOUNTS = [
+    { label: '+100k', value: 100_000 },
+    { label: '+500k', value: 500_000 },
+    { label: '+1tr', value: 1_000_000 },
+    { label: '+2tr', value: 2_000_000 },
+    { label: '+5tr', value: 5_000_000 },
+];
+
+const DEBT_NOTE_CHIPS = {
+    plus: ['Nợ tiền hàng', 'Nợ tiền phân', 'Mượn tiền mặt', 'Ghi sổ tay'],
+    minus: ['Trả bớt nợ', 'Cấn trừ hàng', 'Mình nợ NCC', 'Ghi sổ tay'],
+};
+
+const SMART_BACKDROP_MOTION = {
+    initial: { opacity: 0 },
+    animate: { opacity: 1, transition: { duration: 0.22, ease: [0.22, 1, 0.36, 1] } },
+    exit: { opacity: 0, transition: { duration: 0.18, ease: [0.4, 0, 1, 1] } },
+};
+
+const SMART_CARD_MOTION = {
+    initial: { opacity: 0, scale: 0.9, y: 26 },
+    animate: {
+        opacity: 1,
+        scale: 1,
+        y: 0,
+        transition: { type: 'spring', stiffness: 430, damping: 30, mass: 0.85 },
+    },
+    exit: {
+        opacity: 0,
+        scale: 0.93,
+        y: 18,
+        transition: { duration: 0.17, ease: [0.4, 0, 1, 1] },
+    },
+};
 
 const QuickDebtModal = ({ isOpen, onClose, partner, onSave, initialData = null }) => {
+    const isGlassTheme = useGlassTheme();
+    const modalGlassStyle = useCardGlassStyle({ opacityScale: 1.45, includeGlow: false });
+    const isDarkDoc = typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
+
+    const cardGlassSurface = isGlassTheme
+        ? {
+            willChange: 'transform, opacity',
+            backgroundColor: modalGlassStyle.backgroundColor || (isDarkDoc ? 'rgba(14, 20, 17, 0.88)' : 'rgba(255, 255, 255, 0.88)'),
+            ...(modalGlassStyle.backgroundImage ? { backgroundImage: modalGlassStyle.backgroundImage } : {}),
+            borderColor: modalGlassStyle.borderColor || (isDarkDoc ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)'),
+            ...(modalGlassStyle.boxShadow ? { boxShadow: modalGlassStyle.boxShadow } : {}),
+            ...(modalGlassStyle.backdropFilter ? { backdropFilter: modalGlassStyle.backdropFilter, WebkitBackdropFilter: modalGlassStyle.WebkitBackdropFilter } : {}),
+        }
+        : { willChange: 'transform, opacity' };
+
     const [amount, setAmount] = useState('');
     const [date, setDate] = useState(() => getLocalDateString());
     const [day, setDay] = useState(new Date().getDate().toString().padStart(2, '0'));
@@ -17,9 +67,15 @@ const QuickDebtModal = ({ isOpen, onClose, partner, onSave, initialData = null }
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
 
-    const dayRef = React.useRef(null);
-    const monthRef = React.useRef(null);
-    const yearRef = React.useRef(null);
+    // Keep last valid partner during exit animation
+    const lastPartnerRef = useRef(partner);
+    if (partner) lastPartnerRef.current = partner;
+    const activePartner = partner || lastPartnerRef.current;
+
+    const amountRef = useRef(null);
+    const dayRef = useRef(null);
+    const monthRef = useRef(null);
+    const yearRef = useRef(null);
 
     useEffect(() => {
         if (isOpen) {
@@ -44,6 +100,7 @@ const QuickDebtModal = ({ isOpen, onClose, partner, onSave, initialData = null }
             setMonth((dObj.getMonth() + 1).toString().padStart(2, '0'));
             setYear(dObj.getFullYear().toString());
             setError(null);
+            requestAnimationFrame(() => amountRef.current?.focus());
         }
     }, [isOpen, initialData]);
 
@@ -54,27 +111,28 @@ const QuickDebtModal = ({ isOpen, onClose, partner, onSave, initialData = null }
     }, [day, month, year]);
 
     useEffect(() => {
+        if (!isOpen) return;
         const handleEsc = (e) => {
-            if (e.key === 'Escape' && isOpen) onClose();
+            if (e.key === 'Escape') onClose();
         };
         window.addEventListener('keydown', handleEsc);
         return () => window.removeEventListener('keydown', handleEsc);
     }, [isOpen, onClose]);
 
     const handleDayChange = (e) => {
-        const val = e.target.value.replace(/\D/g, "").slice(0, 2);
+        const val = e.target.value.replace(/\D/g, '').slice(0, 2);
         setDay(val);
         if (val.length === 2) monthRef.current?.focus();
     };
 
     const handleMonthChange = (e) => {
-        const val = e.target.value.replace(/\D/g, "").slice(0, 2);
+        const val = e.target.value.replace(/\D/g, '').slice(0, 2);
         setMonth(val);
         if (val.length === 2) yearRef.current?.focus();
     };
 
     const handleYearChange = (e) => {
-        const val = e.target.value.replace(/\D/g, "").slice(0, 4);
+        const val = e.target.value.replace(/\D/g, '').slice(0, 4);
         setYear(val);
     };
 
@@ -85,14 +143,40 @@ const QuickDebtModal = ({ isOpen, onClose, partner, onSave, initialData = null }
         }
     };
 
-    if (!isOpen || !partner) return null;
+    const applyDateOffset = (daysOffset) => {
+        const dObj = new Date();
+        dObj.setDate(dObj.getDate() + daysOffset);
+        const y = dObj.getFullYear().toString();
+        const mStr = (dObj.getMonth() + 1).toString().padStart(2, '0');
+        const dStr = dObj.getDate().toString().padStart(2, '0');
+        setYear(y);
+        setMonth(mStr);
+        setDay(dStr);
+        setDate(`${y}-${mStr}-${dStr}`);
+    };
+
+    const handleQuickAdd = (delta) => {
+        const next = Math.max(0, (parseFloat(amount) || 0) + delta);
+        setAmount(String(Math.round(next)));
+        amountRef.current?.focus();
+    };
+
+    const handleAppendNoteChip = (chip) => {
+        setNote((prev) => {
+            const trimmed = prev.trim();
+            if (!trimmed) return chip;
+            if (trimmed.toLowerCase().includes(chip.toLowerCase())) return prev;
+            return `${trimmed} • ${chip}`;
+        });
+    };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (!activePartner) return;
         setError(null);
         const floatAmount = parseFloat(amount);
         if (!amount || floatAmount <= 0) {
-            setError("Vui lòng nhập số tiền hợp lệ");
+            setError('Vui lòng nhập số tiền hợp lệ');
             return;
         }
 
@@ -102,231 +186,500 @@ const QuickDebtModal = ({ isOpen, onClose, partner, onSave, initialData = null }
         try {
             let res;
             if (initialData) {
-                // Update mode
                 res = await axios.put(`/api/vouchers/${initialData.id}`, {
                     amount: finalAmount,
                     date,
                     note
                 });
             } else {
-                // Create mode
-                res = await axios.post(`/api/partners/${partner.id}/quick-debt`, {
+                res = await axios.post(`/api/partners/${activePartner.id}/quick-debt`, {
                     amount: finalAmount,
                     date,
                     note
                 });
             }
-            // Broadcast sync for realtime update
             const syncChannel = new BroadcastChannel('pos_data_sync');
-            syncChannel.postMessage({ type: 'PARTNER_UPDATED', partnerId: partner.id });
+            syncChannel.postMessage({ type: 'PARTNER_UPDATED', partnerId: activePartner.id });
             syncChannel.close();
 
             onSave(res.data);
             onClose();
         } catch (err) {
-            setError(err.response?.data?.error || "Có lỗi xảy ra khi ghi nợ");
+            setError(err.response?.data?.error || 'Có lỗi xảy ra khi ghi nợ');
         } finally {
             setLoading(false);
         }
     };
 
+    const isPlus = debtType === 'plus';
+    const numericAmount = parseFloat(amount) || 0;
+    const currentDebt = Number(activePartner?.debt_balance || 0);
+    const oldEditVal = initialData ? Number(initialData.amount || 0) : 0;
+    const baseDebt = initialData ? (currentDebt - oldEditVal) : currentDebt;
+    const projectedDebt = baseDebt + (isPlus ? numericAmount : -numericAmount);
+    const todayStr = getLocalDateString();
+    const isToday = date === todayStr;
+
     return (
         <Portal zIndex={2000000}>
             <AnimatePresence>
-                {isOpen && (
-                    <div className="fixed inset-0 z-[2000000] flex items-center justify-center p-4 select-none" style={{ zIndex: 2000000, contain: 'layout style' }}>
-                        <m.div
-                            {...BACKDROP_MOTION}
-                            onClick={onClose}
-                            className="fixed inset-0 bg-black/50 backdrop-blur-[3px] transform-gpu"
-                            style={BACKDROP_STYLE}
-                        />
-                        <m.div
-                            {...MODAL_CARD_MOTION}
-                            className="bg-[#fbf9f4] dark:bg-[#181512] w-full max-w-sm rounded-3xl shadow-[0_25px_50px_-12px_rgba(0,0,0,0.4)] border-2 border-[#8b6f47]/30 dark:border-[#d4a574]/30 flex flex-col relative z-10 overflow-hidden text-foreground transform-gpu"
-                            style={MODAL_CARD_STYLE}
-                        >
-                <div className="p-5 flex items-center justify-between border-b border-[#8b6f47]/20 dark:border-[#d4a574]/20 bg-transparent relative z-10">
-                    <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 bg-[#8b6f47]/10 dark:bg-[#d4a574]/15 rounded-2xl flex items-center justify-center border border-[#8b6f47]/20 dark:border-[#d4a574]/30 text-[#2d5016] dark:text-[#34d399] shrink-0">
-                            <CreditCard size={20} className="text-[#2d5016] dark:text-[#34d399]" />
-                        </div>
-                        <div className="flex flex-col min-w-0">
-                            <h3 className="text-base font-black text-[#2d5016] dark:text-[#34d399] uppercase tracking-wide leading-tight truncate">
-                                {initialData ? 'Sửa Nợ Sổ Tay' : 'Ghi Nợ Nhanh'}
-                            </h3>
-                            <div className="text-[#8b6f47] dark:text-[#c4a480] text-[10px] font-bold uppercase tracking-wider mt-0.5 flex flex-wrap items-center gap-1.5 leading-tight">
-                                <span className="truncate max-w-[120px]">Khách: <span className="text-foreground font-black">{partner.name}</span></span>
-                                <span className="opacity-30 shrink-0">|</span>
-                                <span className={cn(
-                                    "font-black shrink-0",
-                                    partner.debt_balance > 0 ? "text-rose-500" : "text-emerald-500"
-                                )}>
-                                    DƯ NỢ: {formatNumber(Math.abs(partner.debt_balance))} {partner.debt_balance < 0 && '(DƯ)'}
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className="w-8 h-8 flex items-center justify-center rounded-xl bg-transparent hover:bg-[#8b6f47]/10 dark:hover:bg-[#d4a574]/15 text-[#8b6f47] dark:text-[#c4a480] hover:text-[#2d5016] dark:hover:text-[#34d399] transition-colors shrink-0"
+                {isOpen && activePartner && (
+                    <div
+                        className="fixed inset-0 z-[2000000] flex items-center justify-center p-3.5 sm:p-4 select-none font-sans"
+                        style={{ zIndex: 2000000 }}
                     >
-                        <X size={16} strokeWidth={2.5} />
-                    </button>
-                </div>
+                        {/* Backdrop */}
+                        <m.div
+                            key="quick-debt-backdrop"
+                            {...SMART_BACKDROP_MOTION}
+                            onClick={onClose}
+                            className="fixed inset-0 bg-slate-950/45 dark:bg-black/65 backdrop-blur-[5px] transform-gpu"
+                        />
 
-                <form onSubmit={handleSubmit} className="flex flex-col">
-                    <div className="p-5 space-y-4 bg-transparent">
-                        {error && (
-                            <div className="bg-rose-500/10 text-rose-600 dark:text-rose-400 p-3 rounded-2xl text-xs font-bold border border-rose-500/20">
-                                {error}
+                        {/* Modal Card */}
+                        <m.div
+                            key="quick-debt-card"
+                            {...SMART_CARD_MOTION}
+                            className={cn(
+                                "w-full max-w-[424px] rounded-[24px] flex flex-col relative z-10 overflow-hidden transform-gpu",
+                                isGlassTheme
+                                    ? "border shadow-[0_24px_60px_-14px_rgba(0,0,0,0.38)] text-slate-900 dark:text-white"
+                                    : "bg-[#fcfaf5] dark:bg-[#161412] shadow-[0_24px_56px_-14px_rgba(0,0,0,0.42)] border border-[#8b6f47]/25 dark:border-[#d4a574]/25 text-foreground"
+                            )}
+                            style={cardGlassSurface}
+                        >
+                            {/* Dynamic Top Accent Bar */}
+                            <div className="quick-modal-accent-bar h-[3px] w-full shrink-0">
+                                <div className={cn(
+                                    "h-full w-full transition-colors duration-300",
+                                    isPlus
+                                        ? "bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-600"
+                                        : "bg-gradient-to-r from-amber-500 via-orange-400 to-amber-600"
+                                )} />
                             </div>
-                        )}
 
-                        {/* Debt Type Toggle */}
-                        <div className="flex gap-2 p-1.5 bg-black/[0.03] dark:bg-white/[0.03] rounded-2xl border border-[#8b6f47]/20 dark:border-[#d4a574]/20">
-                            <button
-                                type="button"
-                                onClick={() => setDebtType('plus')}
-                                className={cn(
-                                    "flex-1 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all border",
-                                    debtType === 'plus'
-                                        ? "bg-emerald-600 dark:bg-emerald-500 border-emerald-600 text-white shadow-md shadow-emerald-600/20"
-                                        : "bg-transparent border-transparent text-[#8b6f47] dark:text-[#c4a480] hover:text-[#2d5016] dark:hover:text-[#34d399]"
-                                )}
-                            >
-                                Họ nợ mình (+)
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setDebtType('minus')}
-                                className={cn(
-                                    "flex-1 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all border",
-                                    debtType === 'minus'
-                                        ? "bg-amber-600 dark:bg-amber-500 border-amber-600 text-white shadow-md shadow-amber-600/20"
-                                        : "bg-transparent border-transparent text-[#8b6f47] dark:text-[#c4a480] hover:text-[#2d5016] dark:hover:text-[#34d399]"
-                                )}
-                            >
-                                Mình nợ họ (-)
-                            </button>
-                        </div>
-
-                        {/* Amount Input */}
-                        <div className="relative">
-                            <label className="block text-[10px] font-black uppercase tracking-[0.1em] text-[#8b6f47] dark:text-[#c4a480] mb-2 ml-1 leading-none">
-                                Số tiền ({debtType === 'plus' ? 'Họ nợ thêm' : 'Trả bớt nợ'}) <span className="text-rose-500">*</span>
-                            </label>
-                            <div className="relative">
-                                <input
-                                    autoFocus
-                                    type="text"
-                                    inputMode="numeric"
-                                    required
-                                    className={cn(
-                                        "w-full bg-transparent rounded-2xl px-4 py-4 text-center text-2xl md:text-3xl font-black outline-none border-2 transition-all tabular-nums",
-                                        debtType === 'plus'
-                                            ? "border-emerald-500/30 focus:border-emerald-600 dark:focus:border-emerald-400 focus:ring-4 focus:ring-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                                            : "border-amber-500/30 focus:border-amber-600 dark:focus:border-amber-400 focus:ring-4 focus:ring-amber-500/10 text-amber-600 dark:text-amber-400"
-                                    )}
-                                    placeholder="0"
-                                    value={amount ? formatNumber(parseFloat(amount)) : ''}
-                                    onChange={e => {
-                                        const rawVal = e.target.value.replace(/\D/g, '');
-                                        setAmount(rawVal);
-                                    }}
-                                />
-                            </div>
-                        </div>
-
-                        <div className="relative group/date">
-                            <label className="block text-[10px] font-black uppercase tracking-[0.1em] text-[#8b6f47] dark:text-[#c4a480] mb-2 ml-1 leading-none flex items-center gap-1.5">
-                                <Clock size={12} className="text-[#8b6f47] dark:text-[#c4a480]" />
-                                Ngày nợ (Ngày / Tháng / Năm) <span className="text-rose-500">*</span>
-                            </label>
-                            <div className="flex items-center gap-2 relative bg-transparent p-1.5 rounded-2xl border border-[#8b6f47]/25 dark:border-[#d4a574]/25 focus-within:border-[#8b6f47] dark:focus-within:border-[#d4a574] transition-all">
-                                <div className="flex items-center gap-1.5 flex-1 px-1">
-                                    <input
-                                        ref={dayRef}
-                                        type="text"
-                                        placeholder="DD"
-                                        className="w-10 bg-transparent outline-none font-black text-sm text-center text-[#2d5016] dark:text-[#e2d7c7]"
-                                        value={day}
-                                        onChange={handleDayChange}
-                                        onFocus={e => e.target.select()}
-                                    />
-                                    <span className="text-[#8b6f47]/50 dark:text-[#c4a480]/50 font-bold">/</span>
-                                    <input
-                                        ref={monthRef}
-                                        type="text"
-                                        placeholder="MM"
-                                        className="w-10 bg-transparent outline-none font-black text-sm text-center text-[#2d5016] dark:text-[#e2d7c7]"
-                                        value={month}
-                                        onChange={handleMonthChange}
-                                        onKeyDown={e => handleKeyDown(e, 'month')}
-                                        onFocus={e => e.target.select()}
-                                    />
-                                    <span className="text-[#8b6f47]/50 dark:text-[#c4a480]/50 font-bold">/</span>
-                                    <input
-                                        ref={yearRef}
-                                        type="text"
-                                        placeholder="YYYY"
-                                        className="w-16 bg-transparent outline-none font-black text-sm text-center text-[#2d5016] dark:text-[#e2d7c7]"
-                                        value={year}
-                                        onChange={handleYearChange}
-                                        onKeyDown={e => handleKeyDown(e, 'year')}
-                                        onFocus={e => e.target.select()}
-                                    />
-                                </div>
-                                
-                                <div className="relative shrink-0">
-                                    <input 
-                                        type="date"
-                                        className="absolute inset-0 opacity-0 cursor-pointer z-10"
-                                        value={date}
-                                        onChange={(e) => {
-                                            const newDate = e.target.value;
-                                            if (!newDate) return;
-                                            setDate(newDate);
-                                            const parts = newDate.split('-');
-                                            setYear(parts[0]);
-                                            setMonth(parts[1]);
-                                            setDay(parts[2]);
-                                        }}
-                                    />
-                                    <div className="w-10 h-10 flex items-center justify-center bg-[#8b6f47]/10 dark:bg-[#d4a574]/15 border border-[#8b6f47]/20 dark:border-[#d4a574]/30 rounded-xl text-[#8b6f47] dark:text-[#c4a480] hover:text-[#2d5016] dark:hover:text-[#34d399] transition-all shadow-xs">
-                                        <Calendar size={18} />
+                            {/* Compact Header */}
+                            <div className={cn(
+                                "px-4 py-3 flex items-center justify-between gap-3 border-b relative z-10",
+                                isGlassTheme
+                                    ? "border-black/[0.06] dark:border-white/[0.08] bg-black/[0.015] dark:bg-white/[0.02]"
+                                    : "border-[#8b6f47]/15 dark:border-[#d4a574]/15 bg-[#f7f3ea]/60 dark:bg-white/[0.02]"
+                            )}>
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                    <m.div
+                                        key={debtType}
+                                        initial={{ scale: 0.85, rotate: -8 }}
+                                        animate={{ scale: 1, rotate: 0 }}
+                                        transition={{ type: 'spring', stiffness: 500, damping: 24 }}
+                                        className={cn(
+                                            "w-9 h-9 rounded-xl flex items-center justify-center text-white shadow-sm shrink-0",
+                                            isPlus
+                                                ? "bg-gradient-to-br from-emerald-500 to-teal-600 shadow-emerald-600/20"
+                                                : "bg-gradient-to-br from-amber-500 to-orange-600 shadow-amber-600/20"
+                                        )}
+                                    >
+                                        <CreditCard size={17} strokeWidth={2.2} />
+                                    </m.div>
+                                    <div className="min-w-0">
+                                        <h3 className={cn(
+                                            "text-[15px] font-black tracking-tight leading-tight truncate",
+                                            isGlassTheme ? "text-slate-900 dark:text-white" : "text-[#1b221c] dark:text-[#f5f0e7]"
+                                        )}>
+                                            {initialData ? 'Sửa Nợ Sổ Tay' : 'Ghi Nợ Nhanh'}
+                                        </h3>
+                                        <p className={cn(
+                                            "text-[11px] font-semibold mt-0.5 truncate",
+                                            isGlassTheme ? "text-slate-500 dark:text-slate-400" : "text-[#7a6b55] dark:text-[#c4b49a]"
+                                        )}>
+                                            Khách: <span className={cn("font-black", isGlassTheme ? "text-slate-800 dark:text-slate-100" : "text-[#1b221c] dark:text-[#f5f0e7]")}>{activePartner.name}</span>
+                                        </p>
                                     </div>
                                 </div>
+                                <button
+                                    type="button"
+                                    onClick={onClose}
+                                    className={cn(
+                                        "w-8 h-8 flex items-center justify-center rounded-full transition-all duration-200 hover:rotate-90 active:scale-90 shrink-0 cursor-pointer border",
+                                        isGlassTheme
+                                            ? "bg-black/[0.04] dark:bg-white/[0.06] border-transparent hover:bg-rose-500/15 hover:text-rose-500 text-slate-500 dark:text-slate-400"
+                                            : "bg-white/80 dark:bg-white/[0.05] border-[#8b6f47]/20 dark:border-[#d4a574]/20 hover:bg-rose-500/12 hover:text-rose-600 text-[#6e5d45] dark:text-[#c4b49a]"
+                                    )}
+                                    title="Đóng (Esc)"
+                                >
+                                    <X size={15} strokeWidth={2.4} />
+                                </button>
                             </div>
-                        </div>
 
-                        <div>
-                            <label className="block text-[10px] font-black uppercase tracking-[0.1em] text-[#8b6f47] dark:text-[#c4a480] mb-2 ml-1 leading-none">Ghi chú</label>
-                            <textarea
-                                rows="2"
-                                placeholder="Ghi chú chi tiết..."
-                                className="w-full bg-transparent border border-[#8b6f47]/25 dark:border-[#d4a574]/25 rounded-2xl px-5 py-3 outline-none focus:ring-4 focus:ring-[#8b6f47]/10 focus:border-[#8b6f47] dark:focus:border-[#d4a574] font-bold text-sm text-[#2d5016] dark:text-[#e2d7c7] placeholder-[#8b6f47]/40 dark:placeholder-[#c4a480]/40 transition-all resize-none"
-                                value={note}
-                                onChange={(e) => setNote(e.target.value)}
-                            />
-                        </div>
-                    </div>
+                            <form onSubmit={handleSubmit} className="flex flex-col">
+                                <div className="p-4 space-y-3">
+                                    <AnimatePresence mode="popLayout">
+                                        {error && (
+                                            <m.div
+                                                key="qd-err"
+                                                initial={{ opacity: 0, y: -6, scale: 0.97 }}
+                                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                                exit={{ opacity: 0, y: -6, scale: 0.97 }}
+                                                className="bg-rose-500/10 text-rose-600 dark:text-rose-400 px-3 py-2 rounded-xl text-xs font-bold border border-rose-500/20"
+                                            >
+                                                {error}
+                                            </m.div>
+                                        )}
+                                    </AnimatePresence>
 
-                    <div className="p-5 border-t border-[#8b6f47]/20 dark:border-[#d4a574]/20 bg-transparent rounded-b-3xl">
-                        <button
-                            type="submit"
-                            disabled={loading || !amount}
-                            className={cn(
-                                "w-full py-3.5 text-white font-black rounded-2xl uppercase tracking-wider transition-all flex items-center justify-center disabled:opacity-50 shadow-lg cursor-pointer active:scale-[0.99]",
-                                debtType === 'plus' ? "bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20" : "bg-amber-600 hover:bg-amber-700 shadow-amber-600/20"
-                            )}
-                        >
-                            {loading ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : 'LƯU NỢ NHANH'}
-                        </button>
-                    </div>
-                </form>
-            </m.div>
+                                    {/* Animated Sliding Segmented Control */}
+                                    <div className={cn(
+                                        "relative grid grid-cols-2 p-1 rounded-xl border",
+                                        isGlassTheme
+                                            ? "bg-black/[0.04] dark:bg-white/[0.05] border-black/[0.06] dark:border-white/[0.08]"
+                                            : "bg-[#f3eee4] dark:bg-white/[0.05] border-[#8b6f47]/15 dark:border-[#d4a574]/18"
+                                    )}>
+                                        {[
+                                            { id: 'plus', label: 'Họ nợ mình (+)', activeClass: 'bg-gradient-to-r from-emerald-600 to-teal-600 shadow-sm shadow-emerald-600/25' },
+                                            { id: 'minus', label: 'Mình nợ họ (-)', activeClass: 'bg-gradient-to-r from-amber-600 to-orange-600 shadow-sm shadow-amber-600/25' },
+                                        ].map((item) => {
+                                            const active = debtType === item.id;
+                                            return (
+                                                <button
+                                                    key={item.id}
+                                                    type="button"
+                                                    onClick={() => setDebtType(item.id)}
+                                                    className={cn(
+                                                        "relative py-1.5 rounded-lg text-[11.5px] font-black uppercase tracking-wider transition-colors cursor-pointer z-10",
+                                                        active
+                                                            ? "text-white"
+                                                            : isGlassTheme
+                                                                ? "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                                                                : "text-[#6e5d45] dark:text-[#c4b49a] hover:text-[#1b221c] dark:hover:text-white"
+                                                    )}
+                                                >
+                                                    {active && (
+                                                        <m.div
+                                                            layoutId="quick-debt-type-pill"
+                                                            transition={{ type: 'spring', stiffness: 520, damping: 34 }}
+                                                            className={cn("absolute inset-0 rounded-lg -z-10", item.activeClass)}
+                                                        />
+                                                    )}
+                                                    {item.label}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+
+                                    {/* Live Before -> After Debt Preview Card */}
+                                    <div className={cn(
+                                        "rounded-xl px-3.5 py-2.5 border",
+                                        isGlassTheme
+                                            ? "bg-white/55 dark:bg-white/[0.04] border-black/[0.07] dark:border-white/[0.08]"
+                                            : "bg-white/85 dark:bg-white/[0.035] border-[#8b6f47]/18 dark:border-[#d4a574]/18"
+                                    )}>
+                                        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+                                            <div className="min-w-0">
+                                                <div className={cn(
+                                                    "text-[9.5px] font-extrabold uppercase tracking-wider",
+                                                    isGlassTheme ? "text-slate-400" : "text-[#8b7a62] dark:text-[#b7a589]"
+                                                )}>
+                                                    Dư nợ hiện tại
+                                                </div>
+                                                <div className={cn(
+                                                    "text-[14px] font-black tabular-nums truncate mt-0.5 leading-snug",
+                                                    baseDebt > 0 ? "text-rose-600 dark:text-rose-400" : isGlassTheme ? "text-slate-800 dark:text-slate-100" : "text-[#1b221c] dark:text-[#f5f0e7]"
+                                                )}>
+                                                    {formatNumber(Math.abs(baseDebt))} <span className="text-[11px] font-bold opacity-75">đ</span>
+                                                </div>
+                                                <div className={cn(
+                                                    "text-[10px] font-bold truncate",
+                                                    baseDebt > 0 ? "text-rose-500" : baseDebt < 0 ? "text-emerald-600 dark:text-emerald-400" : "text-slate-400"
+                                                )}>
+                                                    {baseDebt > 0 ? 'Khách nợ' : baseDebt < 0 ? 'Mình nợ (Dư)' : 'Không có nợ'}
+                                                </div>
+                                            </div>
+
+                                            <div className={cn(
+                                                "w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-colors border",
+                                                numericAmount > 0
+                                                    ? isPlus
+                                                        ? "bg-emerald-500/12 border-emerald-500/25 text-emerald-600 dark:text-emerald-400"
+                                                        : "bg-amber-500/12 border-amber-500/25 text-amber-600 dark:text-amber-400"
+                                                    : "bg-black/[0.03] dark:bg-white/[0.05] border-black/[0.06] dark:border-white/[0.08] text-slate-400"
+                                            )}>
+                                                <ArrowRight size={13} strokeWidth={2.5} />
+                                            </div>
+
+                                            <div className="min-w-0 text-right">
+                                                <div className={cn(
+                                                    "text-[9.5px] font-extrabold uppercase tracking-wider",
+                                                    isGlassTheme ? "text-slate-400" : "text-[#8b7a62] dark:text-[#b7a589]"
+                                                )}>
+                                                    Sau ghi nợ
+                                                </div>
+                                                <div className={cn(
+                                                    "text-[14px] font-black tabular-nums truncate mt-0.5 leading-snug transition-colors",
+                                                    projectedDebt > 0 ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400"
+                                                )}>
+                                                    {formatNumber(Math.abs(projectedDebt))} <span className="text-[11px] font-bold opacity-75">đ</span>
+                                                </div>
+                                                <div className={cn(
+                                                    "text-[10px] font-bold truncate",
+                                                    projectedDebt === 0
+                                                        ? "text-emerald-600 dark:text-emerald-400"
+                                                        : projectedDebt > 0
+                                                            ? "text-rose-500"
+                                                            : "text-amber-600 dark:text-amber-400"
+                                                )}>
+                                                    {projectedDebt === 0 ? 'Hết nợ ✓' : projectedDebt > 0 ? 'Khách nợ' : 'Mình nợ'}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Hero Amount Input + Quick Chips */}
+                                    <div className="space-y-1.5">
+                                        <label className={cn(
+                                            "block text-[10px] font-black uppercase tracking-[0.08em] px-0.5 leading-none",
+                                            isGlassTheme ? "text-slate-500 dark:text-slate-400" : "text-[#6e5d45] dark:text-[#c4b49a]"
+                                        )}>
+                                            Số tiền ({isPlus ? 'Họ nợ thêm' : 'Mình nợ / Trả bớt'}) <span className="text-rose-500">*</span>
+                                        </label>
+
+                                        {/* Wrapper owns border & focus ring so global transparent-input rules never hide it */}
+                                        <div className={cn(
+                                            "relative flex items-center h-[54px] rounded-xl border-2 px-3 transition-all",
+                                            isGlassTheme
+                                                ? "bg-white/80 dark:bg-black/25"
+                                                : "bg-white dark:bg-[#1e1b18]",
+                                            isPlus
+                                                ? "border-emerald-500/30 focus-within:border-emerald-500 dark:focus-within:border-emerald-400 focus-within:ring-4 focus-within:ring-emerald-500/12"
+                                                : "border-amber-500/30 focus-within:border-amber-500 dark:focus-within:border-amber-400 focus-within:ring-4 focus-within:ring-amber-500/12"
+                                        )}>
+                                            <input
+                                                ref={amountRef}
+                                                type="text"
+                                                inputMode="numeric"
+                                                required
+                                                className={cn(
+                                                    "w-full h-full bg-transparent border-0 outline-none text-right pr-2 text-[26px] leading-none font-black tabular-nums placeholder:text-slate-300 dark:placeholder:text-slate-600",
+                                                    isPlus
+                                                        ? "text-emerald-700 dark:text-emerald-400"
+                                                        : "text-amber-600 dark:text-amber-400"
+                                                )}
+                                                placeholder="0"
+                                                value={amount ? formatNumber(parseFloat(amount)) : ''}
+                                                onChange={(e) => {
+                                                    const rawVal = e.target.value.replace(/\D/g, '');
+                                                    setAmount(rawVal);
+                                                }}
+                                            />
+                                            {amount ? (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => { setAmount(''); amountRef.current?.focus(); }}
+                                                    className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 bg-black/[0.05] dark:bg-white/[0.08] text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                                                    title="Xóa số tiền"
+                                                >
+                                                    <Trash2 size={13} />
+                                                </button>
+                                            ) : (
+                                                <span className={cn(
+                                                    "shrink-0 px-2 py-1 rounded-md text-[11px] font-black pointer-events-none select-none",
+                                                    isPlus
+                                                        ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                                                        : "bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                                                )}>
+                                                    đ
+                                                </span>
+                                            )}
+                                        </div>
+
+                                        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                                            {QUICK_ADD_AMOUNTS.map((chip) => (
+                                                <button
+                                                    key={chip.label}
+                                                    type="button"
+                                                    onClick={() => handleQuickAdd(chip.value)}
+                                                    className={cn(
+                                                        "px-2 py-1 rounded-lg text-[10.5px] font-extrabold tabular-nums transition-all active:scale-95 cursor-pointer border",
+                                                        isGlassTheme
+                                                            ? "bg-white/60 dark:bg-white/[0.06] hover:bg-primary/10 hover:border-primary/30 text-slate-700 dark:text-slate-200 border-black/[0.07] dark:border-white/[0.09]"
+                                                            : "bg-white dark:bg-white/[0.05] hover:bg-black/[0.04] text-[#2c251b] dark:text-[#e5dac8] border-[#8b6f47]/20 dark:border-[#d4a574]/20"
+                                                    )}
+                                                >
+                                                    {chip.label}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    {/* Compact Date Row with Today / Yesterday shortcuts */}
+                                    <div className="flex items-center gap-2">
+                                        <div className={cn(
+                                            "flex items-center gap-1 relative px-2.5 rounded-xl border transition-all flex-1 h-[38px]",
+                                            isGlassTheme
+                                                ? "bg-white/60 dark:bg-white/[0.05] border-black/[0.08] dark:border-white/[0.1] focus-within:border-primary"
+                                                : "bg-white dark:bg-[#1e1b18] border-[#8b6f47]/22 dark:border-[#d4a574]/22 focus-within:border-[#8b6f47]"
+                                        )}>
+                                            <div className="flex items-center gap-0.5 flex-1">
+                                                <input
+                                                    ref={dayRef}
+                                                    type="text"
+                                                    placeholder="DD"
+                                                    className={cn(
+                                                        "w-6 bg-transparent border-0 outline-none font-black text-xs text-center font-mono",
+                                                        isGlassTheme ? "text-slate-900 dark:text-white" : "text-[#1b221c] dark:text-[#f5f0e7]"
+                                                    )}
+                                                    value={day}
+                                                    onChange={handleDayChange}
+                                                    onFocus={e => e.target.select()}
+                                                />
+                                                <span className="text-slate-400 text-xs font-bold">/</span>
+                                                <input
+                                                    ref={monthRef}
+                                                    type="text"
+                                                    placeholder="MM"
+                                                    className={cn(
+                                                        "w-6 bg-transparent border-0 outline-none font-black text-xs text-center font-mono",
+                                                        isGlassTheme ? "text-slate-900 dark:text-white" : "text-[#1b221c] dark:text-[#f5f0e7]"
+                                                    )}
+                                                    value={month}
+                                                    onChange={handleMonthChange}
+                                                    onKeyDown={e => handleKeyDown(e, 'month')}
+                                                    onFocus={e => e.target.select()}
+                                                />
+                                                <span className="text-slate-400 text-xs font-bold">/</span>
+                                                <input
+                                                    ref={yearRef}
+                                                    type="text"
+                                                    placeholder="YYYY"
+                                                    className={cn(
+                                                        "w-11 bg-transparent border-0 outline-none font-black text-xs text-center font-mono",
+                                                        isGlassTheme ? "text-slate-900 dark:text-white" : "text-[#1b221c] dark:text-[#f5f0e7]"
+                                                    )}
+                                                    value={year}
+                                                    onChange={handleYearChange}
+                                                    onKeyDown={e => handleKeyDown(e, 'year')}
+                                                    onFocus={e => e.target.select()}
+                                                />
+                                            </div>
+
+                                            <div className="relative shrink-0">
+                                                <input
+                                                    type="date"
+                                                    className="absolute inset-0 opacity-0 cursor-pointer z-10"
+                                                    value={date}
+                                                    onChange={(e) => {
+                                                        const newDate = e.target.value;
+                                                        if (!newDate) return;
+                                                        setDate(newDate);
+                                                        const parts = newDate.split('-');
+                                                        setYear(parts[0]);
+                                                        setMonth(parts[1]);
+                                                        setDay(parts[2]);
+                                                    }}
+                                                />
+                                                <div className={cn(
+                                                    "w-6 h-6 flex items-center justify-center rounded-lg transition-colors cursor-pointer",
+                                                    isGlassTheme
+                                                        ? "bg-black/[0.04] dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 hover:text-primary"
+                                                        : "bg-[#f3eee4] dark:bg-white/[0.06] text-[#7a684a] dark:text-[#d4bf96]"
+                                                )}>
+                                                    <Calendar size={13} />
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <button
+                                            type="button"
+                                            onClick={() => applyDateOffset(0)}
+                                            className={cn(
+                                                "h-[38px] px-2.5 rounded-xl text-[10.5px] font-black uppercase tracking-wider border transition-all cursor-pointer active:scale-95 shrink-0",
+                                                isToday
+                                                    ? isPlus
+                                                        ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
+                                                        : "bg-amber-600 text-white border-amber-600 shadow-xs"
+                                                    : isGlassTheme
+                                                        ? "bg-white/60 dark:bg-white/[0.05] text-slate-500 dark:text-slate-300 border-black/[0.08] dark:border-white/[0.1] hover:text-primary"
+                                                        : "bg-white dark:bg-white/[0.05] text-[#6e5d45] dark:text-[#c4b49a] border-[#8b6f47]/22 dark:border-[#d4a574]/22 hover:bg-black/[0.03]"
+                                            )}
+                                        >
+                                            Hôm nay
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => applyDateOffset(-1)}
+                                            className={cn(
+                                                "h-[38px] px-2.5 rounded-xl text-[10.5px] font-black uppercase tracking-wider border transition-all cursor-pointer active:scale-95 shrink-0",
+                                                isGlassTheme
+                                                    ? "bg-white/60 dark:bg-white/[0.05] text-slate-500 dark:text-slate-300 border-black/[0.08] dark:border-white/[0.1] hover:text-primary"
+                                                    : "bg-white dark:bg-white/[0.05] text-[#6e5d45] dark:text-[#c4b49a] border-[#8b6f47]/22 dark:border-[#d4a574]/22 hover:bg-black/[0.03]"
+                                            )}
+                                        >
+                                            Hôm qua
+                                        </button>
+                                    </div>
+
+                                    {/* Smart Note with 1-tap Chips */}
+                                    <div className="space-y-1.5">
+                                        <div className="flex flex-wrap items-center gap-1">
+                                            {(DEBT_NOTE_CHIPS[debtType] || DEBT_NOTE_CHIPS.plus).map((chip) => (
+                                                <button
+                                                    key={chip}
+                                                    type="button"
+                                                    onClick={() => handleAppendNoteChip(chip)}
+                                                    className={cn(
+                                                        "px-2 py-0.5 rounded-md text-[10px] font-bold transition-all active:scale-95 cursor-pointer border",
+                                                        isGlassTheme
+                                                            ? "bg-black/[0.03] dark:bg-white/[0.05] border-black/[0.06] dark:border-white/[0.08] hover:bg-primary/12 hover:text-primary text-slate-600 dark:text-slate-300"
+                                                            : "bg-[#f3eee4] dark:bg-white/[0.05] border-[#8b6f47]/15 dark:border-[#d4a574]/15 hover:bg-[#e8e0cf] dark:hover:bg-white/[0.1] text-[#6e5d45] dark:text-[#c4b49a]"
+                                                    )}
+                                                >
+                                                    + {chip}
+                                                </button>
+                                            ))}
+                                        </div>
+                                        <textarea
+                                            rows="2"
+                                            placeholder="Ghi chú chi tiết..."
+                                            className={cn(
+                                                "w-full border rounded-xl px-3.5 py-2 outline-none focus:ring-3 font-semibold text-xs transition-all resize-none leading-relaxed",
+                                                isGlassTheme
+                                                    ? "bg-white/60 dark:bg-white/[0.05] border-black/[0.08] dark:border-white/[0.1] focus:ring-primary/15 focus:border-primary text-slate-900 dark:text-white placeholder:text-slate-400"
+                                                    : "bg-white dark:bg-[#1e1b18] border-[#8b6f47]/22 dark:border-[#d4a574]/22 focus:ring-[#8b6f47]/12 focus:border-[#8b6f47] text-[#1b221c] dark:text-[#f5f0e7] placeholder:text-[#9c8c75]"
+                                            )}
+                                            value={note}
+                                            onChange={(e) => setNote(e.target.value)}
+                                        />
+                                    </div>
+                                </div>
+
+                                {/* Smart Action Footer */}
+                                <div className={cn(
+                                    "px-4 py-3 border-t rounded-b-[inherit]",
+                                    isGlassTheme
+                                        ? "border-black/[0.06] dark:border-white/[0.08] bg-black/[0.015] dark:bg-white/[0.02]"
+                                        : "border-[#8b6f47]/15 dark:border-[#d4a574]/15 bg-[#f7f3ea]/60 dark:bg-white/[0.02]"
+                                )}>
+                                    <button
+                                        type="submit"
+                                        disabled={loading || !amount}
+                                        className={cn(
+                                            "w-full h-11 font-black text-[12px] rounded-xl uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]",
+                                            "disabled:cursor-not-allowed disabled:bg-none disabled:bg-slate-200 disabled:dark:bg-white/[0.08] disabled:text-slate-500 disabled:dark:text-slate-400 disabled:shadow-none disabled:border disabled:border-black/[0.06] disabled:dark:border-white/[0.08]",
+                                            "text-white shadow-md",
+                                            isPlus
+                                                ? "bg-gradient-to-r from-emerald-600 to-teal-600 hover:brightness-105 shadow-emerald-600/25"
+                                                : "bg-gradient-to-r from-amber-600 to-orange-600 hover:brightness-105 shadow-amber-600/25"
+                                        )}
+                                    >
+                                        {loading ? (
+                                            <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                                        ) : numericAmount > 0 ? (
+                                            <span>{initialData ? 'Cập nhật' : 'Lưu nợ'} • {isPlus ? '+' : '-'}{formatNumber(numericAmount)} đ</span>
+                                        ) : (
+                                            <span>{initialData ? 'Lưu thay đổi' : 'Lưu nợ nhanh'}</span>
+                                        )}
+                                    </button>
+                                </div>
+                            </form>
+                        </m.div>
                     </div>
                 )}
             </AnimatePresence>

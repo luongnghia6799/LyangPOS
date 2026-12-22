@@ -177,7 +177,7 @@ const MascotWatermarkCustomizer = React.memo(function MascotWatermarkCustomizer(
                     "py-1.5 px-2 rounded-lg border text-center transition-all cursor-pointer text-[10px] font-black",
                     pos === item.id
                       ? "bg-[#8b6f47] dark:bg-emerald-600 text-white shadow-xs border-[#8b6f47] dark:border-emerald-500"
-                      : "bg-white dark:bg-[#06140e] border-[#8b6f47]/15 dark:border-white/5 text-slate-700 dark:text-slate-300 hover:border-[#8b6f47]/40"
+                      : "bg-white dark:bg-[#06140e] border-[#8b6f47]/15 dark:border-white/5 text-slate-700 dark:text-slate-300 hover:border-primary/40"
                   )}
                 >
                   {item.label}
@@ -291,7 +291,7 @@ const MascotWatermarkCustomizer = React.memo(function MascotWatermarkCustomizer(
         <button
           type="button"
           onClick={onClose}
-          className="w-full py-2 bg-[#2d5016] dark:bg-emerald-600 hover:bg-[#234011] dark:hover:bg-emerald-700 text-white rounded-xl font-black text-xs uppercase tracking-wider shadow-sm transition-all cursor-pointer text-center"
+          className="w-full py-2 bg-[#2d5016] dark:bg-emerald-600 hover:bg-primary dark:hover:bg-emerald-700 text-white rounded-xl font-black text-xs uppercase tracking-wider shadow-sm transition-all cursor-pointer text-center"
         >
           Xong / Đóng bảng
         </button>

@@ -71,7 +71,7 @@ export default function QuickRowDeletePrompt({
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-full hover:bg-[#8b6f47]/10 dark:hover:bg-white/10 transition-colors text-[#8b6f47] dark:text-[#A79D8E] hover:text-[#3B3224] dark:hover:text-white cursor-pointer active:scale-95"
+              className="p-1.5 rounded-full hover:bg-primary/10 dark:hover:bg-white/10 transition-colors text-[#8b6f47] dark:text-[#A79D8E] hover:text-[#3B3224] dark:hover:text-white cursor-pointer active:scale-95"
               title="Đóng (Esc)"
             >
               <X size={16} />

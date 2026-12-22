@@ -1,145 +1,237 @@
-import React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Phone, MapPin, Receipt, FileText, Edit3, CreditCard } from 'lucide-react';
-import { formatNumber } from '../../lib/utils';
+import React, { useRef } from 'react';
+import { m, AnimatePresence } from 'framer-motion';
+import {
+    Phone, MapPin, Receipt, FileText, Edit3, CreditCard,
+    CheckCircle2, AlertCircle, Wallet
+} from 'lucide-react';
+import { cn, formatNumber } from '../../lib/utils';
+import { useCardGlassStyle, useGlassTheme } from '../../utils/cardGlassStyle';
+
+const formatPhoneReadable = (raw) => {
+    if (!raw) return '';
+    const digits = String(raw).replace(/\D/g, '');
+    if (digits.length === 10 || digits.length === 11) {
+        return `${digits.slice(0, 4)} ${digits.slice(4, 7)} ${digits.slice(7)}`;
+    }
+    return raw;
+};
+
+const getInitials = (name) => {
+    if (!name) return '?';
+    const parts = String(name).trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+};
 
 export const PartnerInfoHoverCard = React.memo(({ partner, isVisible, position = 'bottom' }) => {
-    if (!partner || !isVisible) return null;
+    const isGlassTheme = useGlassTheme();
+    const rawGlass = useCardGlassStyle({ opacityScale: 1.5, includeGlow: false });
+    const isDarkDoc = typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
 
-    const isCustomer = partner.is_customer !== false;
-    const isSupplier = Boolean(partner.is_supplier);
-    const debt = partner.debt_balance || 0;
+    // Keep last valid partner so AnimatePresence plays full exit animation
+    const lastPartnerRef = useRef(partner);
+    if (partner) lastPartnerRef.current = partner;
+    const p = partner || lastPartnerRef.current;
+
+    const glassCardStyle = isGlassTheme
+        ? {
+            backgroundColor: rawGlass.backgroundColor || (isDarkDoc ? 'rgba(14, 20, 17, 0.90)' : 'rgba(255, 255, 255, 0.90)'),
+            ...(rawGlass.backgroundImage ? { backgroundImage: rawGlass.backgroundImage } : {}),
+            borderColor: rawGlass.borderColor || (isDarkDoc ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.09)'),
+            boxShadow: rawGlass.boxShadow || (isDarkDoc
+                ? '0 20px 48px -14px rgba(0,0,0,0.75), inset 0 1px 0 rgba(255,255,255,0.1)'
+                : '0 18px 44px -14px rgba(15,23,42,0.16), 0 4px 14px -4px rgba(0,0,0,0.06), inset 0 1px 0 rgba(255,255,255,0.95)'),
+            backdropFilter: rawGlass.backdropFilter || 'blur(20px) saturate(160%)',
+            WebkitBackdropFilter: rawGlass.WebkitBackdropFilter || 'blur(20px) saturate(160%)',
+        }
+        : undefined;
+
+    const show = Boolean(isVisible && p);
+
+    const isCustomer = p?.is_customer !== false;
+    const isSupplier = Boolean(p?.is_supplier);
+    const debt = Number(p?.debt_balance || 0);
 
     let partnerTypeLabel = 'Khách hàng';
-    let partnerTypeClass = 'bg-emerald-500/15 border-emerald-500/30 text-emerald-700 dark:text-emerald-400';
+    let partnerTypeClass = 'bg-emerald-500/12 border-emerald-500/25 text-emerald-700 dark:text-emerald-300';
+    let avatarGradient = 'from-emerald-500 to-teal-600';
     if (isCustomer && isSupplier) {
         partnerTypeLabel = 'KH & NCC';
-        partnerTypeClass = 'bg-blue-500/15 border-blue-500/30 text-blue-700 dark:text-blue-400';
+        partnerTypeClass = 'bg-blue-500/12 border-blue-500/25 text-blue-700 dark:text-blue-300';
+        avatarGradient = 'from-blue-500 to-indigo-600';
     } else if (!isCustomer && isSupplier) {
         partnerTypeLabel = 'Nhà cung cấp';
-        partnerTypeClass = 'bg-amber-500/15 border-amber-500/30 text-amber-700 dark:text-amber-400';
+        partnerTypeClass = 'bg-amber-500/12 border-amber-500/25 text-amber-700 dark:text-amber-300';
+        avatarGradient = 'from-amber-500 to-orange-600';
     }
+
+    const hasContactInfo = Boolean(p?.phone || p?.cccd || p?.address || p?.tax_code || p?.note);
 
     return (
         <AnimatePresence>
-            <motion.div
-                initial={{ opacity: 0, y: position === 'top' ? -6 : 6, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: position === 'top' ? -6 : 6, scale: 0.96 }}
-                transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
-                className={`absolute ${position === 'top' ? 'bottom-full mb-2' : 'top-full mt-2'} left-0 w-72 md:w-80 z-[4500] pointer-events-none select-none`}
-            >
-                <div className="dropdown-premium  border border-[#8b6f47]/30 dark:border-white/10 p-3.5 rounded-2xl !relative text-foreground flex flex-col gap-2.5 shadow-xl">
-                    
-                    {/* Header: Name + Badge */}
-                    <div className="flex items-center justify-between gap-2 border-b border-slate-200/60 dark:border-slate-800/80 pb-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                            <h4 className="text-sm font-black text-foreground uppercase tracking-tight truncate" title={partner.name}>
-                                {partner.name}
-                            </h4>
-                            {partner.code && (
-                                <span className="text-[10px] font-mono text-muted-foreground opacity-70 shrink-0">
-                                    #{partner.code}
-                                </span>
-                            )}
-                        </div>
-                        <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider border shrink-0 ${partnerTypeClass}`}>
-                            {partnerTypeLabel}
-                        </span>
-                    </div>
-
-                    {/* Contact Details */}
-                    <div className="space-y-1.5 text-xs">
-                        {/* Phone */}
-                        <div className="flex items-center gap-2 text-foreground/90">
-                            <div className="w-5 h-5 rounded-md bg-emerald-500/10 dark:bg-emerald-500/20 text-[#059669] dark:text-emerald-400 flex items-center justify-center shrink-0">
-                                <Phone size={11} strokeWidth={2.5} />
+            {show && (
+                <m.div
+                    key="partner-hover-card"
+                    initial={{ opacity: 0, y: position === 'top' ? 8 : -8, scale: 0.95 }}
+                    animate={{
+                        opacity: 1,
+                        y: 0,
+                        scale: 1,
+                        transition: { type: 'spring', stiffness: 480, damping: 32, mass: 0.75 },
+                    }}
+                    exit={{
+                        opacity: 0,
+                        y: position === 'top' ? 5 : -5,
+                        scale: 0.96,
+                        transition: { duration: 0.13, ease: [0.4, 0, 1, 1] },
+                    }}
+                    style={{ willChange: 'transform, opacity' }}
+                    className={cn(
+                        "absolute left-0 w-[280px] sm:w-[296px] z-[4500] pointer-events-none select-none font-sans transform-gpu",
+                        position === 'top' ? "bottom-full mb-2" : "top-full mt-2"
+                    )}
+                >
+                    <div
+                        style={glassCardStyle}
+                        className={cn(
+                            "rounded-2xl border p-3 flex flex-col gap-2 overflow-hidden",
+                            isGlassTheme
+                                ? "text-slate-900 dark:text-white"
+                                : "dropdown-premium border-[#8b6f47]/30 dark:border-white/10 text-foreground shadow-xl"
+                        )}
+                    >
+                        {/* Compact Single-Row Header */}
+                        <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                                <div className={cn(
+                                    "w-7 h-7 rounded-lg bg-gradient-to-br text-white font-black text-[10.5px] flex items-center justify-center shadow-xs shrink-0",
+                                    avatarGradient
+                                )}>
+                                    {getInitials(p.name)}
+                                </div>
+                                <div className="flex items-baseline gap-1.5 min-w-0">
+                                    <h4 className={cn(
+                                        "text-[13px] font-black uppercase tracking-tight truncate leading-none",
+                                        isGlassTheme ? "text-slate-900 dark:text-white" : "text-foreground"
+                                    )}>
+                                        {p.name}
+                                    </h4>
+                                    {p.code && (
+                                        <span className="text-[9.5px] font-mono font-bold text-slate-400 shrink-0">
+                                            #{p.code}
+                                        </span>
+                                    )}
+                                </div>
                             </div>
-                            <span className="font-bold text-[11px] text-foreground">
-                                {partner.phone || <span className="text-muted-foreground italic font-normal">Chưa có số điện thoại</span>}
+                            <span className={cn(
+                                "px-1.5 py-0.5 rounded-md text-[8.5px] font-black uppercase tracking-wider border shrink-0",
+                                partnerTypeClass
+                            )}>
+                                {partnerTypeLabel}
                             </span>
                         </div>
 
-                        {/* CCCD / ID Card */}
-                        <div className="flex items-center gap-2 text-foreground/90">
-                            <div className="w-5 h-5 rounded-md bg-indigo-500/10 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                                <CreditCard size={11} strokeWidth={2.5} />
-                            </div>
-                            <span className="font-mono text-[11px]">
-                                {partner.cccd ? (
-                                    <>CCCD: <strong className="text-foreground tracking-wider">{partner.cccd}</strong></>
+                        {/* Compact Debt Strip */}
+                        <div className={cn(
+                            "rounded-xl px-2.5 py-1.5 border flex items-center justify-between gap-2",
+                            debt > 0
+                                ? "bg-rose-500/[0.08] dark:bg-rose-500/[0.12] border-rose-500/20"
+                                : debt < 0
+                                    ? "bg-emerald-500/[0.08] dark:bg-emerald-500/[0.12] border-emerald-500/20"
+                                    : "bg-black/[0.03] dark:bg-white/[0.05] border-black/[0.06] dark:border-white/[0.08]"
+                        )}>
+                            <div className="flex items-center gap-1.5 min-w-0">
+                                {debt > 0 ? (
+                                    <AlertCircle size={13} strokeWidth={2.5} className="text-rose-500 shrink-0" />
+                                ) : debt < 0 ? (
+                                    <Wallet size={13} strokeWidth={2.5} className="text-emerald-500 shrink-0" />
                                 ) : (
-                                    <span className="text-muted-foreground italic font-normal">Chưa có CCCD</span>
+                                    <CheckCircle2 size={13} strokeWidth={2.5} className="text-emerald-500 shrink-0" />
                                 )}
-                            </span>
-                        </div>
-
-                        {/* Address */}
-                        <div className="flex items-start gap-2 text-foreground/90">
-                            <div className="w-5 h-5 rounded-md bg-blue-500/10 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 mt-0.5">
-                                <MapPin size={11} strokeWidth={2.5} />
-                            </div>
-                            <span className="font-medium text-[11px] leading-snug line-clamp-2">
-                                {partner.address || <span className="text-muted-foreground italic font-normal">Chưa có địa chỉ</span>}
-                            </span>
-                        </div>
-
-                        {/* Tax Code */}
-                        {partner.tax_code && (
-                            <div className="flex items-center gap-2 text-foreground/90">
-                                <div className="w-5 h-5 rounded-md bg-purple-500/10 dark:bg-purple-500/20 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
-                                    <Receipt size={11} strokeWidth={2.5} />
-                                </div>
-                                <span className="font-mono text-[10px]">
-                                    MST: <strong className="text-foreground">{partner.tax_code}</strong>
+                                <span className={cn(
+                                    "text-[10px] font-extrabold uppercase tracking-wider truncate",
+                                    debt > 0
+                                        ? "text-rose-600 dark:text-rose-400"
+                                        : debt < 0
+                                            ? "text-emerald-600 dark:text-emerald-400"
+                                            : "text-slate-500 dark:text-slate-400"
+                                )}>
+                                    {debt > 0 ? 'Đang nợ' : debt < 0 ? 'Còn dư' : 'Sạch nợ'}
                                 </span>
+                            </div>
+                            <div className={cn(
+                                "text-[13.5px] font-black tabular-nums tracking-tight leading-none shrink-0",
+                                debt > 0
+                                    ? "text-rose-600 dark:text-rose-400"
+                                    : debt < 0
+                                        ? "text-emerald-600 dark:text-emerald-400"
+                                        : isGlassTheme ? "text-slate-700 dark:text-slate-200" : "text-foreground"
+                            )}>
+                                {formatNumber(Math.abs(debt))}<span className="text-[10.5px] font-bold ml-0.5">đ</span>
+                            </div>
+                        </div>
+
+                        {/* Clean Borderless Contact Details */}
+                        {hasContactInfo && (
+                            <div className="space-y-1 px-0.5 text-[11px]">
+                                {p.phone && (
+                                    <div className="flex items-center gap-2">
+                                        <Phone size={11.5} strokeWidth={2.4} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+                                        <span className="font-bold tabular-nums tracking-wide">
+                                            {formatPhoneReadable(p.phone)}
+                                        </span>
+                                    </div>
+                                )}
+                                {p.cccd && (
+                                    <div className="flex items-center gap-2">
+                                        <CreditCard size={11.5} strokeWidth={2.4} className="text-indigo-500 dark:text-indigo-400 shrink-0" />
+                                        <span className="font-mono text-[10.5px] text-slate-500 dark:text-slate-400">
+                                            CCCD: <strong className={cn("font-black tracking-wider", isGlassTheme ? "text-slate-800 dark:text-slate-100" : "text-foreground")}>{p.cccd}</strong>
+                                        </span>
+                                    </div>
+                                )}
+                                {p.address && (
+                                    <div className="flex items-start gap-2">
+                                        <MapPin size={11.5} strokeWidth={2.4} className="text-blue-500 dark:text-blue-400 shrink-0 mt-0.5" />
+                                        <span className="font-semibold leading-snug line-clamp-2">
+                                            {p.address}
+                                        </span>
+                                    </div>
+                                )}
+                                {p.tax_code && (
+                                    <div className="flex items-center gap-2">
+                                        <Receipt size={11.5} strokeWidth={2.4} className="text-purple-500 dark:text-purple-400 shrink-0" />
+                                        <span className="font-mono text-[10.5px] text-slate-500 dark:text-slate-400">
+                                            MST: <strong className={cn("font-black", isGlassTheme ? "text-slate-800 dark:text-slate-100" : "text-foreground")}>{p.tax_code}</strong>
+                                        </span>
+                                    </div>
+                                )}
+                                {p.note && (
+                                    <div className="flex items-start gap-2">
+                                        <FileText size={11} strokeWidth={2.3} className="text-amber-500 dark:text-amber-400 shrink-0 mt-0.5" />
+                                        <span className="italic text-[10px] text-slate-500 dark:text-slate-400 line-clamp-2">
+                                            "{p.note}"
+                                        </span>
+                                    </div>
+                                )}
                             </div>
                         )}
 
-                        {/* Note */}
-                        {partner.note && (
-                            <div className="flex items-start gap-2 text-foreground/90">
-                                <div className="w-5 h-5 rounded-md bg-amber-500/10 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 mt-0.5">
-                                    <FileText size={11} strokeWidth={2.5} />
-                                </div>
-                                <span className="italic text-[10px] text-muted-foreground line-clamp-2">
-                                    "{partner.note}"
-                                </span>
-                            </div>
-                        )}
-                    </div>
-
-                    {/* Debt balance summary */}
-                    <div className="pt-2 border-t border-slate-200/60 dark:border-slate-800/80 flex items-center justify-between">
-                        <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">
-                            Công nợ hiện tại:
-                        </span>
-                        <div className="text-right">
-                            <span className={`text-xs font-black tabular-nums ${
-                                debt > 0 
-                                    ? 'text-rose-600 dark:text-rose-400' 
-                                    : debt < 0 
-                                    ? 'text-emerald-600 dark:text-emerald-400' 
-                                    : 'text-muted-foreground'
-                            }`}>
-                                {formatNumber(Math.abs(debt))} đ
+                        {/* Minimal Shortcut Footer */}
+                        <div className={cn(
+                            "pt-1.5 border-t flex items-center justify-between text-[9px] font-bold",
+                            isGlassTheme
+                                ? "border-black/[0.06] dark:border-white/[0.08] text-slate-400 dark:text-slate-400"
+                                : "border-slate-200/60 dark:border-slate-800/60 text-muted-foreground"
+                        )}>
+                            <span className="flex items-center gap-1">
+                                <Edit3 size={9} /> Nhấp đúp để sửa
                             </span>
-                            <span className="text-[9px] font-bold uppercase ml-1 opacity-70">
-                                {debt > 0 ? '(Nợ)' : debt < 0 ? '(Dư)' : '(Hết nợ)'}
-                            </span>
+                            <span className="font-mono">F3 Tìm khách</span>
                         </div>
                     </div>
-
-                    {/* Quick tip footer */}
-                    <div className="pt-1.5 border-t border-dashed border-slate-200/60 dark:border-slate-800/60 flex items-center justify-between text-[8.5px] font-bold text-muted-foreground uppercase tracking-wider">
-                        <span className="flex items-center gap-1">
-                            <Edit3 size={9} /> Nhấp đúp ô để sửa
-                        </span>
-                        <span>Nhấn F3 để tìm</span>
-                    </div>
-
-                </div>
-            </motion.div>
+                </m.div>
+            )}
         </AnimatePresence>
     );
 });

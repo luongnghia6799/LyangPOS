@@ -3,7 +3,7 @@ import path from 'path';
 import { execSync } from 'child_process';
 
 const REPO_OWNER = process.env.GH_REPO_OWNER || 'luongnghia6799';
-const REPO_NAME = process.env.GH_REPO_NAME || 'lyangpos_thi';
+const REPO_NAME = process.env.GH_REPO_NAME || 'LyangPOS';
 
 
 function getGitHubToken() {

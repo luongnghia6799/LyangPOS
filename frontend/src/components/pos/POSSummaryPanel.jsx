@@ -126,7 +126,8 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
   isPartnerHistoryLoading = false,
   lastDebtTx = null,
   lastCashTx = null,
-  onSelectHistoryTx
+  onSelectHistoryTx,
+  topRailContent = null
 }) {
   const isBottom = mode === 'bottom';
   const isGlassTheme = useGlassTheme();
@@ -1165,40 +1166,14 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
             visibility: !isSidebarExpanded ? "visible" : "hidden",
             pointerEvents: !isSidebarExpanded ? "auto" : "none",
           }}
-          className="transform-gpu absolute inset-y-1 right-1 w-[56px] flex flex-col items-center py-5 gap-4 z-10 no-print bg-transparent"
+          className="manga-pos-right-rail transform-gpu absolute inset-y-1 right-1 w-[56px] flex flex-col items-center py-3 gap-3 z-10 no-print bg-transparent"
         >
-              {/* Partner Icon & Popout */}
-              <m.div
-                whileHover={{ scale: 1.08, y: -2 }}
-                whileTap={{ scale: 0.92 }}
-                transition={{ type: "spring", stiffness: 480, damping: 25 }}
-                onClick={onTogglePartnerPopout}
-                style={{ ...buttonGlassStyle, ...getButtonComputedStyle(cartColorConfig, 'partner') }}
-                className={cn(
-                  "w-12 h-12 rounded-2xl flex items-center justify-center border transition-all relative cursor-pointer partner-popout-trigger hover:brightness-105",
-                  !isGlassTheme && "bg-white/45 dark:bg-slate-900/45 backdrop-blur-sm border-[#8b6f47]/25 dark:border-white/15 shadow-xs",
-                  partner
-                    ? "text-primary dark:text-emerald-400 hover:border-primary/50"
-                    : "text-[#8b6f47] dark:text-[#d4a574] hover:border-primary/40 hover:text-primary"
-                )}
-                title={partner ? `Khách: ${partner.name}` : "Chưa chọn khách"}
-              >
-                <Activity size={21} />
-                <AnimatePresence>
-                  {partner && (
-                    <m.div
-                      key="partner-id-badge"
-                      initial={{ opacity: 0, scale: 0.6, y: 4 }}
-                      animate={{ opacity: 1, scale: 1, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.6, y: 4 }}
-                      transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                      className="absolute -top-1.5 -right-2 bg-gradient-to-tr from-[#2d5016] to-emerald-600 text-white text-[9px] font-black tracking-wider px-2 py-0.5 rounded-full border border-white/40 shadow-xs z-20"
-                    >
-                      #{partner.id}
-                    </m.div>
-                  )}
-                </AnimatePresence>
-              </m.div>
+              {/* Optional Vertical Order Tabs (T1, T2, +) at top of Right Rail */}
+              {topRailContent && (
+                <div className="flex flex-col items-center gap-1.5 w-full pb-2 border-b border-black/[0.07] dark:border-white/[0.08] shrink-0">
+                  {topRailContent}
+                </div>
+              )}
 
               {/* Action Buttons in Mini Sidebar */}
               <div className="flex flex-col items-center gap-3 shrink-0 relative z-[50]">

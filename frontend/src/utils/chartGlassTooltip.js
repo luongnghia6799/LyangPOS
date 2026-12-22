@@ -5,6 +5,9 @@
  */
 
 const getFontFamily = () => {
+    if (typeof document !== 'undefined' && document.documentElement.classList.contains('theme-luxury')) {
+        return "'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif";
+    }
     const saved = typeof window !== 'undefined' ? localStorage.getItem('app_font_family') : null;
     const safeSaved = saved ? saved.replace(/["'<>]/g, '') : '';
     return safeSaved ? `'${safeSaved}', 'Be Vietnam Pro', sans-serif` : "'Be Vietnam Pro', sans-serif";
@@ -130,6 +133,7 @@ export function createGlassTooltip({
         activeTooltips.add(el);
 
         const isDark = document.documentElement.classList.contains('dark');
+        const isLuxury = document.documentElement.classList.contains('theme-luxury');
         const font = getFontFamily();
         const rootStyle = getComputedStyle(document.documentElement);
         const livePrimary = rootStyle.getPropertyValue('--primary-color')?.trim() || (isDark ? '#4ade80' : '#2d5016');
@@ -138,15 +142,29 @@ export function createGlassTooltip({
         const rows = getRows ? getRows(context) : [];
         const footer = getFooter ? getFooter(context) : null;
 
-        const bg = isDark ? 'rgba(13, 20, 14, 0.94)' : 'rgba(253, 250, 244, 0.96)';
-        const border = isDark ? 'rgba(212, 165, 116, 0.28)' : 'rgba(139, 111, 71, 0.22)';
-        const shadow = isDark
-            ? '0 24px 55px -12px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255,255,255,0.06) inset'
-            : '0 20px 46px -12px rgba(45, 80, 22, 0.20), 0 8px 18px -4px rgba(107, 68, 35, 0.08)';
-        const titleColor = isDark ? '#f5f1e8' : '#262018';
-        const mutedColor = isDark ? '#b8a993' : '#7b6340';
-        const dividerColor = isDark ? 'rgba(212, 165, 116, 0.14)' : 'rgba(139, 111, 71, 0.14)';
-        const accentColor = livePrimary;
+        const bg = isLuxury
+            ? (isDark ? 'rgba(20, 25, 21, 0.95)' : 'rgba(252, 250, 246, 0.97)')
+            : (isDark ? 'rgba(13, 20, 14, 0.94)' : 'rgba(253, 250, 244, 0.96)');
+        const border = isLuxury
+            ? 'rgba(197, 162, 103, 0.44)'
+            : (isDark ? 'rgba(212, 165, 116, 0.28)' : 'rgba(139, 111, 71, 0.22)');
+        const shadow = isLuxury
+            ? (isDark
+                ? '0 26px 58px -12px rgba(0, 0, 0, 0.82), 0 0 28px -12px rgba(197, 162, 103, 0.22), inset 0 1px 0 rgba(222, 194, 146, 0.18)'
+                : '0 24px 52px -14px rgba(20, 25, 21, 0.18), 0 6px 18px -4px rgba(197, 162, 103, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.95)')
+            : (isDark
+                ? '0 24px 55px -12px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255,255,255,0.06) inset'
+                : '0 20px 46px -12px rgba(45, 80, 22, 0.20), 0 8px 18px -4px rgba(107, 68, 35, 0.08)');
+        const titleColor = isLuxury
+            ? (isDark ? '#f7f3ec' : '#141915')
+            : (isDark ? '#f5f1e8' : '#262018');
+        const mutedColor = isLuxury
+            ? (isDark ? '#a9a293' : '#5a6056')
+            : (isDark ? '#b8a993' : '#7b6340');
+        const dividerColor = isLuxury
+            ? (isDark ? 'rgba(197, 162, 103, 0.20)' : 'rgba(197, 162, 103, 0.24)')
+            : (isDark ? 'rgba(212, 165, 116, 0.14)' : 'rgba(139, 111, 71, 0.14)');
+        const accentColor = isLuxury ? (isDark ? '#dec292' : '#9c7c46') : livePrimary;
 
         const rowsHtml = rows
             .map((r) => {
@@ -183,7 +201,7 @@ export function createGlassTooltip({
                         ? `<div style="font-size:9.5px;font-weight:900;letter-spacing:0.12em;text-transform:uppercase;color:${accentColor};margin-bottom:3px;">${escapeHtml(header.badge)}</div>`
                         : ''
                 }
-                <div style="font-size:13px;font-weight:900;color:${titleColor};line-height:1.3;word-break:break-word;">
+                <div style="${isLuxury ? "font-family:'Cormorant Garamond','Playfair Display',Georgia,serif;font-size:15px;font-weight:600;letter-spacing:0.02em;" : 'font-size:13px;font-weight:900;'}color:${titleColor};line-height:1.3;word-break:break-word;">
                     ${escapeHtml(header?.title || '')}
                 </div>
                 ${

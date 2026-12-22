@@ -6,8 +6,23 @@ import { cn } from '../../lib/utils';
 import { playReminderSound } from '../../lib/reminderSound';
 import { queryClient } from '../../lib/queryClient';
 import Portal from '../widgets/Portal';
+import { useCardGlassStyle, useGlassTheme } from '../../utils/cardGlassStyle';
 
 export default function GlobalReminderAlert({ onOpenManager }) {
+  const isGlassTheme = useGlassTheme();
+  const rawGlassStyle = useCardGlassStyle({ opacityScale: 1.55, includeGlow: false });
+  const isDarkDoc = typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
+  const cardGlassStyle = isGlassTheme
+    ? {
+        ...rawGlassStyle,
+        backgroundColor: rawGlassStyle.backdropFilter
+          ? rawGlassStyle.backgroundColor
+          : (isDarkDoc ? 'rgba(14, 22, 16, 0.88)' : 'rgba(255, 255, 255, 0.88)'),
+        backdropFilter: rawGlassStyle.backdropFilter || 'blur(20px)',
+        WebkitBackdropFilter: rawGlassStyle.WebkitBackdropFilter || 'blur(20px)',
+        borderColor: rawGlassStyle.borderColor || (isDarkDoc ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)'),
+      }
+    : undefined;
   const [activeAlerts, setActiveAlerts] = useState([]);
   const alertedIdsRef = useRef(new Set());
   const soundIntervalRef = useRef(null);
@@ -153,128 +168,112 @@ export default function GlobalReminderAlert({ onOpenManager }) {
 
   return (
     <Portal>
-      <div className="fixed top-5 right-5 z-[9999999] flex flex-col gap-3 max-w-sm sm:max-w-md w-full pointer-events-none px-3 select-none">
+      <div className="fixed top-5 right-5 z-[9999999] flex flex-col gap-3 max-w-sm sm:max-w-[420px] w-full pointer-events-none px-3 select-none">
         <AnimatePresence mode="popLayout">
-          {activeAlerts.map((reminder, idx) => {
-            const priorityColor =
-              reminder.priority === 'high'
-                ? 'from-rose-500/20 via-rose-600/10 to-amber-500/10 border-rose-500/40 text-rose-500'
-                : reminder.priority === 'low'
-                ? 'from-sky-500/20 via-sky-600/10 to-emerald-500/10 border-sky-500/40 text-sky-500'
-                : 'from-amber-500/25 via-emerald-600/10 to-emerald-500/10 border-amber-500/40 text-amber-500';
-
-            return (
-              <m.div
-                key={reminder.id}
-                layout
-                initial={{ opacity: 0, x: 60, scale: 0.9, y: -10 }}
-                animate={{ opacity: 1, x: 0, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.85, x: 80, transition: { duration: 0.2 } }}
-                transition={{ type: 'spring', stiffness: 350, damping: 25 }}
-                className={cn(
-                  'pointer-events-auto relative overflow-hidden rounded-3xl p-4 shadow-2xl backdrop-blur-2xl border',
-                  'bg-[#fcfbf9]/95 dark:bg-[#121614]/95 text-slate-800 dark:text-slate-100',
-                  'border-amber-500/30 dark:border-emerald-500/30 shadow-amber-500/10'
-                )}
-                style={{
-                  boxShadow: '0 20px 40px -15px rgba(0, 0, 0, 0.3), 0 0 25px rgba(245, 158, 11, 0.15)',
-                }}
-              >
-                {/* Glowing Aura Accent */}
-                <div
-                  className="absolute -top-12 -right-12 w-32 h-32 rounded-full blur-2xl pointer-events-none opacity-40"
-                  style={{ backgroundColor: reminder.color || '#f59e0b' }}
-                />
-
-                {/* Header Info */}
-                <div className="flex items-start justify-between gap-2.5 relative z-10">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div
-                      className="w-9 h-9 rounded-2xl flex items-center justify-center text-white shrink-0 shadow-md"
-                      style={{ backgroundColor: reminder.color || '#f59e0b' }}
-                    >
-                      <Bell size={18} />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-[10px] font-black uppercase tracking-[0.2em] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-                          Nhắc Nhở Đến Hạn 🔔
-                        </span>
-                        {reminder.repeat_type && reminder.repeat_type !== 'once' && (
-                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-500 border border-blue-500/20 uppercase">
-                            {reminder.repeat_type === 'daily'
-                              ? 'Hàng ngày'
-                              : reminder.repeat_type === 'weekly'
-                              ? 'Hàng tuần'
-                              : 'Hàng tháng'}
-                          </span>
-                        )}
-                      </div>
-                      <h4 className="text-sm font-black text-slate-900 dark:text-white leading-tight mt-1 truncate">
-                        {reminder.title}
-                      </h4>
-                    </div>
+          {activeAlerts.map((reminder) => (
+            <m.div
+              key={reminder.id}
+              layout
+              initial={{ opacity: 0, x: 48, scale: 0.94, y: -6 }}
+              animate={{ opacity: 1, x: 0, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.92, x: 60, transition: { duration: 0.16, ease: 'easeOut' } }}
+              transition={{ type: 'spring', stiffness: 400, damping: 30, mass: 0.78 }}
+              style={cardGlassStyle}
+              className={cn(
+                'pointer-events-auto relative overflow-hidden rounded-[24px] p-4 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.28)] border transform-gpu text-slate-800 dark:text-slate-100',
+                !isGlassTheme && 'bg-[#fbf9f4]/95 dark:bg-[#141816]/95 border-black/10 dark:border-white/10 backdrop-blur-xl'
+              )}
+            >
+              {/* Header Info */}
+              <div className="flex items-start justify-between gap-2.5 relative z-10">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-2xl bg-primary/12 dark:bg-primary/20 text-primary flex items-center justify-center shrink-0">
+                    <Bell size={19} strokeWidth={2.4} />
                   </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-primary/12 dark:bg-primary/20 text-primary">
+                        Nhắc nhở đến hạn
+                      </span>
+                      {reminder.repeat_type && reminder.repeat_type !== 'once' && (
+                        <span className="text-[9.5px] font-bold px-2 py-0.5 rounded-full bg-black/[0.05] dark:bg-white/[0.08] text-slate-600 dark:text-slate-300 uppercase">
+                          {reminder.repeat_type === 'daily'
+                            ? 'Hàng ngày'
+                            : reminder.repeat_type === 'weekly'
+                            ? 'Hàng tuần'
+                            : 'Hàng tháng'}
+                        </span>
+                      )}
+                    </div>
+                    <h4 className="text-[15px] font-black text-slate-900 dark:text-white leading-snug mt-1 truncate">
+                      {reminder.title}
+                    </h4>
+                  </div>
+                </div>
 
+                <button
+                  type="button"
+                  onClick={(e) => handleDismiss(reminder.id, e)}
+                  className="w-7 h-7 rounded-full bg-black/[0.045] hover:bg-black/[0.09] dark:bg-white/[0.06] dark:hover:bg-white/[0.14] text-slate-500 dark:text-slate-300 flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+                  title="Đóng cảnh báo"
+                >
+                  <X size={14} strokeWidth={2.5} />
+                </button>
+              </div>
+
+              {/* Description Body */}
+              {reminder.description && (
+                <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-2.5 pl-1 relative z-10 line-clamp-2 leading-relaxed">
+                  {reminder.description}
+                </p>
+              )}
+
+              {/* Action Buttons */}
+              <div className="flex items-center justify-between gap-2 mt-3.5 pt-3 border-t border-black/[0.06] dark:border-white/[0.08] relative z-10 flex-wrap">
+                <div className="flex items-center gap-1.5">
                   <button
-                    onClick={(e) => handleDismiss(reminder.id, e)}
-                    className="p-1 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-black/5 dark:hover:bg-white/5 transition-colors shrink-0"
-                    title="Đóng cảnh báo"
+                    type="button"
+                    onClick={(e) => handleSnooze(reminder.id, 5, e)}
+                    className="px-3 py-1.5 bg-black/[0.045] hover:bg-primary/12 dark:bg-white/[0.06] dark:hover:bg-primary/20 text-slate-700 dark:text-slate-200 hover:text-primary rounded-full text-[11px] font-extrabold uppercase tracking-wider transition-colors active:scale-95 flex items-center gap-1 cursor-pointer"
                   >
-                    <X size={16} />
+                    <Clock size={12} strokeWidth={2.4} />
+                    +5p
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => handleSnooze(reminder.id, 15, e)}
+                    className="px-3 py-1.5 bg-black/[0.045] hover:bg-primary/12 dark:bg-white/[0.06] dark:hover:bg-primary/20 text-slate-700 dark:text-slate-200 hover:text-primary rounded-full text-[11px] font-extrabold uppercase tracking-wider transition-colors active:scale-95 flex items-center gap-1 cursor-pointer"
+                  >
+                    <Clock size={12} strokeWidth={2.4} />
+                    +15p
                   </button>
                 </div>
 
-                {/* Description Body if any */}
-                {reminder.description && (
-                  <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-2 pl-1 relative z-10 line-clamp-2">
-                    {reminder.description}
-                  </p>
-                )}
-
-                {/* Action Buttons */}
-                <div className="flex items-center justify-between gap-2 mt-3.5 pt-3 border-t border-slate-200/70 dark:border-slate-800/80 relative z-10 flex-wrap">
-                  <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 ml-auto">
+                  {onOpenManager && (
                     <button
-                      onClick={(e) => handleSnooze(reminder.id, 5, e)}
-                      className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all active:scale-95 border border-slate-300/40 dark:border-slate-700 flex items-center gap-1"
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onOpenManager();
+                      }}
+                      className="px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-primary hover:bg-primary/10 rounded-full transition-colors cursor-pointer"
                     >
-                      <Clock size={12} />
-                      +5p
+                      Chi tiết
                     </button>
-                    <button
-                      onClick={(e) => handleSnooze(reminder.id, 15, e)}
-                      className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all active:scale-95 border border-slate-300/40 dark:border-slate-700 flex items-center gap-1"
-                    >
-                      <Clock size={12} />
-                      +15p
-                    </button>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 ml-auto">
-                    {onOpenManager && (
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onOpenManager();
-                        }}
-                        className="px-2.5 py-1.5 text-[10px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400 hover:underline"
-                      >
-                        Chi tiết
-                      </button>
-                    )}
-                    <button
-                      onClick={(e) => handleComplete(reminder.id, e)}
-                      className="px-3.5 py-1.5 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-500 hover:to-emerald-600 text-white rounded-xl text-[10.5px] font-black uppercase tracking-wider shadow-md hover:shadow-emerald-500/25 transition-all active:scale-95 flex items-center gap-1.5"
-                    >
-                      <Check size={13} strokeWidth={3} />
-                      Xong
-                    </button>
-                  </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={(e) => handleComplete(reminder.id, e)}
+                    className="px-4 py-1.5 bg-primary hover:brightness-110 text-white rounded-full text-[11px] font-black uppercase tracking-wider shadow-sm transition-all active:scale-95 flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Check size={13} strokeWidth={3} />
+                    Xong
+                  </button>
                 </div>
-              </m.div>
-            );
-          })}
+              </div>
+            </m.div>
+          ))}
         </AnimatePresence>
       </div>
     </Portal>

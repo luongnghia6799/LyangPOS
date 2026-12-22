@@ -36,7 +36,6 @@ import {
     ShoppingBag,
     ShieldCheck,
     ArrowLeftRight,
-    Volume2,
     VolumeX,
     Megaphone,
     Download,
@@ -58,7 +57,8 @@ import {
     Move,
     Eye,
     EyeOff,
-    Check
+    Check,
+    Crown
 } from 'lucide-react';
 import { useState, useEffect, useRef, useMemo, useCallback, memo, useSyncExternalStore } from 'react';
 
@@ -76,6 +76,10 @@ import CartColorCustomizerModal, { applyCartThemeToDom, PAGE_BG_SWATCHES, APP_PA
 import DynamicIcon from '../widgets/DynamicIcon';
 import { MASCOT_LIST, playPopSound } from '../../lib/mascots';
 import SidebarLogoCustomizerModal, { getDashboardAvatar } from '../modals/SidebarLogoCustomizerModal';
+import GlobalSearchPopover from './GlobalSearchPopover';
+import QuickVoicePhrasesModal from '../modals/QuickVoicePhrasesModal';
+import { setGlassTheme, setLuxuryTheme, useGlassTheme, useLuxuryTheme } from '../../utils/cardGlassStyle';
+import { setMangaTheme } from '../../lib/sakugaVfx';
 
 const Portal = ({ children }) => {
     return createPortal(children, document.body);
@@ -753,7 +757,7 @@ export const SidebarMascotLogo = memo(({ onClick, className, showPulseDot = fals
                 }}
                 data-no-button-mascot="true"
                 className={cn(
-                    "w-14 h-14 aspect-square shrink-0 rounded-2xl flex items-center justify-center cursor-pointer transition-transform shadow-xs relative bg-black/[0.03] dark:bg-white/[0.05] border border-[#8b6f47]/20 dark:border-white/10 hover:border-[#8b6f47]/40 dark:hover:border-white/25 select-none group",
+                    "w-14 h-14 aspect-square shrink-0 rounded-2xl flex items-center justify-center cursor-pointer transition-transform shadow-xs relative bg-black/[0.03] dark:bg-white/[0.05] border border-[#8b6f47]/20 dark:border-white/10 hover:border-primary/40 dark:hover:border-white/25 select-none group",
                     className
                 )}
                 title={logoType === 'mascot'
@@ -951,7 +955,7 @@ const NavItem = ({ icon: Icon, label, path, active, isCollapsed, onClick, liteTh
                             ? "text-slate-700 hover:text-primary dark:text-slate-200 dark:hover:text-white hover:bg-primary/10 dark:hover:bg-white/10 font-bold"
                             : (isCustomSidebar
                                 ? (isSidebarLightText ? "text-white/85 hover:text-white hover:bg-white/15" : "text-slate-800 hover:text-black hover:bg-black/10")
-                                : "text-slate-700 hover:text-primary dark:text-slate-200 dark:hover:text-emerald-400 hover:bg-primary/10 dark:hover:bg-white/10"))
+                                : "text-slate-700 hover:text-primary dark:text-slate-200 dark:hover:text-primary hover:bg-primary/10 dark:hover:bg-primary/15"))
                 )}
             >
                 <div className="relative z-10 shrink-0 flex items-center justify-center transition-transform duration-200 group-hover:scale-110 w-6 h-6">
@@ -967,7 +971,7 @@ const NavItem = ({ icon: Icon, label, path, active, isCollapsed, onClick, liteTh
                                 ? "text-white"
                                 : (isCustomSidebar
                                     ? (isSidebarLightText ? "text-white/85 group-hover:text-white" : "text-slate-800 group-hover:text-black")
-                                    : "text-slate-700 dark:text-slate-200 group-hover:text-primary dark:group-hover:text-emerald-400")
+                                    : "text-slate-700 dark:text-slate-200 group-hover:text-primary dark:group-hover:text-primary")
                         )}
                     />
                 </div>
@@ -1163,7 +1167,7 @@ const NavGroup = memo(({ item, isActive, isCollapsed, liteTheme, customSidebarSt
                             : "bg-gradient-to-br from-primary to-[var(--primary-hover)] dark:from-emerald-600 dark:to-teal-600 text-white font-black shadow-[0_4px_16px_rgba(var(--primary-rgb,31,77,46),0.32)] dark:shadow-[0_4px_16px_rgba(16,185,129,0.28)] border border-white/20 dark:border-emerald-400/30 ring-2 ring-primary/20 dark:ring-emerald-400/20")
                         : (isCustomSidebar
                             ? (isSidebarLightText ? "text-white/85 hover:text-white hover:bg-white/15" : "text-slate-800 hover:text-black hover:bg-black/10")
-                            : "text-slate-700 hover:text-primary dark:text-slate-200 dark:hover:text-emerald-400 hover:bg-primary/10 dark:hover:bg-white/10")
+                            : "text-slate-700 hover:text-primary dark:text-slate-200 dark:hover:text-primary hover:bg-primary/10 dark:hover:bg-primary/15")
                 )}
             >
                 <div className="relative shrink-0 w-6 h-6 flex items-center justify-center">
@@ -1179,7 +1183,7 @@ const NavGroup = memo(({ item, isActive, isCollapsed, liteTheme, customSidebarSt
                                 ? "text-white"
                                 : (isCustomSidebar
                                     ? (isSidebarLightText ? "text-white/85 group-hover:text-white group-hover:scale-105" : "text-slate-800 group-hover:text-black group-hover:scale-105")
-                                    : "text-slate-700 dark:text-slate-200 group-hover:text-primary dark:group-hover:text-emerald-400 group-hover:scale-105")
+                                    : "text-slate-700 dark:text-slate-200 group-hover:text-primary dark:group-hover:text-primary group-hover:scale-105")
                         )}
                     />
                 </div>
@@ -1569,6 +1573,8 @@ export default function Layout({ children }) {
     const liteMenuContainerRef = useRef(null);
 
     const cartColorConfig = useCartColorConfig();
+    const isGlassTheme = useGlassTheme();
+    const isLuxuryTheme = useLuxuryTheme();
     const hasCustomAccent = !isLiteMode && cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default';
     const accentCol = hasCustomAccent ? cartColorConfig.accentColor : undefined;
     const [showCartColorCustomizer, setShowCartColorCustomizer] = useState(false);
@@ -1601,7 +1607,7 @@ export default function Layout({ children }) {
         const btn = e.currentTarget;
         if (btn) {
             const rect = btn.getBoundingClientRect();
-            const popoverHeight = 365;
+            const popoverHeight = 435;
             let top = rect.bottom - popoverHeight / 2;
             if (top + popoverHeight > window.innerHeight - 16) {
                 top = window.innerHeight - popoverHeight - 16;
@@ -1611,6 +1617,39 @@ export default function Layout({ children }) {
             setQuickPickerPos({ top, left });
         }
         setShowQuickPageBgPicker(prev => !prev);
+    };
+
+    const handleSelectVisualTheme = (mode) => {
+        if (mode === 'luxury') {
+            setMangaTheme(false);
+            setGlassTheme(false);
+            setLuxuryTheme(true);
+            const curPalId = cartColorConfig?.appPaletteId;
+            if (curPalId && !['default', 'luxury', 'velvet'].includes(curPalId)) {
+                const nextCfg = {
+                    ...(cartColorConfig || {}),
+                    appPaletteId: 'default',
+                    pageBgColor: 'default',
+                };
+                handleCartColorConfigChange(nextCfg);
+                applyCartThemeToDom(nextCfg);
+            } else {
+                applyCartThemeToDom(cartColorConfig);
+            }
+        } else if (mode === 'glass') {
+            setMangaTheme(false);
+            setLuxuryTheme(false);
+            setGlassTheme(true);
+            applyCartThemeToDom(cartColorConfig);
+        } else {
+            setMangaTheme(false);
+            setLuxuryTheme(false);
+            setGlassTheme(false);
+            applyCartThemeToDom(cartColorConfig);
+        }
+        try {
+            playPopSound();
+        } catch (e) {}
     };
 
     const handleSelectAppPalette = (palette) => {
@@ -1898,77 +1937,56 @@ export default function Layout({ children }) {
     const navigate = useNavigate();
 
     const [showQuickSearch, setShowQuickSearch] = useState(false);
-    const [searchQuery, setSearchQuery] = useState("");
-    const searchInputRef = useRef(null);
-    const [searchResults, setSearchResults] = useState({ products: [], partners: [], orders: [] });
-    const [searching, setSearching] = useState(false);
-
+    const [showQuickVoice, setShowQuickVoice] = useState(false);
+    const [quickVoiceAnchorRect, setQuickVoiceAnchorRect] = useState(null);
     const [globalEditingOrder, setGlobalEditingOrder] = useState(null);
 
-    useEffect(() => {
-        if (showQuickSearch && searchInputRef.current) {
-            setTimeout(() => {
-                searchInputRef.current.focus();
-            }, 50);
-        } else {
-            setSearchQuery("");
-            setSearchResults({ products: [], partners: [], orders: [] });
+    const getSidebarVoiceAnchorRect = useCallback(() => {
+        if (typeof document === 'undefined') return null;
+        const candidates = document.querySelectorAll('[data-quick-voice-trigger="true"]');
+        for (const el of candidates) {
+            const rect = el.getBoundingClientRect();
+            if (rect && rect.width > 0 && rect.height > 0) {
+                return { top: rect.top, left: rect.left, right: rect.right, bottom: rect.bottom };
+            }
         }
-    }, [showQuickSearch]);
+        return null;
+    }, []);
+
+    const toggleQuickVoiceFromButton = useCallback((e) => {
+        const rect = e?.currentTarget?.getBoundingClientRect?.();
+        setShowQuickVoice((prev) => {
+            if (prev) return false;
+            const resolved = (rect && rect.width > 0)
+                ? { top: rect.top, left: rect.left, right: rect.right, bottom: rect.bottom }
+                : getSidebarVoiceAnchorRect();
+            setQuickVoiceAnchorRect(resolved);
+            return true;
+        });
+    }, [getSidebarVoiceAnchorRect]);
 
     useEffect(() => {
-        if (!searchQuery.trim()) {
-            setSearchResults({ products: [], partners: [], orders: [] });
-            return;
-        }
+        const openQuickVoice = () => {
+            setQuickVoiceAnchorRect(getSidebarVoiceAnchorRect());
+            setShowQuickVoice(true);
+        };
+        window.addEventListener('pos-open-quick-voice', openQuickVoice);
+        return () => window.removeEventListener('pos-open-quick-voice', openQuickVoice);
+    }, [getSidebarVoiceAnchorRect]);
 
-        const delayDebounceFn = setTimeout(async () => {
-            setSearching(true);
-            try {
-                const [prodRes, partRes, ordRes] = await Promise.all([
-                    axios.get('/api/products', { params: { search: searchQuery, limit: 5 } }),
-                    axios.get('/api/partners', { params: { search: searchQuery, limit: 5 } }),
-                    axios.get('/api/orders', { params: { search: searchQuery, limit: 5 } })
-                ]);
-
-                setSearchResults({
-                    products: prodRes.data?.items || (Array.isArray(prodRes.data) ? prodRes.data : []),
-                    partners: partRes.data?.items || (Array.isArray(partRes.data) ? partRes.data : []),
-                    orders: ordRes.data?.items || (Array.isArray(ordRes.data) ? ordRes.data : [])
+    const handleOpenOrderFromSearch = useCallback((item) => {
+        if (!item) return;
+        if (!item.details) {
+            axios.get(`/api/orders/${item.id}`)
+                .then(res => setGlobalEditingOrder(res.data))
+                .catch(err => {
+                    console.error("Failed to load order details for editing popup", err);
+                    setGlobalEditingOrder(item);
                 });
-            } catch (err) {
-                console.error("Global search error:", err);
-            } finally {
-                setSearching(false);
-            }
-        }, 150);
-
-        return () => clearTimeout(delayDebounceFn);
-    }, [searchQuery]);
-
-    const handleResultClick = (type, item) => {
-        setShowQuickSearch(false);
-        if (type === 'product') {
-            navigate('/products', { state: { search: item.name } });
-        } else if (type === 'partner') {
-            navigate('/partners', { state: { search: item.name } });
-        } else if (type === 'order') {
-            // Fetch complete order details if not fully loaded (like order details array)
-            if (!item.details) {
-                axios.get(`/api/orders/${item.id}`)
-                    .then(res => {
-                        setGlobalEditingOrder(res.data);
-                    })
-                    .catch(err => {
-                        console.error("Failed to load order details for editing popup", err);
-                        // Fallback
-                        setGlobalEditingOrder(item);
-                    });
-            } else {
-                setGlobalEditingOrder(item);
-            }
+        } else {
+            setGlobalEditingOrder(item);
         }
-    };
+    }, []);
 
     const sidebarBackground = useMemo(() => {
         if (isLiteMode) {
@@ -2454,8 +2472,20 @@ export default function Layout({ children }) {
                 setShowUserMenu(false);
                 setShowQuickSearch(false);
             }
-            // Navigation Shortcuts (Ctrl + Key)
-            if (e.ctrlKey) {
+            // Quick Voice Phrases Palette (Alt + L)
+            if (e.altKey && !e.ctrlKey && !e.metaKey && (e.key.toLowerCase() === 'l' || e.code === 'KeyL')) {
+                e.preventDefault();
+                e.stopPropagation();
+                setShowQuickVoice(prev => {
+                    if (!prev) {
+                        setQuickVoiceAnchorRect(getSidebarVoiceAnchorRect());
+                    }
+                    return !prev;
+                });
+                return;
+            }
+            // Navigation Shortcuts (Ctrl + Key, ignore when Shift/Alt/Meta is held e.g. Ctrl+Shift+P for Print Modal)
+            if (e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey) {
                 const key = e.key.toLowerCase();
                 if (['g', 'f', 'k'].includes(key)) {
                     e.preventDefault();
@@ -2521,6 +2551,18 @@ export default function Layout({ children }) {
         localStorage.setItem('theme', theme);
         applyCartThemeToDom();
     }, [theme]);
+
+    useEffect(() => {
+        const handleVisualThemeSync = () => applyCartThemeToDom();
+        window.addEventListener('luxury_theme_changed', handleVisualThemeSync);
+        window.addEventListener('glass_theme_changed', handleVisualThemeSync);
+        window.addEventListener('manga_theme_changed', handleVisualThemeSync);
+        return () => {
+            window.removeEventListener('luxury_theme_changed', handleVisualThemeSync);
+            window.removeEventListener('glass_theme_changed', handleVisualThemeSync);
+            window.removeEventListener('manga_theme_changed', handleVisualThemeSync);
+        };
+    }, []);
 
     useEffect(() => {
         document.documentElement.setAttribute('data-theme', 'agri');
@@ -2714,78 +2756,120 @@ export default function Layout({ children }) {
                             {showUserMenu && (
                                 <m.div
                                     ref={userMenuRef}
-                                    initial={{ opacity: 0, scale: 0.9, x: 10 }}
+                                    initial={{ opacity: 0, scale: 0.94, x: -6 }}
                                     animate={{ opacity: 1, scale: 1, x: 0 }}
-                                    exit={{ opacity: 0, scale: 0.9, x: 10 }}
+                                    exit={{ opacity: 0, scale: 0.95, x: -4 }}
+                                    transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
                                     style={isLiteMode ? {
                                         backgroundColor: liteTheme.surface,
                                         borderColor: liteTheme.border,
                                         color: liteTheme.text
-                                    } : {}}
+                                    } : undefined}
                                     className={cn(
-                                        "manga-dropdown absolute top-2 left-[calc(100%+12px)] w-72 max-h-[85vh] overflow-y-auto custom-scrollbar backdrop-blur-2xl rounded-2xl shadow-2xl p-2.5 z-[1100]",
-                                        isLiteMode ? "border" : "bg-[#fbf8f2]/95 dark:bg-[#0d131f]/95 border border-[var(--border-color)] shadow-black/20"
+                                        "manga-dropdown absolute top-2 left-[calc(100%+12px)] w-72 max-h-[85vh] overflow-y-auto custom-scrollbar rounded-2xl shadow-[0_20px_50px_-12px_rgba(0,0,0,0.28)] p-2 z-[1100] border",
+                                        isLiteMode
+                                            ? ""
+                                            : "frosted-glass dropdown-frosted-glass border-black/[0.08] dark:border-white/[0.12] text-slate-900 dark:text-white"
                                     )}
                                 >
-                                    {checkIsAdmin(userRole) && !isLiteMode && (
-                                        <>
-                                            <Link to="/settings" onClick={() => setShowUserMenu(false)} className="flex items-center gap-3 p-3 rounded-xl hover:bg-primary/8 dark:hover:bg-white/5 text-primary dark:text-emerald-400 font-black text-sm transition-colors">
-                                                <SettingsIcon size={18} />
-                                                <span>Cài đặt hệ thống</span>
-                                            </Link>
-                                        </>
-                                    )}
-
-                                    <button
-                                        onClick={toggleGpuDisabled}
-                                        style={isLiteMode ? { color: liteTheme.text } : {}}
-                                        className={cn(
-                                            "flex items-center justify-between w-full p-2.5 rounded-xl font-bold text-xs transition-colors my-0.5",
-                                            gpuDisabled
-                                                ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30"
-                                                : "hover:bg-[#2d5016]/5 dark:hover:bg-white/5 text-gray-700 dark:text-emerald-100/70"
-                                        )}
-                                        title={gpuDisabled ? "Bấm để bật đồ họa cao" : "Bấm để tắt hiệu ứng blur và hoạt ảnh liên tục giúp giảm tải GPU"}
-                                    >
-                                        <div className="flex items-center gap-2.5">
-                                            <Zap size={16} className={gpuDisabled ? "text-amber-500 fill-amber-500" : "text-gray-400"} />
-                                            <span>Tiết kiệm GPU</span>
+                                    {/* Compact Identity Header */}
+                                    <div className="px-2.5 py-2 mb-1.5 rounded-xl bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.05] dark:border-white/[0.06] flex items-center justify-between gap-2">
+                                        <div className="min-w-0">
+                                            <div className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-tight truncate">
+                                                {user?.full_name || user?.username || 'LyangPOS'}
+                                            </div>
+                                            <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 truncate">
+                                                {checkIsAdmin(userRole) ? 'Quản trị hệ thống' : 'Nhân viên bán hàng'}
+                                            </div>
                                         </div>
-                                        <span className={cn(
-                                            "text-[10px] px-2 py-0.5 rounded-md font-black tracking-wide",
-                                            gpuDisabled ? "bg-amber-500 text-white shadow-xs" : "bg-black/5 dark:bg-white/10 text-gray-500 dark:text-gray-400"
-                                        )}>
-                                            {gpuDisabled ? "BẬT" : "TẮT"}
+                                        <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-primary/12 text-primary border border-primary/20 shrink-0">
+                                            {checkIsAdmin(userRole) ? 'Admin' : 'Staff'}
                                         </span>
-                                    </button>
-                                    <button
-                                        onClick={() => {
-                                            sessionStorage.removeItem('user');
-                                            navigate('/welcome');
-                                            setShowUserMenu(false);
-                                        }}
-                                        style={isLiteMode ? { color: liteTheme.text } : {}}
-                                        className={cn(
-                                            "flex items-center gap-3 w-full p-3 rounded-xl font-black text-sm transition-colors",
-                                            isLiteMode ? "hover:bg-black/5 dark:hover:bg-white/5" : "hover:bg-[#2d5016]/5 dark:hover:bg-white/5 text-gray-700 dark:text-emerald-100/60"
+                                    </div>
+
+                                    <div className="space-y-0.5">
+                                        {checkIsAdmin(userRole) && !isLiteMode && (
+                                            <Link
+                                                to="/settings"
+                                                onClick={() => setShowUserMenu(false)}
+                                                className="group flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-primary/10 text-slate-800 dark:text-slate-100 hover:text-primary transition-colors"
+                                            >
+                                                <div className="flex items-center gap-2.5">
+                                                    <div className="w-8 h-8 rounded-xl bg-primary/12 text-primary flex items-center justify-center shrink-0 group-hover:bg-primary group-hover:text-white transition-colors">
+                                                        <SettingsIcon size={15} strokeWidth={2.3} />
+                                                    </div>
+                                                    <span className="font-extrabold text-xs tracking-tight">Cài đặt hệ thống</span>
+                                                </div>
+                                                <ChevronRight size={14} className="text-slate-400 group-hover:text-primary group-hover:translate-x-0.5 transition-all" />
+                                            </Link>
                                         )}
-                                    >
-                                        <LogOut size={18} className="text-gray-500" />
-                                        <span>Đăng xuất</span>
-                                    </button>
+
+                                        <button
+                                            type="button"
+                                            onClick={toggleGpuDisabled}
+                                            style={isLiteMode ? { color: liteTheme.text } : undefined}
+                                            className={cn(
+                                                "group flex items-center justify-between w-full px-2.5 py-2 rounded-xl font-extrabold text-xs transition-colors cursor-pointer",
+                                                gpuDisabled
+                                                    ? "bg-amber-500/12 text-amber-700 dark:text-amber-300 border border-amber-500/25"
+                                                    : "hover:bg-primary/[0.08] dark:hover:bg-white/[0.06] text-slate-700 dark:text-slate-200"
+                                            )}
+                                            title={gpuDisabled ? "Bấm để bật đồ họa cao" : "Bấm để tắt hiệu ứng blur và hoạt ảnh liên tục giúp giảm tải GPU"}
+                                        >
+                                            <div className="flex items-center gap-2.5">
+                                                <div className={cn(
+                                                    "w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-colors",
+                                                    gpuDisabled
+                                                        ? "bg-amber-500 text-white"
+                                                        : "bg-black/[0.04] dark:bg-white/[0.07] text-slate-500 dark:text-slate-300 group-hover:text-primary"
+                                                )}>
+                                                    <Zap size={15} className={gpuDisabled ? "fill-white" : ""} strokeWidth={2.3} />
+                                                </div>
+                                                <span>Tiết kiệm GPU</span>
+                                            </div>
+                                            <span className={cn(
+                                                "text-[9.5px] px-2 py-0.5 rounded-full font-black tracking-wider uppercase",
+                                                gpuDisabled
+                                                    ? "bg-amber-500 text-white shadow-xs"
+                                                    : "bg-black/[0.05] dark:bg-white/[0.1] text-slate-500 dark:text-slate-400"
+                                            )}>
+                                                {gpuDisabled ? "BẬT" : "TẮT"}
+                                            </span>
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                sessionStorage.removeItem('user');
+                                                navigate('/welcome');
+                                                setShowUserMenu(false);
+                                            }}
+                                            style={isLiteMode ? { color: liteTheme.text } : undefined}
+                                            className="group flex items-center gap-2.5 w-full px-2.5 py-2 rounded-xl font-extrabold text-xs text-slate-700 dark:text-slate-200 hover:bg-primary/[0.08] dark:hover:bg-white/[0.06] hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
+                                        >
+                                            <div className="w-8 h-8 rounded-xl bg-black/[0.04] dark:bg-white/[0.07] text-slate-500 dark:text-slate-300 group-hover:text-primary flex items-center justify-center shrink-0 transition-colors">
+                                                <LogOut size={15} strokeWidth={2.3} />
+                                            </div>
+                                            <span>Đăng xuất</span>
+                                        </button>
+                                    </div>
+
                                     {!isLiteMode && (
                                         <>
-                                            <div className="h-px bg-[#2d5016]/10 dark:bg-white/5 my-1" />
+                                            <div className="h-px bg-black/[0.06] dark:bg-white/[0.08] my-1.5 mx-1" />
                                             <button
+                                                type="button"
                                                 onClick={() => {
                                                     if (window.confirm('Bạn có chắc chắn muốn thoát ứng dụng và TẮT SERVER không?')) {
                                                         axios.post('/api/shutdown').catch(() => { });
                                                         setTimeout(() => window.close(), 500);
                                                     }
                                                 }}
-                                                className="flex items-center gap-3 w-full p-3 rounded-xl hover:bg-rose-500/10 text-rose-600 dark:text-red-400 font-black text-sm transition-colors"
+                                                className="group flex items-center gap-2.5 w-full px-2.5 py-2 rounded-xl hover:bg-rose-500/12 text-rose-600 dark:text-rose-400 font-extrabold text-xs transition-colors cursor-pointer"
                                             >
-                                                <Power size={18} />
+                                                <div className="w-8 h-8 rounded-xl bg-rose-500/12 text-rose-500 group-hover:bg-rose-500 group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
+                                                    <Power size={15} strokeWidth={2.4} />
+                                                </div>
                                                 <span>Thoát ứng dụng</span>
                                             </button>
                                         </>
@@ -2946,25 +3030,45 @@ export default function Layout({ children }) {
                                                 }}
                                                 className="flex flex-col items-center gap-1.5 w-full overflow-hidden"
                                             >
-                                                {/* 1. Sound Volume */}
+                                                {/* 1. Sound & Quick Voice Phrases (Alt+L) */}
                                                 <m.button
+                                                    data-quick-voice-trigger="true"
                                                     initial={{ opacity: 0, y: -10, scale: 0.6 }}
                                                     animate={{ opacity: 1, y: 0, scale: 1 }}
-                                                    transition={{ type: "spring", stiffness: 420, damping: 16, delay: 0.02 }}
+                                                    transition={{ type: "spring", stiffness: 420, damping: 16, delay: 0.025 }}
                                                     whileHover={{ scale: 1.06 }}
                                                     whileTap={{ scale: 0.92 }}
-                                                    onClick={toggleMute}
+                                                    onClick={toggleQuickVoiceFromButton}
+                                                    onContextMenu={(e) => {
+                                                        e.preventDefault();
+                                                        toggleMute();
+                                                    }}
                                                     style={isLiteMode ? {
-                                                        backgroundColor: isMuted ? "rgba(239, 68, 68, 0.12)" : "rgba(16, 185, 129, 0.12)",
-                                                        color: isMuted ? "rgb(239, 68, 68)" : liteTheme.accent
+                                                        backgroundColor: showQuickVoice
+                                                            ? liteTheme.accent
+                                                            : (isMuted ? "rgba(239, 68, 68, 0.12)" : "rgba(var(--primary-rgb, 45, 80, 22), 0.12)"),
+                                                        color: showQuickVoice
+                                                            ? "#ffffff"
+                                                            : (isMuted ? "rgb(239, 68, 68)" : liteTheme.accent)
                                                     } : {}}
                                                     className={cn(
-                                                        "w-8 h-8 rounded-xl transition-colors duration-150 flex flex-col items-center justify-center gap-0.5 bg-transparent hover:bg-white/20 dark:hover:bg-white/15 shrink-0 shadow-none cursor-pointer",
-                                                        isLiteMode ? "" : (isMuted ? "text-rose-300 hover:text-rose-200" : "text-white hover:text-emerald-200")
+                                                        "relative w-8 h-8 rounded-xl transition-colors duration-150 flex flex-col items-center justify-center gap-0.5 shrink-0 shadow-none cursor-pointer",
+                                                        isLiteMode
+                                                            ? ""
+                                                            : (showQuickVoice
+                                                                ? "bg-primary text-white shadow-sm"
+                                                                : isMuted
+                                                                    ? "bg-transparent hover:bg-rose-500/15 text-rose-300 hover:text-rose-200"
+                                                                    : "bg-transparent hover:bg-primary/15 dark:hover:bg-white/15 text-white hover:text-primary dark:hover:text-white")
                                                     )}
-                                                    title={isMuted ? "Bật loa thông báo" : "Tắt loa thông báo"}
+                                                    title={isMuted
+                                                        ? "Loa & Âm thanh • Đang tắt tiếng (Click: Mở | Chuột phải: Bật nhanh)"
+                                                        : "Loa & Âm thanh (Alt+L | Chuột phải: Tắt tiếng nhanh)"}
                                                 >
-                                                    {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+                                                    {isMuted ? <VolumeX size={15} /> : <Megaphone size={15} />}
+                                                    {isMuted && !showQuickVoice && (
+                                                        <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-rose-500 ring-1 ring-white/80 dark:ring-slate-900" />
+                                                    )}
                                                 </m.button>
 
                                                 {/* 2. Theme */}
@@ -2975,7 +3079,7 @@ export default function Layout({ children }) {
                                                     whileHover={{ scale: 1.06 }}
                                                     whileTap={{ scale: 0.92 }}
                                                     onClick={toggleTheme}
-                                                    className="w-8 h-8 rounded-xl hover:bg-white/20 bg-transparent dark:hover:bg-white/15 text-white hover:text-emerald-200 transition-colors duration-150 flex flex-col items-center justify-center gap-0.5 shadow-none shrink-0 cursor-pointer"
+                                                    className="w-8 h-8 rounded-xl hover:bg-primary/15 bg-transparent dark:hover:bg-primary/20 text-white hover:text-primary transition-colors duration-150 flex flex-col items-center justify-center gap-0.5 shadow-none shrink-0 cursor-pointer"
                                                     title="Sáng / Tối"
                                                 >
                                                     {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
@@ -2989,7 +3093,7 @@ export default function Layout({ children }) {
                                                     whileHover={{ scale: 1.06 }}
                                                     whileTap={{ scale: 0.92 }}
                                                     onClick={() => setShowCartColorCustomizer(true)}
-                                                    className="w-8 h-8 rounded-xl hover:bg-white/20 bg-transparent dark:hover:bg-white/15 text-white hover:text-amber-200 transition-colors duration-150 flex flex-col items-center justify-center gap-0.5 shadow-none shrink-0 cursor-pointer"
+                                                    className="w-8 h-8 rounded-xl hover:bg-primary/15 bg-transparent dark:hover:bg-primary/20 text-white hover:text-primary transition-colors duration-150 flex flex-col items-center justify-center gap-0.5 shadow-none shrink-0 cursor-pointer"
                                                     title="Tùy chỉnh màu sắc & giao diện giỏ hàng"
                                                 >
                                                     <Palette size={16} />
@@ -3025,8 +3129,8 @@ export default function Layout({ children }) {
                                             className={cn(
                                                 "w-8 h-8 rounded-xl transition-colors duration-150 flex items-center justify-center shrink-0 cursor-pointer shadow-xs",
                                                 isExtraActionsExpanded
-                                                    ? "bg-white/20 text-emerald-200 shadow-inner"
-                                                    : "bg-white/10 hover:bg-white/20 text-white/80 hover:text-white"
+                                                    ? "bg-primary/15 text-primary shadow-inner"
+                                                    : "bg-white/10 hover:bg-primary/15 text-white/80 hover:text-primary"
                                             )}
                                             title={isExtraActionsExpanded ? "Thu gọn bớt tiện ích" : "Mở rộng thêm tiện ích (Loa, Phông, Màu giỏ, Đóng...)"}
                                         >
@@ -3037,7 +3141,7 @@ export default function Layout({ children }) {
                                                 transition={{ type: "spring", stiffness: 440, damping: 18 }}
                                                 className="flex items-center justify-center"
                                             >
-                                                <ChevronUp size={16} className={isExtraActionsExpanded ? "text-emerald-300" : "text-white/85"} />
+                                                <ChevronUp size={16} className={isExtraActionsExpanded ? "text-primary" : "text-current opacity-85"} />
                                             </m.div>
                                         </m.button>
                                     </div>
@@ -3050,7 +3154,7 @@ export default function Layout({ children }) {
                                         whileTap={{ scale: 0.92 }}
                                         onClick={handleOpenQuickPageBg}
                                         onContextMenu={handleCyclePageBg}
-                                        className="w-full h-11 rounded-xl hover:bg-white/15 bg-transparent dark:hover:bg-white/10 text-white hover:text-emerald-200 transition-all duration-200 flex flex-col items-center justify-center gap-0.5 shadow-none shrink-0 cursor-pointer group"
+                                        className="w-full h-11 rounded-xl hover:bg-primary/15 bg-transparent dark:hover:bg-primary/20 text-white hover:text-primary transition-all duration-200 flex flex-col items-center justify-center gap-0.5 shadow-none shrink-0 cursor-pointer group"
                                         title="Chọn nhanh màu nền trang (Click: Bảng màu | Chuột phải: Đổi màu kế tiếp)"
                                     >
                                         {/* Viền trắng bao quanh color */}
@@ -3077,8 +3181,8 @@ export default function Layout({ children }) {
                                             color: reminderCount > 0 ? "rgb(245, 158, 11)" : liteTheme.accent
                                         } : {}}
                                         className={cn(
-                                            "w-full h-11 rounded-xl transition-all duration-200 flex flex-col items-center justify-center gap-0.5 bg-transparent hover:bg-white/15 dark:hover:bg-white/10 shrink-0 shadow-none relative cursor-pointer",
-                                            isLiteMode ? "" : (reminderCount > 0 ? "text-amber-300 hover:text-amber-200" : "text-white hover:text-emerald-200")
+                                            "w-full h-11 rounded-xl transition-all duration-200 flex flex-col items-center justify-center gap-0.5 bg-transparent hover:bg-primary/15 dark:hover:bg-primary/20 shrink-0 shadow-none relative cursor-pointer",
+                                            isLiteMode ? "" : (reminderCount > 0 ? "text-amber-300 hover:text-amber-200" : "text-white hover:text-primary")
                                         )}
                                         title="Nhắc nhở & Lịch hẹn"
                                     >
@@ -3098,27 +3202,51 @@ export default function Layout({ children }) {
                                         </span>
                                     </m.button>
 
-                                    {/* 3. Sound Volume */}
+                                    {/* 3. Sound & Quick Voice Phrases (Alt+L) */}
                                     <m.button
+                                        data-quick-voice-trigger="true"
                                         whileHover={{ scale: 1.08 }}
                                         whileTap={{ scale: 0.92 }}
-                                        onClick={toggleMute}
+                                        onClick={toggleQuickVoiceFromButton}
+                                        onContextMenu={(e) => {
+                                            e.preventDefault();
+                                            toggleMute();
+                                        }}
                                         style={isLiteMode ? {
-                                            backgroundColor: isMuted ? "rgba(239, 68, 68, 0.12)" : "rgba(16, 185, 129, 0.12)",
-                                            color: isMuted ? "rgb(239, 68, 68)" : liteTheme.accent
+                                            backgroundColor: showQuickVoice
+                                                ? liteTheme.accent
+                                                : (isMuted ? "rgba(239, 68, 68, 0.12)" : "rgba(var(--primary-rgb, 45, 80, 22), 0.12)"),
+                                            color: showQuickVoice
+                                                ? "#ffffff"
+                                                : (isMuted ? "rgb(239, 68, 68)" : liteTheme.accent)
                                         } : {}}
                                         className={cn(
-                                            "w-full h-11 rounded-xl transition-all duration-200 flex flex-col items-center justify-center gap-0.5 bg-transparent hover:bg-white/15 dark:hover:bg-white/10 shrink-0 shadow-none cursor-pointer",
-                                            isLiteMode ? "" : (isMuted ? "text-rose-300 hover:text-rose-200" : "text-white hover:text-emerald-200")
+                                            "relative w-full h-11 rounded-xl transition-all duration-200 flex flex-col items-center justify-center gap-0.5 shadow-none shrink-0 cursor-pointer",
+                                            isLiteMode
+                                                ? ""
+                                                : (showQuickVoice
+                                                    ? "bg-primary text-white shadow-sm"
+                                                    : isMuted
+                                                        ? "bg-transparent hover:bg-rose-500/15 text-rose-300 hover:text-rose-200"
+                                                        : "bg-transparent hover:bg-primary/15 dark:hover:bg-white/10 text-white hover:text-primary dark:hover:text-white")
                                         )}
-                                        title={isMuted ? "Bật loa thông báo" : "Tắt loa thông báo"}
+                                        title={isMuted
+                                            ? "Loa & Âm thanh • Đang tắt tiếng (Click: Mở | Chuột phải: Bật nhanh)"
+                                            : "Loa & Âm thanh (Alt+L | Chuột phải: Tắt tiếng nhanh)"}
                                     >
-                                        {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+                                        <div className="relative flex items-center justify-center">
+                                            {isMuted ? <VolumeX size={15} /> : <Megaphone size={15} />}
+                                            {isMuted && !showQuickVoice && (
+                                                <span className="absolute -top-0.5 -right-1 w-1.5 h-1.5 rounded-full bg-rose-500 ring-1 ring-white/80 dark:ring-slate-900" />
+                                            )}
+                                        </div>
                                         <span className={cn(
                                             "text-[7px] font-black uppercase tracking-wider leading-none mt-0.5 whitespace-nowrap",
-                                            isLiteMode ? (isMuted ? "text-rose-600" : "text-emerald-700") : (isMuted ? "text-rose-300" : "text-emerald-100/90")
+                                            isLiteMode
+                                                ? (isMuted && !showQuickVoice ? "text-rose-600" : "")
+                                                : (showQuickVoice ? "text-white" : isMuted ? "text-rose-300" : "text-current opacity-90")
                                         )}>
-                                            {isMuted ? "Tắt" : "Bật"}
+                                            {isMuted ? "Tắt loa" : "Loa"}
                                         </span>
                                     </m.button>
 
@@ -3127,11 +3255,11 @@ export default function Layout({ children }) {
                                         whileHover={{ scale: 1.08 }}
                                         whileTap={{ scale: 0.92 }}
                                         onClick={toggleTheme}
-                                        className="w-full h-11 rounded-xl hover:bg-white/15 bg-transparent dark:hover:bg-white/10 text-white hover:text-emerald-200 transition-all duration-200 flex flex-col items-center justify-center gap-0.5 shadow-none shrink-0 cursor-pointer"
+                                        className="w-full h-11 rounded-xl hover:bg-primary/15 bg-transparent dark:hover:bg-primary/20 text-white hover:text-primary transition-all duration-200 flex flex-col items-center justify-center gap-0.5 shadow-none shrink-0 cursor-pointer"
                                         title="Sáng / Tối"
                                     >
                                         {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
-                                        <span className="text-[7px] font-black uppercase tracking-wider leading-none mt-0.5 whitespace-nowrap text-emerald-100/90">
+                                        <span className="text-[7px] font-black uppercase tracking-wider leading-none mt-0.5 whitespace-nowrap text-current opacity-90">
                                             Phông
                                         </span>
                                     </m.button>
@@ -3141,11 +3269,11 @@ export default function Layout({ children }) {
                                         whileHover={{ scale: 1.08 }}
                                         whileTap={{ scale: 0.92 }}
                                         onClick={() => setShowCartColorCustomizer(true)}
-                                        className="w-full h-11 rounded-xl hover:bg-white/15 bg-transparent dark:hover:bg-white/10 text-white hover:text-amber-200 transition-all duration-200 flex flex-col items-center justify-center gap-0.5 shadow-none shrink-0 cursor-pointer"
+                                        className="w-full h-11 rounded-xl hover:bg-primary/15 bg-transparent dark:hover:bg-primary/20 text-white hover:text-primary transition-all duration-200 flex flex-col items-center justify-center gap-0.5 shadow-none shrink-0 cursor-pointer"
                                         title="Tùy chỉnh màu sắc & giao diện giỏ hàng"
                                     >
                                         <Palette size={16} />
-                                        <span className="text-[7px] font-black uppercase tracking-wider leading-none mt-0.5 whitespace-nowrap text-emerald-100/90">
+                                        <span className="text-[7px] font-black uppercase tracking-wider leading-none mt-0.5 whitespace-nowrap text-current opacity-90">
                                             Màu giỏ
                                         </span>
                                     </m.button>
@@ -3222,16 +3350,16 @@ export default function Layout({ children }) {
                                     whileHover={{ x: 6, scale: 1.02 }}
                                     whileTap={{ scale: 0.98 }}
                                     onClick={() => setIsSidebarHidden(false)}
-                                    className="group relative flex flex-col items-center gap-4 py-8 px-2.5 bg-[#faf8f3]/85 dark:bg-slate-950/60 backdrop-blur-xl text-primary dark:text-emerald-400 rounded-r-3xl shadow-[8px_0_32px_rgba(0,0,0,0.08)] border border-primary/10 dark:border-emerald-500/10 border-l-0 overflow-hidden transition-all duration-300 hover:border-primary/25 dark:hover:border-emerald-500/35"
+                                    className="group relative flex flex-col items-center gap-4 py-8 px-2.5 bg-[#faf8f3]/85 dark:bg-slate-950/60 backdrop-blur-xl text-primary rounded-r-3xl shadow-[8px_0_32px_rgba(0,0,0,0.08)] border border-primary/15 border-l-0 overflow-hidden transition-all duration-300 hover:border-primary/40"
                                 >
                                     {/* Hover reflection overlay */}
                                     <div className="absolute inset-0 bg-gradient-to-b from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                                     <div className="flex flex-col items-center gap-1.5 mb-2 relative z-10">
-                                        <div className="w-1.5 h-1.5 rounded-full bg-primary dark:bg-emerald-400" />
-                                        <div className="w-0.5 h-6 bg-primary/20 dark:bg-emerald-400/25 rounded-full" />
+                                        <div className="w-1.5 h-1.5 rounded-full bg-primary" />
+                                        <div className="w-0.5 h-6 bg-primary/25 rounded-full" />
                                     </div>
-                                    <span className="text-[10px] font-black uppercase tracking-[0.5em] [writing-mode:vertical-lr] rotate-180 text-primary/75 dark:text-emerald-400/75 group-hover:text-primary dark:group-hover:text-emerald-300 transition-colors duration-300 relative z-10">HIỆN MENU</span>
-                                    <ChevronRight size={16} className="mt-2 text-primary dark:text-emerald-400 group-hover:translate-x-1 transition-all duration-300 relative z-10" />
+                                    <span className="text-[10px] font-black uppercase tracking-[0.5em] [writing-mode:vertical-lr] rotate-180 text-primary/75 group-hover:text-primary transition-colors duration-300 relative z-10">HIỆN MENU</span>
+                                    <ChevronRight size={16} className="mt-2 text-primary group-hover:translate-x-1 transition-all duration-300 relative z-10" />
                                 </m.button>
                             </m.div>
                         )}
@@ -3248,198 +3376,22 @@ export default function Layout({ children }) {
                 </m.main>
             </div>
 
-            {/* Spotlight Search Overlay */}
-            <AnimatePresence>
-                {showQuickSearch && (
-                    <Portal>
-                        <div
-                            onClick={(e) => {
-                                if (e.target === e.currentTarget) {
-                                    setShowQuickSearch(false);
-                                }
-                            }}
-                            className="fixed inset-0 bg-black/55 z-[99999] flex items-start justify-center pt-[15vh] px-4 select-none cursor-pointer"
-                        >
-                            <m.div
-                                initial={{ opacity: 0, scale: 0.95, y: -20 }}
-                                animate={{ opacity: 1, scale: 1, y: 0 }}
-                                exit={{ opacity: 0, scale: 0.95, y: -20 }}
-                                transition={{ type: "spring", stiffness: 350, damping: 25 }}
-                                className="manga-quick-search-modal w-full max-w-2xl bg-slate-900/90 dark:bg-slate-950/90 border border-emerald-500/30 rounded-[2.5rem] shadow-[0_0_50px_rgba(16,185,129,0.15)] overflow-hidden flex flex-col cursor-default"
-                            >
-                                {/* Input Container */}
-                                <div className="flex items-center gap-4 px-6 py-5 border-b border-white/10 bg-slate-950/50">
-                                    <Search className="text-emerald-400 shrink-0" size={24} />
-                                    <input
-                                        ref={searchInputRef}
-                                        type="text"
-                                        value={searchQuery}
-                                        onChange={(e) => setSearchQuery(e.target.value)}
-                                        placeholder="Tìm kiếm sản phẩm, đối tác, hóa đơn hoặc điều hướng nhanh..."
-                                        className="flex-1 bg-transparent text-white placeholder-slate-400 text-lg border-none outline-none focus:ring-0 focus:outline-none"
-                                    />
-                                    <div className="flex items-center gap-1.5 bg-white/5 border border-white/10 px-2.5 py-1 rounded-xl text-[10px] font-black text-slate-400 uppercase tracking-widest shrink-0">
-                                        <span>ESC</span>
-                                        <span>ĐÓNG</span>
-                                    </div>
-                                </div>
+            {/* Fast Theme-Synced Spotlight Search Popover */}
+            <GlobalSearchPopover
+                isOpen={showQuickSearch}
+                onClose={() => setShowQuickSearch(false)}
+                navigate={navigate}
+                onOpenOrder={handleOpenOrderFromSearch}
+            />
 
-                                {/* Results / Shortcuts */}
-                                <div className="p-6 max-h-[60vh] overflow-y-auto no-scrollbar space-y-6">
-                                    {searching && (
-                                        <div className="flex flex-col items-center justify-center py-8 gap-3">
-                                            <div className="w-6 h-6 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin" />
-                                            <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Đang tìm kiếm...</span>
-                                        </div>
-                                    )}
-
-                                    {!searching && !searchQuery.trim() && (
-                                        <div>
-                                            <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-emerald-400/80 mb-3">Liên kết nhanh</h4>
-                                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                                                {[
-                                                    { label: "Bán hàng", path: "/pos", desc: "Ctrl+P", icon: ShoppingCart },
-                                                    { label: "Nhập hàng", path: "/purchase", desc: "Quản lý mua hàng", icon: Truck },
-                                                    { label: "Lịch sử", path: "/history", desc: "Ctrl+H", icon: HistoryIcon },
-                                                    { label: "Danh mục", path: "/products", desc: "Sản phẩm", icon: Sprout },
-                                                    { label: "Đối tác", path: "/partners", desc: "Khách hàng & NCC", icon: Droplets },
-                                                    { label: "Giải trí", path: "/gaming", desc: "Game giải trí", icon: Gamepad2 },
-                                                ].map((item, idx) => (
-                                                    <button
-                                                        key={idx}
-                                                        type="button"
-                                                        onClick={() => {
-                                                            setShowQuickSearch(false);
-                                                            navigate(item.path);
-                                                        }}
-                                                        className="flex flex-col p-4 rounded-2xl bg-white/5 hover:bg-emerald-500/10 border border-white/5 hover:border-emerald-500/20 text-left text-white transition-all text-sm group cursor-pointer"
-                                                    >
-                                                        <item.icon size={18} className="text-emerald-400 mb-2 group-hover:scale-110 transition-transform" />
-                                                        <span className="font-black uppercase tracking-wider text-xs">{item.label}</span>
-                                                        <span className="text-[10px] text-slate-400 mt-1">{item.desc}</span>
-                                                    </button>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    {!searching && searchQuery.trim() && searchResults.products.length === 0 && searchResults.partners.length === 0 && searchResults.orders.length === 0 && (
-                                        <div className="text-center py-12">
-                                            <p className="text-slate-400 text-sm">Không tìm thấy kết quả phù hợp cho "{searchQuery}"</p>
-                                        </div>
-                                    )}
-
-                                    {!searching && searchQuery.trim() && (
-                                        <div className="space-y-6">
-                                            {/* Products Section */}
-                                            {searchResults.products.length > 0 && (
-                                                <div>
-                                                    <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-emerald-400/80 mb-3">Sản phẩm ({searchResults.products.length})</h4>
-                                                    <div className="space-y-1.5">
-                                                        {searchResults.products.map(prod => (
-                                                            <button
-                                                                key={prod.id}
-                                                                onClick={() => handleResultClick('product', prod)}
-                                                                className="w-full flex items-center justify-between p-3 rounded-2xl bg-white/5 hover:bg-emerald-500/10 border border-white/5 hover:border-emerald-500/25 text-left transition-all text-white group cursor-pointer"
-                                                            >
-                                                                <div className="flex items-center gap-3 min-w-0">
-                                                                    <div className="w-9 h-9 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-400 shrink-0">
-                                                                        <Sprout size={18} />
-                                                                    </div>
-                                                                    <div className="min-w-0">
-                                                                        <p className="text-xs font-black uppercase tracking-wider truncate">{prod.name}</p>
-                                                                        <p className="text-[10px] text-slate-400 mt-0.5">
-                                                                            Mã: {prod.sku || prod.barcode || 'N/A'} | Tồn kho: {prod.stock} {prod.unit || 'cái'}
-                                                                        </p>
-                                                                    </div>
-                                                                </div>
-                                                                <div className="text-right shrink-0 flex items-center gap-3">
-                                                                    <p className="text-xs font-bold text-emerald-400">{(prod.sale_price || 0).toLocaleString('vi-VN')}đ</p>
-                                                                    <ArrowRight size={14} className="text-slate-500 group-hover:translate-x-1 group-hover:text-emerald-400 transition-all" />
-                                                                </div>
-                                                            </button>
-                                                        ))}
-                                                    </div>
-                                                </div>
-                                            )}
-
-                                            {/* Partners Section */}
-                                            {searchResults.partners.length > 0 && (
-                                                <div>
-                                                    <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-emerald-400/80 mb-3">Đối tác & Khách hàng ({searchResults.partners.length})</h4>
-                                                    <div className="space-y-1.5">
-                                                        {searchResults.partners.map(part => (
-                                                            <button
-                                                                key={part.id}
-                                                                onClick={() => handleResultClick('partner', part)}
-                                                                className="w-full flex items-center justify-between p-3 rounded-2xl bg-white/5 hover:bg-emerald-500/10 border border-white/5 hover:border-emerald-500/25 text-left transition-all text-white group cursor-pointer"
-                                                            >
-                                                                <div className="flex items-center gap-3 min-w-0">
-                                                                    <div className="w-9 h-9 rounded-xl bg-sky-500/10 flex items-center justify-center text-sky-400 shrink-0">
-                                                                        <Users size={18} />
-                                                                    </div>
-                                                                    <div className="min-w-0">
-                                                                        <p className="text-xs font-black uppercase tracking-wider truncate">{part.name}</p>
-                                                                        <p className="text-[10px] text-slate-400 mt-0.5">
-                                                                            SĐT: {part.phone || 'N/A'} | Nhóm: {part.is_customer ? 'Khách hàng' : 'Nhà cung cấp'}
-                                                                        </p>
-                                                                    </div>
-                                                                </div>
-                                                                <div className="text-right shrink-0 flex items-center gap-3">
-                                                                    <p className="text-xs font-bold text-sky-400">
-                                                                        Nợ: {(part.debt || 0).toLocaleString('vi-VN')}đ
-                                                                    </p>
-                                                                    <ArrowRight size={14} className="text-slate-500 group-hover:translate-x-1 group-hover:text-emerald-400 transition-all" />
-                                                                </div>
-                                                            </button>
-                                                        ))}
-                                                    </div>
-                                                </div>
-                                            )}
-
-                                            {/* Orders Section */}
-                                            {searchResults.orders.length > 0 && (
-                                                <div>
-                                                    <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-emerald-400/80 mb-3">Hóa đơn & Giao dịch ({searchResults.orders.length})</h4>
-                                                    <div className="space-y-1.5">
-                                                        {searchResults.orders.map(order => (
-                                                            <button
-                                                                key={order.id}
-                                                                onClick={() => handleResultClick('order', order)}
-                                                                className="w-full flex items-center justify-between p-3 rounded-2xl bg-white/5 hover:bg-emerald-500/10 border border-white/5 hover:border-emerald-500/25 text-left transition-all text-white group cursor-pointer"
-                                                            >
-                                                                <div className="flex items-center gap-3 min-w-0">
-                                                                    <div className="w-9 h-9 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-400 shrink-0">
-                                                                        <FileText size={18} />
-                                                                    </div>
-                                                                    <div className="min-w-0">
-                                                                        <p className="text-xs font-black uppercase tracking-wider truncate">
-                                                                            Đơn #{order.order_id || order.id}
-                                                                        </p>
-                                                                        <p className="text-[10px] text-slate-400 mt-0.5">
-                                                                            Đối tác: {order.partner_name || 'Khách lẻ'} | Loại: {order.type === 'Sale' ? 'Bán hàng' : 'Nhập hàng'}
-                                                                        </p>
-                                                                    </div>
-                                                                </div>
-                                                                <div className="text-right shrink-0 flex items-center gap-3">
-                                                                    <p className="text-xs font-bold text-amber-400">
-                                                                        {(order.total_amount || 0).toLocaleString('vi-VN')}đ
-                                                                    </p>
-                                                                    <ArrowRight size={14} className="text-slate-500 group-hover:translate-x-1 group-hover:text-emerald-400 transition-all" />
-                                                                </div>
-                                                            </button>
-                                                        ))}
-                                                    </div>
-                                                </div>
-                                            )}
-                                        </div>
-                                    )}
-                                </div>
-                            </m.div>
-                        </div>
-                    </Portal>
-                )}
-            </AnimatePresence>
+            {/* Quick Voice Phrases & Sound Control Popover (Alt+L) */}
+            <QuickVoicePhrasesModal
+                isOpen={showQuickVoice}
+                onClose={() => setShowQuickVoice(false)}
+                anchorRect={quickVoiceAnchorRect}
+                isMuted={isMuted}
+                onToggleMute={toggleMute}
+            />
 
             <OrderEditPopup
                 isOpen={Boolean(globalEditingOrder)}
@@ -3478,7 +3430,7 @@ export default function Layout({ children }) {
                                     zIndex: 99999
                                 }}
                                 onClick={(e) => e.stopPropagation()}
-                                className="w-[296px] p-3 rounded-2xl bg-[#fcfbf9]/95 dark:bg-[#0c1410]/95 backdrop-blur-2xl border-2 border-[var(--border-color)] shadow-[0_20px_50px_rgba(0,0,0,0.32)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.72)] flex flex-col gap-2.5 select-none text-slate-800 dark:text-slate-100"
+                                className="luxury-popover-surface w-[296px] p-3 rounded-2xl bg-[#fcfbf9]/95 dark:bg-[#0c1410]/95 backdrop-blur-2xl border-2 border-[var(--border-color)] shadow-[0_20px_50px_rgba(0,0,0,0.32)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.72)] flex flex-col gap-2.5 select-none text-slate-800 dark:text-slate-100"
                             >
                                 {/* Header */}
                                 {(() => {
@@ -3527,6 +3479,41 @@ export default function Layout({ children }) {
                                                 </div>
                                             </div>
 
+                                            {/* 3-Way Visual Theme Style Switcher: Gốc · Glass · Luxury */}
+                                            <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-black/[0.045] dark:bg-white/[0.06] border border-[var(--border-color)]">
+                                                {[
+                                                    { id: 'blur', label: 'Gốc', icon: Leaf },
+                                                    { id: 'glass', label: 'Glass', icon: Droplets },
+                                                    { id: 'luxury', label: 'Luxury', icon: Crown },
+                                                ].map((item) => {
+                                                    const ItemIcon = item.icon;
+                                                    const isModeActive =
+                                                        item.id === 'luxury'
+                                                            ? isLuxuryTheme
+                                                            : item.id === 'glass'
+                                                                ? isGlassTheme
+                                                                : (!isGlassTheme && !isLuxuryTheme);
+                                                    return (
+                                                        <button
+                                                            key={item.id}
+                                                            type="button"
+                                                            onClick={() => handleSelectVisualTheme(item.id)}
+                                                            className={cn(
+                                                                "py-1.5 px-1.5 rounded-[10px] text-[10px] font-black flex items-center justify-center gap-1 transition-all cursor-pointer select-none",
+                                                                isModeActive
+                                                                    ? item.id === 'luxury'
+                                                                        ? "bg-gradient-to-br from-[#141915] via-[#262e27] to-[#9c7c46] text-[#f3dfb5] shadow-sm ring-1 ring-[#c5a267]/50"
+                                                                        : "bg-primary text-white shadow-xs"
+                                                                    : "text-slate-600 dark:text-slate-300 hover:text-primary"
+                                                            )}
+                                                        >
+                                                            <ItemIcon size={11} strokeWidth={2.5} className="shrink-0" />
+                                                            <span>{item.label}</span>
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+
                                             {/* 2-Tab Switcher: Full Palette vs Page Background */}
                                             <div className="grid grid-cols-2 gap-1 p-0.5 rounded-xl bg-black/[0.045] dark:bg-white/[0.07]">
                                                 <button
@@ -3556,8 +3543,8 @@ export default function Layout({ children }) {
                                             </div>
 
                                             {quickPickerTab === 'palette' ? (
-                                                /* 10 Curated Full-App Palettes (2 cols x 5 rows) */
-                                                <div className="grid grid-cols-2 gap-1.5">
+                                                /* 12 Curated Full-App Palettes — Pure Tri-Tone Swatch Grid (4 cols x 3 rows) */
+                                                <div className="grid grid-cols-4 gap-2.5 p-1 justify-items-center">
                                                     {APP_PALETTES.map((pal) => {
                                                         const isSelected = activePaletteId === pal.id;
                                                         return (
@@ -3567,41 +3554,30 @@ export default function Layout({ children }) {
                                                                 onClick={() => handleSelectAppPalette(pal)}
                                                                 title={`${pal.name} — ${pal.desc}`}
                                                                 className={cn(
-                                                                    "flex items-center gap-2 px-2 py-1.5 rounded-xl border text-left transition-all duration-150 cursor-pointer group relative",
+                                                                    "w-11 h-11 rounded-2xl border flex items-end justify-end p-1 relative cursor-pointer transition-all duration-150 select-none group",
                                                                     isSelected
-                                                                        ? "bg-white dark:bg-white/10 shadow-sm ring-1"
-                                                                        : "bg-white/60 dark:bg-white/[0.04] border-black/[0.07] dark:border-white/10 hover:bg-white dark:hover:bg-white/[0.08]"
+                                                                        ? "scale-105 shadow-md"
+                                                                        : "border-black/10 dark:border-white/15 hover:scale-110 active:scale-95 hover:shadow-sm"
                                                                 )}
-                                                                style={isSelected ? {
-                                                                    borderColor: pal.light.primary,
-                                                                    boxShadow: `0 4px 12px -4px ${pal.light.primary}40`,
-                                                                } : undefined}
+                                                                style={{
+                                                                    backgroundColor: pal.preview[0],
+                                                                    ...(isSelected ? {
+                                                                        borderColor: pal.light.primary,
+                                                                        boxShadow: `0 0 0 2px ${pal.light.primary}, 0 6px 14px -4px ${pal.light.primary}55`,
+                                                                    } : {}),
+                                                                }}
                                                             >
-                                                                {/* Tri-tone palette swatch */}
-                                                                <div
-                                                                    className="w-7 h-7 rounded-lg border border-black/10 dark:border-white/15 shrink-0 flex items-end justify-end p-0.5 relative overflow-hidden"
-                                                                    style={{ backgroundColor: pal.preview[0] }}
-                                                                >
-                                                                    <span
-                                                                        className="w-3.5 h-3.5 rounded-full border border-white/80 shadow-2xs"
-                                                                        style={{ backgroundColor: pal.preview[1] }}
-                                                                    />
-                                                                    <span
-                                                                        className="w-2.5 h-2.5 rounded-full -ml-1.5 border border-white/80"
-                                                                        style={{ backgroundColor: pal.preview[2] }}
-                                                                    />
-                                                                </div>
-                                                                <div className="min-w-0 flex-1">
-                                                                    <div className="text-[11px] font-black leading-tight truncate text-slate-800 dark:text-slate-100">
-                                                                        {pal.name}
-                                                                    </div>
-                                                                    <div className="text-[9px] font-semibold text-slate-400 dark:text-slate-400 truncate mt-0.5">
-                                                                        {pal.desc}
-                                                                    </div>
-                                                                </div>
+                                                                <span
+                                                                    className="w-5 h-5 rounded-full border-[1.5px] border-white/90 shadow-2xs"
+                                                                    style={{ backgroundColor: pal.preview[1] }}
+                                                                />
+                                                                <span
+                                                                    className="w-3.5 h-3.5 rounded-full -ml-2 border-[1.5px] border-white/90"
+                                                                    style={{ backgroundColor: pal.preview[2] }}
+                                                                />
                                                                 {isSelected && (
                                                                     <span
-                                                                        className="w-4 h-4 rounded-full text-white flex items-center justify-center shrink-0"
+                                                                        className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full text-white flex items-center justify-center shadow-sm ring-2 ring-white dark:ring-slate-900"
                                                                         style={{ backgroundColor: pal.light.primary }}
                                                                     >
                                                                         <Check size={9} strokeWidth={3.5} />

@@ -113,7 +113,7 @@ const MascotSettingsModal = ({ isOpen, onClose }) => {
 
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-[#8b6f47]/10 dark:bg-white/10 hover:bg-[#8b6f47]/20 dark:hover:bg-white/15 flex items-center justify-center text-[#8b6f47] dark:text-[#d4a574] hover:text-[#2d5016] dark:hover:text-white transition-colors cursor-pointer border border-[#8b6f47]/15 dark:border-white/10"
+            className="w-8 h-8 rounded-full bg-[#8b6f47]/10 dark:bg-white/10 hover:bg-primary/20 dark:hover:bg-white/15 flex items-center justify-center text-[#8b6f47] dark:text-[#d4a574] hover:text-primary dark:hover:text-white transition-colors cursor-pointer border border-[#8b6f47]/15 dark:border-white/10"
           >
             <X size={16} />
           </button>
@@ -176,7 +176,7 @@ const MascotSettingsModal = ({ isOpen, onClose }) => {
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
                     selectedCategory === cat.id
                       ? 'bg-[#2d5016] dark:bg-emerald-600 text-white shadow-xs'
-                      : 'bg-[#8b6f47]/10 dark:bg-white/5 text-[#8b6f47] dark:text-[#d4a574] hover:bg-[#8b6f47]/20 dark:hover:bg-white/10 border border-[#8b6f47]/15 dark:border-white/5'
+                      : 'bg-[#8b6f47]/10 dark:bg-white/5 text-[#8b6f47] dark:text-[#d4a574] hover:bg-primary/20 dark:hover:bg-white/10 border border-[#8b6f47]/15 dark:border-white/5'
                   }`}
                 >
                   {cat.label}
@@ -195,7 +195,7 @@ const MascotSettingsModal = ({ isOpen, onClose }) => {
                     className={`relative flex flex-col items-center p-2.5 rounded-2xl border transition-all text-center cursor-pointer group ${
                       isSelected
                         ? 'border-[#2d5016] dark:border-emerald-500 bg-[#2d5016]/10 dark:bg-emerald-950/40 shadow-xs ring-1 ring-[#2d5016]/40 dark:ring-emerald-500/40'
-                        : 'border-[#8b6f47]/20 dark:border-white/10 hover:border-[#8b6f47]/40 dark:hover:border-white/20 bg-[#faf8f3] dark:bg-[#1a1e17] hover:bg-white dark:hover:bg-[#262c21]'
+                        : 'border-[#8b6f47]/20 dark:border-white/10 hover:border-primary/40 dark:hover:border-white/20 bg-[#faf8f3] dark:bg-[#1a1e17] hover:bg-white dark:hover:bg-[#262c21]'
                     }`}
                   >
                     {isSelected && (
@@ -345,7 +345,7 @@ const MascotSettingsModal = ({ isOpen, onClose }) => {
           <button
             type="button"
             onClick={handleResetPosition}
-            className="px-3.5 py-2 rounded-xl text-xs font-bold text-[#8b6f47] dark:text-[#d4a574] hover:bg-[#8b6f47]/15 dark:hover:bg-white/10 flex items-center gap-1.5 transition-colors cursor-pointer border border-[#8b6f47]/20 dark:border-white/10"
+            className="px-3.5 py-2 rounded-xl text-xs font-bold text-[#8b6f47] dark:text-[#d4a574] hover:bg-primary/15 dark:hover:bg-white/10 flex items-center gap-1.5 transition-colors cursor-pointer border border-[#8b6f47]/20 dark:border-white/10"
           >
             <RotateCcw size={14} />
             Đặt lại vị trí góc dưới

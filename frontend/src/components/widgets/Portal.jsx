@@ -5,7 +5,7 @@ const Portal = ({ children, zIndex = 999999 }) => {
     const [mountNode] = useState(() => {
         if (typeof document === 'undefined') return null;
         const div = document.createElement('div');
-        div.className = 'no-print';
+        div.className = 'no-print lyang-portal-root';
         div.style.position = 'relative';
         div.style.zIndex = String(zIndex);
         return div;

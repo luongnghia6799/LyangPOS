@@ -170,7 +170,7 @@ Event Info: ${JSON.stringify(this.state.eventError || {})}
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full">
                             <button
                                 onClick={this.handleReset}
-                                className="bg-gradient-to-r from-[#2d5016] to-[#4a7c59] text-white font-black uppercase tracking-wider py-4 px-6 rounded-2xl shadow-xl shadow-[#2d5016]/20 hover:shadow-[#2d5016]/40 active:scale-[0.98] transition-all flex items-center justify-center gap-2 group text-xs"
+                                className="bg-gradient-to-r from-[#2d5016] to-[#4a7c59] text-white font-black uppercase tracking-wider py-4 px-6 rounded-2xl shadow-xl shadow-[#2d5016]/20 hover:shadow-primary/40 active:scale-[0.98] transition-all flex items-center justify-center gap-2 group text-xs"
                             >
                                 <RefreshCw size={16} className="group-hover:rotate-180 transition-transform duration-700" />
                                 <span>Thử Tải Lại</span>
@@ -189,7 +189,7 @@ Event Info: ${JSON.stringify(this.state.eventError || {})}
                                     this.setState({ hasError: false, error: null, errorInfo: null, eventError: null });
                                     window.location.hash = '/welcome';
                                 }}
-                                className="bg-[#faf8f3] dark:bg-slate-950/40 border-2 border-transparent hover:border-[#d4a574]/20 text-[#8b6f47] dark:text-[#d4a574] font-black uppercase tracking-wider py-4 px-6 rounded-2xl transition-all flex items-center justify-center gap-2 text-xs"
+                                className="bg-[#faf8f3] dark:bg-slate-950/40 border-2 border-transparent hover:border-primary/20 text-[#8b6f47] dark:text-[#d4a574] font-black uppercase tracking-wider py-4 px-6 rounded-2xl transition-all flex items-center justify-center gap-2 text-xs"
                             >
                                 <Home size={16} />
                                 <span>Về Trang Đăng Nhập</span>

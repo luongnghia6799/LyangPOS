@@ -284,7 +284,7 @@ function CustomTemplateSelect({ templates, selectedTemplate, onSelect, disabled 
                                             "w-full px-2.5 py-1.5 rounded-xl text-left text-xs font-black flex items-center justify-between transition-all cursor-pointer",
                                             isSelected
                                                 ? "bg-[#2d5016] text-white shadow-sm"
-                                                : "text-[#2d5016] dark:text-slate-200 hover:bg-[#d4a574]/15 hover:text-[#2d5016] dark:hover:text-white"
+                                                : "text-[#2d5016] dark:text-slate-200 hover:bg-primary/15 hover:text-primary dark:hover:text-white"
                                         )}
                                     >
                                         <span className="truncate flex-1 pr-2">{t.name}</span>
@@ -353,7 +353,7 @@ function ModernToggle({ label, subtitle, checked, onChange, disabled }) {
                 "flex items-center justify-between p-2.5 rounded-xl border transition-all select-none cursor-pointer group",
                 checked
                     ? "bg-[#2d5016]/10 dark:bg-[#4a7c59]/20 border-[#2d5016]/40"
-                    : "bg-transparent border-[#d4a574]/20 hover:bg-[#d4a574]/10 dark:hover:bg-slate-800/30",
+                    : "bg-transparent border-[#d4a574]/20 hover:bg-primary/10 dark:hover:bg-slate-800/30",
                 disabled && "opacity-40 cursor-not-allowed pointer-events-none"
             )}
         >
@@ -428,7 +428,7 @@ function SliderWithInput({ label, subtitle, value, onChange, min = 0, max = 100,
                                 "px-1.5 py-0.5 text-[8.5px] font-black rounded uppercase tracking-wider transition-all",
                                 String(value) === String(p.value)
                                     ? "bg-[#2d5016] text-white shadow-none"
-                                    : "bg-[#d4a574]/15 dark:bg-slate-700/60 text-[#8b6f47] dark:text-[#d4a574] hover:bg-[#d4a574]/25"
+                                    : "bg-[#d4a574]/15 dark:bg-slate-700/60 text-[#8b6f47] dark:text-[#d4a574] hover:bg-primary/25"
                             )}
                         >
                             {p.label}
@@ -502,7 +502,7 @@ function SegmentedControl({ label, value, onChange, options }) {
                             "flex-1 py-1 px-1.5 rounded-lg text-xs font-black uppercase tracking-wider transition-all duration-200 text-center flex items-center justify-center gap-1",
                             value === opt.id
                                 ? "bg-[#2d5016] text-white shadow-none"
-                                : "text-[#8b6f47] dark:text-[#d4a574] hover:bg-[#d4a574]/15"
+                                : "text-[#8b6f47] dark:text-[#d4a574] hover:bg-primary/15"
                         )}
                     >
                         {opt.icon && <opt.icon size={12} />}
@@ -1296,7 +1296,7 @@ const InvoiceDesigner = () => {
                                                     "p-2 rounded-xl text-left border transition-all flex items-center justify-between",
                                                     settings.paper_size === p.id
                                                         ? "bg-[#2d5016] text-white border-[#2d5016] shadow-none font-black"
-                                                        : "border-[#d4a574]/30 hover:border-[#2d5016]/50 text-[#8b6f47] dark:text-[#d4a574]"
+                                                        : "border-[#d4a574]/30 hover:border-primary/50 text-[#8b6f47] dark:text-[#d4a574]"
                                                 )}
                                             >
                                                 <div className="text-xs font-black">{p.label}</div>
@@ -1431,7 +1431,7 @@ const InvoiceDesigner = () => {
                                                 "p-2 rounded-xl text-left border transition-all flex items-center justify-between",
                                                 settings.paper_size === p.id
                                                     ? "bg-[#2d5016] text-white border-[#2d5016] shadow-none"
-                                                    : "bg-transparent border-[#d4a574]/30 dark:border-white/10 hover:border-[#2d5016]/50 text-[#8b6f47] dark:text-[#d4a574] hover:bg-[#d4a574]/10"
+                                                    : "bg-transparent border-[#d4a574]/30 dark:border-white/10 hover:border-primary/50 text-[#8b6f47] dark:text-[#d4a574] hover:bg-primary/10"
                                             )}
                                         >
                                             <div>
@@ -1611,7 +1611,7 @@ const InvoiceDesigner = () => {
                                     />
                                     <label
                                         htmlFor="preview-bg-upload-layout-tab"
-                                        className="w-full flex items-center justify-center gap-2 p-3 bg-[#d4a574]/10 dark:bg-slate-800/40 text-[#8b6f47] dark:text-[#d4a574] border border-[#d4a574]/30 hover:bg-[#d4a574]/20 rounded-2xl cursor-pointer text-xs font-black uppercase tracking-wider transition-all shadow-none"
+                                        className="w-full flex items-center justify-center gap-2 p-3 bg-[#d4a574]/10 dark:bg-slate-800/40 text-[#8b6f47] dark:text-[#d4a574] border border-[#d4a574]/30 hover:bg-primary/20 rounded-2xl cursor-pointer text-xs font-black uppercase tracking-wider transition-all shadow-none"
                                     >
                                         <Upload size={14} /> Tải ảnh phôi scan mẫu lên
                                     </label>
@@ -2257,7 +2257,7 @@ const InvoiceDesigner = () => {
                                                 onClick={() => updateSetting('invoice_total_line_bold', settings.invoice_total_line_bold === 'true' ? 'false' : 'true')}
                                                 className={cn(
                                                     "p-2.5 rounded-xl border transition-all shadow-none",
-                                                    settings.invoice_total_line_bold === 'true' ? "bg-gradient-to-r from-[#2d5016] to-[#4a7c59] text-white border-primary" : "border-border text-[#8b6f47] hover:bg-[#d4a574]/10"
+                                                    settings.invoice_total_line_bold === 'true' ? "bg-gradient-to-r from-[#2d5016] to-[#4a7c59] text-white border-primary" : "border-border text-[#8b6f47] hover:bg-primary/10"
                                                 )}
                                                 title="In đậm"
                                             >
@@ -2268,7 +2268,7 @@ const InvoiceDesigner = () => {
                                                 onClick={() => updateSetting('invoice_total_line_italic', settings.invoice_total_line_italic === 'true' ? 'false' : 'true')}
                                                 className={cn(
                                                     "p-2.5 rounded-xl border transition-all shadow-none",
-                                                    settings.invoice_total_line_italic === 'true' ? "bg-gradient-to-r from-[#2d5016] to-[#4a7c59] text-white border-primary" : "border-border text-[#8b6f47] hover:bg-[#d4a574]/10"
+                                                    settings.invoice_total_line_italic === 'true' ? "bg-gradient-to-r from-[#2d5016] to-[#4a7c59] text-white border-primary" : "border-border text-[#8b6f47] hover:bg-primary/10"
                                                 )}
                                                 title="In nghiêng"
                                             >
@@ -2364,7 +2364,7 @@ const InvoiceDesigner = () => {
                                 <button
                                     type="button"
                                     onClick={() => setShowGoogleFontModal(true)}
-                                    className="w-full flex items-center justify-between p-3.5 bg-[#d4a574]/10 dark:bg-slate-800/20 hover:bg-[#d4a574]/15 border border-[#8b6f47]/25 dark:border-white/10 rounded-2xl transition-all group shadow-none"
+                                    className="w-full flex items-center justify-between p-3.5 bg-[#d4a574]/10 dark:bg-slate-800/20 hover:bg-primary/15 border border-[#8b6f47]/25 dark:border-white/10 rounded-2xl transition-all group shadow-none"
                                 >
                                     <div className="flex items-center gap-3">
                                         <div className="w-8 h-8 rounded-xl bg-gradient-to-r from-[#2d5016] to-[#4a7c59] text-white flex items-center justify-center group-hover:scale-105 transition-transform">
@@ -2412,7 +2412,7 @@ const InvoiceDesigner = () => {
 
                                 <div>
                                     <input type="file" id="font-upload-tab" className="hidden" accept=".ttf,.otf" onChange={handleFontUpload} />
-                                    <label htmlFor="font-upload-tab" className="flex items-center justify-center gap-2 py-2.5 border-2 border-dashed border-[#8b6f47]/25 dark:border-slate-700 rounded-xl text-[#8b6f47] dark:text-slate-400 hover:text-[#2d5016] hover:border-[#2d5016] transition-all cursor-pointer text-[10px] font-black uppercase tracking-wider">
+                                    <label htmlFor="font-upload-tab" className="flex items-center justify-center gap-2 py-2.5 border-2 border-dashed border-[#8b6f47]/25 dark:border-slate-700 rounded-xl text-[#8b6f47] dark:text-slate-400 hover:text-primary hover:border-primary transition-all cursor-pointer text-[10px] font-black uppercase tracking-wider">
                                         <Upload size={14} /> Tải file font từ máy (.ttf, .otf)
                                     </label>
                                 </div>
@@ -2502,7 +2502,7 @@ const InvoiceDesigner = () => {
                                                 />
                                                 <label
                                                     htmlFor="watermark-image-file-tab"
-                                                    className="w-full flex items-center justify-center gap-2 p-3 bg-[#d4a574]/10 dark:bg-slate-800/20 text-[#8b6f47] border border-[#d4a574]/30 dark:border-slate-700 hover:bg-[#d4a574]/20 rounded-xl cursor-pointer text-xs font-black uppercase tracking-wider transition-all"
+                                                    className="w-full flex items-center justify-center gap-2 p-3 bg-[#d4a574]/10 dark:bg-slate-800/20 text-[#8b6f47] border border-[#d4a574]/30 dark:border-slate-700 hover:bg-primary/20 rounded-xl cursor-pointer text-xs font-black uppercase tracking-wider transition-all"
                                                 >
                                                     <Upload size={14} /> Tải ảnh logo watermark
                                                 </label>
@@ -2550,7 +2550,7 @@ const InvoiceDesigner = () => {
                                                     updateSetting('invoice_watermark_size', '100');
                                                     updateSetting('invoice_watermark_opacity', '0.15');
                                                 }}
-                                                className="w-full py-2 bg-transparent text-[#8b6f47] border border-border rounded-xl hover:bg-[#d4a574]/10 transition-all text-[9px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-none"
+                                                className="w-full py-2 bg-transparent text-[#8b6f47] border border-border rounded-xl hover:bg-primary/10 transition-all text-[9px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-none"
                                             >
                                                 Đặt lại vị trí watermark mặc định
                                             </button>
@@ -2620,7 +2620,7 @@ const InvoiceDesigner = () => {
                                                 updateSetting('pos_width_thank_you', '750');
                                                 setToast({ message: "Đã đặt lại vị trí các khối mặc định!", type: "info" });
                                             }}
-                                            className="w-full py-2.5 bg-transparent text-[#8b6f47] border border-border rounded-xl hover:bg-[#d4a574]/10 transition-all text-[9px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-none"
+                                            className="w-full py-2.5 bg-transparent text-[#8b6f47] border border-border rounded-xl hover:bg-primary/10 transition-all text-[9px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-none"
                                         >
                                             Đặt lại vị trí mặc định
                                         </button>

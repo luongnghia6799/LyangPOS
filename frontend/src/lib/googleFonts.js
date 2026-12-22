@@ -364,20 +364,30 @@ export const ensureFontLoaded = async (fontFamily, customFontName, getResolvedUr
 /**
  * Apply a global app font family dynamically
  * @param {string} fontName - Name or font stack, e.g. "Plus Jakarta Sans" or "'Be Vietnam Pro', sans-serif"
+ * @param {{ displayFont?: string|null, fallbackStack?: 'serif'|'sans'|null }} [options]
  */
-export const applyGlobalAppFont = async (fontName) => {
+export const applyGlobalAppFont = async (fontName, options = {}) => {
     if (typeof document === 'undefined') return;
+    const { displayFont = null, fallbackStack = null } = options || {};
     const cleanName = (fontName || 'Be Vietnam Pro').replace(/['"]/g, '').split(',')[0].trim();
-    
-    // 1. Load Google Font stylesheet
+    const cleanDisplay = displayFont ? displayFont.replace(/['"]/g, '').split(',')[0].trim() : null;
+
+    // 1. Load Google Font stylesheet(s)
     try {
-        await loadGoogleFont(cleanName);
+        const loads = [loadGoogleFont(cleanName)];
+        if (cleanDisplay) {
+            loads.push(loadGoogleFont(cleanDisplay));
+        }
+        await Promise.all(loads);
     } catch (e) {
         console.warn('Could not load google font:', cleanName, e);
     }
 
-    const fontStack = `"${cleanName}", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
-    
+    const useSerifFallback = fallbackStack === 'serif' || cleanName === 'Lora';
+    const fontStack = useSerifFallback
+        ? `"${cleanName}", "Cormorant Garamond", Georgia, serif`
+        : `"${cleanName}", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+
     // 2. Set root CSS property
     document.documentElement.style.setProperty('--app-global-font', fontStack);
 
@@ -389,6 +399,22 @@ export const applyGlobalAppFont = async (fontName) => {
         style.id = styleId;
         document.head.appendChild(style);
     }
+
+    const displayFontRule = cleanDisplay
+        ? `
+        html.theme-luxury h1:not(#print-template *):not(.font-preview-sample):not(.font-preview-sample *):not(.typing-practice-root):not(.typing-practice-root *),
+        html.theme-luxury h2:not(#print-template *):not(.font-preview-sample):not(.font-preview-sample *):not(.typing-practice-root):not(.typing-practice-root *),
+        html.theme-luxury h3:not(#print-template *):not(.font-preview-sample):not(.font-preview-sample *):not(.typing-practice-root):not(.typing-practice-root *),
+        html.theme-luxury .manga-clock-pill .tabular-nums,
+        html.theme-luxury #total-amount-bubble .text-2xl,
+        html.theme-luxury #total-amount-bubble .text-2xl > span,
+        html.theme-luxury .manga-partner-input.group\\/revenue p:last-child,
+        html.theme-luxury .manga-dashboard-surface .manga-split-strip .tabular-nums:is(.text-xl, .text-2xl, .text-3xl, .text-4xl),
+        html.theme-luxury .manga-welcome-surface .manga-brand-wordmark,
+        html.theme-luxury #datepicker-portal-root > div:first-child div:is(.uppercase, .font-black) {
+            font-family: "${cleanDisplay}", "Playfair Display", Georgia, serif !important;
+        }`
+        : '';
 
     style.innerHTML = `
         :root {
@@ -419,6 +445,6 @@ export const applyGlobalAppFont = async (fontName) => {
         }
         *:not(#print-template):not(#print-template *):not(.font-preview-sample):not(.font-preview-sample *):not(.typing-practice-root):not(.typing-practice-root *):not([class*="lucide"]):not(.material-icons) {
             font-family: ${fontStack} !important;
-        }
+        }${displayFontRule}
     `;
 };

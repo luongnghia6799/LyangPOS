@@ -23,6 +23,7 @@ import axios from 'axios';
 import { toast } from 'react-hot-toast';
 import { cn } from '../../lib/utils';
 import { createPortal } from 'react-dom';
+import { useCardGlassStyle, useGlassTheme } from '../../utils/cardGlassStyle';
 
 const getTodayStr = () => {
     const d = new Date();
@@ -444,60 +445,103 @@ export default function MisaSyncModal({ isOpen, onClose, onSyncSuccess }) {
         }
     };
 
+    const isGlassTheme = useGlassTheme();
+    const rawModalGlassStyle = useCardGlassStyle({ opacityScale: 1.55, includeGlow: false });
+    const isDarkDoc = typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
+    const modalBackdropLayerStyle = isGlassTheme
+        ? {
+            backgroundColor: isDarkDoc ? 'rgba(14, 20, 17, 0.96)' : 'rgba(255, 255, 255, 0.96)',
+            ...(rawModalGlassStyle.backgroundImage ? { backgroundImage: rawModalGlassStyle.backgroundImage } : {}),
+            contain: 'strict',
+        }
+        : null;
+    const modalBorderStyle = isGlassTheme
+        ? {
+            borderColor: rawModalGlassStyle.borderColor || (isDarkDoc ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)'),
+        }
+        : {};
+
+    useEffect(() => {
+        if (!isOpen) return;
+        const handleEsc = (e) => {
+            if (e.key === 'Escape') {
+                e.stopPropagation();
+                onClose?.();
+            }
+        };
+        window.addEventListener('keydown', handleEsc);
+        return () => window.removeEventListener('keydown', handleEsc);
+    }, [isOpen, onClose]);
+
     if (!isOpen) return null;
 
     return createPortal(
-        <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[10000] flex items-center justify-center p-3 md:p-6 select-none">
             <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
+                transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
                 onClick={onClose}
-                className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm"
+                className="fixed inset-0 bg-slate-950/45 dark:bg-black/65 backdrop-blur-[3px] transform-gpu"
             />
             <motion.div
-                initial={{ scale: 0.95, opacity: 0, y: 10 }}
+                initial={{ scale: 0.965, opacity: 0, y: 10 }}
                 animate={{ scale: 1, opacity: 1, y: 0 }}
-                exit={{ scale: 0.95, opacity: 0, y: 10 }}
-                className="bg-white dark:bg-slate-900 w-full max-w-3xl rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden relative z-10 p-6 md:p-8 max-h-[92vh] flex flex-col"
+                exit={{ scale: 0.97, opacity: 0, y: 6 }}
+                transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                style={modalBorderStyle}
+                className={cn(
+                    "w-full max-w-3xl rounded-[28px] shadow-[0_28px_80px_-18px_rgba(0,0,0,0.45)] border overflow-hidden relative z-10 max-h-[92vh] flex flex-col text-slate-900 dark:text-slate-100 transform-gpu",
+                    !isGlassTheme && "bg-[#fbf9f4] dark:bg-[#141816] border-black/10 dark:border-white/10"
+                )}
             >
+                {modalBackdropLayerStyle && (
+                    <div
+                        aria-hidden="true"
+                        className="absolute inset-0 pointer-events-none z-0 rounded-[inherit]"
+                        style={modalBackdropLayerStyle}
+                    />
+                )}
+
                 {/* Header */}
-                <div className="flex items-center justify-between pb-5 border-b border-slate-200 dark:border-slate-800 shrink-0">
-                    <div className="flex items-center gap-3.5">
-                        <div className="w-12 h-12 bg-blue-50 dark:bg-blue-950/60 text-blue-600 rounded-2xl flex items-center justify-center shadow-inner border border-blue-200 dark:border-blue-800 shrink-0">
-                            <Cloud size={24} />
+                <div className="relative z-10 flex items-center justify-between px-6 py-4 border-b border-black/[0.06] dark:border-white/[0.08] shrink-0">
+                    <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 bg-primary/12 dark:bg-primary/20 text-primary rounded-2xl flex items-center justify-center shrink-0">
+                            <Cloud size={20} strokeWidth={2.4} />
                         </div>
                         <div>
                             <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-                                <h3 className="text-xl font-black text-slate-900 dark:text-slate-100 uppercase tracking-tight whitespace-nowrap">
+                                <h3 className="text-[15px] font-black text-slate-900 dark:text-white uppercase tracking-tight whitespace-nowrap">
                                     Đồng Bộ MISA AMIS Kế Toán
                                 </h3>
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border border-blue-300 dark:border-blue-700 whitespace-nowrap shrink-0">
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-primary/12 text-primary whitespace-nowrap shrink-0">
                                     OpenAPI
                                 </span>
                             </div>
-                            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold mt-0.5">
                                 Kết nối trực tiếp API MISA AMIS để lấy số lượng tồn kho sổ sách đối soát
                             </p>
                         </div>
                     </div>
                     <button
+                        type="button"
                         onClick={onClose}
-                        className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 rounded-xl transition-all cursor-pointer"
+                        className="w-8 h-8 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] hover:bg-rose-500/15 text-slate-500 dark:text-slate-300 hover:text-rose-500 flex items-center justify-center transition-colors active:scale-95 cursor-pointer"
                     >
-                        <X size={20} />
+                        <X size={16} strokeWidth={2.5} />
                     </button>
                 </div>
 
                 {/* Body Form */}
-                <div className="space-y-4 my-5 overflow-y-auto pr-1 custom-scrollbar flex-1">
+                <div className="relative z-10 space-y-4 p-5 md:p-6 overflow-y-auto custom-scrollbar flex-1">
                     {/* Hướng dẫn nhanh */}
-                    <div className="p-4 bg-blue-50/60 dark:bg-blue-950/30 rounded-2xl border border-blue-200/80 dark:border-blue-900/40 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                        <div className="flex items-center gap-2 font-bold text-blue-700 dark:text-blue-400 mb-1">
-                            <HelpCircle size={15} />
+                    <div className="p-3.5 bg-primary/[0.06] dark:bg-primary/[0.12] rounded-2xl border border-primary/15 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                        <div className="flex items-center gap-1.5 font-extrabold text-primary mb-1">
+                            <HelpCircle size={14} />
                             <span>Cách lấy thông tin kết nối từ MISA AMIS Kế toán:</span>
                         </div>
-                        <ul className="list-disc list-inside space-y-1 text-[11px] text-slate-600 dark:text-slate-400 pl-1">
+                        <ul className="list-disc list-inside space-y-0.5 text-[11px] text-slate-600 dark:text-slate-400 pl-1">
                             <li>Đăng nhập phần mềm <strong>MISA AMIS Kế toán</strong> (hoặc cổng Developer MISA).</li>
                             <li>Vào <strong>Thiết lập</strong> &rarr; <strong>Kết nối ứng dụng</strong> &rarr; chọn mục <strong>API kết nối</strong> để sao chép <strong>Access Code</strong>.</li>
                             <li>Điền <strong>App ID</strong> do MISA cấp cho ứng dụng của bạn.</li>
@@ -506,7 +550,7 @@ export default function MisaSyncModal({ isOpen, onClose, onSyncSuccess }) {
 
                     {/* MISA API URL */}
                     <div>
-                        <label className="text-xs font-black text-slate-800 dark:text-slate-200 uppercase block mb-1.5">
+                        <label className="text-[10.5px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1.5">
                             MISA API URL <span className="text-rose-500">*</span>
                         </label>
                         <input
@@ -514,15 +558,15 @@ export default function MisaSyncModal({ isOpen, onClose, onSyncSuccess }) {
                             value={config.api_url}
                             onChange={(e) => setConfig({ ...config, api_url: e.target.value })}
                             placeholder="https://actapp.misa.vn"
-                            className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-2.5 font-bold text-sm text-slate-800 dark:text-slate-100 outline-none focus:border-blue-500 transition-all font-mono"
+                            className="w-full bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.08] dark:border-white/[0.1] rounded-xl px-3.5 py-2.5 font-bold text-sm text-slate-900 dark:text-white outline-none focus:border-primary/60 focus:bg-white dark:focus:bg-white/[0.08] transition-all font-mono"
                         />
                         <p className="text-[10px] text-slate-400 mt-1">Mặc định: <code>https://actapp.misa.vn</code> (hoặc <code>https://developer.misa.vn/apis</code>)</p>
                     </div>
 
                     {/* App ID & Access Code */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                         <div>
-                            <label className="text-xs font-black text-slate-800 dark:text-slate-200 uppercase block mb-1.5 whitespace-nowrap">
+                            <label className="text-[10.5px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1.5 whitespace-nowrap">
                                 App ID (Mã ứng dụng) <span className="text-rose-500">*</span>
                             </label>
                             <input
@@ -530,12 +574,12 @@ export default function MisaSyncModal({ isOpen, onClose, onSyncSuccess }) {
                                 value={config.app_id}
                                 onChange={(e) => setConfig({ ...config, app_id: e.target.value })}
                                 placeholder="VD: 31c69d29-837e-4b12-a702-..."
-                                className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-2.5 font-bold text-sm text-slate-800 dark:text-slate-100 outline-none focus:border-blue-500 transition-all font-mono"
+                                className="w-full bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.08] dark:border-white/[0.1] rounded-xl px-3.5 py-2.5 font-bold text-sm text-slate-900 dark:text-white outline-none focus:border-primary/60 focus:bg-white dark:focus:bg-white/[0.08] transition-all font-mono"
                             />
                         </div>
 
                         <div>
-                            <label className="text-xs font-black text-slate-800 dark:text-slate-200 uppercase block mb-1.5 whitespace-nowrap">
+                            <label className="text-[10.5px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1.5 whitespace-nowrap">
                                 Access Code (Mã kết nối) <span className="text-rose-500">*</span>
                             </label>
                             <div className="relative">
@@ -544,12 +588,12 @@ export default function MisaSyncModal({ isOpen, onClose, onSyncSuccess }) {
                                     value={config.access_code}
                                     onChange={(e) => setConfig({ ...config, access_code: e.target.value })}
                                     placeholder="Nhập Access Code từ AMIS..."
-                                    className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 rounded-xl pl-4 pr-10 py-2.5 font-bold text-sm text-slate-800 dark:text-slate-100 outline-none focus:border-blue-500 transition-all font-mono"
+                                    className="w-full bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.08] dark:border-white/[0.1] rounded-xl pl-3.5 pr-10 py-2.5 font-bold text-sm text-slate-900 dark:text-white outline-none focus:border-primary/60 focus:bg-white dark:focus:bg-white/[0.08] transition-all font-mono"
                                 />
                                 <button
                                     type="button"
                                     onClick={() => setShowPassword(!showPassword)}
-                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-primary transition-colors cursor-pointer"
                                 >
                                     {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                                 </button>
@@ -558,9 +602,9 @@ export default function MisaSyncModal({ isOpen, onClose, onSyncSuccess }) {
                     </div>
 
                     {/* Org Company Code & Branch ID */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                         <div>
-                            <label className="text-xs font-black text-slate-800 dark:text-slate-200 uppercase block mb-1.5 whitespace-nowrap">
+                            <label className="text-[10.5px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1.5 whitespace-nowrap">
                                 Mã Công Ty (Org Company Code)
                             </label>
                             <input
@@ -568,12 +612,12 @@ export default function MisaSyncModal({ isOpen, onClose, onSyncSuccess }) {
                                 value={config.org_company_code}
                                 onChange={(e) => setConfig({ ...config, org_company_code: e.target.value })}
                                 placeholder="Tùy chọn (Mã công ty MISA)"
-                                className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-2.5 font-bold text-sm text-slate-800 dark:text-slate-100 outline-none focus:border-blue-500 transition-all font-mono"
+                                className="w-full bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.08] dark:border-white/[0.1] rounded-xl px-3.5 py-2.5 font-bold text-sm text-slate-900 dark:text-white outline-none focus:border-primary/60 focus:bg-white dark:focus:bg-white/[0.08] transition-all font-mono"
                             />
                         </div>
 
                         <div>
-                            <label className="text-xs font-black text-slate-800 dark:text-slate-200 uppercase block mb-1.5 whitespace-nowrap">
+                            <label className="text-[10.5px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1.5 whitespace-nowrap">
                                 Mã Chi Nhánh (Branch ID)
                             </label>
                             <input
@@ -581,26 +625,26 @@ export default function MisaSyncModal({ isOpen, onClose, onSyncSuccess }) {
                                 value={config.branch_id}
                                 onChange={(e) => setConfig({ ...config, branch_id: e.target.value })}
                                 placeholder="Để trống nếu lấy tất cả chi nhánh"
-                                className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-2.5 font-bold text-sm text-slate-800 dark:text-slate-100 outline-none focus:border-blue-500 transition-all font-mono"
+                                className="w-full bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.08] dark:border-white/[0.1] rounded-xl px-3.5 py-2.5 font-bold text-sm text-slate-900 dark:text-white outline-none focus:border-primary/60 focus:bg-white dark:focus:bg-white/[0.08] transition-all font-mono"
                             />
                         </div>
                     </div>
 
                     {/* Kho Hàng (Stock) & Ngày Chốt Tồn Kho (Date) */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-2xl bg-blue-50/40 dark:bg-blue-950/20 border border-blue-200/80 dark:border-blue-900/40">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-2xl bg-primary/[0.045] dark:bg-white/[0.04] border border-primary/15 dark:border-white/[0.08]">
                         {/* Chọn Kho */}
                         <div className="flex flex-col justify-between">
                             <div>
                                 <div className="flex items-center justify-between mb-1.5 gap-2">
-                                    <label className="text-xs font-black text-slate-800 dark:text-slate-200 uppercase flex items-center gap-1.5 whitespace-nowrap shrink-0">
-                                        <Layers size={14} className="text-blue-600 dark:text-blue-400 shrink-0" />
+                                    <label className="text-[10.5px] font-extrabold text-slate-600 dark:text-slate-300 uppercase tracking-wider flex items-center gap-1.5 whitespace-nowrap shrink-0">
+                                        <Layers size={13} className="text-primary shrink-0" />
                                         <span>Kho Hàng MISA</span>
                                     </label>
                                     <button
                                         type="button"
                                         onClick={() => handleFetchStocks()}
                                         disabled={loadingStocks || !config.app_id?.trim() || !config.access_code?.trim()}
-                                        className="text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 flex items-center gap-1 cursor-pointer disabled:opacity-40 transition-colors whitespace-nowrap shrink-0"
+                                        className="text-[11px] font-extrabold text-primary hover:opacity-80 flex items-center gap-1 cursor-pointer disabled:opacity-40 transition-opacity whitespace-nowrap shrink-0"
                                         title="Bấm để tải lại danh sách kho từ MISA qua API"
                                     >
                                         <RefreshCw size={12} className={cn(loadingStocks && "animate-spin")} />
@@ -611,7 +655,7 @@ export default function MisaSyncModal({ isOpen, onClose, onSyncSuccess }) {
                                 <select
                                     value={config.stock_code || ''}
                                     onChange={(e) => setConfig({ ...config, stock_code: e.target.value })}
-                                    className="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 font-bold text-sm text-slate-800 dark:text-slate-100 outline-none focus:border-blue-500 transition-all cursor-pointer shadow-xs truncate"
+                                    className="w-full bg-white dark:bg-slate-900/80 border border-black/[0.08] dark:border-white/[0.1] rounded-xl px-3.5 py-2.5 font-bold text-sm text-slate-900 dark:text-white outline-none focus:border-primary/60 transition-all cursor-pointer truncate"
                                 >
                                     <option value="">-- Tất cả các kho (Toàn bộ) --</option>
                                     {stocks.map(s => (
@@ -631,8 +675,8 @@ export default function MisaSyncModal({ isOpen, onClose, onSyncSuccess }) {
                         {/* Chọn Ngày Chốt Tồn Kho */}
                         <div className="flex flex-col justify-between">
                             <div>
-                                <label className="text-xs font-black text-slate-800 dark:text-slate-200 uppercase flex items-center gap-1.5 mb-1.5 whitespace-nowrap">
-                                    <Calendar size={14} className="text-blue-600 dark:text-blue-400 shrink-0" />
+                                <label className="text-[10.5px] font-extrabold text-slate-600 dark:text-slate-300 uppercase tracking-wider flex items-center gap-1.5 mb-1.5 whitespace-nowrap">
+                                    <Calendar size={13} className="text-primary shrink-0" />
                                     <span>Tính Tồn Kho Đến Ngày</span>
                                 </label>
 
@@ -640,7 +684,7 @@ export default function MisaSyncModal({ isOpen, onClose, onSyncSuccess }) {
                                     type="date"
                                     value={config.to_date || ''}
                                     onChange={(e) => setConfig({ ...config, to_date: e.target.value })}
-                                    className="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 font-bold text-sm text-slate-800 dark:text-slate-100 outline-none focus:border-blue-500 transition-all cursor-pointer shadow-xs"
+                                    className="w-full bg-white dark:bg-slate-900/80 border border-black/[0.08] dark:border-white/[0.1] rounded-xl px-3.5 py-2.5 font-bold text-sm text-slate-900 dark:text-white outline-none focus:border-primary/60 transition-all cursor-pointer"
                                 />
                             </div>
 
@@ -650,10 +694,10 @@ export default function MisaSyncModal({ isOpen, onClose, onSyncSuccess }) {
                                     type="button"
                                     onClick={() => setConfig({ ...config, to_date: getTodayStr() })}
                                     className={cn(
-                                        "text-[10px] font-bold px-2.5 py-1 rounded-lg border transition-all cursor-pointer whitespace-nowrap shrink-0",
+                                        "text-[10.5px] font-extrabold px-2.5 py-1 rounded-full transition-all cursor-pointer whitespace-nowrap shrink-0",
                                         config.to_date === getTodayStr()
-                                            ? "bg-blue-600 text-white border-blue-600 shadow-xs"
-                                            : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-300 dark:border-slate-700 hover:border-blue-400"
+                                            ? "bg-primary text-white shadow-xs"
+                                            : "bg-black/[0.045] dark:bg-white/[0.07] text-slate-600 dark:text-slate-300 hover:bg-primary/12 hover:text-primary"
                                     )}
                                 >
                                     Hôm nay
@@ -662,10 +706,10 @@ export default function MisaSyncModal({ isOpen, onClose, onSyncSuccess }) {
                                     type="button"
                                     onClick={() => setConfig({ ...config, to_date: getLastMonthEndStr() })}
                                     className={cn(
-                                        "text-[10px] font-bold px-2.5 py-1 rounded-lg border transition-all cursor-pointer whitespace-nowrap shrink-0",
+                                        "text-[10.5px] font-extrabold px-2.5 py-1 rounded-full transition-all cursor-pointer whitespace-nowrap shrink-0",
                                         config.to_date === getLastMonthEndStr()
-                                            ? "bg-blue-600 text-white border-blue-600 shadow-xs"
-                                            : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-300 dark:border-slate-700 hover:border-blue-400"
+                                            ? "bg-primary text-white shadow-xs"
+                                            : "bg-black/[0.045] dark:bg-white/[0.07] text-slate-600 dark:text-slate-300 hover:bg-primary/12 hover:text-primary"
                                     )}
                                     title="Chốt số liệu tại ngày cuối cùng của tháng trước"
                                 >
@@ -678,27 +722,27 @@ export default function MisaSyncModal({ isOpen, onClose, onSyncSuccess }) {
                     {/* Test Connection Banner */}
                     {testResult && (
                         <div className={cn(
-                            "p-3.5 rounded-xl border flex items-center gap-2.5 text-xs font-bold transition-all",
+                            "p-3.5 rounded-2xl border flex items-center gap-2.5 text-xs font-bold transition-all",
                             testResult.success
-                                ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border-emerald-300 dark:border-emerald-800"
-                                : "bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border-rose-300 dark:border-rose-800"
+                                ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25"
+                                : "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/25"
                         )}>
-                            {testResult.success ? <CheckCircle2 size={18} className="shrink-0" /> : <AlertCircle size={18} className="shrink-0" />}
+                            {testResult.success ? <CheckCircle2 size={17} className="shrink-0" /> : <AlertCircle size={17} className="shrink-0" />}
                             <span>{testResult.message}</span>
                         </div>
                     )}
                 </div>
 
                 {/* Footer Buttons */}
-                <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 shrink-0">
+                <div className="relative z-10 px-6 py-4 border-t border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3 shrink-0">
                     <div className="flex items-center gap-2">
                         <button
                             type="button"
                             disabled={testing || syncing || saving}
                             onClick={handleTestConnection}
-                            className="px-4 py-2.5 bg-transparent border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl font-black text-xs uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+                            className="px-3.5 py-2 bg-black/[0.045] dark:bg-white/[0.06] hover:bg-primary/12 text-slate-700 dark:text-slate-200 hover:text-primary rounded-xl font-extrabold text-[11px] uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
                         >
-                            {testing ? <Loader2 size={14} className="animate-spin text-blue-600" /> : <RefreshCw size={14} />}
+                            {testing ? <Loader2 size={14} className="animate-spin text-primary" /> : <RefreshCw size={14} />}
                             <span>{testing ? 'Đang kiểm tra...' : 'Kiểm tra kết nối'}</span>
                         </button>
 
@@ -706,7 +750,7 @@ export default function MisaSyncModal({ isOpen, onClose, onSyncSuccess }) {
                             type="button"
                             disabled={saving || syncing}
                             onClick={() => handleSaveConfig(false)}
-                            className="px-3.5 py-2.5 bg-transparent border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 rounded-xl font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+                            className="px-3.5 py-2 bg-black/[0.045] dark:bg-white/[0.06] hover:bg-primary/12 text-slate-600 dark:text-slate-300 hover:text-primary rounded-xl font-bold text-[11px] flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
                             title="Lưu cấu hình"
                         >
                             <Save size={14} />
@@ -718,7 +762,7 @@ export default function MisaSyncModal({ isOpen, onClose, onSyncSuccess }) {
                         <button
                             type="button"
                             onClick={onClose}
-                            className="px-4 py-2.5 bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 rounded-xl font-bold text-xs uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap shrink-0"
+                            className="px-4 py-2 bg-black/[0.045] dark:bg-white/[0.06] hover:bg-black/[0.09] text-slate-600 dark:text-slate-300 rounded-xl font-extrabold text-[11px] uppercase tracking-wider transition-colors cursor-pointer whitespace-nowrap shrink-0"
                         >
                             Đóng
                         </button>
@@ -727,9 +771,9 @@ export default function MisaSyncModal({ isOpen, onClose, onSyncSuccess }) {
                             type="button"
                             disabled={syncing || testing}
                             onClick={handleSyncNow}
-                            className="px-6 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-500 hover:to-indigo-600 text-white rounded-xl font-black text-xs uppercase tracking-wider flex items-center gap-2 shadow-lg shadow-blue-600/25 border border-blue-500/30 transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+                            className="px-5 py-2 bg-primary hover:opacity-95 text-white rounded-xl font-extrabold text-[11px] uppercase tracking-wider flex items-center gap-2 shadow-sm transition-all active:scale-95 cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
                         >
-                            {syncing ? <Loader2 size={16} className="animate-spin" /> : <Cloud size={16} />}
+                            {syncing ? <Loader2 size={15} className="animate-spin" /> : <Cloud size={15} />}
                             <span>{syncing ? 'Đang tải tồn kho...' : 'Lấy Tồn Kho Ngay'}</span>
                         </button>
                     </div>

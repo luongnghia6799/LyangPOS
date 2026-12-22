@@ -19,6 +19,21 @@ if (typeof window !== 'undefined') {
     }
   }, true);
 
+  // Disable default native OS/browser hover tooltips (`title` attribute) across the entire app
+  const suppressNativeTitle = (e) => {
+    let el = e.target;
+    while (el && el.nodeType === 1) {
+      if (el.hasAttribute('title')) {
+        const val = el.getAttribute('title');
+        if (val) el.setAttribute('data-native-title', val);
+        el.removeAttribute('title');
+      }
+      el = el.parentElement;
+    }
+  };
+  document.addEventListener('pointerover', suppressNativeTitle, true);
+  document.addEventListener('mouseover', suppressNativeTitle, true);
+
   applyCartThemeToDom();
 
   // Keep page background and darkmode strictly in sync whenever dark class is toggled

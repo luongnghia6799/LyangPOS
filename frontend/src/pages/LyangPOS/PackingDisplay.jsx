@@ -444,13 +444,13 @@ const PackingDisplay = () => {
                             <div className={`flex gap-2 p-1 rounded-lg ${displaySettings.theme === 'dark' ? 'bg-black/40' : 'bg-transparent'}`}>
                                 <button
                                     onClick={() => setDisplaySettings({ ...displaySettings, theme: 'light' })}
-                                    className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-md text-sm font-bold transition-all ${displaySettings.theme === 'light' ? 'bg-transparent shadow text-[#2d5016]' : 'text-[#8b6f47] hover:text-[#2d5016]'}`}
+                                    className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-md text-sm font-bold transition-all ${displaySettings.theme === 'light' ? 'bg-transparent shadow text-[#2d5016]' : 'text-[#8b6f47] hover:text-primary'}`}
                                 >
                                     <Sun size={16} /> Sáng
                                 </button>
                                 <button
                                     onClick={() => setDisplaySettings({ ...displaySettings, theme: 'dark' })}
-                                    className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-md text-sm font-bold transition-all ${displaySettings.theme === 'dark' ? 'bg-[#1a3c0f] shadow text-[#d4a574]' : 'text-[#8b6f47] hover:text-[#2d5016]'}`}
+                                    className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-md text-sm font-bold transition-all ${displaySettings.theme === 'dark' ? 'bg-[#1a3c0f] shadow text-[#d4a574]' : 'text-[#8b6f47] hover:text-primary'}`}
                                 >
                                     <Moon size={16} /> Tối
                                 </button>
@@ -690,7 +690,7 @@ const PackingDisplay = () => {
 
                             {/* Fields Toggle */}
                             <div className="grid grid-cols-2 gap-2">
-                                <label className={`flex items-center gap-2 p-2 rounded-lg cursor-pointer transition-colors ${displaySettings.theme === 'dark' ? 'bg-[#050804]/50 hover:bg-[#050804]' : 'bg-[#d4a574]/10 hover:bg-[#d4a574]/20'}`}>
+                                <label className={`flex items-center gap-2 p-2 rounded-lg cursor-pointer transition-colors ${displaySettings.theme === 'dark' ? 'bg-[#050804]/50 hover:bg-[#050804]' : 'bg-[#d4a574]/10 hover:bg-primary/20'}`}>
                                     <input
                                         type="checkbox"
                                         checked={displaySettings.showFields.note}
@@ -699,7 +699,7 @@ const PackingDisplay = () => {
                                     />
                                     <AlignLeft size={14} /> <span className="text-xs font-bold">Ghi chú</span>
                                 </label>
-                                <label className={`flex items-center gap-2 p-2 rounded-lg cursor-pointer transition-colors ${displaySettings.theme === 'dark' ? 'bg-[#050804]/50 hover:bg-[#050804]' : 'bg-[#d4a574]/10 hover:bg-[#d4a574]/20'}`}>
+                                <label className={`flex items-center gap-2 p-2 rounded-lg cursor-pointer transition-colors ${displaySettings.theme === 'dark' ? 'bg-[#050804]/50 hover:bg-[#050804]' : 'bg-[#d4a574]/10 hover:bg-primary/20'}`}>
                                     <input
                                         type="checkbox"
                                         checked={displaySettings.showFields.unit}
@@ -708,7 +708,7 @@ const PackingDisplay = () => {
                                     />
                                     <Type size={14} /> <span className="text-xs font-bold">Đơn vị</span>
                                 </label>
-                                <label className={`flex items-center gap-2 p-2 rounded-lg cursor-pointer transition-colors ${displaySettings.theme === 'dark' ? 'bg-[#050804]/50 hover:bg-[#050804]' : 'bg-[#d4a574]/10 hover:bg-[#d4a574]/20'}`}>
+                                <label className={`flex items-center gap-2 p-2 rounded-lg cursor-pointer transition-colors ${displaySettings.theme === 'dark' ? 'bg-[#050804]/50 hover:bg-[#050804]' : 'bg-[#d4a574]/10 hover:bg-primary/20'}`}>
                                     <input
                                         type="checkbox"
                                         checked={displaySettings.showFields.price}

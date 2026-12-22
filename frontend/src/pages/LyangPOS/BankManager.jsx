@@ -191,7 +191,7 @@ export default function BankManager() {
                                 setAccountForm({ bank_name: '', account_number: '', account_holder: '', balance: 0 });
                                 setShowAccountModal(true);
                             }}
-                            className="px-5 py-2.5 bg-transparent text-[#8b6f47] dark:text-[#d4a574] font-black rounded-xl border border-border hover:bg-[#d4a574]/10 transition-all flex items-center gap-2 shadow-none text-xs uppercase tracking-wider"
+                            className="px-5 py-2.5 bg-transparent text-[#8b6f47] dark:text-[#d4a574] font-black rounded-xl border border-border hover:bg-primary/10 transition-all flex items-center gap-2 shadow-none text-xs uppercase tracking-wider"
                         >
                             <Plus size={16} /> THÊM TÀI KHOẢN
                         </button>

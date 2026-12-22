@@ -1380,7 +1380,7 @@ export default function CashVoucher() {
                                                 const startIndex = (fundPage - 1) * fundItemsPerPage;
                                                 const paginated = filteredVouchers.slice(startIndex, startIndex + fundItemsPerPage);
                                                 return paginated.map((v) => (
-                                                    <tr key={v.id} className="group hover:bg-[#2d5016]/5 dark:hover:bg-slate-800/40 transition-all">
+                                                    <tr key={v.id} className="group hover:bg-primary/5 dark:hover:bg-slate-800/40 transition-all">
                                                         <td className="py-3 px-4 text-xs tabular-nums">
                                                             {renderTimeCell(v.date)}
                                                         </td>
@@ -1430,7 +1430,7 @@ export default function CashVoucher() {
                                                                             e.stopPropagation();
                                                                             handleOpenEditVoucher(v);
                                                                         }}
-                                                                        className="p-1.5 text-[#2d5016] dark:text-[#34d399] hover:bg-[#2d5016]/10 dark:hover:bg-[#34d399]/10 rounded-lg transition-all cursor-pointer"
+                                                                        className="p-1.5 text-[#2d5016] dark:text-[#34d399] hover:bg-primary/10 dark:hover:bg-[#34d399]/10 rounded-lg transition-all cursor-pointer"
                                                                         title="Sửa phiếu"
                                                                     >
                                                                         <Pencil size={15} />
@@ -1560,7 +1560,7 @@ export default function CashVoucher() {
                                                 const startIndex = (fundPage - 1) * fundItemsPerPage;
                                                 const paginated = filteredBankTransactions.slice(startIndex, startIndex + fundItemsPerPage);
                                                 return paginated.map((t) => (
-                                                    <tr key={t.id} className="group hover:bg-[#2d5016]/5 dark:hover:bg-slate-800/40 transition-all">
+                                                    <tr key={t.id} className="group hover:bg-primary/5 dark:hover:bg-slate-800/40 transition-all">
                                                         <td className="py-3 px-4 text-xs font-medium text-slate-500 tabular-nums">
                                                             {formatDate(t.date)}
                                                         </td>

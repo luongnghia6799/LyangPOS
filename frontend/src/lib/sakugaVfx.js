@@ -11,7 +11,11 @@ const STORAGE_KEY = 'lyang_manga_theme';
 const PREV_ICON_PACK_KEY = 'lyang_manga_prev_icon_pack';
 const CHOSEN_ANIME_PACK_KEY = 'lyang_manga_chosen_icon_pack';
 
+// Temporarily hide Theme Manga from the UI & disable activation (flip to false to restore)
+export const MANGA_THEME_HIDDEN = true;
+
 export function getMangaTheme() {
+  if (MANGA_THEME_HIDDEN) return false;
   if (typeof window === 'undefined') return false;
   try {
     return localStorage.getItem(STORAGE_KEY) === 'true';
@@ -22,7 +26,7 @@ export function getMangaTheme() {
 
 export function applyMangaThemeClass(enabled) {
   if (typeof document === 'undefined') return;
-  if (enabled) {
+  if (!MANGA_THEME_HIDDEN && enabled) {
     document.documentElement.classList.add('theme-manga');
   } else {
     document.documentElement.classList.remove('theme-manga');
@@ -33,20 +37,11 @@ export function setMangaTheme(enabled) {
   const val = Boolean(enabled);
   try {
     localStorage.setItem(STORAGE_KEY, val ? 'true' : 'false');
-    if (val) {
-      const currentPack = getStoredGlobalIconPack();
-      if (!isAnimeIconPack(currentPack)) {
-        localStorage.setItem(PREV_ICON_PACK_KEY, currentPack || 'lucide');
-        const chosenAnimePack = localStorage.getItem(CHOSEN_ANIME_PACK_KEY) || 'manga-stickies';
-        setStoredGlobalIconPack(isAnimeIconPack(chosenAnimePack) ? chosenAnimePack : 'manga-stickies');
-      }
-    } else {
-      const currentPack = getStoredGlobalIconPack();
-      if (isAnimeIconPack(currentPack)) {
-        localStorage.setItem(CHOSEN_ANIME_PACK_KEY, currentPack);
-        const prevPack = localStorage.getItem(PREV_ICON_PACK_KEY) || 'lucide';
-        setStoredGlobalIconPack(isAnimeIconPack(prevPack) ? 'lucide' : prevPack);
-      }
+    // If user still had a legacy removed anime icon pack saved, restore their clean pack
+    const currentPack = getStoredGlobalIconPack();
+    if (isAnimeIconPack(currentPack)) {
+      const prevPack = localStorage.getItem(PREV_ICON_PACK_KEY) || 'solar-duotone';
+      setStoredGlobalIconPack(isAnimeIconPack(prevPack) ? 'solar-duotone' : prevPack);
     }
   } catch {
     // ignore storage errors
@@ -55,12 +50,15 @@ export function setMangaTheme(enabled) {
   if (val) {
     try {
       localStorage.setItem('lyang_glass_theme', 'false');
+      localStorage.setItem('lyang_luxury_theme', 'false');
     } catch {}
     if (typeof document !== 'undefined') {
       document.documentElement.classList.remove('theme-glass');
+      document.documentElement.classList.remove('theme-luxury');
     }
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('glass_theme_changed', { detail: { enabled: false } }));
+      window.dispatchEvent(new CustomEvent('luxury_theme_changed', { detail: { enabled: false } }));
       window.dispatchEvent(new Event('lyang-card-glass-changed'));
     }
   }
@@ -91,12 +89,10 @@ if (typeof window !== 'undefined') {
       document.documentElement.style.setProperty('--manga-shadow-size', `${savedShadow}px`);
     }
   } catch {}
-  if (savedManga && !isAnimeIconPack(getStoredGlobalIconPack())) {
+  if (isAnimeIconPack(getStoredGlobalIconPack())) {
     try {
-      const cur = getStoredGlobalIconPack();
-      if (!isAnimeIconPack(cur)) localStorage.setItem(PREV_ICON_PACK_KEY, cur || 'lucide');
-      const chosenAnimePack = localStorage.getItem(CHOSEN_ANIME_PACK_KEY) || 'manga-stickies';
-      setStoredGlobalIconPack(isAnimeIconPack(chosenAnimePack) ? chosenAnimePack : 'manga-stickies');
+      const prevPack = localStorage.getItem(PREV_ICON_PACK_KEY) || 'solar-duotone';
+      setStoredGlobalIconPack(isAnimeIconPack(prevPack) ? 'solar-duotone' : prevPack);
     } catch {
       // ignore
     }

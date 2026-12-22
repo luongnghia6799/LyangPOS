@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion as m, AnimatePresence } from 'framer-motion';
-import { Truck, X, Phone } from 'lucide-react';
+import { Truck, X, Phone, MapPin } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useCardGlassStyle, useGlassTheme } from '@/utils/cardGlassStyle';
 
 const ShippingInfoPopup = React.memo(function ShippingInfoPopup({
   isOpen,
@@ -20,6 +21,9 @@ const ShippingInfoPopup = React.memo(function ShippingInfoPopup({
   const [phone, setPhone] = useState(initialPhone);
   const popupRef = useRef(null);
   const prevOpenRef = useRef(false);
+
+  const { isDark } = useGlassTheme();
+  const baseGlass = useCardGlassStyle({ opacityScale: 1.55, includeGlow: false });
 
   // Sync ref values to avoid tearing/re-attaching listeners on every keystroke
   const valuesRef = useRef({ address, phone });
@@ -51,11 +55,9 @@ const ShippingInfoPopup = React.memo(function ShippingInfoPopup({
     if (!isOpen) return;
 
     const handleClickOutside = (e) => {
-      // Don't close if clicked inside the popup
       if (popupRef.current && popupRef.current.contains(e.target)) {
         return;
       }
-      // Don't close if clicked on the toggle trigger button (avoids immediate re-toggle)
       if (e.target && e.target.closest && e.target.closest('[data-shipping-trigger="true"]')) {
         return;
       }
@@ -63,14 +65,32 @@ const ShippingInfoPopup = React.memo(function ShippingInfoPopup({
       callbacksRef.current.onClose?.();
     };
 
-    // Use bubbling phase instead of capture to play nice with other handlers
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        callbacksRef.current.onSave?.(valuesRef.current);
+        callbacksRef.current.onClose?.();
+      }
+    };
+
     document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
     };
   }, [isOpen]);
 
   const isTop = placement === 'top';
+
+  const popoverGlassStyle = {
+    ...baseGlass,
+    backgroundColor: baseGlass?.backgroundColor || (isDark ? 'rgba(14, 22, 16, 0.88)' : 'rgba(255, 255, 255, 0.88)'),
+    backdropFilter: 'blur(20px)',
+    WebkitBackdropFilter: 'blur(20px)',
+    borderColor: baseGlass?.borderColor || (isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)'),
+    willChange: 'transform, opacity',
+  };
 
   return (
     <AnimatePresence>
@@ -80,49 +100,48 @@ const ShippingInfoPopup = React.memo(function ShippingInfoPopup({
           ref={popupRef}
           initial={{
             opacity: 0,
-            scale: 0.9,
-            x: isTop ? 0 : -8,
-            y: isTop ? -10 : 16,
-            filter: "blur(6px)"
+            scale: 0.95,
+            y: isTop ? -8 : 10,
           }}
           animate={{
             opacity: 1,
             scale: 1,
-            x: 0,
             y: 0,
-            filter: "blur(0px)"
           }}
           exit={{
             opacity: 0,
-            scale: 0.9,
-            x: isTop ? 0 : -8,
-            y: isTop ? -10 : 16,
-            filter: "blur(6px)",
+            scale: 0.95,
+            y: isTop ? -8 : 10,
             transition: {
-              duration: 0.16,
-              ease: "easeOut"
+              duration: 0.14,
+              ease: 'easeOut'
             }
           }}
           transition={{
-            type: "spring",
-            stiffness: 420,
-            damping: 26
+            type: 'spring',
+            stiffness: 440,
+            damping: 30,
+            mass: 0.75
           }}
+          style={popoverGlassStyle}
           onClick={(e) => e.stopPropagation()}
           className={cn(
-            "w-[330px] bg-[#fbf9f4] dark:bg-[#1c1916] backdrop-blur-2xl p-5 rounded-3xl border-2 border-[#8b6f47]/40 dark:border-[#d4a574]/40 shadow-2xl z-[3500]",
-            isTop ? "absolute right-0 top-full mt-2" : "absolute bottom-full left-0 mb-3",
+            'w-[340px] p-4 rounded-[24px] border shadow-2xl z-[3500] transform-gpu text-slate-800 dark:text-slate-100',
+            isTop ? 'absolute right-0 top-full mt-2 origin-top-right' : 'absolute bottom-full left-0 mb-3 origin-bottom-left',
             className
           )}
         >
-          <div className="flex justify-between items-center mb-3">
-            <div className="flex items-center gap-2">
-              <Truck size={16} className="text-[#2d5016] dark:text-emerald-400" />
-              <div className="text-[10px] font-black text-[#2d5016] dark:text-emerald-400 uppercase tracking-widest">
+          {/* Header */}
+          <div className="flex justify-between items-center gap-2 pb-3 mb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-xl bg-primary/12 dark:bg-primary/20 text-primary flex items-center justify-center shrink-0">
+                <Truck size={15} strokeWidth={2.4} />
+              </div>
+              <div className="text-[11px] font-black text-primary uppercase tracking-wider truncate">
                 Thông tin giao hàng
               </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 shrink-0">
               {onDisableShipping && (
                 <button
                   type="button"
@@ -130,7 +149,7 @@ const ShippingInfoPopup = React.memo(function ShippingInfoPopup({
                     e.stopPropagation();
                     callbacksRef.current.onDisableShipping?.();
                   }}
-                  className="text-[9px] font-black text-rose-500 hover:text-rose-600 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 px-2 py-0.5 rounded-full border border-rose-200 dark:border-rose-900/50 transition-colors cursor-pointer"
+                  className="text-[10px] font-extrabold text-rose-600 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500/18 px-2.5 py-1 rounded-full border border-rose-500/20 transition-colors cursor-pointer"
                   title="Tắt chế độ giao hàng"
                 >
                   Tắt giao hàng
@@ -139,13 +158,15 @@ const ShippingInfoPopup = React.memo(function ShippingInfoPopup({
               <button
                 type="button"
                 onClick={handleClose}
-                className="text-slate-400 hover:text-rose-500 transition-colors cursor-pointer"
+                className="w-7 h-7 rounded-full bg-black/[0.045] hover:bg-black/[0.09] dark:bg-white/[0.06] dark:hover:bg-white/[0.14] text-slate-500 dark:text-slate-300 flex items-center justify-center transition-colors cursor-pointer"
+                title="Đóng (Esc)"
               >
-                <X size={14} strokeWidth={3} />
+                <X size={14} strokeWidth={2.5} />
               </button>
             </div>
           </div>
 
+          {/* Fertilizer Delivery Reminder CTA */}
           {hasFertilizer && (
             <div className="mb-3.5">
               <button
@@ -156,46 +177,50 @@ const ShippingInfoPopup = React.memo(function ShippingInfoPopup({
                   callbacksRef.current.onOpenDeliveryReminder?.();
                   callbacksRef.current.onClose?.();
                 }}
-                className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-gradient-to-r from-emerald-600 via-[#2d5016] to-[#1d380e] hover:brightness-110 active:scale-[0.98] text-white shadow-md border border-emerald-400/40 cursor-pointer transition-all duration-150 group"
+                className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl bg-primary hover:brightness-110 active:scale-[0.98] text-white shadow-sm cursor-pointer transition-all duration-150 group"
               >
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="h-2 w-2 rounded-full bg-amber-400 shrink-0 shadow-xs" />
-                  <Truck size={13} strokeWidth={2.6} className="shrink-0 group-hover:translate-x-0.5 transition-transform" />
-                  <span className="text-[10px] font-black uppercase tracking-wider truncate">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="h-2 w-2 rounded-full bg-amber-300 shrink-0" />
+                  <Truck size={14} strokeWidth={2.5} className="shrink-0 group-hover:translate-x-0.5 transition-transform" />
+                  <span className="text-[10.5px] font-black uppercase tracking-wider truncate">
                     Tạo Nhắc Chở Phân ({fertilizerCount})
                   </span>
                 </div>
-                <span className="text-[8px] font-black uppercase tracking-tight bg-white/20 px-1.5 py-0.5 rounded-md shrink-0">
-                  Mở nhắc ➔
+                <span className="text-[9px] font-black uppercase tracking-tight bg-white/20 px-2 py-0.5 rounded-full shrink-0">
+                  Mở nhắc →
                 </span>
               </button>
             </div>
           )}
 
-          <div className="space-y-4">
-            <div className="space-y-1">
-              <label className="text-[9px] font-black uppercase text-slate-500 dark:text-slate-400 ml-1">
-                Địa chỉ giao hàng
+          {/* Fields */}
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <label className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 ml-1 flex items-center gap-1.5">
+                <MapPin size={11} className="text-primary/80" />
+                <span>Địa chỉ giao hàng</span>
               </label>
               <textarea
                 placeholder="Nhập địa chỉ nhận hàng..."
                 rows={2}
-                className="w-full px-4 py-3 bg-white/80 dark:bg-slate-900/60 border border-[#8b6f47]/25 dark:border-white/10 rounded-2xl text-xs font-bold outline-none focus:ring-2 focus:ring-[#2d5016]/20 transition-all resize-none text-slate-800 dark:text-white placeholder:text-slate-400"
+                className="w-full px-3.5 py-2.5 bg-white/75 dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.1] focus:border-primary/50 focus:ring-2 focus:ring-primary/15 rounded-2xl text-xs font-semibold outline-none transition-all resize-none text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 onBlur={handleBlur}
               />
             </div>
-            <div className="space-y-1">
-              <label className="text-[9px] font-black uppercase text-slate-500 dark:text-slate-400 ml-1">
-                Số điện thoại nhận
+
+            <div className="space-y-1.5">
+              <label className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 ml-1 flex items-center gap-1.5">
+                <Phone size={11} className="text-primary/80" />
+                <span>Số điện thoại nhận</span>
               </label>
               <div className="relative">
-                <Phone size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Phone size={13} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 pointer-events-none" />
                 <input
                   type="text"
                   placeholder="SĐT người nhận..."
-                  className="w-full h-10 pl-9 pr-4 bg-white/80 dark:bg-slate-900/60 border border-[#8b6f47]/25 dark:border-white/10 rounded-2xl text-xs font-bold outline-none focus:ring-2 focus:ring-[#2d5016]/20 transition-all text-slate-800 dark:text-white placeholder:text-slate-400"
+                  className="w-full h-10 pl-9 pr-3.5 bg-white/75 dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.1] focus:border-primary/50 focus:ring-2 focus:ring-primary/15 rounded-2xl text-xs font-semibold outline-none transition-all text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 tabular-nums"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   onBlur={handleBlur}
@@ -208,21 +233,16 @@ const ShippingInfoPopup = React.memo(function ShippingInfoPopup({
     </AnimatePresence>
   );
 }, (prevProps, nextProps) => {
-  // If both closed, skip re-render
   if (!prevProps.isOpen && !nextProps.isOpen) {
     return true;
   }
-  // If open state changed, must re-render
   if (prevProps.isOpen !== nextProps.isOpen) {
     return false;
   }
-  // If fertilizer state or count changed while open, re-render
   if (prevProps.hasFertilizer !== nextProps.hasFertilizer) return false;
   if (prevProps.fertilizerCount !== nextProps.fertilizerCount) return false;
   if (prevProps.placement !== nextProps.placement) return false;
   if (prevProps.className !== nextProps.className) return false;
-
-  // While staying open, protect from unnecessary parent re-renders
   return true;
 });
 

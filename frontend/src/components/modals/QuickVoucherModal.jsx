@@ -1,12 +1,74 @@
 import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import { m, AnimatePresence } from 'framer-motion';
-import { X, ReceiptIcon, Wallet, Calendar, Clock, RotateCcw, Check, Sparkles } from 'lucide-react';
+import {
+    X, ReceiptIcon, Wallet, Calendar, Clock, RotateCcw,
+    ArrowRight, Sparkles, CheckCircle2, Trash2
+} from 'lucide-react';
 import { cn, formatNumber, getLocalDateString } from '../../lib/utils';
 import Portal from '../widgets/Portal';
-import { BACKDROP_MOTION, MODAL_CARD_MOTION, BACKDROP_STYLE, MODAL_CARD_STYLE } from '../../lib/modalMotion';
+import { useCardGlassStyle, useGlassTheme } from '../../utils/cardGlassStyle';
+
+const QUICK_ADD_AMOUNTS = [
+    { label: '+100k', value: 100_000 },
+    { label: '+500k', value: 500_000 },
+    { label: '+1tr', value: 1_000_000 },
+    { label: '+5tr', value: 5_000_000 },
+];
+
+const NOTE_CHIPS = {
+    Receipt: ['Tiền mặt', 'Chuyển khoản', 'Thu nợ cũ', 'Trả tiền hàng'],
+    Payment: ['Trả tiền hàng', 'Chuyển khoản', 'Trả nợ NCC', 'Chi phí'],
+};
+
+const SMART_BACKDROP_MOTION = {
+    initial: { opacity: 0 },
+    animate: { opacity: 1, transition: { duration: 0.22, ease: [0.22, 1, 0.36, 1] } },
+    exit: { opacity: 0, transition: { duration: 0.18, ease: [0.4, 0, 1, 1] } },
+};
+
+const SMART_CARD_MOTION = {
+    initial: { opacity: 0, scale: 0.9, y: 26 },
+    animate: {
+        opacity: 1,
+        scale: 1,
+        y: 0,
+        transition: { type: 'spring', stiffness: 430, damping: 30, mass: 0.85 },
+    },
+    exit: {
+        opacity: 0,
+        scale: 0.93,
+        y: 18,
+        transition: { duration: 0.17, ease: [0.4, 0, 1, 1] },
+    },
+};
 
 const QuickVoucherModal = ({ isOpen, onClose, partner, onSave, initialData }) => {
+    const isGlassTheme = useGlassTheme();
+    const modalGlassStyle = useCardGlassStyle({ opacityScale: 1.45, includeGlow: false });
+    const isDarkDoc = typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
+
+    const cardGlassSurface = isGlassTheme
+        ? {
+            willChange: 'transform, opacity',
+            backgroundColor: modalGlassStyle.backgroundColor || (isDarkDoc ? 'rgba(14, 20, 17, 0.88)' : 'rgba(255, 255, 255, 0.88)'),
+            ...(modalGlassStyle.backgroundImage ? { backgroundImage: modalGlassStyle.backgroundImage } : {}),
+            borderColor: modalGlassStyle.borderColor || (isDarkDoc ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)'),
+            ...(modalGlassStyle.boxShadow ? { boxShadow: modalGlassStyle.boxShadow } : {}),
+            ...(modalGlassStyle.backdropFilter ? { backdropFilter: modalGlassStyle.backdropFilter, WebkitBackdropFilter: modalGlassStyle.WebkitBackdropFilter } : {}),
+        }
+        : { willChange: 'transform, opacity' };
+
+    const dropdownGlassSurface = isGlassTheme
+        ? {
+            backgroundColor: modalGlassStyle.backgroundColor || (isDarkDoc ? 'rgba(14, 20, 17, 0.95)' : 'rgba(255, 255, 255, 0.95)'),
+            ...(modalGlassStyle.backgroundImage ? { backgroundImage: modalGlassStyle.backgroundImage } : {}),
+            borderColor: modalGlassStyle.borderColor || (isDarkDoc ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.1)'),
+            backdropFilter: modalGlassStyle.backdropFilter || 'blur(20px) saturate(150%)',
+            WebkitBackdropFilter: modalGlassStyle.WebkitBackdropFilter || 'blur(20px) saturate(150%)',
+        }
+        : undefined;
+
     const [amount, setAmount] = useState('');
     const [type, setType] = useState('Receipt'); // 'Receipt' or 'Payment'
     const [note, setNote] = useState('');
@@ -24,6 +86,7 @@ const QuickVoucherModal = ({ isOpen, onClose, partner, onSave, initialData }) =>
     const [livePartner, setLivePartner] = useState(partner);
     const [editSnapshot, setEditSnapshot] = useState(null);
 
+    const amountRef = useRef(null);
     const dayRef = useRef(null);
     const monthRef = useRef(null);
     const yearRef = useRef(null);
@@ -74,6 +137,7 @@ const QuickVoucherModal = ({ isOpen, onClose, partner, onSave, initialData }) =>
             setSuccessMessage(null);
             setIsTimeDropdownOpen(false);
             setEditSnapshot(null);
+            requestAnimationFrame(() => amountRef.current?.focus());
         }
     }, [isOpen, initialData, partner]);
 
@@ -107,12 +171,7 @@ const QuickVoucherModal = ({ isOpen, onClose, partner, onSave, initialData }) =>
                 if (entry) {
                     const afterDebt = Number(entry.running_balance) || 0;
                     const beforeDebt = afterDebt - (Number(entry.increase) || 0) + (Number(entry.decrease) || 0);
-                    setEditSnapshot({
-                        beforeDebt,
-                        afterDebt,
-                        latestBalance,
-                        loaded: true
-                    });
+                    setEditSnapshot({ beforeDebt, afterDebt, latestBalance, loaded: true });
                 } else {
                     const origAmt = parseFloat(initialData.amount) || 0;
                     const origType = initialData.type || 'Receipt';
@@ -142,8 +201,9 @@ const QuickVoucherModal = ({ isOpen, onClose, partner, onSave, initialData }) =>
 
     // Close on ESC
     useEffect(() => {
+        if (!isOpen) return;
         const handleEsc = (e) => {
-            if (e.key === 'Escape' && isOpen) {
+            if (e.key === 'Escape') {
                 if (isTimeDropdownOpen) {
                     setIsTimeDropdownOpen(false);
                 } else {
@@ -168,19 +228,19 @@ const QuickVoucherModal = ({ isOpen, onClose, partner, onSave, initialData }) =>
     }, [isTimeDropdownOpen]);
 
     const handleDayChange = (e) => {
-        const val = e.target.value.replace(/\D/g, "").slice(0, 2);
+        const val = e.target.value.replace(/\D/g, '').slice(0, 2);
         setDay(val);
         if (val.length === 2) monthRef.current?.focus();
     };
 
     const handleMonthChange = (e) => {
-        const val = e.target.value.replace(/\D/g, "").slice(0, 2);
+        const val = e.target.value.replace(/\D/g, '').slice(0, 2);
         setMonth(val);
         if (val.length === 2) yearRef.current?.focus();
     };
 
     const handleYearChange = (e) => {
-        const val = e.target.value.replace(/\D/g, "").slice(0, 4);
+        const val = e.target.value.replace(/\D/g, '').slice(0, 4);
         setYear(val);
     };
 
@@ -191,16 +251,59 @@ const QuickVoucherModal = ({ isOpen, onClose, partner, onSave, initialData }) =>
         }
     };
 
-    if (!isOpen) return null;
-
     const currentPartner = livePartner || partner || { id: null, name: 'Khách lẻ / Không định danh', debt_balance: 0 };
+    const isEditMode = Boolean(initialData?.id);
+    const isReceipt = type === 'Receipt';
+
+    // Debt calculations
+    const origAmt = parseFloat(initialData?.amount) || 0;
+    const origType = initialData?.type || 'Receipt';
+    const oldEffect = isEditMode ? (origType === 'Receipt' ? -origAmt : origAmt) : 0;
+    const currentDebt = editSnapshot?.latestBalance ?? (currentPartner.debt_balance || 0);
+    const displayBaseDebt = isEditMode
+        ? (editSnapshot ? editSnapshot.beforeDebt : currentDebt - oldEffect)
+        : currentDebt;
+
+    const numericAmount = parseFloat(amount) || 0;
+    const newEffect = isReceipt ? -numericAmount : numericAmount;
+    const projected = displayBaseDebt + newEffect;
+    const projectedLatest = isEditMode ? (currentDebt - oldEffect + newEffect) : projected;
+    const hasLaterTx = isEditMode && editSnapshot?.loaded && Math.abs(projectedLatest - projected) > 0.5;
+
+    // Can show smart "Trả hết" button when payment direction reduces existing debt
+    const canSettleFull = (isReceipt && displayBaseDebt > 0) || (!isReceipt && displayBaseDebt < 0);
+    const absBaseDebt = Math.abs(displayBaseDebt);
+    const settlePct = canSettleFull && absBaseDebt > 0
+        ? Math.min(999, Math.round((numericAmount / absBaseDebt) * 100))
+        : 0;
+
+    const handleQuickAdd = (delta) => {
+        const next = Math.max(0, (parseFloat(amount) || 0) + delta);
+        setAmount(String(Math.round(next)));
+        amountRef.current?.focus();
+    };
+
+    const handleSetExact = (val) => {
+        const clean = Math.max(0, Math.round(val));
+        setAmount(clean > 0 ? String(clean) : '');
+        amountRef.current?.focus();
+    };
+
+    const handleAppendNoteChip = (chip) => {
+        setNote((prev) => {
+            const trimmed = prev.trim();
+            if (!trimmed) return chip;
+            if (trimmed.toLowerCase().includes(chip.toLowerCase())) return prev;
+            return `${trimmed} • ${chip}`;
+        });
+    };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError(null);
         setSuccessMessage(null);
         if (!amount || parseFloat(amount) <= 0) {
-            setError("Vui lòng nhập số tiền hợp lệ");
+            setError('Vui lòng nhập số tiền hợp lệ');
             return;
         }
 
@@ -223,25 +326,23 @@ const QuickVoucherModal = ({ isOpen, onClose, partner, onSave, initialData }) =>
             if (initialData?.id) {
                 res = await axios.put(`/api/vouchers/${initialData.id}`, payload);
             } else {
-                res = await axios.post(`/api/vouchers`, payload);
+                res = await axios.post('/api/vouchers', payload);
             }
 
             if (currentPartner?.id) {
-                // Broadcast sync for realtime update
                 const syncChannel = new BroadcastChannel('pos_data_sync');
                 syncChannel.postMessage({ type: 'PARTNER_UPDATED', partnerId: currentPartner.id });
                 syncChannel.close();
                 window.dispatchEvent(new CustomEvent('pos_data_sync', { detail: { type: 'PARTNER_UPDATED', partnerId: currentPartner.id } }));
 
-                // Update live partner balance inside modal using net delta (in edit mode, only apply difference vs old voucher)
                 const isEditReq = Boolean(initialData?.id);
-                const newEffect = type === 'Receipt' ? -parsedAmount : parsedAmount;
-                const oldEffect = isEditReq
+                const newEff = type === 'Receipt' ? -parsedAmount : parsedAmount;
+                const oldEff = isEditReq
                     ? ((initialData.type || 'Receipt') === 'Receipt'
                         ? -(parseFloat(initialData.amount) || 0)
                         : (parseFloat(initialData.amount) || 0))
                     : 0;
-                const delta = newEffect - oldEffect;
+                const delta = newEff - oldEff;
                 setLivePartner(prev => prev ? ({ ...prev, debt_balance: (prev.debt_balance || 0) + delta }) : null);
             }
 
@@ -250,175 +351,457 @@ const QuickVoucherModal = ({ isOpen, onClose, partner, onSave, initialData }) =>
             }
 
             const isEdit = Boolean(initialData?.id);
-            setSuccessMessage(isEdit ? `Đã cập nhật phiếu thành công!` : `Đã lập ${type === 'Receipt' ? 'phiếu thu' : 'phiếu chi'} ${formatNumber(parsedAmount)} đ thành công!`);
-            
+            setSuccessMessage(isEdit ? 'Đã cập nhật phiếu thành công!' : `Đã lập ${type === 'Receipt' ? 'phiếu thu' : 'phiếu chi'} ${formatNumber(parsedAmount)} đ!`);
+
             if (isEdit) {
                 setTimeout(() => {
                     onClose();
-                }, 600);
+                }, 550);
             } else {
                 setAmount('');
                 setNote('');
                 setTimeout(() => setSuccessMessage(null), 3000);
             }
         } catch (err) {
-            setError(err.response?.data?.error || err.response?.data?.message || err.message || "Có lỗi xảy ra khi xử lý phiếu");
+            setError(err.response?.data?.error || err.response?.data?.message || err.message || 'Có lỗi xảy ra khi xử lý phiếu');
         } finally {
             setLoading(false);
         }
     };
 
-    const isEditMode = Boolean(initialData?.id);
-
     return (
         <Portal zIndex={2000000}>
             <AnimatePresence>
                 {isOpen && (
-                    <div className="fixed inset-0 z-[2000000] flex items-center justify-center p-4 select-none" style={{ zIndex: 2000000, contain: 'layout style' }}>
+                    <div
+                        className="fixed inset-0 z-[2000000] flex items-center justify-center p-3.5 sm:p-4 select-none font-sans"
+                        style={{ zIndex: 2000000 }}
+                    >
+                        {/* Backdrop */}
                         <m.div
-                            {...BACKDROP_MOTION}
+                            key="quick-voucher-backdrop"
+                            {...SMART_BACKDROP_MOTION}
                             onClick={onClose}
-                            className="fixed inset-0 bg-black/50 backdrop-blur-[3px] transform-gpu"
-                            style={BACKDROP_STYLE}
+                            className="fixed inset-0 bg-slate-950/45 dark:bg-black/65 backdrop-blur-[5px] transform-gpu"
                         />
+
+                        {/* Modal Card */}
                         <m.div
-                            {...MODAL_CARD_MOTION}
-                            className="bg-[#fbf9f4] dark:bg-[#181512] w-full max-w-[430px] rounded-3xl shadow-[0_25px_50px_-12px_rgba(0,0,0,0.4)] border-2 border-[#8b6f47]/30 dark:border-[#d4a574]/30 flex flex-col relative z-10 overflow-visible text-foreground transform-gpu"
-                            style={MODAL_CARD_STYLE}
+                            key="quick-voucher-card"
+                            {...SMART_CARD_MOTION}
+                            className={cn(
+                                "w-full max-w-[424px] rounded-[24px] flex flex-col relative z-10 overflow-visible transform-gpu",
+                                isGlassTheme
+                                    ? "border shadow-[0_24px_60px_-14px_rgba(0,0,0,0.38)] text-slate-900 dark:text-white"
+                                    : "bg-[#fcfaf5] dark:bg-[#161412] shadow-[0_24px_56px_-14px_rgba(0,0,0,0.42)] border border-[#8b6f47]/25 dark:border-[#d4a574]/25 text-foreground"
+                            )}
+                            style={cardGlassSurface}
                         >
-                            {/* Modal Header */}
-                            <div className="p-5 flex items-center justify-between border-b border-[#8b6f47]/20 dark:border-[#d4a574]/20 bg-transparent relative z-10">
-                                <div className="flex items-center gap-3 min-w-0">
-                                    <div className={cn(
-                                        "w-11 h-11 rounded-2xl flex items-center justify-center border text-white shadow-md shrink-0 transition-colors",
-                                        type === 'Receipt'
-                                            ? "bg-emerald-600 border-emerald-500 shadow-emerald-600/20"
-                                            : "bg-rose-600 border-rose-500 shadow-rose-600/20"
-                                    )}>
-                                        {type === 'Receipt' ? <ReceiptIcon size={20} /> : <Wallet size={20} />}
-                                    </div>
-                                    <div className="flex flex-col min-w-0">
-                                        <div className="flex items-center gap-2">
-                                            <h3 className="text-base font-black text-[#2d5016] dark:text-[#34d399] uppercase tracking-wide leading-tight truncate">
-                                                {isEditMode ? 'Cập Nhật Phiếu' : 'Lập Phiếu Nhanh'}
-                                            </h3>
-                                            {isEditMode && (
-                                                <span className="text-[10px] font-mono font-black px-2 py-0.5 rounded-md bg-[#8b6f47]/15 dark:bg-[#d4a574]/20 text-[#2d5016] dark:text-[#34d399] border border-[#8b6f47]/20">
-                                                    #{initialData.id}
-                                                </span>
+                            {/* Top Accent Bar + Compact Smart Header (inherits outer card radius cleanly across all themes) */}
+                            <div className="overflow-hidden rounded-t-[inherit] relative z-10">
+                                <div className={cn(
+                                    "quick-modal-accent-bar h-[3px] w-full transition-colors duration-300",
+                                    isReceipt
+                                        ? "bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-600"
+                                        : "bg-gradient-to-r from-rose-500 via-pink-500 to-rose-600"
+                                )} />
+
+                                <div className={cn(
+                                    "px-4 py-3 flex items-center justify-between gap-3 border-b",
+                                    isGlassTheme
+                                        ? "border-black/[0.06] dark:border-white/[0.08] bg-black/[0.015] dark:bg-white/[0.02]"
+                                        : "border-[#8b6f47]/15 dark:border-[#d4a574]/15 bg-[#f7f3ea]/60 dark:bg-white/[0.02]"
+                                )}>
+                                    <div className="flex items-center gap-2.5 min-w-0">
+                                        <m.div
+                                            key={type}
+                                            initial={{ scale: 0.85, rotate: -8 }}
+                                            animate={{ scale: 1, rotate: 0 }}
+                                            transition={{ type: 'spring', stiffness: 500, damping: 24 }}
+                                            className={cn(
+                                                "w-9 h-9 rounded-xl flex items-center justify-center text-white shadow-sm shrink-0 transition-colors duration-200",
+                                                isReceipt
+                                                    ? "bg-gradient-to-br from-emerald-500 to-teal-600 shadow-emerald-600/20"
+                                                    : "bg-gradient-to-br from-rose-500 to-pink-600 shadow-rose-600/20"
                                             )}
-                                        </div>
-                                        <div className="text-[#8b6f47] dark:text-[#c4a480] text-[10px] font-bold uppercase tracking-wider mt-0.5 flex flex-wrap items-center gap-1.5 leading-tight truncate">
-                                            <span className="truncate">
-                                                Đối tác: <span className="text-foreground font-black">{currentPartner.name}</span>
-                                            </span>
+                                        >
+                                            {isReceipt ? <ReceiptIcon size={17} strokeWidth={2.2} /> : <Wallet size={17} strokeWidth={2.2} />}
+                                        </m.div>
+                                        <div className="min-w-0">
+                                            <div className="flex items-center gap-2">
+                                                <h3 className={cn(
+                                                    "text-[15px] font-black tracking-tight leading-tight truncate",
+                                                    isGlassTheme ? "text-slate-900 dark:text-white" : "text-[#1b221c] dark:text-[#f5f0e7]"
+                                                )}>
+                                                    {isEditMode ? 'Cập Nhật Phiếu' : 'Lập Phiếu Nhanh'}
+                                                </h3>
+                                                {isEditMode && (
+                                                    <span className={cn(
+                                                        "text-[10px] font-mono font-black px-1.5 py-0.5 rounded-md border",
+                                                        isGlassTheme
+                                                            ? "bg-primary/10 text-primary border-primary/20"
+                                                            : "bg-[#8b6f47]/12 text-[#2d5016] dark:text-[#34d399] border-[#8b6f47]/20"
+                                                    )}>
+                                                        #{initialData.id}
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <p className={cn(
+                                                "text-[11px] font-semibold mt-0.5 truncate",
+                                                isGlassTheme ? "text-slate-500 dark:text-slate-400" : "text-[#7a6b55] dark:text-[#c4b49a]"
+                                            )}>
+                                                Đối tác: <span className={cn("font-black", isGlassTheme ? "text-slate-800 dark:text-slate-100" : "text-[#1b221c] dark:text-[#f5f0e7]")}>{currentPartner.name}</span>
+                                            </p>
                                         </div>
                                     </div>
+
+                                    <button
+                                        type="button"
+                                        onClick={onClose}
+                                        className={cn(
+                                            "w-8 h-8 flex items-center justify-center rounded-full transition-all duration-200 hover:rotate-90 active:scale-90 shrink-0 cursor-pointer border",
+                                            isGlassTheme
+                                                ? "bg-black/[0.04] dark:bg-white/[0.06] border-transparent hover:bg-rose-500/15 hover:text-rose-500 text-slate-500 dark:text-slate-400"
+                                                : "bg-white/80 dark:bg-white/[0.05] border-[#8b6f47]/20 dark:border-[#d4a574]/20 hover:bg-rose-500/12 hover:text-rose-600 text-[#6e5d45] dark:text-[#c4b49a]"
+                                        )}
+                                        title="Đóng (Esc)"
+                                    >
+                                        <X size={15} strokeWidth={2.4} />
+                                    </button>
                                 </div>
-                                <button
-                                    type="button"
-                                    onClick={onClose}
-                                    className="w-8 h-8 flex items-center justify-center rounded-xl bg-transparent hover:bg-[#8b6f47]/10 dark:hover:bg-[#d4a574]/15 text-[#8b6f47] dark:text-[#c4a480] hover:text-[#2d5016] dark:hover:text-[#34d399] transition-colors shrink-0 cursor-pointer"
-                                >
-                                    <X size={16} strokeWidth={2.5} />
-                                </button>
                             </div>
 
                             <form onSubmit={handleSubmit} className="flex flex-col">
-                                <div className="p-5 space-y-4 bg-transparent overflow-visible">
-                                    {error && (
-                                        <div className="bg-rose-500/10 text-rose-600 dark:text-rose-400 p-3 rounded-2xl text-xs font-bold border border-rose-500/20">
-                                            {error}
-                                        </div>
-                                    )}
-
-                                    {successMessage && (
-                                        <div className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 p-3 rounded-2xl text-xs font-bold border border-emerald-500/30 flex items-center gap-2 animate-in fade-in slide-in-from-top-1 duration-200">
-                                            <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0 animate-pulse" />
-                                            <span>{successMessage}</span>
-                                        </div>
-                                    )}
-
-                                    {/* Loại phiếu */}
-                                    <div>
-                                        <label className="block text-[10px] font-black uppercase tracking-[0.1em] text-[#8b6f47] dark:text-[#c4a480] mb-2 ml-1 leading-none">
-                                            Loại phiếu <span className="text-rose-500">*</span>
-                                        </label>
-                                        <div className="flex gap-2 p-1.5 bg-black/[0.03] dark:bg-white/[0.03] rounded-2xl border border-[#8b6f47]/20 dark:border-[#d4a574]/20">
-                                            <button
-                                                type="button"
-                                                onClick={() => setType('Receipt')}
-                                                className={cn(
-                                                    "flex-1 py-2.5 rounded-xl font-black uppercase tracking-wider text-xs transition-all border cursor-pointer",
-                                                    type === 'Receipt'
-                                                        ? "bg-emerald-600 dark:bg-emerald-500 border-emerald-600 text-white shadow-md shadow-emerald-600/20"
-                                                        : "bg-transparent border-transparent text-[#8b6f47] dark:text-[#c4a480] hover:text-[#2d5016] dark:hover:text-[#34d399]"
-                                                )}
+                                <div className="p-4 space-y-3 overflow-visible">
+                                    {/* Alerts */}
+                                    <AnimatePresence mode="popLayout">
+                                        {error && (
+                                            <m.div
+                                                key="qv-err"
+                                                initial={{ opacity: 0, y: -6, scale: 0.97 }}
+                                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                                exit={{ opacity: 0, y: -6, scale: 0.97 }}
+                                                className="bg-rose-500/10 text-rose-600 dark:text-rose-400 px-3 py-2 rounded-xl text-xs font-bold border border-rose-500/20"
                                             >
-                                                Thu Tiền
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => setType('Payment')}
-                                                className={cn(
-                                                    "flex-1 py-2.5 rounded-xl font-black uppercase tracking-wider text-xs transition-all border cursor-pointer",
-                                                    type === 'Payment'
-                                                        ? "bg-rose-600 dark:bg-rose-500 border-rose-600 text-white shadow-md shadow-rose-600/20"
-                                                        : "bg-transparent border-transparent text-[#8b6f47] dark:text-[#c4a480] hover:text-[#2d5016] dark:hover:text-[#34d399]"
-                                                )}
+                                                {error}
+                                            </m.div>
+                                        )}
+                                        {successMessage && (
+                                            <m.div
+                                                key="qv-ok"
+                                                initial={{ opacity: 0, y: -6, scale: 0.97 }}
+                                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                                exit={{ opacity: 0, y: -6, scale: 0.97 }}
+                                                className="bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 px-3 py-2 rounded-xl text-xs font-bold border border-emerald-500/25 flex items-center gap-2"
                                             >
-                                                Chi Tiền
-                                            </button>
+                                                <CheckCircle2 size={14} className="shrink-0 text-emerald-500" />
+                                                <span>{successMessage}</span>
+                                            </m.div>
+                                        )}
+                                    </AnimatePresence>
+
+                                    {/* Animated Sliding Segmented Control */}
+                                    <div className={cn(
+                                        "relative grid grid-cols-2 p-1 rounded-xl border",
+                                        isGlassTheme
+                                            ? "bg-black/[0.04] dark:bg-white/[0.05] border-black/[0.06] dark:border-white/[0.08]"
+                                            : "bg-[#f3eee4] dark:bg-white/[0.05] border-[#8b6f47]/15 dark:border-[#d4a574]/18"
+                                    )}>
+                                        {[
+                                            { id: 'Receipt', label: 'Thu Tiền', activeClass: 'bg-gradient-to-r from-emerald-600 to-teal-600 shadow-sm shadow-emerald-600/25' },
+                                            { id: 'Payment', label: 'Chi Tiền', activeClass: 'bg-gradient-to-r from-rose-600 to-pink-600 shadow-sm shadow-rose-600/25' },
+                                        ].map((item) => {
+                                            const active = type === item.id;
+                                            return (
+                                                <button
+                                                    key={item.id}
+                                                    type="button"
+                                                    onClick={() => setType(item.id)}
+                                                    className={cn(
+                                                        "relative py-1.5 rounded-lg text-[11.5px] font-black uppercase tracking-wider transition-colors cursor-pointer z-10",
+                                                        active
+                                                            ? "text-white"
+                                                            : isGlassTheme
+                                                                ? "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                                                                : "text-[#6e5d45] dark:text-[#c4b49a] hover:text-[#1b221c] dark:hover:text-white"
+                                                    )}
+                                                >
+                                                    {active && (
+                                                        <m.div
+                                                            layoutId="quick-voucher-type-pill"
+                                                            transition={{ type: 'spring', stiffness: 520, damping: 34 }}
+                                                            className={cn("absolute inset-0 rounded-lg -z-10", item.activeClass)}
+                                                        />
+                                                    )}
+                                                    {item.label}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+
+                                    {/* Smart Before -> After Debt Comparison Card */}
+                                    <div className={cn(
+                                        "rounded-xl px-3.5 py-2.5 border transition-colors",
+                                        isGlassTheme
+                                            ? "bg-white/55 dark:bg-white/[0.04] border-black/[0.07] dark:border-white/[0.08]"
+                                            : "bg-white/85 dark:bg-white/[0.035] border-[#8b6f47]/18 dark:border-[#d4a574]/18"
+                                    )}>
+                                        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+                                            <div className="min-w-0">
+                                                <div className={cn(
+                                                    "text-[9.5px] font-extrabold uppercase tracking-wider",
+                                                    isGlassTheme ? "text-slate-400 dark:text-slate-400" : "text-[#8b7a62] dark:text-[#b7a589]"
+                                                )}>
+                                                    {isEditMode ? 'Nợ trước phiếu' : 'Nợ hiện tại'}
+                                                </div>
+                                                <div className={cn(
+                                                    "text-[14px] font-black tabular-nums truncate mt-0.5 leading-snug",
+                                                    isGlassTheme ? "text-slate-800 dark:text-slate-100" : "text-[#1b221c] dark:text-[#f5f0e7]"
+                                                )}>
+                                                    {formatNumber(Math.abs(displayBaseDebt))} <span className="text-[11px] font-bold opacity-75">đ</span>
+                                                </div>
+                                                <div className={cn(
+                                                    "text-[10px] font-bold truncate",
+                                                    displayBaseDebt > 0 ? "text-rose-500" : displayBaseDebt < 0 ? "text-emerald-600 dark:text-emerald-400" : "text-slate-400"
+                                                )}>
+                                                    {displayBaseDebt > 0 ? 'Khách đang nợ' : displayBaseDebt < 0 ? 'Mình đang nợ' : 'Không có nợ'}
+                                                </div>
+                                            </div>
+
+                                            <div className={cn(
+                                                "w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-colors border",
+                                                numericAmount > 0
+                                                    ? isReceipt
+                                                        ? "bg-emerald-500/12 border-emerald-500/25 text-emerald-600 dark:text-emerald-400"
+                                                        : "bg-rose-500/12 border-rose-500/25 text-rose-600 dark:text-rose-400"
+                                                    : "bg-black/[0.03] dark:bg-white/[0.05] border-black/[0.06] dark:border-white/[0.08] text-slate-400"
+                                            )}>
+                                                <ArrowRight size={13} strokeWidth={2.5} />
+                                            </div>
+
+                                            <div className="min-w-0 text-right">
+                                                <div className={cn(
+                                                    "text-[9.5px] font-extrabold uppercase tracking-wider",
+                                                    isGlassTheme ? "text-slate-400 dark:text-slate-400" : "text-[#8b7a62] dark:text-[#b7a589]"
+                                                )}>
+                                                    {isEditMode ? 'Sau phiếu' : 'Dư nợ dự kiến'}
+                                                </div>
+                                                <div className={cn(
+                                                    "text-[14px] font-black tabular-nums truncate mt-0.5 leading-snug transition-colors",
+                                                    projected > 0
+                                                        ? "text-rose-600 dark:text-rose-400"
+                                                        : "text-emerald-600 dark:text-emerald-400"
+                                                )}>
+                                                    {formatNumber(Math.abs(projected))} <span className="text-[11px] font-bold opacity-75">đ</span>
+                                                </div>
+                                                <div className={cn(
+                                                    "text-[10px] font-bold truncate",
+                                                    projected === 0
+                                                        ? "text-emerald-600 dark:text-emerald-400"
+                                                        : projected > 0
+                                                            ? "text-rose-500"
+                                                            : "text-emerald-600 dark:text-emerald-400"
+                                                )}>
+                                                    {projected === 0 ? 'Hết nợ ✓' : projected > 0 ? 'Khách còn nợ' : 'Mình còn nợ'}
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {hasLaterTx && (
+                                            <div className={cn(
+                                                "mt-2 pt-2 border-t text-[10.5px] font-bold flex items-center justify-between gap-2",
+                                                isGlassTheme
+                                                    ? "border-black/[0.06] dark:border-white/[0.08] text-slate-500 dark:text-slate-400"
+                                                    : "border-[#8b6f47]/15 dark:border-[#d4a574]/15 text-[#7a6b55] dark:text-[#c4b49a]"
+                                            )}>
+                                                <span>Tổng nợ hiện tại sau sửa:</span>
+                                                <span className={cn(
+                                                    "font-black tabular-nums",
+                                                    projectedLatest > 0 ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400"
+                                                )}>
+                                                    {formatNumber(Math.abs(projectedLatest))} đ {projectedLatest > 0 ? '(Khách nợ)' : projectedLatest < 0 ? '(Mình nợ)' : ''}
+                                                </span>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Hero Amount Input + Quick Chips */}
+                                    <div className="space-y-1.5">
+                                        <div className="flex items-center justify-between px-0.5">
+                                            <label className={cn(
+                                                "text-[10px] font-black uppercase tracking-[0.08em]",
+                                                isGlassTheme ? "text-slate-500 dark:text-slate-400" : "text-[#6e5d45] dark:text-[#c4b49a]"
+                                            )}>
+                                                Số tiền thanh toán <span className="text-rose-500">*</span>
+                                            </label>
+                                            {canSettleFull && numericAmount > 0 && (
+                                                <span className={cn(
+                                                    "text-[10px] font-black px-2 py-0.5 rounded-full tabular-nums",
+                                                    settlePct >= 100
+                                                        ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                                                        : "bg-black/[0.05] dark:bg-white/[0.08] text-slate-600 dark:text-slate-300"
+                                                )}>
+                                                    {settlePct >= 100 ? 'Đủ 100% nợ' : `${settlePct}% nợ`}
+                                                </span>
+                                            )}
+                                        </div>
+
+                                        {/* Wrapper owns the border & focus ring so global transparent-input rules never hide it */}
+                                        <div className={cn(
+                                            "relative flex items-center h-[54px] rounded-xl border-2 px-3 transition-all",
+                                            isGlassTheme
+                                                ? "bg-white/80 dark:bg-black/25"
+                                                : "bg-white dark:bg-[#1e1b18]",
+                                            isReceipt
+                                                ? "border-emerald-500/30 focus-within:border-emerald-500 dark:focus-within:border-emerald-400 focus-within:ring-4 focus-within:ring-emerald-500/12"
+                                                : "border-rose-500/30 focus-within:border-rose-500 dark:focus-within:border-rose-400 focus-within:ring-4 focus-within:ring-rose-500/12"
+                                        )}>
+                                            <input
+                                                ref={amountRef}
+                                                type="text"
+                                                inputMode="numeric"
+                                                required
+                                                placeholder="0"
+                                                className={cn(
+                                                    "w-full h-full bg-transparent border-0 outline-none font-black text-[26px] leading-none text-right pr-2 tabular-nums placeholder:text-slate-300 dark:placeholder:text-slate-600",
+                                                    isReceipt
+                                                        ? "text-emerald-700 dark:text-emerald-400"
+                                                        : "text-rose-600 dark:text-rose-400"
+                                                )}
+                                                value={amount ? formatNumber(parseFloat(amount)) : ''}
+                                                onChange={(e) => {
+                                                    const rawVal = e.target.value.replace(/\D/g, '');
+                                                    setAmount(rawVal);
+                                                }}
+                                            />
+                                            {amount ? (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleSetExact(0)}
+                                                    className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 bg-black/[0.05] dark:bg-white/[0.08] text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                                                    title="Xóa số tiền"
+                                                >
+                                                    <Trash2 size={13} />
+                                                </button>
+                                            ) : (
+                                                <span className={cn(
+                                                    "shrink-0 px-2 py-1 rounded-md text-[11px] font-black pointer-events-none select-none",
+                                                    isReceipt
+                                                        ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                                                        : "bg-rose-500/10 text-rose-600 dark:text-rose-300"
+                                                )}>
+                                                    đ
+                                                </span>
+                                            )}
+                                        </div>
+
+                                        {/* Smart Quick Amount Chips */}
+                                        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                                            {canSettleFull && (
+                                                <>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleSetExact(absBaseDebt)}
+                                                        className={cn(
+                                                            "px-2.5 py-1 rounded-lg text-[10.5px] font-black transition-all active:scale-95 cursor-pointer flex items-center gap-1 border",
+                                                            isReceipt
+                                                                ? "bg-emerald-500/12 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-500/25"
+                                                                : "bg-rose-500/12 hover:bg-rose-500/20 text-rose-700 dark:text-rose-300 border-rose-500/25"
+                                                        )}
+                                                    >
+                                                        <Sparkles size={10} />
+                                                        Trả hết
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleSetExact(absBaseDebt / 2)}
+                                                        className={cn(
+                                                            "px-2 py-1 rounded-lg text-[10.5px] font-extrabold transition-all active:scale-95 cursor-pointer border",
+                                                            isGlassTheme
+                                                                ? "bg-white/60 dark:bg-white/[0.06] hover:bg-primary/10 text-slate-700 dark:text-slate-200 border-black/[0.07] dark:border-white/[0.09]"
+                                                                : "bg-white dark:bg-white/[0.05] hover:bg-black/[0.04] text-[#2c251b] dark:text-[#e5dac8] border-[#8b6f47]/20 dark:border-[#d4a574]/20"
+                                                        )}
+                                                    >
+                                                        50%
+                                                    </button>
+                                                </>
+                                            )}
+                                            {QUICK_ADD_AMOUNTS.map((chip) => (
+                                                <button
+                                                    key={chip.label}
+                                                    type="button"
+                                                    onClick={() => handleQuickAdd(chip.value)}
+                                                    className={cn(
+                                                        "px-2 py-1 rounded-lg text-[10.5px] font-extrabold tabular-nums transition-all active:scale-95 cursor-pointer border",
+                                                        isGlassTheme
+                                                            ? "bg-white/60 dark:bg-white/[0.06] hover:bg-primary/10 hover:border-primary/30 text-slate-700 dark:text-slate-200 border-black/[0.07] dark:border-white/[0.09]"
+                                                            : "bg-white dark:bg-white/[0.05] hover:bg-black/[0.04] text-[#2c251b] dark:text-[#e5dac8] border-[#8b6f47]/20 dark:border-[#d4a574]/20"
+                                                    )}
+                                                >
+                                                    {chip.label}
+                                                </button>
+                                            ))}
                                         </div>
                                     </div>
 
-                                    {/* Ngày & Giờ lập với Custom Time Select */}
-                                    <div className="relative group/date z-20">
-                                        <label className="block text-[10px] font-black uppercase tracking-[0.1em] text-[#8b6f47] dark:text-[#c4a480] mb-2 ml-1 leading-none">
-                                            Ngày & Giờ lập <span className="text-rose-500">*</span>
-                                        </label>
+                                    {/* Compact Inline Date & Time Bar */}
+                                    <div className="relative z-20">
                                         <div className="flex items-center gap-2">
                                             {/* Date Box */}
-                                            <div className="flex items-center gap-1 relative bg-transparent p-1.5 rounded-2xl border border-[#8b6f47]/25 dark:border-[#d4a574]/25 focus-within:border-[#8b6f47] dark:focus-within:border-[#d4a574] transition-all flex-1 h-[52px]">
-                                                <div className="flex items-center gap-1 flex-1 px-1">
+                                            <div className={cn(
+                                                "flex items-center gap-1 relative px-2.5 rounded-xl border transition-all flex-1 h-[38px]",
+                                                isGlassTheme
+                                                    ? "bg-white/60 dark:bg-white/[0.05] border-black/[0.08] dark:border-white/[0.1] focus-within:border-primary"
+                                                    : "bg-white dark:bg-[#1e1b18] border-[#8b6f47]/22 dark:border-[#d4a574]/22 focus-within:border-[#8b6f47]"
+                                            )}>
+                                                <div className="flex items-center gap-0.5 flex-1">
                                                     <input
                                                         ref={dayRef}
                                                         type="text"
                                                         placeholder="DD"
                                                         maxLength={2}
-                                                        className="w-7 bg-transparent outline-none font-black text-sm text-center text-[#2d5016] dark:text-[#e2d7c7] font-mono"
+                                                        className={cn(
+                                                            "w-6 bg-transparent border-0 outline-none font-black text-xs text-center font-mono",
+                                                            isGlassTheme ? "text-slate-900 dark:text-white" : "text-[#1b221c] dark:text-[#f5f0e7]"
+                                                        )}
                                                         value={day}
                                                         onChange={handleDayChange}
                                                         onFocus={e => e.target.select()}
                                                     />
-                                                    <span className="text-[#8b6f47]/50 dark:text-[#c4a480]/50 font-bold">/</span>
+                                                    <span className="text-slate-400 text-xs font-bold">/</span>
                                                     <input
                                                         ref={monthRef}
                                                         type="text"
                                                         placeholder="MM"
                                                         maxLength={2}
-                                                        className="w-7 bg-transparent outline-none font-black text-sm text-center text-[#2d5016] dark:text-[#e2d7c7] font-mono"
+                                                        className={cn(
+                                                            "w-6 bg-transparent border-0 outline-none font-black text-xs text-center font-mono",
+                                                            isGlassTheme ? "text-slate-900 dark:text-white" : "text-[#1b221c] dark:text-[#f5f0e7]"
+                                                        )}
                                                         value={month}
                                                         onChange={handleMonthChange}
                                                         onKeyDown={e => handleKeyDown(e, 'month')}
                                                         onFocus={e => e.target.select()}
                                                     />
-                                                    <span className="text-[#8b6f47]/50 dark:text-[#c4a480]/50 font-bold">/</span>
+                                                    <span className="text-slate-400 text-xs font-bold">/</span>
                                                     <input
                                                         ref={yearRef}
                                                         type="text"
                                                         placeholder="YYYY"
                                                         maxLength={4}
-                                                        className="w-12 bg-transparent outline-none font-black text-sm text-center text-[#2d5016] dark:text-[#e2d7c7] font-mono"
+                                                        className={cn(
+                                                            "w-11 bg-transparent border-0 outline-none font-black text-xs text-center font-mono",
+                                                            isGlassTheme ? "text-slate-900 dark:text-white" : "text-[#1b221c] dark:text-[#f5f0e7]"
+                                                        )}
                                                         value={year}
                                                         onChange={handleYearChange}
                                                         onKeyDown={e => handleKeyDown(e, 'year')}
                                                         onFocus={e => e.target.select()}
                                                     />
                                                 </div>
-                                                
+
                                                 <div className="relative shrink-0">
-                                                    <input 
+                                                    <input
                                                         type="date"
                                                         className="absolute inset-0 opacity-0 cursor-pointer z-10"
                                                         value={date}
@@ -432,21 +815,30 @@ const QuickVoucherModal = ({ isOpen, onClose, partner, onSave, initialData }) =>
                                                             setDay(parts[2]);
                                                         }}
                                                     />
-                                                    <div className="w-9 h-9 flex items-center justify-center bg-[#8b6f47]/10 dark:bg-[#d4a574]/15 border border-[#8b6f47]/20 dark:border-[#d4a574]/30 rounded-xl text-[#8b6f47] dark:text-[#c4a480] hover:text-[#2d5016] dark:hover:text-[#34d399] transition-all shadow-xs cursor-pointer">
-                                                        <Calendar size={16} />
+                                                    <div className={cn(
+                                                        "w-6 h-6 flex items-center justify-center rounded-lg transition-colors cursor-pointer",
+                                                        isGlassTheme
+                                                            ? "bg-black/[0.04] dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 hover:text-primary"
+                                                            : "bg-[#f3eee4] dark:bg-white/[0.06] text-[#7a684a] dark:text-[#d4bf96]"
+                                                    )}>
+                                                        <Calendar size={13} />
                                                     </div>
                                                 </div>
                                             </div>
 
                                             {/* Custom Time Select Box */}
-                                            <div ref={timeContainerRef} className="relative w-[135px] shrink-0">
+                                            <div ref={timeContainerRef} className="relative w-[114px] shrink-0">
                                                 <div className={cn(
-                                                    "flex items-center gap-1 bg-transparent p-1.5 rounded-2xl border transition-all h-[52px]",
-                                                    isTimeDropdownOpen
-                                                        ? "border-[#8b6f47] dark:border-[#d4a574] ring-2 ring-[#8b6f47]/15"
-                                                        : "border-[#8b6f47]/25 dark:border-[#d4a574]/25 hover:border-[#8b6f47]/50"
+                                                    "flex items-center gap-1 px-2 rounded-xl border transition-all h-[38px]",
+                                                    isGlassTheme
+                                                        ? isTimeDropdownOpen
+                                                            ? "bg-white/75 dark:bg-white/[0.08] border-primary ring-2 ring-primary/15"
+                                                            : "bg-white/60 dark:bg-white/[0.05] border-black/[0.08] dark:border-white/[0.1] hover:border-primary/50"
+                                                        : isTimeDropdownOpen
+                                                            ? "bg-white dark:bg-[#1e1b18] border-[#8b6f47] ring-2 ring-[#8b6f47]/15"
+                                                            : "bg-white dark:bg-[#1e1b18] border-[#8b6f47]/22 dark:border-[#d4a574]/22 hover:border-[#8b6f47]/50"
                                                 )}>
-                                                    <div className="flex items-center flex-1 px-1 justify-center">
+                                                    <div className="flex items-center flex-1 justify-center">
                                                         <input
                                                             ref={hourRef}
                                                             type="text"
@@ -464,10 +856,13 @@ const QuickVoucherModal = ({ isOpen, onClose, partner, onSave, initialData }) =>
                                                                 if (hour) setHour(hour.padStart(2, '0'));
                                                             }}
                                                             onFocus={(e) => e.target.select()}
-                                                            className="w-6 bg-transparent outline-none font-black text-sm text-center text-[#2d5016] dark:text-[#e2d7c7] font-mono"
+                                                            className={cn(
+                                                                "w-5 bg-transparent border-0 outline-none font-black text-xs text-center font-mono",
+                                                                isGlassTheme ? "text-slate-900 dark:text-white" : "text-[#1b221c] dark:text-[#f5f0e7]"
+                                                            )}
                                                             title="Giờ (00-23)"
                                                         />
-                                                        <span className="text-[#8b6f47]/50 dark:text-[#c4a480]/50 font-bold px-0.5">:</span>
+                                                        <span className="text-slate-400 text-xs font-bold px-0.5">:</span>
                                                         <input
                                                             ref={minuteRef}
                                                             type="text"
@@ -487,7 +882,10 @@ const QuickVoucherModal = ({ isOpen, onClose, partner, onSave, initialData }) =>
                                                                 if (e.key === 'Backspace' && !minute) hourRef.current?.focus();
                                                             }}
                                                             onFocus={(e) => e.target.select()}
-                                                            className="w-6 bg-transparent outline-none font-black text-sm text-center text-[#2d5016] dark:text-[#e2d7c7] font-mono"
+                                                            className={cn(
+                                                                "w-5 bg-transparent border-0 outline-none font-black text-xs text-center font-mono",
+                                                                isGlassTheme ? "text-slate-900 dark:text-white" : "text-[#1b221c] dark:text-[#f5f0e7]"
+                                                            )}
                                                             title="Phút (00-59)"
                                                         />
                                                     </div>
@@ -495,14 +893,16 @@ const QuickVoucherModal = ({ isOpen, onClose, partner, onSave, initialData }) =>
                                                         type="button"
                                                         onClick={() => setIsTimeDropdownOpen(prev => !prev)}
                                                         className={cn(
-                                                            "w-9 h-9 flex items-center justify-center rounded-xl border transition-all cursor-pointer shrink-0 shadow-xs",
+                                                            "w-6 h-6 flex items-center justify-center rounded-lg transition-all cursor-pointer shrink-0",
                                                             isTimeDropdownOpen
-                                                                ? "bg-[#2d5016] dark:bg-[#34d399] text-white dark:text-slate-900 border-transparent"
-                                                                : "bg-[#8b6f47]/10 dark:bg-[#d4a574]/15 border-[#8b6f47]/20 dark:border-[#d4a574]/30 text-[#8b6f47] dark:text-[#c4a480] hover:text-[#2d5016] dark:hover:text-[#34d399]"
+                                                                ? "bg-primary text-white"
+                                                                : isGlassTheme
+                                                                    ? "bg-black/[0.04] dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 hover:text-primary"
+                                                                    : "bg-[#f3eee4] dark:bg-white/[0.06] text-[#7a684a] dark:text-[#d4bf96]"
                                                         )}
                                                         title="Bật bảng chọn giờ"
                                                     >
-                                                        <Clock size={16} />
+                                                        <Clock size={13} />
                                                     </button>
                                                 </div>
 
@@ -510,34 +910,39 @@ const QuickVoucherModal = ({ isOpen, onClose, partner, onSave, initialData }) =>
                                                 <AnimatePresence>
                                                     {isTimeDropdownOpen && (
                                                         <m.div
-                                                            initial={{ opacity: 0, y: -4, scale: 0.96 }}
+                                                            initial={{ opacity: 0, y: -6, scale: 0.95 }}
                                                             animate={{ opacity: 1, y: 0, scale: 1 }}
-                                                            exit={{ opacity: 0, y: -4, scale: 0.96 }}
-                                                            transition={{ duration: 0.15 }}
-                                                            className="absolute right-0 top-full mt-2 z-50 w-60 bg-[#fbf9f4] dark:bg-[#1a1714] rounded-2xl border-2 border-[#8b6f47]/30 dark:border-[#d4a574]/30 shadow-2xl p-3 flex flex-col gap-2.5 backdrop-blur-xl"
+                                                            exit={{ opacity: 0, y: -6, scale: 0.95 }}
+                                                            transition={{ type: 'spring', stiffness: 500, damping: 32 }}
+                                                            style={dropdownGlassSurface}
+                                                            className={cn(
+                                                                "absolute right-0 top-full mt-2 z-50 w-60 rounded-2xl shadow-2xl p-3 flex flex-col gap-2.5",
+                                                                isGlassTheme
+                                                                    ? "border text-slate-900 dark:text-white"
+                                                                    : "bg-[#fbf9f4] dark:bg-[#1a1714] border-2 border-[#8b6f47]/30 dark:border-[#d4a574]/30 backdrop-blur-xl"
+                                                            )}
                                                         >
-                                                            {/* Header with shortcut buttons */}
-                                                            <div className="flex items-center justify-between pb-2 border-b border-[#8b6f47]/15 dark:border-[#d4a574]/15">
-                                                                <span className="text-[10px] font-black uppercase tracking-wider text-[#8b6f47] dark:text-[#c4a480]">
+                                                            <div className={cn(
+                                                                "flex items-center justify-between pb-2 border-b",
+                                                                isGlassTheme ? "border-black/[0.06] dark:border-white/[0.08]" : "border-[#8b6f47]/15 dark:border-[#d4a574]/15"
+                                                            )}>
+                                                                <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
                                                                     Chọn giờ
                                                                 </span>
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => {
                                                                         const now = new Date();
-                                                                        const curH = String(now.getHours()).padStart(2, '0');
-                                                                        const curM = String(now.getMinutes()).padStart(2, '0');
-                                                                        setHour(curH);
-                                                                        setMinute(curM);
+                                                                        setHour(String(now.getHours()).padStart(2, '0'));
+                                                                        setMinute(String(now.getMinutes()).padStart(2, '0'));
                                                                         setIsTimeDropdownOpen(false);
                                                                     }}
-                                                                    className="text-[10px] font-black px-2 py-1 rounded-lg bg-[#8b6f47]/10 dark:bg-[#d4a574]/15 text-[#2d5016] dark:text-[#34d399] hover:bg-[#8b6f47]/20 transition-all flex items-center gap-1 cursor-pointer"
+                                                                    className="text-[10px] font-black px-2 py-1 rounded-lg bg-primary/12 text-primary hover:bg-primary/20 transition-all flex items-center gap-1 cursor-pointer"
                                                                 >
                                                                     <RotateCcw size={10} /> Hiện tại
                                                                 </button>
                                                             </div>
 
-                                                            {/* Quick presets */}
                                                             <div className="flex flex-wrap gap-1">
                                                                 {['07:00', '08:00', '10:00', '11:30', '12:00', '13:30', '15:00', '17:00'].map((preset) => {
                                                                     const [pH, pM] = preset.split(':');
@@ -546,15 +951,12 @@ const QuickVoucherModal = ({ isOpen, onClose, partner, onSave, initialData }) =>
                                                                         <button
                                                                             key={preset}
                                                                             type="button"
-                                                                            onClick={() => {
-                                                                                setHour(pH);
-                                                                                setMinute(pM);
-                                                                            }}
+                                                                            onClick={() => { setHour(pH); setMinute(pM); }}
                                                                             className={cn(
                                                                                 "px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold transition-all border cursor-pointer",
                                                                                 isSelected
-                                                                                    ? "bg-[#2d5016] dark:bg-[#34d399] text-white dark:text-slate-900 border-transparent shadow-xs"
-                                                                                    : "bg-black/[0.03] dark:bg-white/[0.03] border-transparent hover:border-[#8b6f47]/30 text-muted-foreground hover:text-foreground"
+                                                                                    ? "bg-primary text-white border-transparent shadow-xs"
+                                                                                    : "bg-black/[0.03] dark:bg-white/[0.05] border-transparent hover:border-primary/30 text-muted-foreground hover:text-foreground"
                                                                             )}
                                                                         >
                                                                             {preset}
@@ -563,12 +965,12 @@ const QuickVoucherModal = ({ isOpen, onClose, partner, onSave, initialData }) =>
                                                                 })}
                                                             </div>
 
-                                                            {/* Columns: Hour (00-23) & Minute (00-59) */}
-                                                            <div className="grid grid-cols-2 gap-2 text-center pt-1 border-t border-[#8b6f47]/15 dark:border-[#d4a574]/15">
+                                                            <div className={cn(
+                                                                "grid grid-cols-2 gap-2 text-center pt-1 border-t",
+                                                                isGlassTheme ? "border-black/[0.06] dark:border-white/[0.08]" : "border-[#8b6f47]/15 dark:border-[#d4a574]/15"
+                                                            )}>
                                                                 <div>
-                                                                    <div className="text-[9px] font-black uppercase tracking-wider text-[#8b6f47] dark:text-[#c4a480] mb-1">
-                                                                        Giờ (0-23)
-                                                                    </div>
+                                                                    <div className="text-[9px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Giờ (0-23)</div>
                                                                     <div className="max-h-36 overflow-y-auto space-y-1 pr-1 custom-scrollbar">
                                                                         {Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0')).map((h) => (
                                                                             <button
@@ -578,8 +980,8 @@ const QuickVoucherModal = ({ isOpen, onClose, partner, onSave, initialData }) =>
                                                                                 className={cn(
                                                                                     "w-full py-1 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer",
                                                                                     hour.padStart(2, '0') === h
-                                                                                        ? "bg-[#2d5016] text-white dark:bg-[#34d399] dark:text-slate-900 shadow-sm"
-                                                                                        : "hover:bg-[#8b6f47]/10 dark:hover:bg-[#d4a574]/15 text-foreground"
+                                                                                        ? "bg-primary text-white shadow-sm"
+                                                                                        : "hover:bg-primary/10 dark:hover:bg-primary/15 text-foreground"
                                                                                 )}
                                                                             >
                                                                                 {h}
@@ -587,39 +989,36 @@ const QuickVoucherModal = ({ isOpen, onClose, partner, onSave, initialData }) =>
                                                                         ))}
                                                                     </div>
                                                                 </div>
-
                                                                 <div>
-                                                                    <div className="text-[9px] font-black uppercase tracking-wider text-[#8b6f47] dark:text-[#c4a480] mb-1">
-                                                                        Phút (0-59)
-                                                                    </div>
+                                                                    <div className="text-[9px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Phút (0-59)</div>
                                                                     <div className="max-h-36 overflow-y-auto space-y-1 pr-1 custom-scrollbar">
-                                                                        {Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0')).map((m) => (
+                                                                        {Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0')).map((mVal) => (
                                                                             <button
-                                                                                key={m}
+                                                                                key={mVal}
                                                                                 type="button"
-                                                                                onClick={() => {
-                                                                                    setMinute(m);
-                                                                                    setIsTimeDropdownOpen(false);
-                                                                                }}
+                                                                                onClick={() => { setMinute(mVal); setIsTimeDropdownOpen(false); }}
                                                                                 className={cn(
                                                                                     "w-full py-1 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer",
-                                                                                    minute.padStart(2, '0') === m
-                                                                                        ? "bg-[#2d5016] text-white dark:bg-[#34d399] dark:text-slate-900 shadow-sm"
-                                                                                        : "hover:bg-[#8b6f47]/10 dark:hover:bg-[#d4a574]/15 text-foreground"
+                                                                                    minute.padStart(2, '0') === mVal
+                                                                                        ? "bg-primary text-white shadow-sm"
+                                                                                        : "hover:bg-primary/10 dark:hover:bg-primary/15 text-foreground"
                                                                                 )}
                                                                             >
-                                                                                {m}
+                                                                                {mVal}
                                                                             </button>
                                                                         ))}
                                                                     </div>
                                                                 </div>
                                                             </div>
 
-                                                            <div className="pt-2 border-t border-[#8b6f47]/15 dark:border-[#d4a574]/15 flex justify-end">
+                                                            <div className={cn(
+                                                                "pt-2 border-t flex justify-end",
+                                                                isGlassTheme ? "border-black/[0.06] dark:border-white/[0.08]" : "border-[#8b6f47]/15 dark:border-[#d4a574]/15"
+                                                            )}>
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => setIsTimeDropdownOpen(false)}
-                                                                    className="text-[10px] font-black px-3 py-1 rounded-lg bg-[#2d5016] dark:bg-[#34d399] text-white dark:text-slate-900 hover:opacity-90 transition-all cursor-pointer"
+                                                                    className="text-[10px] font-black px-3 py-1 rounded-lg bg-primary text-white hover:opacity-90 transition-all cursor-pointer"
                                                                 >
                                                                     Xong
                                                                 </button>
@@ -631,122 +1030,67 @@ const QuickVoucherModal = ({ isOpen, onClose, partner, onSave, initialData }) =>
                                         </div>
                                     </div>
 
-                                    {/* Nợ hiện tại / Nợ trước phiếu (snapshot thời điểm lập) */}
-                                    {(() => {
-                                        const origAmt = parseFloat(initialData?.amount) || 0;
-                                        const origType = initialData?.type || 'Receipt';
-                                        const oldEffect = isEditMode ? (origType === 'Receipt' ? -origAmt : origAmt) : 0;
-                                        const currentDebt = editSnapshot?.latestBalance ?? (currentPartner.debt_balance || 0);
-                                        const displayBaseDebt = isEditMode
-                                            ? (editSnapshot ? editSnapshot.beforeDebt : currentDebt - oldEffect)
-                                            : currentDebt;
-                                        return (
-                                            <div>
-                                                <label className="block text-[10px] font-black uppercase tracking-[0.1em] text-[#8b6f47] dark:text-[#c4a480] mb-2 ml-1 leading-none">
-                                                    {isEditMode ? 'Nợ trước phiếu (thời điểm lập)' : 'Nợ hiện tại'}
-                                                </label>
-                                                <div className="w-full bg-black/[0.03] dark:bg-white/[0.03] border border-[#8b6f47]/20 dark:border-[#d4a574]/20 rounded-2xl px-5 py-3.5 font-black text-lg text-[#2d5016] dark:text-[#e2d7c7] select-none">
-                                                    {formatNumber(Math.abs(displayBaseDebt))} đ {displayBaseDebt > 0 ? '(Khách nợ)' : displayBaseDebt < 0 ? '(Mình nợ)' : ''}
-                                                </div>
-                                            </div>
-                                        );
-                                    })()}
-
-                                    {/* Số tiền thanh toán */}
-                                    <div>
-                                        <label className="block text-[10px] font-black uppercase tracking-[0.1em] text-[#8b6f47] dark:text-[#c4a480] mb-2 ml-1 leading-none">
-                                            Số tiền thanh toán <span className="text-rose-500">*</span>
-                                        </label>
-                                        <input
-                                            type="text"
-                                            inputMode="numeric"
-                                            required
-                                            placeholder="0"
-                                            className={cn(
-                                                "w-full bg-transparent border-2 rounded-2xl px-5 py-4 outline-none focus:ring-4 font-black text-2xl md:text-3xl text-center transition-all tabular-nums",
-                                                type === 'Receipt'
-                                                    ? "border-emerald-500/30 focus:border-emerald-600 dark:focus:border-emerald-400 focus:ring-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                                                    : "border-rose-500/30 focus:border-rose-600 dark:focus:border-rose-400 focus:ring-rose-500/10 text-rose-600 dark:text-rose-400"
-                                            )}
-                                            value={amount ? formatNumber(parseFloat(amount)) : ''}
-                                            onChange={(e) => {
-                                                const rawVal = e.target.value.replace(/\D/g, '');
-                                                setAmount(rawVal);
-                                            }}
-                                            autoFocus
-                                        />
-                                    </div>
-
-                                    {/* Dư nợ dự kiến */}
-                                    {(() => {
-                                        const origAmt = parseFloat(initialData?.amount) || 0;
-                                        const origType = initialData?.type || 'Receipt';
-                                        const oldEffect = isEditMode ? (origType === 'Receipt' ? -origAmt : origAmt) : 0;
-                                        const currentDebt = editSnapshot?.latestBalance ?? (currentPartner.debt_balance || 0);
-                                        const val = parseFloat(amount) || 0;
-                                        const newEffect = type === 'Receipt' ? -val : val;
-                                        const baseBefore = isEditMode
-                                            ? (editSnapshot ? editSnapshot.beforeDebt : currentDebt - oldEffect)
-                                            : currentDebt;
-                                        const projected = baseBefore + newEffect;
-                                        const projectedLatest = isEditMode ? (currentDebt - oldEffect + newEffect) : projected;
-                                        const hasLaterTx = isEditMode && editSnapshot?.loaded && Math.abs(projectedLatest - projected) > 0.5;
-                                        return (
-                                            <div>
-                                                <label className="block text-[10px] font-black uppercase tracking-[0.1em] text-[#8b6f47] dark:text-[#c4a480] mb-2 ml-1 leading-none">
-                                                    {isEditMode ? 'Dư nợ sau phiếu (dự kiến)' : 'Dư nợ dự kiến'}
-                                                </label>
-                                                <div className={cn(
-                                                    "w-full bg-black/[0.03] dark:bg-white/[0.03] border border-[#8b6f47]/20 dark:border-[#d4a574]/20 rounded-2xl px-5 py-3.5 font-black text-lg select-none",
-                                                    projected > 0 ? "text-rose-600 dark:text-rose-400" : projected < 0 ? "text-emerald-600 dark:text-emerald-400" : "text-[#2d5016] dark:text-[#e2d7c7]"
-                                                )}>
-                                                    <div>
-                                                        {formatNumber(Math.abs(projected))} đ {projected > 0 ? '(Khách nợ)' : projected < 0 ? '(Mình nợ)' : ''}
-                                                    </div>
-                                                    {hasLaterTx && (
-                                                        <div className="mt-1 pt-1 border-t border-[#8b6f47]/15 dark:border-[#d4a574]/15 text-[11px] font-bold text-[#8b6f47] dark:text-[#c4a480]">
-                                                            Tổng nợ hiện tại sau sửa:{' '}
-                                                            <span className={cn(
-                                                                "font-black",
-                                                                projectedLatest > 0 ? "text-rose-600 dark:text-rose-400" : projectedLatest < 0 ? "text-emerald-600 dark:text-emerald-400" : "text-[#2d5016] dark:text-[#e2d7c7]"
-                                                            )}>
-                                                                {formatNumber(Math.abs(projectedLatest))} đ {projectedLatest > 0 ? '(Khách nợ)' : projectedLatest < 0 ? '(Mình nợ)' : ''}
-                                                            </span>
-                                                        </div>
+                                    {/* Smart Note with 1-tap Chips */}
+                                    <div className="space-y-1.5">
+                                        <div className="flex flex-wrap items-center gap-1">
+                                            {(NOTE_CHIPS[type] || NOTE_CHIPS.Receipt).map((chip) => (
+                                                <button
+                                                    key={chip}
+                                                    type="button"
+                                                    onClick={() => handleAppendNoteChip(chip)}
+                                                    className={cn(
+                                                        "px-2 py-0.5 rounded-md text-[10px] font-bold transition-all active:scale-95 cursor-pointer border",
+                                                        isGlassTheme
+                                                            ? "bg-black/[0.03] dark:bg-white/[0.05] border-black/[0.06] dark:border-white/[0.08] hover:bg-primary/12 hover:text-primary text-slate-600 dark:text-slate-300"
+                                                            : "bg-[#f3eee4] dark:bg-white/[0.05] border-[#8b6f47]/15 dark:border-[#d4a574]/15 hover:bg-[#e8e0cf] dark:hover:bg-white/[0.1] text-[#6e5d45] dark:text-[#c4b49a]"
                                                     )}
-                                                </div>
-                                            </div>
-                                        );
-                                    })()}
-
-                                    {/* Ghi chú */}
-                                    <div>
-                                        <label className="block text-[10px] font-black uppercase tracking-[0.1em] text-[#8b6f47] dark:text-[#c4a480] mb-2 ml-1 leading-none">
-                                            Ghi chú
-                                        </label>
+                                                >
+                                                    + {chip}
+                                                </button>
+                                            ))}
+                                        </div>
                                         <textarea
                                             rows="2"
-                                            placeholder={type === 'Receipt' ? "Thu nợ cũ, tiền hàng..." : "Chi tiền nhập hàng, chi phí..."}
-                                            className="w-full bg-transparent border border-[#8b6f47]/25 dark:border-[#d4a574]/25 rounded-2xl px-5 py-3 outline-none focus:ring-4 focus:ring-[#8b6f47]/10 focus:border-[#8b6f47] dark:focus:border-[#d4a574] font-bold text-sm text-[#2d5016] dark:text-[#e2d7c7] placeholder-[#8b6f47]/40 dark:placeholder-[#c4a480]/40 transition-all resize-none"
+                                            placeholder={isReceipt ? 'Ghi chú (VD: Thu nợ cũ, chuyển khoản...)' : 'Ghi chú (VD: Trả tiền hàng, chi phí...)'}
+                                            className={cn(
+                                                "w-full border rounded-xl px-3.5 py-2 outline-none focus:ring-3 font-semibold text-xs transition-all resize-none leading-relaxed",
+                                                isGlassTheme
+                                                    ? "bg-white/60 dark:bg-white/[0.05] border-black/[0.08] dark:border-white/[0.1] focus:ring-primary/15 focus:border-primary text-slate-900 dark:text-white placeholder:text-slate-400"
+                                                    : "bg-white dark:bg-[#1e1b18] border-[#8b6f47]/22 dark:border-[#d4a574]/22 focus:ring-[#8b6f47]/12 focus:border-[#8b6f47] text-[#1b221c] dark:text-[#f5f0e7] placeholder:text-[#9c8c75]"
+                                            )}
                                             value={note}
                                             onChange={(e) => setNote(e.target.value)}
                                         />
                                     </div>
                                 </div>
 
-                                <div className="p-5 border-t border-[#8b6f47]/20 dark:border-[#d4a574]/20 bg-transparent rounded-b-3xl">
+                                {/* Smart Action Footer */}
+                                <div className={cn(
+                                    "px-4 py-3 border-t rounded-b-[inherit]",
+                                    isGlassTheme
+                                        ? "border-black/[0.06] dark:border-white/[0.08] bg-black/[0.015] dark:bg-white/[0.02]"
+                                        : "border-[#8b6f47]/15 dark:border-[#d4a574]/15 bg-[#f7f3ea]/60 dark:bg-white/[0.02]"
+                                )}>
                                     <button
                                         type="submit"
                                         disabled={loading || !amount}
                                         className={cn(
-                                            "w-full py-3.5 text-white font-black rounded-2xl uppercase tracking-wider transition-all flex items-center justify-center disabled:opacity-50 shadow-lg cursor-pointer active:scale-[0.99]",
-                                            type === 'Receipt' ? "bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20" : "bg-rose-600 hover:bg-rose-700 shadow-rose-600/20"
+                                            "w-full h-11 font-black text-[12px] rounded-xl uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]",
+                                            "disabled:cursor-not-allowed disabled:bg-none disabled:bg-slate-200 disabled:dark:bg-white/[0.08] disabled:text-slate-500 disabled:dark:text-slate-400 disabled:shadow-none disabled:border disabled:border-black/[0.06] disabled:dark:border-white/[0.08]",
+                                            "text-white shadow-md",
+                                            isReceipt
+                                                ? "bg-gradient-to-r from-emerald-600 to-teal-600 hover:brightness-105 shadow-emerald-600/25"
+                                                : "bg-gradient-to-r from-rose-600 to-pink-600 hover:brightness-105 shadow-rose-600/25"
                                         )}
                                     >
                                         {loading ? (
                                             <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                                        ) : isEditMode ? (
+                                            <span>Lưu thay đổi {numericAmount > 0 ? `• ${formatNumber(numericAmount)} đ` : ''}</span>
+                                        ) : numericAmount > 0 ? (
+                                            <span>{isReceipt ? 'Thu ngay' : 'Chi ngay'} • {formatNumber(numericAmount)} đ</span>
                                         ) : (
-                                            isEditMode ? 'LƯU THAY ĐỔI' : 'LẬP PHIẾU NGAY'
+                                            <span>{isReceipt ? 'Lập phiếu thu ngay' : 'Lập phiếu chi ngay'}</span>
                                         )}
                                     </button>
                                 </div>

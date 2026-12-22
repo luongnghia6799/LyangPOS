@@ -42,8 +42,11 @@ import { toast } from 'react-hot-toast';
 import * as XLSX from 'xlsx';
 import { cn } from '../../lib/utils';
 import { createPortal } from 'react-dom';
+import { useCardGlassStyle, useGlassTheme } from '../../utils/cardGlassStyle';
 
 export default function DailyInvoiceTracker() {
+    const isGlassTheme = useGlassTheme();
+    const cardGlassStyle = useCardGlassStyle({ opacityScale: 1.15, includeGlow: false });
     const todayStr = new Date().toISOString().split('T')[0];
     const [scope, setScope] = useState(() => localStorage.getItem('daily_invoice_tracker_scope') || 'daily'); // 'daily', 'pending', 'completed'
     const [selectedDate, setSelectedDate] = useState(todayStr);
@@ -515,25 +518,32 @@ export default function DailyInvoiceTracker() {
     };
 
     return (
-        <div className="space-y-5 text-slate-900 dark:text-white font-sans">
-            {/* SUB-TABS NAVIGATION & ACTIONS (No Outer Box, No White Background) */}
-            <div className="flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-4">
-                {/* Sub-tabs pills */}
-                <div className="flex items-center gap-1.5 p-1 bg-slate-200/50 dark:bg-slate-800/50 rounded-2xl border border-slate-300/40 dark:border-slate-700/40 shadow-xs overflow-x-auto">
+        <div className="space-y-4 text-slate-900 dark:text-white font-sans">
+            {/* SUB-TABS NAVIGATION & DATE/EXPORT CONTROLS */}
+            <div className="flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3">
+                {/* Sub-tabs segmented pill */}
+                <div
+                    style={isGlassTheme ? cardGlassStyle : undefined}
+                    className={cn(
+                        "inline-flex items-center gap-1 p-1 rounded-2xl border overflow-x-auto no-scrollbar",
+                        !isGlassTheme && "bg-black/[0.04] dark:bg-white/[0.05] border-black/[0.06] dark:border-white/[0.08]"
+                    )}
+                >
                     {/* Tab 1: Theo Ngày */}
                     <button
+                        type="button"
                         onClick={() => setScope('daily')}
                         className={cn(
-                            "px-4 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap",
+                            "px-3.5 py-2 rounded-xl font-extrabold text-[11.5px] uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap",
                             scope === 'daily'
-                                ? "bg-gradient-to-r from-emerald-600 to-teal-700 text-white shadow-sm ring-1 ring-white/10"
-                                : "text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                                ? "bg-primary text-white shadow-xs"
+                                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                         )}
                     >
-                        <Calendar size={15} />
+                        <Calendar size={14} />
                         <span>Theo Ngày</span>
                         {scope === 'daily' && summary.total_partners_count > 0 && (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-white/20 text-white ml-0.5">
+                            <span className="px-1.5 py-0.2 rounded-full text-[10px] font-black bg-white/20 text-white tabular-nums">
                                 {summary.total_partners_count}
                             </span>
                         )}
@@ -541,22 +551,23 @@ export default function DailyInvoiceTracker() {
 
                     {/* Tab 2: Cần Xuất Thêm / Nợ HĐ */}
                     <button
+                        type="button"
                         onClick={() => setScope('pending')}
                         className={cn(
-                            "px-4 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap relative",
+                            "px-3.5 py-2 rounded-xl font-extrabold text-[11.5px] uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap",
                             scope === 'pending'
-                                ? "bg-gradient-to-r from-rose-600 to-amber-600 text-white shadow-sm ring-1 ring-white/10"
-                                : "text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                                ? "bg-rose-600 text-white shadow-xs"
+                                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                         )}
                     >
-                        <Hourglass size={15} className={cn(scope === 'pending' ? "text-white" : "text-rose-500 animate-pulse")} />
+                        <Hourglass size={14} className={cn(scope === 'pending' ? "text-white" : "text-rose-500")} />
                         <span>Cần Xuất Thêm / Nợ HĐ</span>
                         {summary.uninvoiced_partners_count > 0 && (
                             <span className={cn(
-                                "px-2 py-0.5 rounded-full text-[10px] font-black ml-0.5",
+                                "px-1.5 py-0.2 rounded-full text-[10px] font-black tabular-nums",
                                 scope === 'pending'
                                     ? "bg-white/25 text-white"
-                                    : "bg-rose-100 text-rose-700 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-300/50"
+                                    : "bg-rose-500/12 text-rose-600 dark:text-rose-400"
                             )}>
                                 {summary.uninvoiced_partners_count}
                             </span>
@@ -565,22 +576,23 @@ export default function DailyInvoiceTracker() {
 
                     {/* Tab 3: Đã Hoàn Tất */}
                     <button
+                        type="button"
                         onClick={() => setScope('completed')}
                         className={cn(
-                            "px-4 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap",
+                            "px-3.5 py-2 rounded-xl font-extrabold text-[11.5px] uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap",
                             scope === 'completed'
-                                ? "bg-gradient-to-r from-emerald-600 to-teal-700 text-white shadow-sm ring-1 ring-white/10"
-                                : "text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                                ? "bg-primary text-white shadow-xs"
+                                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                         )}
                     >
-                        <CheckCheck size={15} className={cn(scope === 'completed' ? "text-white" : "text-emerald-500")} />
+                        <CheckCheck size={14} className={cn(scope === 'completed' ? "text-white" : "text-emerald-600 dark:text-emerald-400")} />
                         <span>Đã Hoàn Tất</span>
                         {summary.invoiced_partners_count > 0 && (
                             <span className={cn(
-                                "px-2 py-0.5 rounded-full text-[10px] font-black ml-0.5",
+                                "px-1.5 py-0.2 rounded-full text-[10px] font-black tabular-nums",
                                 scope === 'completed'
                                     ? "bg-white/25 text-white"
-                                    : "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-300/50"
+                                    : "bg-emerald-500/12 text-emerald-700 dark:text-emerald-400"
                             )}>
                                 {summary.invoiced_partners_count}
                             </span>
@@ -589,498 +601,578 @@ export default function DailyInvoiceTracker() {
                 </div>
 
                 {/* Right controls: Date Picker & Excel Export */}
-                <div className="flex flex-wrap items-center gap-2.5 justify-end">
+                <div className="flex flex-wrap items-center gap-2 justify-end">
                     {(scope === 'daily' || scope === 'completed') && (
-                        <div className="flex items-center gap-1.5 bg-slate-200/50 dark:bg-slate-800/50 p-1 rounded-2xl border border-slate-300/40 dark:border-slate-700/40">
-                            <Calendar size={15} className="text-emerald-600 dark:text-emerald-400 ml-2" />
+                        <div
+                            style={isGlassTheme ? cardGlassStyle : undefined}
+                            className={cn(
+                                "inline-flex items-center gap-1 p-1 rounded-2xl border",
+                                !isGlassTheme && "bg-white/80 dark:bg-white/[0.05] border-black/[0.08] dark:border-white/[0.1]"
+                            )}
+                        >
+                            <Calendar size={14} className="text-primary ml-2 shrink-0" />
                             <input
                                 type="date"
                                 value={selectedDate}
                                 onChange={(e) => setSelectedDate(e.target.value)}
-                                className="bg-transparent font-bold text-slate-800 dark:text-slate-200 text-xs outline-none px-2 py-1 cursor-pointer"
+                                className="bg-transparent font-bold text-slate-800 dark:text-slate-200 text-xs outline-none px-1.5 py-1 cursor-pointer"
                             />
                             <button
+                                type="button"
                                 onClick={() => handleQuickDate(0)}
                                 className={cn(
-                                    "px-3 py-1 rounded-xl font-bold text-[11px] transition-all cursor-pointer",
+                                    "px-2.5 py-1 rounded-xl font-extrabold text-[11px] transition-all cursor-pointer",
                                     selectedDate === todayStr
-                                        ? "bg-emerald-600 text-white shadow-xs"
-                                        : "text-slate-700 dark:text-slate-300 hover:text-slate-900"
+                                        ? "bg-primary text-white shadow-xs"
+                                        : "text-slate-600 dark:text-slate-300 hover:text-primary"
                                 )}
                             >
                                 Hôm nay
                             </button>
                             <button
+                                type="button"
                                 onClick={() => handleQuickDate(-1)}
-                                className="px-3 py-1 rounded-xl font-bold text-[11px] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition-all cursor-pointer"
+                                className="px-2.5 py-1 rounded-xl font-bold text-[11px] text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
                             >
                                 Hôm qua
                             </button>
                         </div>
                     )}
 
-                    <motion.button
-                        whileHover={{ scale: 1.05 }}
-                        whileTap={{ scale: 0.95 }}
+                    <button
+                        type="button"
                         onClick={() => fetchInvoiceData(scope, selectedDate)}
-                        className="p-2.5 bg-transparent border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-2xl transition-all cursor-pointer shadow-xs"
+                        style={isGlassTheme ? cardGlassStyle : undefined}
+                        className={cn(
+                            "w-9 h-9 rounded-2xl border flex items-center justify-center transition-all active:scale-95 cursor-pointer text-slate-500 dark:text-slate-300 hover:text-primary",
+                            !isGlassTheme && "bg-white/80 dark:bg-white/[0.05] border-black/[0.08] dark:border-white/[0.1]"
+                        )}
                         title="Làm mới dữ liệu"
                     >
-                        <RefreshCw size={16} className={cn(isFetching && "animate-spin text-emerald-600 dark:text-emerald-400")} />
-                    </motion.button>
+                        <RefreshCw size={15} className={cn(isFetching && "animate-spin text-primary")} />
+                    </button>
 
-                    <motion.button
-                        whileHover={{ scale: 1.02, y: -1 }}
-                        whileTap={{ scale: 0.98 }}
+                    <button
+                        type="button"
                         onClick={handleExportExcel}
-                        className="px-4 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white rounded-2xl font-black text-xs uppercase tracking-wider flex items-center gap-2 shadow-md shadow-emerald-600/20 border border-emerald-500/30 transition-all cursor-pointer"
+                        className="px-4 py-2 bg-primary hover:opacity-95 text-white rounded-2xl font-extrabold text-[11.5px] uppercase tracking-wider flex items-center gap-1.5 shadow-sm transition-all active:scale-95 cursor-pointer"
                     >
-                        <FileSpreadsheet size={16} />
-                        <span>Xuất Báo Cáo Excel</span>
-                    </motion.button>
+                        <FileSpreadsheet size={15} />
+                        <span>Xuất Excel</span>
+                    </button>
                 </div>
             </div>
 
-            {/* KPI Summary Cards (Viền cùng màu, icon in vào card) */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            {/* Unified 4-Column Executive KPI Strip */}
+            <div
+                style={isGlassTheme ? cardGlassStyle : undefined}
+                className={cn(
+                    "grid grid-cols-2 lg:grid-cols-4 rounded-[24px] border overflow-hidden lg:divide-x divide-black/[0.06] dark:divide-white/[0.08] shadow-[0_8px_30px_-14px_rgba(0,0,0,0.08)]",
+                    !isGlassTheme && "bg-white/85 dark:bg-white/[0.04] border-black/[0.08] dark:border-white/[0.08]"
+                )}
+            >
                 {/* Tổng đối tác */}
-                <div className="p-3.5 rounded-2xl border border-cyan-400/40 bg-cyan-50/30 dark:bg-cyan-950/20 shadow-xs flex items-center justify-between gap-3 hover:-translate-y-0.5 transition-all">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-9 h-9 bg-cyan-500/15 text-cyan-700 dark:text-cyan-400 rounded-xl flex items-center justify-center shrink-0">
-                            <Users size={18} />
+                <button
+                    type="button"
+                    onClick={() => scope === 'daily' && setStatusFilter('all')}
+                    className={cn(
+                        "p-4 md:px-5 flex items-center justify-between gap-3 text-left transition-colors",
+                        scope === 'daily' && "cursor-pointer hover:bg-black/[0.02] dark:hover:bg-white/[0.03]"
+                    )}
+                >
+                    <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-10 h-10 rounded-2xl bg-primary/12 dark:bg-primary/20 text-primary flex items-center justify-center shrink-0">
+                            <Users size={19} strokeWidth={2.3} />
                         </div>
-                        <div className="truncate">
-                            <p className="text-[10px] font-black text-cyan-800 dark:text-cyan-300 uppercase tracking-wider truncate">
-                                {scope === 'pending' ? 'Khách Cần Xuất Thêm' : scope === 'completed' ? 'Khách Đã Xong' : 'Tổng Đối Tác'}
+                        <div className="min-w-0">
+                            <p className="text-[10px] font-extrabold text-slate-400 dark:text-slate-500 uppercase tracking-wider truncate">
+                                {scope === 'pending' ? 'Khách cần xuất thêm' : scope === 'completed' ? 'Khách đã xong' : 'Tổng đối tác'}
                             </p>
-                            <span className="text-[11px] font-bold text-slate-600 dark:text-slate-400">{summary.total_orders_count} đơn</span>
+                            <p className="text-xl md:text-2xl font-black text-slate-900 dark:text-white tabular-nums leading-tight mt-0.5">
+                                {summary.total_partners_count}
+                            </p>
+                            <span className="text-[10.5px] font-semibold text-slate-400 tabular-nums">{summary.total_orders_count} đơn</span>
                         </div>
                     </div>
-                    <p className="text-xl md:text-2xl font-black text-slate-900 dark:text-white tabular-nums shrink-0">{summary.total_partners_count}</p>
-                </div>
+                </button>
 
                 {/* Đã xuất đủ */}
-                <div className="p-3.5 rounded-2xl border border-emerald-400/40 bg-emerald-50/30 dark:bg-emerald-950/20 shadow-xs flex items-center justify-between gap-3 hover:-translate-y-0.5 transition-all">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-9 h-9 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 rounded-xl flex items-center justify-center shrink-0">
-                            <CheckCircle2 size={18} />
+                <button
+                    type="button"
+                    onClick={() => scope === 'daily' && setStatusFilter('invoiced')}
+                    className={cn(
+                        "p-4 md:px-5 flex items-center justify-between gap-3 text-left transition-colors",
+                        scope === 'daily' && "cursor-pointer",
+                        scope === 'daily' && statusFilter === 'invoiced'
+                            ? "bg-emerald-500/[0.08]"
+                            : "hover:bg-black/[0.02] dark:hover:bg-white/[0.03]"
+                    )}
+                >
+                    <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-10 h-10 rounded-2xl bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                            <CheckCircle2 size={19} strokeWidth={2.3} />
                         </div>
-                        <div className="truncate">
-                            <p className="text-[10px] font-black text-emerald-800 dark:text-emerald-300 uppercase tracking-wider truncate">
-                                Đã Xuất Đủ ({summary.total_partners_count ? Math.round((summary.invoiced_partners_count / summary.total_partners_count) * 100) : 0}%)
+                        <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                                <p className="text-[10px] font-extrabold text-slate-400 dark:text-slate-500 uppercase tracking-wider truncate">
+                                    Đã xuất đủ
+                                </p>
+                                <span className="text-[9.5px] font-extrabold px-1.5 py-0.2 rounded-full bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 tabular-nums">
+                                    {summary.total_partners_count ? Math.round((summary.invoiced_partners_count / summary.total_partners_count) * 100) : 0}%
+                                </span>
+                            </div>
+                            <p className="text-xl md:text-2xl font-black text-emerald-700 dark:text-emerald-400 tabular-nums leading-tight mt-0.5">
+                                {summary.invoiced_partners_count}
                             </p>
-                            <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400">{(summary.invoiced_amount || 0).toLocaleString()}đ</span>
+                            <span className="text-[10.5px] font-bold text-emerald-700/80 dark:text-emerald-400/80 tabular-nums">
+                                {(summary.invoiced_amount || 0).toLocaleString('vi-VN')}đ
+                            </span>
                         </div>
                     </div>
-                    <p className="text-xl md:text-2xl font-black text-emerald-700 dark:text-emerald-400 tabular-nums shrink-0">{summary.invoiced_partners_count}</p>
-                </div>
+                </button>
 
                 {/* Nợ HĐ / Chưa Đủ */}
-                <div className={cn(
-                    "p-3.5 rounded-2xl border shadow-xs flex items-center justify-between gap-3 transition-all hover:-translate-y-0.5",
-                    summary.uninvoiced_partners_count > 0 ? "border-rose-400/50 bg-rose-50/30 dark:bg-rose-950/20" : "border-slate-300 dark:border-slate-800 bg-transparent"
-                )}>
-                    <div className="flex items-center gap-2.5 min-w-0">
-                        <div className={cn(
-                            "w-9 h-9 rounded-xl flex items-center justify-center shrink-0",
-                            summary.uninvoiced_partners_count > 0
-                                ? "bg-rose-500/15 text-rose-700 dark:text-rose-400"
-                                : "bg-slate-200/60 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
-                        )}>
-                            <AlertCircle size={18} className={cn(summary.uninvoiced_partners_count > 0 && "animate-pulse")} />
+                <button
+                    type="button"
+                    onClick={() => scope === 'daily' && setStatusFilter('uninvoiced')}
+                    className={cn(
+                        "p-4 md:px-5 flex items-center justify-between gap-3 text-left transition-colors border-t lg:border-t-0 border-black/[0.06] dark:border-white/[0.08]",
+                        scope === 'daily' && "cursor-pointer",
+                        scope === 'daily' && statusFilter === 'uninvoiced'
+                            ? "bg-rose-500/[0.08]"
+                            : "hover:bg-black/[0.02] dark:hover:bg-white/[0.03]"
+                    )}
+                >
+                    <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-10 h-10 rounded-2xl bg-rose-500/12 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                            <AlertCircle size={19} strokeWidth={2.3} />
                         </div>
-                        <div className="truncate">
-                            <p className="text-[10px] font-black text-rose-800 dark:text-rose-300 uppercase tracking-wider truncate">Nợ HĐ / Chưa Đủ</p>
-                            <span className="text-[11px] font-bold text-rose-700 dark:text-rose-400">{(summary.uninvoiced_amount || 0).toLocaleString()}đ</span>
+                        <div className="min-w-0">
+                            <p className="text-[10px] font-extrabold text-slate-400 dark:text-slate-500 uppercase tracking-wider truncate">
+                                Nợ HĐ / Chưa đủ
+                            </p>
+                            <p className={cn(
+                                "text-xl md:text-2xl font-black tabular-nums leading-tight mt-0.5",
+                                summary.uninvoiced_partners_count > 0 ? "text-rose-600 dark:text-rose-400" : "text-slate-900 dark:text-white"
+                            )}>
+                                {summary.uninvoiced_partners_count}
+                            </p>
+                            <span className="text-[10.5px] font-bold text-rose-600/85 dark:text-rose-400/85 tabular-nums">
+                                {(summary.uninvoiced_amount || 0).toLocaleString('vi-VN')}đ
+                            </span>
                         </div>
                     </div>
-                    <p className={cn("text-xl md:text-2xl font-black tabular-nums shrink-0", summary.uninvoiced_partners_count > 0 ? "text-rose-700 dark:text-rose-400" : "text-slate-900 dark:text-white")}>
-                        {summary.uninvoiced_partners_count}
-                    </p>
-                </div>
+                </button>
 
                 {/* Tổng Doanh Thu */}
-                <div className="p-3.5 rounded-2xl border border-amber-400/40 bg-amber-50/30 dark:bg-amber-950/20 shadow-xs flex items-center justify-between gap-3 hover:-translate-y-0.5 transition-all">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-9 h-9 bg-amber-500/15 text-amber-700 dark:text-amber-400 rounded-xl flex items-center justify-center shrink-0">
-                            <DollarSign size={18} />
+                <div className="p-4 md:px-5 flex items-center justify-between gap-3 border-t lg:border-t-0 border-black/[0.06] dark:border-white/[0.08]">
+                    <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-10 h-10 rounded-2xl bg-amber-500/12 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                            <DollarSign size={19} strokeWidth={2.3} />
                         </div>
-                        <div className="truncate">
-                            <p className="text-[10px] font-black text-amber-800 dark:text-amber-300 uppercase tracking-wider truncate">Tổng Doanh Thu</p>
-                            <span className="text-[11px] font-bold text-slate-600 dark:text-slate-400">{summary.total_orders_count} đơn hàng</span>
+                        <div className="min-w-0">
+                            <p className="text-[10px] font-extrabold text-slate-400 dark:text-slate-500 uppercase tracking-wider truncate">
+                                Tổng doanh thu
+                            </p>
+                            <p className="text-lg md:text-xl font-black text-slate-900 dark:text-white tabular-nums tracking-tight leading-tight mt-0.5 truncate">
+                                {(summary.total_sales_amount || 0).toLocaleString('vi-VN')}đ
+                            </p>
+                            <span className="text-[10.5px] font-semibold text-slate-400 tabular-nums">{summary.total_orders_count} đơn hàng</span>
                         </div>
                     </div>
-                    <p className="text-lg md:text-xl font-black text-slate-900 dark:text-white tabular-nums tracking-tight shrink-0">
-                        {(summary.total_sales_amount || 0).toLocaleString()}đ
-                    </p>
                 </div>
             </div>
 
-            {/* Search & Status Filter Bar (No outer box border) */}
-            <div className="flex flex-col md:flex-row items-center justify-between gap-3">
-                <div className="relative flex-1 w-full group">
-                    <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-emerald-600 dark:group-focus-within:text-emerald-400 transition-colors" />
-                    <input
-                        type="text"
-                        placeholder="Tìm kiếm đối tác, SĐT, tên sản phẩm, mã đơn (HD...)..."
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full pl-10 pr-9 py-2.5 bg-transparent border border-slate-300 dark:border-slate-700 focus:border-emerald-500 rounded-2xl outline-none font-bold text-sm text-slate-900 dark:text-white transition-all placeholder:text-slate-400 placeholder:font-normal"
-                    />
-                    {searchQuery && (
-                        <button onClick={() => setSearchQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
-                            <X size={15} />
-                        </button>
-                    )}
-                </div>
-
-                {scope === 'daily' && (
-                    <div className="flex items-center gap-1.5 p-1 bg-slate-200/50 dark:bg-slate-800/50 rounded-2xl border border-slate-300/40 dark:border-slate-700/40 w-full md:w-auto shrink-0 shadow-xs">
-                        {[
-                            { id: 'all', label: `Tất cả (${summary.total_partners_count})` },
-                            { id: 'uninvoiced', label: `🔴 Chưa đủ (${summary.uninvoiced_partners_count})` },
-                            { id: 'invoiced', label: `🟢 Xuất đủ (${summary.invoiced_partners_count})` }
-                        ].map(f => (
-                            <button
-                                key={f.id}
-                                onClick={() => setStatusFilter(f.id)}
-                                className={cn(
-                                    "px-3 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap",
-                                    statusFilter === f.id
-                                        ? "bg-gradient-to-r from-emerald-600 to-teal-700 text-white shadow-xs"
-                                        : "text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                                )}
-                            >
-                                {f.label}
-                            </button>
-                        ))}
-                    </div>
+            {/* Unified Glass List Card (Search + Filter + Batch Select + Partner Rows + Pagination) */}
+            <div
+                style={isGlassTheme ? cardGlassStyle : undefined}
+                className={cn(
+                    "rounded-[24px] border shadow-[0_12px_36px_-16px_rgba(0,0,0,0.1)] overflow-hidden flex flex-col",
+                    !isGlassTheme && "bg-white/90 dark:bg-white/[0.04] border-black/[0.08] dark:border-white/[0.08]"
                 )}
-            </div>
-
-            {/* Multi-Select & Batch Action Toolbar */}
-            {partners.length > 0 && (
-                <div className="flex flex-wrap items-center justify-between gap-3 px-1 py-1">
-                    <div className="flex items-center gap-3">
-                        <button
-                            onClick={toggleSelectAll}
-                            className="px-3.5 py-2 rounded-xl bg-transparent border border-slate-300 dark:border-slate-700 font-bold text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all flex items-center gap-2 cursor-pointer shadow-xs"
-                        >
-                            <div className={cn(
-                                "w-4 h-4 rounded-[5px] border flex items-center justify-center transition-all",
-                                selectedPartnerIds.length === partners.length && partners.length > 0
-                                    ? "bg-emerald-600 border-emerald-600 text-white"
-                                    : "border-slate-300 dark:border-slate-600 bg-transparent"
-                            )}>
-                                {selectedPartnerIds.length === partners.length && partners.length > 0 && <Check size={12} strokeWidth={3} />}
-                            </div>
-                            <span>{selectedPartnerIds.length === partners.length ? 'Bỏ chọn tất cả' : 'Chọn tất cả'} ({partners.length} khách)</span>
-                        </button>
-
-                        {selectedPartnerIds.length > 0 && (
-                            <span className="text-xs font-black text-emerald-700 dark:text-emerald-400">
-                                Đã chọn {selectedPartnerIds.length} khách
-                            </span>
+            >
+                {/* Integrated Search & Status Filter Bar */}
+                <div className="px-4 md:px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+                    <div className="relative flex-1 group">
+                        <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-colors" />
+                        <input
+                            type="text"
+                            placeholder="Tìm kiếm đối tác, SĐT, tên sản phẩm, mã đơn (HD...)..."
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            className="w-full pl-10 pr-9 py-2 bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.06] dark:border-white/[0.08] focus:border-primary/50 focus:bg-white dark:focus:bg-white/[0.08] rounded-xl outline-none font-semibold text-sm text-slate-900 dark:text-white transition-all placeholder:text-slate-400"
+                        />
+                        {searchQuery && (
+                            <button
+                                type="button"
+                                onClick={() => setSearchQuery('')}
+                                className="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-lg hover:bg-black/[0.06] dark:hover:bg-white/[0.1] text-slate-400 hover:text-rose-500 flex items-center justify-center cursor-pointer"
+                            >
+                                <X size={13} />
+                            </button>
                         )}
                     </div>
 
-                    {selectedPartnerIds.length > 0 && (
-                        <motion.div
-                            initial={{ opacity: 0, y: -5 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            className="flex flex-wrap items-center gap-2 p-1.5 bg-white dark:bg-slate-900 rounded-2xl border border-emerald-300 dark:border-emerald-500/40 shadow-lg ring-1 ring-emerald-500/20"
-                        >
-                            <input
-                                type="text"
-                                placeholder="Số HĐ chung (tùy chọn)..."
-                                value={bulkInvoiceNo}
-                                onChange={(e) => setBulkInvoiceNo(e.target.value)}
-                                className="px-3 py-1.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-emerald-500 w-44 placeholder:text-slate-400"
-                            />
-                            <button
-                                onClick={() => handleBulkBatchInvoice(true)}
-                                disabled={isBulkUpdating}
-                                className="px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white rounded-xl font-black text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-md shadow-emerald-600/20 cursor-pointer disabled:opacity-50"
-                            >
-                                <Check size={14} strokeWidth={3} />
-                                <span>{isBulkUpdating ? 'Đang xuất...' : `Xuất Đủ (${selectedPartnerIds.length} khách)`}</span>
-                            </button>
-                            <button
-                                onClick={() => setSelectedPartnerIds([])}
-                                className="px-3 py-2 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 rounded-xl text-xs font-bold hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer"
-                            >
-                                Hủy
-                            </button>
-                        </motion.div>
+                    {scope === 'daily' && (
+                        <div className="inline-flex items-center gap-1 p-0.5 bg-black/[0.04] dark:bg-white/[0.06] rounded-xl border border-black/[0.05] dark:border-white/[0.07] shrink-0 overflow-x-auto">
+                            {[
+                                { id: 'all', label: 'Tất cả', count: summary.total_partners_count, dot: null },
+                                { id: 'uninvoiced', label: 'Chưa đủ', count: summary.uninvoiced_partners_count, dot: 'bg-rose-500' },
+                                { id: 'invoiced', label: 'Xuất đủ', count: summary.invoiced_partners_count, dot: 'bg-emerald-500' }
+                            ].map(f => (
+                                <button
+                                    key={f.id}
+                                    type="button"
+                                    onClick={() => setStatusFilter(f.id)}
+                                    className={cn(
+                                        "px-3 py-1.5 rounded-[10px] text-[11px] font-extrabold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5",
+                                        statusFilter === f.id
+                                            ? "bg-primary text-white shadow-xs"
+                                            : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                                    )}
+                                >
+                                    {f.dot && statusFilter !== f.id && <span className={cn("w-1.5 h-1.5 rounded-full", f.dot)} />}
+                                    <span>{f.label}</span>
+                                    <span className={cn(
+                                        "text-[10px] px-1.5 py-0.2 rounded-full tabular-nums",
+                                        statusFilter === f.id ? "bg-white/20 text-white" : "bg-black/[0.06] dark:bg-white/[0.08] text-slate-500 dark:text-slate-400"
+                                    )}>
+                                        {f.count}
+                                    </span>
+                                </button>
+                            ))}
+                        </div>
                     )}
                 </div>
-            )}
 
-            {/* List of Partners and their Items / Orders */}
-            {loading && partners.length === 0 ? (
-                <div className="py-20 text-center">
-                    <RefreshCw className="animate-spin text-emerald-600 mx-auto mb-3" size={36} />
-                    <p className="text-sm font-black text-slate-600 dark:text-slate-400 uppercase tracking-wider">Đang tải dữ liệu theo dõi hóa đơn...</p>
-                </div>
-            ) : partners.length === 0 ? (
-                <div className="py-20 text-center bg-transparent rounded-3xl border border-dashed border-slate-300 dark:border-slate-800 p-12">
-                    <Receipt className="mx-auto mb-4 text-slate-400 dark:text-slate-600" size={56} />
-                    <h3 className="text-lg font-black text-slate-800 dark:text-slate-200 uppercase">
-                        {scope === 'daily'
-                            ? (summary.invoiced_partners_count > 0 ? 'Đã Xuất Đủ Toàn Bộ Khách Hàng Trong Ngày!' : 'Không Có Đơn Hàng Nào Trong Ngày Đã Chọn')
-                            : scope === 'pending'
-                                ? 'Tuyệt Vời! Không Có Khách Nào Cần Xuất Thêm Hóa Đơn'
-                                : 'Chưa Có Hóa Đơn Nào Hoàn Tất Trong Ngày Này'}
-                    </h3>
-                    <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 max-w-md mx-auto font-medium">
-                        {scope === 'daily'
-                            ? (summary.invoiced_partners_count > 0 ? 'Tất cả khách xuất đủ đã được chuyển sang tab "Đã hoàn tất".' : 'Chưa có phát sinh đơn bán hàng nào trong ngày này.')
-                            : scope === 'pending'
-                                ? 'Tất cả các đối tác và đơn hàng đã được xuất đủ hóa đơn hoàn tất.'
-                                : 'Các khách hàng và đơn hàng xuất đủ sẽ hiển thị tại đây.'}
-                    </p>
-                </div>
-            ) : (
-                <>
-                    <div className="space-y-3">
-                    {paginatedPartners.map((partner) => {
-                        const itemsList = partner.items || [];
-                        const totalItemsCount = (partner.total_items_count != null && partner.total_items_count > 0)
-                            ? partner.total_items_count
-                            : itemsList.length;
-                        const invoicedItemsCount = (partner.invoiced_items_count != null)
-                            ? partner.invoiced_items_count
-                            : itemsList.filter(it => it.is_invoiced || (it.invoiced_quantity != null && Number(it.invoiced_quantity) >= Number(it.quantity))).length;
-                        const pendingItemsCount = (partner.pending_items_count != null)
-                            ? partner.pending_items_count
-                            : Math.max(0, totalItemsCount - invoicedItemsCount);
-                        const isFullyInvoiced = partner.is_fully_invoiced || (totalItemsCount > 0 && pendingItemsCount === 0);
-                        const isSelected = selectedPartnerIds.includes(partner.partner_id);
-
-                        return (
-                            <div
-                                key={partner.partner_id}
-                                onClick={() => openPartnerItemsModal(partner)}
-                                className={cn(
-                                    "rounded-2xl border transition-all duration-150 overflow-hidden shadow-2xs cursor-pointer select-none",
-                                    isSelected
-                                        ? "ring-2 ring-emerald-500 border-emerald-500 bg-emerald-500/10"
-                                        : (isFullyInvoiced
-                                            ? "border-emerald-400/40 bg-emerald-50/25 dark:bg-emerald-950/20 dark:border-emerald-500/30 hover:border-emerald-500 hover:bg-emerald-50/40"
-                                            : "border-rose-400/40 bg-rose-50/20 dark:bg-rose-950/20 dark:border-rose-500/30 hover:border-rose-500 hover:bg-rose-50/30")
-                                )}
-                            >
-                                {/* Partner Card Row - Theme Styled & No Accordion Dropdown */}
-                                <div className="p-3 md:py-2.5 md:px-4 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3">
-                                    <div className="flex items-center gap-3 flex-1 min-w-0">
-                                        {/* Multi-select checkbox */}
-                                        <button
-                                            type="button"
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                toggleSelectPartner(partner.partner_id);
-                                            }}
-                                            className={cn(
-                                                "w-6 h-6 rounded-lg border flex items-center justify-center transition-all cursor-pointer shrink-0 active:scale-90 shadow-2xs",
-                                                isSelected
-                                                    ? "bg-emerald-600 border-emerald-600 text-white"
-                                                    : "border-slate-300 dark:border-slate-700 bg-white/70 dark:bg-slate-900/60 hover:border-emerald-500 text-transparent"
-                                            )}
-                                            title={isSelected ? "Bỏ chọn" : "Chọn khách này"}
-                                        >
-                                            <Check size={13} className={isSelected ? "opacity-100 stroke-[3]" : "opacity-0"} />
-                                        </button>
-
-                                        {/* Avatar in vào card theo theme */}
-                                        <div className={cn(
-                                            "w-9 h-9 rounded-xl flex items-center justify-center font-black text-xs shrink-0 border shadow-2xs",
-                                            isFullyInvoiced
-                                                ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/30"
-                                                : "bg-rose-500/15 text-rose-800 dark:text-rose-300 border-rose-500/30"
-                                        )}>
-                                            {(partner.partner_name || 'Khách Lẻ').charAt(0).toUpperCase()}
-                                        </div>
-
-                                        <div className="min-w-0">
-                                            <div className="flex items-center gap-2 flex-wrap">
-                                                <h3 className="text-sm md:text-base font-black text-slate-900 dark:text-white hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors flex items-center gap-1 truncate">
-                                                    <span>{partner.partner_name}</span>
-                                                    <ArrowUpRight size={14} className="text-slate-400 shrink-0" />
-                                                </h3>
-                                                
-                                                {/* Status Badge theo theme */}
-                                                {isFullyInvoiced ? (
-                                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25">
-                                                        <Check size={11} className="stroke-[3]" /> ĐÃ XUẤT ĐỦ ({totalItemsCount} món)
-                                                    </span>
-                                                ) : (
-                                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[10px] font-bold bg-rose-500/15 text-rose-800 dark:text-rose-300 border border-rose-500/25">
-                                                        <AlertCircle size={11} /> CẦN XUẤT {pendingItemsCount}/{totalItemsCount} MÓN
-                                                    </span>
-                                                )}
-
-                                                {partner.invoice_numbers && partner.invoice_numbers.length > 0 && (
-                                                    <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-slate-200/60 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700">
-                                                        Số HĐ: {partner.invoice_numbers.join(', ')}
-                                                    </span>
-                                                )}
-                                            </div>
-
-                                            <div className="flex items-center gap-2.5 text-xs text-slate-600 dark:text-slate-400 mt-0.5 flex-wrap font-medium">
-                                                {partner.partner_phone && (
-                                                    <span className="flex items-center gap-1 text-[11px]">
-                                                        <Phone size={11} className="text-slate-400" /> {partner.partner_phone}
-                                                    </span>
-                                                )}
-                                                {partner.partner_address && (
-                                                    <span className="flex items-center gap-1 truncate max-w-xs text-[11px]">
-                                                        <MapPin size={11} className="text-slate-400" /> {partner.partner_address}
-                                                    </span>
-                                                )}
-                                                {typeof partner.partner_debt === 'number' && partner.partner_debt !== 0 && (
-                                                    <span className="text-amber-800 dark:text-amber-300 font-bold bg-amber-500/10 px-1.5 py-0.2 rounded border border-amber-500/20 text-[11px]">
-                                                        Nợ: {(partner.partner_debt || 0).toLocaleString()}đ
-                                                    </span>
-                                                )}
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    {/* Partner Totals & Quick Actions */}
-                                    <div className="flex items-center gap-3 w-full lg:w-auto justify-between lg:justify-end pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-200/60 dark:border-slate-800">
-                                        <div className="text-right">
-                                            <p className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Tổng Mua ({partner.total_orders_count || partner.orders?.length || 0} đơn)</p>
-                                            <p className="text-base md:text-lg font-black text-slate-900 dark:text-white tabular-nums">
-                                                {(partner.total_amount || 0).toLocaleString()}đ
-                                            </p>
-                                        </div>
-
-                                        <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-                                            {/* Button to open Item-level Tracker */}
-                                            <button
-                                                type="button"
-                                                onClick={() => openPartnerItemsModal(partner)}
-                                                className="px-3.5 py-2 rounded-xl text-xs font-black bg-cyan-100/70 hover:bg-cyan-200/80 text-cyan-900 dark:bg-cyan-500/15 dark:hover:bg-cyan-500/25 dark:text-cyan-300 border border-cyan-400/40 dark:border-cyan-500/30 transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap shadow-2xs active:scale-95"
-                                            >
-                                                <Package size={13} />
-                                                <span>Xem Món ({totalItemsCount})</span>
-                                            </button>
-
-                                            {/* Batch toggle button */}
-                                            {isFullyInvoiced ? (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleBatchPartnerInvoice(partner.partner_id, false)}
-                                                    className="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-200/70 hover:bg-rose-100 text-slate-700 hover:text-rose-800 dark:bg-slate-800 dark:hover:bg-rose-950/40 dark:text-slate-300 dark:hover:text-rose-300 border border-slate-300 dark:border-slate-700 transition-all cursor-pointer whitespace-nowrap"
-                                                >
-                                                    Bỏ đánh dấu
-                                                </button>
-                                            ) : (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleBatchPartnerInvoice(partner.partner_id, true)}
-                                                    className="px-3.5 py-2 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap active:scale-95"
-                                                >
-                                                    <Check size={13} strokeWidth={3} />
-                                                    <span>Xuất Đủ (Xong)</span>
-                                                </button>
-                                            )}
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        );
-                    })}
-                </div>
-
-                {/* Phân Trang Đối Tác (Pagination Bar) */}
+                {/* Multi-Select & Batch Action Sub-bar */}
                 {partners.length > 0 && (
-                    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 px-1 border-t border-slate-300/50 dark:border-slate-800 text-xs">
-                        {/* Thông tin số lượng */}
-                        <div className="text-slate-600 dark:text-slate-400 font-bold">
-                            Hiển thị <span className="text-slate-900 dark:text-white font-black">{partners.length === 0 ? 0 : startIndex + 1} - {Math.min(startIndex + pageSize, partners.length)}</span> trên tổng số <span className="text-slate-900 dark:text-white font-black">{partners.length}</span> đối tác
+                    <div className="px-4 md:px-5 py-2.5 border-b border-black/[0.05] dark:border-white/[0.06] bg-black/[0.015] dark:bg-white/[0.02] flex flex-wrap items-center justify-between gap-2.5">
+                        <div className="flex items-center gap-3">
+                            <button
+                                type="button"
+                                onClick={toggleSelectAll}
+                                className="inline-flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-primary transition-colors cursor-pointer"
+                            >
+                                <div className={cn(
+                                    "w-4.5 h-4.5 rounded-[6px] border-2 flex items-center justify-center transition-all",
+                                    selectedPartnerIds.length === partners.length && partners.length > 0
+                                        ? "bg-primary border-primary text-white"
+                                        : "border-black/20 dark:border-white/20 bg-white dark:bg-slate-800"
+                                )}>
+                                    {selectedPartnerIds.length === partners.length && partners.length > 0 && <Check size={11} strokeWidth={3.5} />}
+                                </div>
+                                <span>{selectedPartnerIds.length === partners.length ? 'Bỏ chọn tất cả' : 'Chọn tất cả'} ({partners.length} khách)</span>
+                            </button>
+
+                            {selectedPartnerIds.length > 0 && (
+                                <span className="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-primary/12 text-primary">
+                                    Đã chọn {selectedPartnerIds.length} khách
+                                </span>
+                            )}
                         </div>
 
-                        {/* Bộ chuyển trang */}
-                        <div className="flex items-center gap-1">
-                            <button
-                                onClick={() => setCurrentPage(1)}
-                                disabled={safeCurrentPage <= 1}
-                                className="p-1.5 rounded-lg border border-slate-300/60 dark:border-slate-700 text-slate-600 dark:text-slate-300 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-all cursor-pointer"
-                                title="Trang đầu"
+                        {selectedPartnerIds.length > 0 && (
+                            <motion.div
+                                initial={{ opacity: 0, y: -4 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                className="flex flex-wrap items-center gap-2"
                             >
-                                <ChevronsLeft size={16} />
-                            </button>
-                            <button
-                                onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                                disabled={safeCurrentPage <= 1}
-                                className="p-1.5 rounded-lg border border-slate-300/60 dark:border-slate-700 text-slate-600 dark:text-slate-300 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-all cursor-pointer"
-                                title="Trang trước"
-                            >
-                                <ChevronLeft size={16} />
-                            </button>
-
-                            {/* Danh sách các số trang */}
-                            <div className="flex items-center gap-1 px-1">
-                                {getPageNumbers(safeCurrentPage, totalPages).map((p, idx) => (
-                                    p === '...' ? (
-                                        <span key={`dots-${idx}`} className="px-1 text-slate-400 font-bold">...</span>
-                                    ) : (
-                                        <button
-                                            key={p}
-                                            onClick={() => setCurrentPage(p)}
-                                            className={cn(
-                                                "min-w-8 h-8 px-2 rounded-lg font-black text-xs transition-all cursor-pointer",
-                                                safeCurrentPage === p
-                                                    ? "bg-emerald-600 text-white shadow-xs"
-                                                    : "text-slate-700 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800 border border-slate-300/50 dark:border-slate-700/50"
-                                            )}
-                                        >
-                                            {p}
-                                        </button>
-                                    )
-                                ))}
-                            </div>
-
-                            <button
-                                onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                                disabled={safeCurrentPage >= totalPages}
-                                className="p-1.5 rounded-lg border border-slate-300/60 dark:border-slate-700 text-slate-600 dark:text-slate-300 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-all cursor-pointer"
-                                title="Trang tiếp theo"
-                            >
-                                <ChevronRight size={16} />
-                            </button>
-                            <button
-                                onClick={() => setCurrentPage(totalPages)}
-                                disabled={safeCurrentPage >= totalPages}
-                                className="p-1.5 rounded-lg border border-slate-300/60 dark:border-slate-700 text-slate-600 dark:text-slate-300 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-all cursor-pointer"
-                                title="Trang cuối"
-                            >
-                                <ChevronsRight size={16} />
-                            </button>
-                        </div>
-
-                        {/* Chọn số dòng / trang */}
-                        <div className="flex items-center gap-2">
-                            <span className="text-slate-500 font-medium">Hiển thị:</span>
-                            <select
-                                value={pageSize}
-                                onChange={(e) => {
-                                    setPageSize(Number(e.target.value));
-                                    setCurrentPage(1);
-                                }}
-                                className="bg-transparent border border-slate-300/60 dark:border-slate-700 rounded-lg px-2 py-1 text-slate-800 dark:text-slate-200 font-bold outline-none cursor-pointer text-xs"
-                            >
-                                <option value={10} className="dark:bg-slate-900">10 đối tác / trang</option>
-                                <option value={20} className="dark:bg-slate-900">20 đối tác / trang</option>
-                                <option value={50} className="dark:bg-slate-900">50 đối tác / trang</option>
-                                <option value={100} className="dark:bg-slate-900">100 đối tác / trang</option>
-                            </select>
-                        </div>
+                                <input
+                                    type="text"
+                                    placeholder="Số HĐ chung (tùy chọn)..."
+                                    value={bulkInvoiceNo}
+                                    onChange={(e) => setBulkInvoiceNo(e.target.value)}
+                                    className="px-3 py-1.5 bg-white dark:bg-slate-900 border border-black/[0.1] dark:border-white/[0.12] rounded-xl text-xs font-semibold text-slate-900 dark:text-white outline-none focus:border-primary w-44 placeholder:text-slate-400"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => handleBulkBatchInvoice(true)}
+                                    disabled={isBulkUpdating}
+                                    className="px-3.5 py-1.5 bg-primary hover:opacity-95 text-white rounded-xl font-extrabold text-[11px] uppercase tracking-wider flex items-center gap-1.5 shadow-xs cursor-pointer disabled:opacity-50"
+                                >
+                                    <Check size={13} strokeWidth={3} />
+                                    <span>{isBulkUpdating ? 'Đang xuất...' : `Xuất Đủ (${selectedPartnerIds.length})`}</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setSelectedPartnerIds([])}
+                                    className="px-2.5 py-1.5 bg-black/[0.05] dark:bg-white/[0.08] text-slate-600 dark:text-slate-300 rounded-xl text-xs font-bold hover:bg-black/[0.09] cursor-pointer"
+                                >
+                                    Hủy
+                                </button>
+                            </motion.div>
+                        )}
                     </div>
                 )}
-            </>
-        )}
+
+                {/* List of Partners */}
+                {loading && partners.length === 0 ? (
+                    <div className="py-20 text-center">
+                        <RefreshCw className="animate-spin text-primary mx-auto mb-3" size={32} />
+                        <p className="text-xs font-extrabold text-slate-400 uppercase tracking-wider">Đang tải dữ liệu theo dõi hóa đơn...</p>
+                    </div>
+                ) : partners.length === 0 ? (
+                    <div className="py-20 text-center px-6">
+                        <Receipt className="mx-auto mb-3 text-slate-300 dark:text-slate-600" size={44} />
+                        <h3 className="text-sm font-black text-slate-800 dark:text-slate-200 uppercase">
+                            {scope === 'daily'
+                                ? (summary.invoiced_partners_count > 0 ? 'Đã Xuất Đủ Toàn Bộ Khách Hàng Trong Ngày!' : 'Không Có Đơn Hàng Nào Trong Ngày Đã Chọn')
+                                : scope === 'pending'
+                                    ? 'Tuyệt Vời! Không Có Khách Nào Cần Xuất Thêm Hóa Đơn'
+                                    : 'Chưa Có Hóa Đơn Nào Hoàn Tất Trong Ngày Này'}
+                        </h3>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto font-medium">
+                            {scope === 'daily'
+                                ? (summary.invoiced_partners_count > 0 ? 'Tất cả khách xuất đủ đã được chuyển sang tab "Đã hoàn tất".' : 'Chưa có phát sinh đơn bán hàng nào trong ngày này.')
+                                : scope === 'pending'
+                                    ? 'Tất cả các đối tác và đơn hàng đã được xuất đủ hóa đơn hoàn tất.'
+                                    : 'Các khách hàng và đơn hàng xuất đủ sẽ hiển thị tại đây.'}
+                        </p>
+                    </div>
+                ) : (
+                    <>
+                        <div className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+                            {paginatedPartners.map((partner) => {
+                                const itemsList = partner.items || [];
+                                const totalItemsCount = (partner.total_items_count != null && partner.total_items_count > 0)
+                                    ? partner.total_items_count
+                                    : itemsList.length;
+                                const invoicedItemsCount = (partner.invoiced_items_count != null)
+                                    ? partner.invoiced_items_count
+                                    : itemsList.filter(it => it.is_invoiced || (it.invoiced_quantity != null && Number(it.invoiced_quantity) >= Number(it.quantity))).length;
+                                const pendingItemsCount = (partner.pending_items_count != null)
+                                    ? partner.pending_items_count
+                                    : Math.max(0, totalItemsCount - invoicedItemsCount);
+                                const isFullyInvoiced = partner.is_fully_invoiced || (totalItemsCount > 0 && pendingItemsCount === 0);
+                                const isSelected = selectedPartnerIds.includes(partner.partner_id);
+
+                                return (
+                                    <div
+                                        key={partner.partner_id}
+                                        onClick={() => openPartnerItemsModal(partner)}
+                                        className={cn(
+                                            "px-4 md:px-5 py-3 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 transition-colors cursor-pointer select-none",
+                                            isSelected
+                                                ? "bg-primary/[0.07] dark:bg-primary/[0.14]"
+                                                : "hover:bg-primary/[0.03] dark:hover:bg-white/[0.03]"
+                                        )}
+                                    >
+                                        <div className="flex items-stretch gap-3 flex-1 min-w-0">
+                                            {/* Inset vertical status pill bar */}
+                                            <div className={cn(
+                                                "w-1 rounded-full shrink-0 my-0.5",
+                                                isFullyInvoiced ? "bg-emerald-500" : "bg-rose-500"
+                                            )} />
+
+                                            <div className="flex items-center gap-3 flex-1 min-w-0">
+                                                {/* Multi-select checkbox */}
+                                                <button
+                                                    type="button"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        toggleSelectPartner(partner.partner_id);
+                                                    }}
+                                                    className={cn(
+                                                        "w-5 h-5 rounded-[6px] border-2 flex items-center justify-center transition-all cursor-pointer shrink-0 active:scale-90",
+                                                        isSelected
+                                                            ? "bg-primary border-primary text-white"
+                                                            : "border-black/20 dark:border-white/20 bg-white dark:bg-slate-800 hover:border-primary text-transparent"
+                                                    )}
+                                                    title={isSelected ? "Bỏ chọn" : "Chọn khách này"}
+                                                >
+                                                    <Check size={11} className={isSelected ? "opacity-100 stroke-[3.5]" : "opacity-0"} />
+                                                </button>
+
+                                                {/* Avatar */}
+                                                <div className={cn(
+                                                    "w-9 h-9 rounded-xl flex items-center justify-center font-black text-xs shrink-0",
+                                                    isFullyInvoiced
+                                                        ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-400"
+                                                        : "bg-rose-500/12 text-rose-600 dark:text-rose-400"
+                                                )}>
+                                                    {(partner.partner_name || 'K').charAt(0).toUpperCase()}
+                                                </div>
+
+                                                <div className="min-w-0">
+                                                    <div className="flex items-center gap-2 flex-wrap">
+                                                        <h3 className="text-[13.5px] font-black text-slate-900 dark:text-white flex items-center gap-1 truncate">
+                                                            <span>{partner.partner_name}</span>
+                                                            <ArrowUpRight size={13} className="text-slate-400 shrink-0" />
+                                                        </h3>
+
+                                                        {isFullyInvoiced ? (
+                                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/12 text-emerald-700 dark:text-emerald-400">
+                                                                <Check size={10} className="stroke-[3]" /> ĐÃ XUẤT ĐỦ ({totalItemsCount} món)
+                                                            </span>
+                                                        ) : (
+                                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-500/12 text-rose-600 dark:text-rose-400">
+                                                                <AlertCircle size={10} /> CẦN XUẤT {pendingItemsCount}/{totalItemsCount} MÓN
+                                                            </span>
+                                                        )}
+
+                                                        {partner.invoice_numbers && partner.invoice_numbers.length > 0 && (
+                                                            <span className="px-2 py-0.5 rounded-lg text-[10px] font-mono font-bold bg-black/[0.045] dark:bg-white/[0.08] text-slate-600 dark:text-slate-300">
+                                                                HĐ: {partner.invoice_numbers.join(', ')}
+                                                            </span>
+                                                        )}
+                                                    </div>
+
+                                                    <div className="flex items-center gap-2.5 text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 flex-wrap font-medium">
+                                                        {partner.partner_phone && (
+                                                            <span className="flex items-center gap-1 tabular-nums">
+                                                                <Phone size={10.5} className="text-slate-400" /> {partner.partner_phone}
+                                                            </span>
+                                                        )}
+                                                        {partner.partner_address && (
+                                                            <span className="flex items-center gap-1 truncate max-w-xs">
+                                                                <MapPin size={10.5} className="text-slate-400" /> {partner.partner_address}
+                                                            </span>
+                                                        )}
+                                                        {typeof partner.partner_debt === 'number' && partner.partner_debt !== 0 && (
+                                                            <span className="text-amber-700 dark:text-amber-300 font-bold bg-amber-500/10 px-1.5 py-0.2 rounded-md text-[10.5px] tabular-nums">
+                                                                Nợ: {(partner.partner_debt || 0).toLocaleString('vi-VN')}đ
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* Partner Totals & Quick Actions */}
+                                        <div className="flex items-center gap-3 w-full lg:w-auto justify-between lg:justify-end pt-2 lg:pt-0 border-t lg:border-t-0 border-black/[0.05] dark:border-white/[0.06] pl-4 lg:pl-0">
+                                            <div className="text-right">
+                                                <p className="text-[9.5px] font-extrabold text-slate-400 uppercase tracking-wider">
+                                                    Tổng mua ({partner.total_orders_count || partner.orders?.length || 0} đơn)
+                                                </p>
+                                                <p className="text-[15px] font-black text-slate-900 dark:text-white tabular-nums leading-tight">
+                                                    {(partner.total_amount || 0).toLocaleString('vi-VN')}đ
+                                                </p>
+                                            </div>
+
+                                            <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => openPartnerItemsModal(partner)}
+                                                    className="px-3 py-1.5 rounded-xl text-[11.5px] font-extrabold bg-black/[0.045] dark:bg-white/[0.07] hover:bg-primary/12 text-slate-700 dark:text-slate-200 hover:text-primary transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap active:scale-95"
+                                                >
+                                                    <Package size={13} />
+                                                    <span>Xem Món ({totalItemsCount})</span>
+                                                </button>
+
+                                                {isFullyInvoiced ? (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleBatchPartnerInvoice(partner.partner_id, false)}
+                                                        className="px-3 py-1.5 rounded-xl text-[11.5px] font-bold bg-black/[0.045] dark:bg-white/[0.07] hover:bg-rose-500/15 text-slate-600 dark:text-slate-300 hover:text-rose-600 transition-all cursor-pointer whitespace-nowrap"
+                                                    >
+                                                        Bỏ đánh dấu
+                                                    </button>
+                                                ) : (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleBatchPartnerInvoice(partner.partner_id, true)}
+                                                        className="px-3.5 py-1.5 rounded-xl text-[11.5px] font-extrabold bg-primary hover:opacity-95 text-white shadow-xs transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap active:scale-95"
+                                                    >
+                                                        <Check size={13} strokeWidth={3} />
+                                                        <span>Xuất Đủ</span>
+                                                    </button>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+
+                        {/* Pagination Bar */}
+                        <div className="px-5 py-3.5 border-t border-black/[0.06] dark:border-white/[0.08] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+                            <div className="text-slate-500 dark:text-slate-400 font-semibold tabular-nums">
+                                Hiển thị <strong className="text-slate-800 dark:text-white">{partners.length === 0 ? 0 : startIndex + 1}–{Math.min(startIndex + pageSize, partners.length)}</strong> / {partners.length} đối tác
+                            </div>
+
+                            <div className="flex items-center gap-1">
+                                <button
+                                    type="button"
+                                    onClick={() => setCurrentPage(1)}
+                                    disabled={safeCurrentPage <= 1}
+                                    className="w-8 h-8 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] hover:bg-primary/12 hover:text-primary text-slate-600 dark:text-slate-300 disabled:opacity-35 flex items-center justify-center transition-colors cursor-pointer"
+                                    title="Trang đầu"
+                                >
+                                    <ChevronsLeft size={15} />
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                                    disabled={safeCurrentPage <= 1}
+                                    className="w-8 h-8 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] hover:bg-primary/12 hover:text-primary text-slate-600 dark:text-slate-300 disabled:opacity-35 flex items-center justify-center transition-colors cursor-pointer"
+                                    title="Trang trước"
+                                >
+                                    <ChevronLeft size={15} />
+                                </button>
+
+                                <div className="flex items-center gap-1 px-1">
+                                    {getPageNumbers(safeCurrentPage, totalPages).map((p, idx) => (
+                                        p === '...' ? (
+                                            <span key={`dots-${idx}`} className="px-1 text-slate-400 font-bold">…</span>
+                                        ) : (
+                                            <button
+                                                key={p}
+                                                type="button"
+                                                onClick={() => setCurrentPage(p)}
+                                                className={cn(
+                                                    "w-8 h-8 rounded-xl font-extrabold text-xs transition-all cursor-pointer tabular-nums",
+                                                    safeCurrentPage === p
+                                                        ? "bg-primary text-white shadow-xs"
+                                                        : "text-slate-600 dark:text-slate-400 hover:bg-primary/10"
+                                                )}
+                                            >
+                                                {p}
+                                            </button>
+                                        )
+                                    ))}
+                                </div>
+
+                                <button
+                                    type="button"
+                                    onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                                    disabled={safeCurrentPage >= totalPages}
+                                    className="w-8 h-8 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] hover:bg-primary/12 hover:text-primary text-slate-600 dark:text-slate-300 disabled:opacity-35 flex items-center justify-center transition-colors cursor-pointer"
+                                    title="Trang tiếp theo"
+                                >
+                                    <ChevronRight size={15} />
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setCurrentPage(totalPages)}
+                                    disabled={safeCurrentPage >= totalPages}
+                                    className="w-8 h-8 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] hover:bg-primary/12 hover:text-primary text-slate-600 dark:text-slate-300 disabled:opacity-35 flex items-center justify-center transition-colors cursor-pointer"
+                                    title="Trang cuối"
+                                >
+                                    <ChevronsRight size={15} />
+                                </button>
+                            </div>
+
+                            <div className="flex items-center gap-2">
+                                <span className="text-slate-400 font-semibold">Hiển thị:</span>
+                                <select
+                                    value={pageSize}
+                                    onChange={(e) => {
+                                        setPageSize(Number(e.target.value));
+                                        setCurrentPage(1);
+                                    }}
+                                    className="bg-black/[0.04] dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.1] rounded-xl px-2.5 py-1.5 text-slate-800 dark:text-slate-200 font-bold outline-none cursor-pointer text-xs"
+                                >
+                                    <option value={10} className="dark:bg-slate-900">10 / trang</option>
+                                    <option value={20} className="dark:bg-slate-900">20 / trang</option>
+                                    <option value={50} className="dark:bg-slate-900">50 / trang</option>
+                                    <option value={100} className="dark:bg-slate-900">100 / trang</option>
+                                </select>
+                            </div>
+                        </div>
+                    </>
+                )}
+            </div>
 
 {/* MODAL 1: CHI TIẾT MÓN THEO TỪNG ĐỐI TÁC (LIGHT MODE DEFAULT) */}
 {mounted && typeof document !== 'undefined' && createPortal(

@@ -25,6 +25,7 @@ import BrandSelect from '../../components/forms/BrandSelect';
 import MasterDataHub from '../../components/MasterDataHub/MasterDataHub';
 import { downloadProductTemplate, exportProductList, importProductsFromExcel } from '../../utils/excelImportExport';
 import { useQueryClient } from '@tanstack/react-query';
+import { useCardGlassStyle, useGlassTheme } from '../../utils/cardGlassStyle';
 
 const AVAILABLE_QUICK_FIELDS = [
     { id: 'active_ingredient', label: 'Hoạt chất', shortLabel: 'Hoạt chất', icon: FlaskConical, colWidth: 'min-w-[280px] w-[320px]' },
@@ -280,7 +281,7 @@ const SecondaryStockCell = ({ product, onUpdate, onToast }) => {
             ) : (
                 <button
                     onClick={handleOpenSetup}
-                    className="flex items-center gap-1.5 px-3 py-1.5 bg-[#d4a574]/10 hover:bg-[#d4a574]/20 text-[#8b6f47] border border-dashed border-[#d4a574]/50 rounded-xl transition-all"
+                    className="flex items-center gap-1.5 px-3 py-1.5 bg-[#d4a574]/10 hover:bg-primary/20 text-[#8b6f47] border border-dashed border-[#d4a574]/50 rounded-xl transition-all"
                 >
                     <Plus size={12} strokeWidth={3} className="text-[#d4a574]" />
                     <span className="text-[10px] font-black uppercase tracking-tight">Quy đổi</span>
@@ -748,208 +749,295 @@ export default function ProductManager() {
         }
     };
 
+    const isGlassTheme = useGlassTheme();
+    const cardGlassStyle = useCardGlassStyle({ opacityScale: 1.15, includeGlow: false });
+
     return (
         <m.div
             initial="hidden"
             animate="visible"
             variants={containerVariants}
-            className="pt-2 px-4 pb-20 w-full transition-colors"
+            className="pt-2 px-3 md:px-6 pb-20 w-full max-w-[1800px] mx-auto transition-colors"
         >
-            <div className="flex-1 flex flex-col overflow-hidden">
-                <div className="flex flex-col gap-8 mb-4">
-                    <m.div variants={itemVariants} className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 px-4 md:px-0">
-                        <div className="flex items-center gap-5">
-                            <div>
-                                <h1 className="text-3xl md:text-4xl font-black text-primary uppercase tracking-tight flex items-center gap-3 pt-2 pb-0.5 leading-relaxed">
-                                    <Package className="text-primary" size={32} />
+            <div className="flex-1 flex flex-col gap-4 overflow-hidden">
+                {/* Clean Command Header */}
+                <m.div variants={itemVariants} className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 pt-1">
+                    <div className="flex items-center gap-3.5 min-w-0">
+                        <div className="w-12 h-12 rounded-2xl bg-primary/12 dark:bg-primary/20 text-primary flex items-center justify-center shrink-0">
+                            <Package size={24} strokeWidth={2.3} />
+                        </div>
+                        <div className="min-w-0">
+                            <div className="flex items-center gap-2.5 flex-wrap">
+                                <h1 className="text-xl md:text-2xl font-black text-slate-900 dark:text-white uppercase tracking-tight leading-tight">
                                     Danh Mục Sản Phẩm
                                 </h1>
-                                <div className="flex items-center gap-2">
-                                    <span className="px-2 py-0.5 bg-primary/10 text-primary text-[10px] font-black uppercase rounded-lg tracking-tighter">LyangPOS by Lyang</span>
-                                    <span className="w-1.5 h-1.5 rounded-full bg-primary"></span>
-                                    <p className="text-[11px] font-bold text-gray-400 dark:text-gray-500">Dữ liệu thời gian thực</p>
-                                </div>
+                                <span className="px-2.5 py-0.5 bg-primary/12 text-primary text-[10px] font-extrabold uppercase rounded-full tracking-wider tabular-nums">
+                                    {(summary.total_products || 0).toLocaleString('vi-VN')} mặt hàng
+                                </span>
                             </div>
+                            <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                                Quản lý danh mục hàng hóa, giá bán, tồn kho, hoạt chất & hạn sử dụng
+                            </p>
                         </div>
-                        <div className="flex flex-wrap gap-2.5">
-                            <AnimatePresence>
-                                {selectedIds.length > 0 && (
-                                    <div className="flex gap-2 items-center">
-                                        <m.button
-                                            key="clear-select"
-                                            initial={{ opacity: 0, scale: 0.9, x: 20 }}
-                                            animate={{ opacity: 1, scale: 1, x: 0 }}
-                                            exit={{ opacity: 0, scale: 0.9, x: 20 }}
-                                            onClick={() => setSelectedIds([])}
-                                            className="bg-[var(--card-bg)] text-[var(--text-muted)] border border-[var(--border-color)] hover:bg-primary/10 hover:text-primary hover:border-primary/40 px-4 py-3 rounded-2xl flex items-center gap-1.5 transition-all font-black uppercase text-[10px] tracking-wider shadow-sm"
-                                            title="Bỏ chọn tất cả các trang"
-                                        >
-                                            <X size={14} /> Bỏ chọn ({selectedIds.length})
-                                        </m.button>
-                                        <m.button
-                                            key="bulk-delete"
-                                            initial={{ opacity: 0, scale: 0.9, x: 20 }}
-                                            animate={{ opacity: 1, scale: 1, x: 0 }}
-                                            exit={{ opacity: 0, scale: 0.9, x: 20 }}
-                                            onClick={handleBulkDelete}
-                                            className="bg-rose-600 hover:bg-rose-700 text-white px-4.5 py-3 rounded-2xl flex items-center gap-2 transition-all shadow-md shadow-rose-600/25 hover:scale-[1.02] font-black uppercase text-[10px] tracking-wider"
-                                        >
-                                            <Trash2 size={15} strokeWidth={2.5} /> Xóa ({selectedIds.length})
-                                        </m.button>
-                                        <m.button
-                                            key="bulk-edit"
-                                            initial={{ opacity: 0, scale: 0.9, x: 20 }}
-                                            animate={{ opacity: 1, scale: 1, x: 0 }}
-                                            exit={{ opacity: 0, scale: 0.9, x: 20 }}
-                                            onClick={openQuickEdit}
-                                            className="bg-primary hover:opacity-95 text-white px-5 py-3 rounded-2xl flex items-center gap-2 transition-all shadow-md shadow-primary/25 hover:scale-[1.02] font-black uppercase text-[10px] tracking-wider"
-                                        >
-                                            <Sparkles size={15} strokeWidth={2.5} /> SỬA NHANH ({selectedIds.length})
-                                        </m.button>
-                                    </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 w-full xl:w-auto justify-end">
+                        <AnimatePresence>
+                            {selectedIds.length > 0 && (
+                                <div className="flex gap-1.5 items-center">
+                                    <m.button
+                                        key="clear-select"
+                                        type="button"
+                                        initial={{ opacity: 0, scale: 0.92 }}
+                                        animate={{ opacity: 1, scale: 1 }}
+                                        exit={{ opacity: 0, scale: 0.92 }}
+                                        onClick={() => setSelectedIds([])}
+                                        style={isGlassTheme ? cardGlassStyle : undefined}
+                                        className={cn(
+                                            "px-3 py-2 rounded-2xl border flex items-center gap-1.5 transition-all font-extrabold uppercase text-[10.5px] tracking-wider cursor-pointer text-slate-600 dark:text-slate-300",
+                                            !isGlassTheme && "bg-white/80 dark:bg-white/[0.06] border-black/[0.08] dark:border-white/[0.1]"
+                                        )}
+                                        title="Bỏ chọn tất cả các trang"
+                                    >
+                                        <X size={13} /> Bỏ chọn ({selectedIds.length})
+                                    </m.button>
+                                    <m.button
+                                        key="bulk-delete"
+                                        type="button"
+                                        initial={{ opacity: 0, scale: 0.92 }}
+                                        animate={{ opacity: 1, scale: 1 }}
+                                        exit={{ opacity: 0, scale: 0.92 }}
+                                        onClick={handleBulkDelete}
+                                        className="bg-rose-600 hover:bg-rose-700 text-white px-3.5 py-2 rounded-2xl flex items-center gap-1.5 transition-all shadow-sm font-extrabold uppercase text-[10.5px] tracking-wider cursor-pointer active:scale-95"
+                                    >
+                                        <Trash2 size={14} strokeWidth={2.4} /> Xóa ({selectedIds.length})
+                                    </m.button>
+                                    <m.button
+                                        key="bulk-edit"
+                                        type="button"
+                                        initial={{ opacity: 0, scale: 0.92 }}
+                                        animate={{ opacity: 1, scale: 1 }}
+                                        exit={{ opacity: 0, scale: 0.92 }}
+                                        onClick={openQuickEdit}
+                                        className="bg-primary hover:opacity-95 text-white px-3.5 py-2 rounded-2xl flex items-center gap-1.5 transition-all shadow-sm font-extrabold uppercase text-[10.5px] tracking-wider cursor-pointer active:scale-95"
+                                    >
+                                        <Sparkles size={14} strokeWidth={2.4} /> Sửa nhanh ({selectedIds.length})
+                                    </m.button>
+                                </div>
+                            )}
+                        </AnimatePresence>
+
+                        {/* 3 CHẾ ĐỘ: SẢN PHẨM | SỬA NHANH | DANH MỤC */}
+                        <div
+                            style={isGlassTheme ? cardGlassStyle : undefined}
+                            className={cn(
+                                "inline-flex items-center p-1 rounded-2xl border",
+                                !isGlassTheme && "bg-black/[0.04] dark:bg-white/[0.05] border-black/[0.08] dark:border-white/[0.1]"
+                            )}
+                        >
+                            <button
+                                type="button"
+                                onClick={() => setViewMode('table')}
+                                className={cn(
+                                    "px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition-all font-extrabold uppercase text-[10.5px] tracking-wider cursor-pointer",
+                                    viewMode === 'table'
+                                        ? "bg-primary text-white shadow-xs"
+                                        : "text-slate-600 dark:text-slate-400 hover:text-primary"
                                 )}
-                            </AnimatePresence>
-                            <div className="flex bg-[var(--card-bg)] p-1 rounded-2xl border border-[var(--border-color)] shadow-sm">
-                                <button onClick={handleDownloadTemplate} className="px-3.5 py-2 text-[var(--text-muted)] hover:text-primary rounded-xl flex items-center gap-1.5 hover:bg-primary/10 transition-all font-black uppercase text-[10px] tracking-wider">
-                                    <FileDown size={15} /> Mẫu Excel
-                                </button>
-                                <button onClick={handleExportList} className="px-3.5 py-2 text-primary rounded-xl flex items-center gap-1.5 hover:bg-primary/10 transition-all font-black uppercase text-[10px] tracking-wider">
-                                    <FileText size={15} /> Xuất DS
-                                </button>
-                            </div>
-                            {/* 3 CHẾ ĐỘ: SẢN PHẨM | NHẬP / SỬA NHANH | DANH MỤC */}
-                            <div className="flex bg-[var(--card-bg)] p-1 rounded-2xl border border-[var(--border-color)] shadow-sm">
-                                <button
-                                    type="button"
-                                    onClick={() => setViewMode('table')}
-                                    className={cn(
-                                        "px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition-all font-black uppercase text-[10px] tracking-wider cursor-pointer",
-                                        viewMode === 'table'
-                                            ? "bg-primary text-white shadow-xs"
-                                            : "text-[var(--text-muted)] hover:text-primary hover:bg-primary/5"
-                                    )}
-                                >
-                                    <Package size={14} />
-                                    <span>Sản Phẩm</span>
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setViewMode('ingredient');
-                                        fetchAllProductsForIngredients();
-                                    }}
-                                    className={cn(
-                                        "px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition-all font-black uppercase text-[10px] tracking-wider cursor-pointer",
-                                        viewMode === 'ingredient'
-                                            ? "bg-primary text-white shadow-xs"
-                                            : "text-[var(--text-muted)] hover:text-primary hover:bg-primary/5"
-                                    )}
-                                >
-                                    <SlidersHorizontal size={14} />
-                                    <span>Sửa Nhanh</span>
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setViewMode('master_data');
-                                        fetchAllProductsForIngredients();
-                                    }}
-                                    className={cn(
-                                        "px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition-all font-black uppercase text-[10px] tracking-wider cursor-pointer",
-                                        viewMode === 'master_data'
-                                            ? "bg-primary text-white shadow-xs"
-                                            : "text-[var(--text-muted)] hover:text-primary hover:bg-black/5"
-                                    )}
-                                >
-                                    <Layers size={14} />
-                                    <span>Danh Mục</span>
-                                </button>
-                            </div>
-                            <label className="bg-[var(--card-bg)] text-primary border border-[var(--border-color)] hover:border-primary hover:bg-primary/5 px-4.5 py-3 rounded-2xl flex items-center gap-2 transition-all font-black uppercase text-[10px] tracking-wider shadow-sm cursor-pointer">
-                                <Upload size={15} strokeWidth={2.5} /> Nhập Kho
-                                <input type="file" ref={fileInputRef} className="hidden" accept=".xlsx, .xls" onChange={handleImport} />
-                            </label>
-                            <button onClick={openAdd} className="bg-primary text-white px-5 py-3 rounded-2xl flex items-center gap-2 transition-all shadow-md shadow-primary/25 hover:scale-[1.02] font-black uppercase text-[10px] tracking-wider">
-                                <Plus size={16} strokeWidth={3} /> Thêm Mới
+                            >
+                                <Package size={13} />
+                                <span>Sản Phẩm</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setViewMode('ingredient');
+                                    fetchAllProductsForIngredients();
+                                }}
+                                className={cn(
+                                    "px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition-all font-extrabold uppercase text-[10.5px] tracking-wider cursor-pointer",
+                                    viewMode === 'ingredient'
+                                        ? "bg-primary text-white shadow-xs"
+                                        : "text-slate-600 dark:text-slate-400 hover:text-primary"
+                                )}
+                            >
+                                <SlidersHorizontal size={13} />
+                                <span>Sửa Nhanh</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setViewMode('master_data');
+                                    fetchAllProductsForIngredients();
+                                }}
+                                className={cn(
+                                    "px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition-all font-extrabold uppercase text-[10.5px] tracking-wider cursor-pointer",
+                                    viewMode === 'master_data'
+                                        ? "bg-primary text-white shadow-xs"
+                                        : "text-slate-600 dark:text-slate-400 hover:text-primary"
+                                )}
+                            >
+                                <Layers size={13} />
+                                <span>Danh Mục</span>
                             </button>
                         </div>
-                    </m.div>
 
-                    {/* STATS BAR ROW */}
-                    <div className="flex flex-wrap gap-4">
-                        <StatsCard
-                            icon={Package}
-                            title="Tất cả hàng hóa"
-                            value={summary.total_products}
-                            colorClass={{ bg: 'bg-emerald-500', text: 'text-emerald-600' }}
-                            delay={0.1}
-                        />
-                        <StatsCard
-                            icon={AlertTriangle}
-                            title="Đã hết hàng"
-                            value={summary.out_of_stock}
-                            colorClass={{ bg: 'bg-red-500', text: 'text-red-600' }}
-                            delay={0.2}
-                        />
-                        <StatsCard
-                            icon={Boxes}
-                            title="Sắp hết hàng"
-                            value={summary.low_stock}
-                            colorClass={{ bg: 'bg-amber-500', text: 'text-amber-600' }}
-                            delay={0.3}
-                        />
-                        <StatsCard
-                            icon={Clock}
-                            title="Sắp hết hạn"
-                            value={summary.near_expiry}
-                            colorClass={{ bg: 'bg-indigo-500', text: 'text-indigo-600' }}
-                            delay={0.4}
-                        />
+                        {/* Excel Group */}
+                        <div
+                            style={isGlassTheme ? cardGlassStyle : undefined}
+                            className={cn(
+                                "inline-flex items-center p-1 rounded-2xl border",
+                                !isGlassTheme && "bg-white/80 dark:bg-white/[0.05] border-black/[0.08] dark:border-white/[0.1]"
+                            )}
+                        >
+                            <button
+                                type="button"
+                                onClick={handleDownloadTemplate}
+                                className="px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:text-primary hover:bg-primary/10 rounded-xl flex items-center gap-1.5 transition-colors font-extrabold uppercase text-[10.5px] tracking-wider cursor-pointer"
+                            >
+                                <FileDown size={14} /> Mẫu
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleExportList}
+                                className="px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:text-primary hover:bg-primary/10 rounded-xl flex items-center gap-1.5 transition-colors font-extrabold uppercase text-[10.5px] tracking-wider cursor-pointer"
+                            >
+                                <FileText size={14} /> Xuất DS
+                            </button>
+                        </div>
+
+                        <label
+                            style={isGlassTheme ? cardGlassStyle : undefined}
+                            className={cn(
+                                "px-3.5 py-2 rounded-2xl border flex items-center gap-1.5 transition-all font-extrabold uppercase text-[11px] tracking-wider cursor-pointer text-slate-700 dark:text-slate-200 hover:text-primary active:scale-95",
+                                !isGlassTheme && "bg-white/80 dark:bg-white/[0.05] border-black/[0.08] dark:border-white/[0.1]"
+                            )}
+                        >
+                            <Upload size={14} strokeWidth={2.4} className="text-primary" /> Nhập Kho
+                            <input type="file" ref={fileInputRef} className="hidden" accept=".xlsx, .xls" onChange={handleImport} />
+                        </label>
+
+                        <button
+                            type="button"
+                            onClick={openAdd}
+                            className="bg-primary hover:opacity-95 text-white px-4 py-2 rounded-2xl flex items-center gap-1.5 transition-all shadow-sm font-extrabold uppercase text-[11px] tracking-wider cursor-pointer active:scale-95"
+                        >
+                            <Plus size={15} strokeWidth={2.8} /> Thêm Mới
+                        </button>
                     </div>
-                </div>
+                </m.div>
 
-                {(viewMode === 'table' || viewMode === 'ingredient') && (
-                    <m.div variants={itemVariants} className="pos-card bg-transparent border border-border p-6 rounded-3xl flex flex-col gap-6 shadow-none">
-                        {/* Row 1: Search & Filter Config */}
-                        <div className="flex flex-col xl:flex-row gap-6 items-start xl:items-center justify-between">
-                            <div className="flex flex-1 gap-3 w-full max-w-2xl">
+                {/* Unified 4-Column Executive KPI Strip (Clickable Quick Filters) */}
+                <m.div
+                    variants={itemVariants}
+                    style={isGlassTheme ? cardGlassStyle : undefined}
+                    className={cn(
+                        "grid grid-cols-2 lg:grid-cols-4 rounded-[24px] border overflow-hidden lg:divide-x divide-black/[0.06] dark:divide-white/[0.08] shadow-[0_8px_30px_-14px_rgba(0,0,0,0.08)]",
+                        !isGlassTheme && "bg-white/85 dark:bg-white/[0.04] border-black/[0.08] dark:border-white/[0.08]"
+                    )}
+                >
+                    {[
+                        { id: 'all', label: 'Tất cả hàng hóa', value: summary.total_products, icon: Package, iconCls: 'bg-primary/12 text-primary', valCls: 'text-slate-900 dark:text-white', activeBg: 'bg-primary/[0.06]' },
+                        { id: 'out_of_stock', label: 'Đã hết hàng', value: summary.out_of_stock, icon: AlertTriangle, iconCls: 'bg-rose-500/12 text-rose-600 dark:text-rose-400', valCls: 'text-rose-600 dark:text-rose-400', activeBg: 'bg-rose-500/[0.08]' },
+                        { id: 'warning', label: 'Sắp hết hàng', value: summary.low_stock, icon: Boxes, iconCls: 'bg-amber-500/12 text-amber-600 dark:text-amber-400', valCls: 'text-amber-600 dark:text-amber-400', activeBg: 'bg-amber-500/[0.08]' },
+                        { id: 'near_expiry', label: 'Sắp hết hạn', value: summary.near_expiry, icon: Clock, iconCls: 'bg-indigo-500/12 text-indigo-600 dark:text-indigo-400', valCls: 'text-indigo-600 dark:text-indigo-400', activeBg: 'bg-indigo-500/[0.08]' },
+                    ].map((kpi, idx) => {
+                        const Icon = kpi.icon;
+                        const isActive = filterType === kpi.id && viewMode === 'table';
+                        return (
+                            <button
+                                key={kpi.id}
+                                type="button"
+                                onClick={() => {
+                                    setViewMode('table');
+                                    setFilterType(kpi.id);
+                                    setPage(1);
+                                }}
+                                className={cn(
+                                    "p-4 md:px-5 flex items-center gap-3 text-left transition-colors cursor-pointer",
+                                    idx >= 2 && "border-t lg:border-t-0 border-black/[0.06] dark:border-white/[0.08]",
+                                    isActive ? kpi.activeBg : "hover:bg-black/[0.02] dark:hover:bg-white/[0.03]"
+                                )}
+                                title={`Lọc theo: ${kpi.label}`}
+                            >
+                                <div className={cn("w-10 h-10 rounded-2xl flex items-center justify-center shrink-0", kpi.iconCls)}>
+                                    <Icon size={19} strokeWidth={2.3} />
+                                </div>
+                                <div className="min-w-0">
+                                    <div className="flex items-center gap-1.5">
+                                        <p className="text-[10px] font-extrabold text-slate-400 dark:text-slate-500 uppercase tracking-wider truncate">
+                                            {kpi.label}
+                                        </p>
+                                        {isActive && kpi.id !== 'all' && (
+                                            <span className="text-[9px] font-black px-1.5 py-0.2 rounded-full bg-primary text-white uppercase">
+                                                Đang lọc
+                                            </span>
+                                        )}
+                                    </div>
+                                    <p className={cn("text-xl md:text-2xl font-black tabular-nums leading-tight mt-0.5", kpi.valCls)}>
+                                        {(kpi.value || 0).toLocaleString('vi-VN')}
+                                    </p>
+                                </div>
+                            </button>
+                        );
+                    })}
+                </m.div>
+
+                <m.div
+                    variants={itemVariants}
+                    style={viewMode !== 'master_data' && isGlassTheme ? cardGlassStyle : undefined}
+                    className={cn(
+                        "relative overflow-hidden",
+                        viewMode === 'master_data'
+                            ? "bg-transparent border-none shadow-none"
+                            : cn(
+                                "rounded-[24px] border shadow-[0_12px_36px_-16px_rgba(0,0,0,0.1)]",
+                                !isGlassTheme && "bg-white/90 dark:bg-white/[0.04] border-black/[0.08] dark:border-white/[0.08]"
+                            )
+                    )}
+                >
+                    {/* Integrated Search & Filter Toolbar inside the Glass Table Card */}
+                    {(viewMode === 'table' || viewMode === 'ingredient') && (
+                        <div className="px-4 md:px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-col xl:flex-row gap-3 items-stretch xl:items-center justify-between">
+                            <div className="flex items-center gap-2 flex-1 max-w-xl">
                                 <div className="relative flex-1 group">
-                                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-primary transition-colors" size={20} />
+                                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-colors" size={16} />
                                     <input
                                         type="text"
                                         placeholder="Tìm theo tên, mã sản phẩm hoặc hoạt chất..."
                                         value={searchTerm}
                                         onChange={e => setSearchTerm(e.target.value)}
                                         onKeyDown={e => e.key === 'Enter' && handleSearchTrigger()}
-                                        className="w-full pl-12 pr-4 py-3 bg-transparent border border-border rounded-xl text-sm font-bold outline-none focus:border-primary dark:text-white transition-all shadow-none placeholder:text-gray-400 placeholder:font-medium"
+                                        className="w-full pl-10 pr-8 py-2 bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.06] dark:border-white/[0.08] focus:border-primary/50 focus:bg-white dark:focus:bg-white/[0.08] rounded-xl text-sm font-semibold outline-none text-slate-900 dark:text-white transition-all placeholder:text-slate-400"
                                     />
-                                    {searchQuery && (
+                                    {(searchTerm || searchQuery) && (
                                         <button
+                                            type="button"
                                             onClick={() => { setSearchTerm(''); setSearchQuery(''); setPage(1); }}
-                                            className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-red-500 transition-colors"
+                                            className="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-lg hover:bg-black/[0.06] dark:hover:bg-white/[0.1] text-slate-400 hover:text-rose-500 flex items-center justify-center transition-colors cursor-pointer"
                                             title="Xóa tìm kiếm"
                                         >
-                                            <X size={18} />
+                                            <X size={13} />
                                         </button>
                                     )}
                                 </div>
                                 <button
+                                    type="button"
                                     onClick={handleSearchTrigger}
-                                    className="bg-primary hover:bg-primary-hover text-white px-6 py-3 rounded-xl font-black uppercase text-xs transition-all shadow-none flex items-center gap-2"
+                                    className="bg-primary hover:opacity-95 text-white px-4 py-2 rounded-xl font-extrabold uppercase text-[11px] tracking-wider transition-all shadow-xs flex items-center gap-1.5 shrink-0 cursor-pointer active:scale-95"
                                 >
-                                    <Search size={16} strokeWidth={3} /> Tìm Kiếm
+                                    <Search size={13} strokeWidth={2.6} /> Tìm
                                 </button>
                             </div>
 
-                            <div className="flex flex-wrap gap-4 w-full xl:w-auto items-center">
-                                <div className="flex flex-col gap-1.5 min-w-[160px]">
-                                    <label className="text-[9px] font-black text-[#8b6f47] uppercase ml-1 tracking-widest">Trạng thái</label>
+                            <div className="flex flex-wrap gap-2 items-center justify-between sm:justify-end">
+                                <div className="min-w-[148px]">
                                     <CustomSelect
-                                        className="w-full border border-border rounded-xl px-1 py-0.5"
+                                        className="w-full border border-black/[0.08] dark:border-white/[0.1] rounded-xl px-1 py-0.5 text-xs"
                                         value={filterType}
                                         onChange={e => { setFilterType(e.target.value); setPage(1); }}
                                         options={[
-                                            { value: 'all', label: 'Tất cả' },
+                                            { value: 'all', label: 'Tất cả trạng thái' },
                                             { value: 'active', label: 'Đang bán' },
                                             { value: 'inactive', label: 'Ngừng theo dõi' },
                                             { value: 'safe', label: 'Sẵn sàng' },
@@ -966,62 +1054,47 @@ export default function ProductManager() {
                                         ]}
                                     />
                                 </div>
-                                <div className="flex flex-col gap-1.5 min-w-[160px]">
-                                    <label className="text-[9px] font-black text-[#8b6f47] uppercase ml-1 tracking-widest">Thương hiệu</label>
+                                <div className="min-w-[140px]">
                                     <CustomSelect
-                                        className="w-full border border-border rounded-xl px-1 py-0.5"
+                                        className="w-full border border-black/[0.08] dark:border-white/[0.1] rounded-xl px-1 py-0.5 text-xs"
                                         value={selectedBrand}
                                         onChange={e => { setSelectedBrand(e.target.value); setPage(1); }}
                                         options={[
-                                            { value: "", label: "Tất cả các hãng" },
+                                            { value: "", label: "Tất cả hãng" },
                                             ...brands.map(b => ({ value: b, label: b }))
                                         ]}
                                     />
                                 </div>
-                                <div className="flex flex-col gap-1.5 min-w-[160px]">
-                                    <label className="text-[9px] font-black text-[#8b6f47] uppercase ml-1 tracking-widest">Loại hàng</label>
+                                <div className="min-w-[140px]">
                                     <CustomSelect
-                                        className="w-full border border-border rounded-xl px-1 py-0.5"
+                                        className="w-full border border-black/[0.08] dark:border-white/[0.1] rounded-xl px-1 py-0.5 text-xs"
                                         value={selectedCategory}
                                         onChange={e => { setSelectedCategory(e.target.value); setPage(1); }}
                                         options={[
-                                            { value: "", label: "Tất cả các loại" },
+                                            { value: "", label: "Tất cả loại" },
                                             ...categories.map(c => ({ value: String(c.id), label: c.name }))
                                         ]}
                                     />
                                 </div>
-                                <div className="flex flex-col gap-1.5 min-w-[110px]">
-                                    <label className="text-[9px] font-black text-[#8b6f47] uppercase ml-1 tracking-widest">Số dòng</label>
+                                <div className="min-w-[98px]">
                                     <CustomSelect
-                                        className="w-full border border-border rounded-xl px-1 py-0.5"
+                                        className="w-full border border-black/[0.08] dark:border-white/[0.1] rounded-xl px-1 py-0.5 text-xs"
                                         value={limit}
                                         onChange={e => { setLimit(parseInt(e.target.value)); setPage(1); }}
                                         options={[
-                                            { value: 10, label: "10 mục" },
-                                            { value: 20, label: "20 mục" },
-                                            { value: 50, label: "50 mục" },
-                                            { value: 100, label: "100 mục" },
-                                            { value: 200, label: "200 mục" },
-                                            { value: 500, label: "500 mục" },
-                                            { value: 10000, label: "Tất cả (Full)" },
+                                            { value: 10, label: "10 dòng" },
+                                            { value: 20, label: "20 dòng" },
+                                            { value: 50, label: "50 dòng" },
+                                            { value: 100, label: "100 dòng" },
+                                            { value: 200, label: "200 dòng" },
+                                            { value: 500, label: "500 dòng" },
+                                            { value: 10000, label: "Tất cả" },
                                         ]}
                                     />
                                 </div>
                             </div>
                         </div>
-                    </m.div>
-                )}
-
-
-                <m.div
-                    variants={itemVariants}
-                    className={cn(
-                        "relative mt-6 overflow-hidden",
-                        viewMode === 'master_data'
-                            ? "bg-transparent border-none shadow-none"
-                            : "pos-card bg-transparent border border-border rounded-3xl shadow-none"
                     )}
-                >
                     <AnimatePresence mode="wait">
                         <m.div
                             key={`${viewMode}-${filterType}-${selectedBrand}-${searchQuery}`}
@@ -1471,11 +1544,11 @@ export default function ProductManager() {
                                 </div>
                             ) : (
                                 /* CHẾ ĐỘ 2: BẢNG DANH MỤC TIÊU CHUẨN */
-                                <div className="overflow-hidden">
+                                <div className="overflow-x-auto">
                                     <table className="w-full text-left border-collapse table-auto">
-                                        <thead className="bg-primary/5 border-b border-border text-[10px] font-black tracking-widest text-muted uppercase sticky top-0 z-20">
+                                        <thead className="bg-black/[0.025] dark:bg-white/[0.03] border-b border-black/[0.06] dark:border-white/[0.08] text-[10.5px] font-extrabold tracking-wider text-slate-500 dark:text-slate-400 uppercase sticky top-0 z-20">
                                             <tr>
-                                                <th className="p-3 w-12 text-center">
+                                                <th className="px-3.5 py-3 w-12 text-center">
                                                     <div className="flex items-center justify-center">
                                                         <ThemeCheckbox
                                                             checked={products.length > 0 && products.every(p => selectedIds.includes(p.id))}
@@ -1485,41 +1558,38 @@ export default function ProductManager() {
                                                         />
                                                     </div>
                                                 </th>
-                                                <th onClick={() => handleSort('code')} className="p-3 w-28 font-black uppercase text-[12px] text-gray-400 cursor-pointer hover:text-[#4a7c59] transition-colors tracking-widest text-center">MÃ HÀNG</th>
-                                                <th onClick={() => handleSort('name')} className="p-3 min-w-[150px] font-black uppercase text-[12px] text-gray-400 cursor-pointer hover:text-[#4a7c59] transition-colors tracking-widest text-left">SẢN PHẨM</th>
-                                                <th className="p-3 hidden lg:table-cell font-black uppercase text-[12px] text-gray-400 tracking-widest">HÃNG</th>
-                                                <th className="p-3 hidden xl:table-cell font-black uppercase text-[12px] text-gray-400 tracking-widest">HOẠT CHẤT</th>
-                                                <th className="p-3 w-12 font-black uppercase text-[12px] text-gray-400 text-center tracking-widest">ĐVT</th>
-                                                <th onClick={() => handleSort('cost_price')} className="p-3 w-28 hidden md:table-cell font-black uppercase text-[12px] text-gray-400 text-right cursor-pointer hover:text-[#4a7c59] transition-colors tracking-widest">GIÁ VỐN</th>
-                                                <th onClick={() => handleSort('sale_price')} className="p-3 w-28 font-black uppercase text-[12px] text-gray-400 text-right cursor-pointer hover:text-[#4a7c59] transition-colors tracking-widest">GIÁ BÁN</th>
-                                                <th onClick={() => handleSort('stock')} className="p-3 w-24 font-black uppercase text-[12px] text-gray-400 text-right cursor-pointer hover:text-[#4a7c59] transition-colors tracking-widest">TỒN</th>
-                                                <th className="p-3 w-32 hidden md:table-cell font-black uppercase text-[12px] text-gray-400 text-right tracking-widest">TỒN PHỤ</th>
-                                                <th onClick={() => handleSort('expiry_date')} className="p-3 w-28 hidden sm:table-cell font-black uppercase text-[12px] text-gray-400 text-right cursor-pointer hover:text-[#4a7c59] transition-colors tracking-widest">HẠN DÙNG</th>
-                                                <th className="p-3 w-12 font-black uppercase text-[12px] text-gray-400 text-right tracking-widest">CHỈNH</th>
+                                                <th onClick={() => handleSort('code')} className="px-3 py-3 w-28 cursor-pointer hover:text-primary transition-colors text-center">Mã hàng</th>
+                                                <th onClick={() => handleSort('name')} className="px-3 py-3 min-w-[180px] cursor-pointer hover:text-primary transition-colors text-left">Sản phẩm</th>
+                                                <th className="px-3 py-3 hidden lg:table-cell">Hãng</th>
+                                                <th className="px-3 py-3 hidden xl:table-cell">Hoạt chất</th>
+                                                <th className="px-3 py-3 w-16 text-center">ĐVT</th>
+                                                <th onClick={() => handleSort('cost_price')} className="px-3 py-3 w-28 hidden md:table-cell text-right cursor-pointer hover:text-primary transition-colors">Giá vốn</th>
+                                                <th onClick={() => handleSort('sale_price')} className="px-3 py-3 w-28 text-right cursor-pointer hover:text-primary transition-colors">Giá bán</th>
+                                                <th onClick={() => handleSort('stock')} className="px-3 py-3 w-24 text-right cursor-pointer hover:text-primary transition-colors">Tồn</th>
+                                                <th className="px-3 py-3 w-32 hidden md:table-cell text-right">Tồn phụ</th>
+                                                <th onClick={() => handleSort('expiry_date')} className="px-3 py-3 w-28 hidden sm:table-cell text-right cursor-pointer hover:text-primary transition-colors">Hạn dùng</th>
+                                                <th className="px-3.5 py-3 w-20 text-right">Sửa</th>
                                             </tr>
                                         </thead>
-                                        <tbody className="divide-y dark:divide-slate-800">
+                                        <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
                                             <AnimatePresence mode="popLayout">
-                                                {products.map((p, idx) => {
+                                                {products.map((p) => {
                                                     const threshold = Number(p.min_stock) > 0 ? Number(p.min_stock) : (Number(p.multiplier) || 1);
                                                     const isLowStock = p.stock > 0 && p.stock <= threshold;
                                                     const expired = isExpired(p.expiry_date);
                                                     const nearExp = isNearExpiry(p.expiry_date);
                                                     const isSelected = selectedIds.includes(p.id);
                                                     return (
-                                                        <m.tr
+                                                        <tr
                                                             key={p.id}
-                                                            initial={{ opacity: 0, y: 4 }}
-                                                            animate={{ opacity: 1, y: 0 }}
-                                                            transition={{ delay: idx * 0.02 }}
                                                             onDoubleClick={() => openEdit(p)}
                                                             className={cn(
-                                                                "group transition-all duration-300 cursor-pointer border-b border-[#d4a574]/5",
-                                                                isSelected ? "bg-[#d4a574]/10 dark:bg-[#4a7c59]/10" : "hover:bg-[#faf8f3] dark:hover:bg-slate-800/40",
+                                                                "group transition-colors cursor-pointer",
+                                                                isSelected ? "bg-primary/[0.07] dark:bg-primary/[0.14]" : "hover:bg-primary/[0.035] dark:hover:bg-white/[0.03]",
                                                                 !p.is_active && "opacity-50 grayscale-[0.3]"
                                                             )}
                                                         >
-                                                            <td className="p-3 text-center" onClick={(e) => e.stopPropagation()}>
+                                                            <td className="px-3.5 py-3 text-center" onClick={(e) => e.stopPropagation()}>
                                                                 <div className="flex items-center justify-center">
                                                                     <ThemeCheckbox
                                                                         checked={isSelected}
@@ -1527,88 +1597,120 @@ export default function ProductManager() {
                                                                     />
                                                                 </div>
                                                             </td>
-                                                            <td className="p-3 text-center text-[12px] font-black text-[#8b6f47] group-hover:text-[#4a7c59] tabular-nums">
-                                                                {p.code || `ID:${p.id}`}
+                                                            <td className="px-3 py-3 text-center whitespace-nowrap">
+                                                                <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded-lg bg-black/[0.045] dark:bg-white/[0.07] text-slate-600 dark:text-slate-300 group-hover:text-primary transition-colors">
+                                                                    {p.code || `#${p.id}`}
+                                                                </span>
                                                             </td>
-                                                            <td className="p-3">
+                                                            <td className="px-3 py-3">
                                                                 <div className="flex flex-col max-w-[240px] sm:max-w-xs">
                                                                     <div className="flex items-center gap-2">
                                                                         {p.category_icon && (
-                                                                            <div className="p-1 px-2 bg-emerald-50 dark:bg-emerald-900/40 rounded-lg text-[#2d5016] dark:text-emerald-400">
-                                                                                <CategoryIcon name={p.category_icon} size={14} />
+                                                                            <div className="w-6 h-6 bg-primary/10 rounded-lg text-primary flex items-center justify-center shrink-0">
+                                                                                <CategoryIcon name={p.category_icon} size={13} />
                                                                             </div>
                                                                         )}
-                                                                        <span className="font-black text-[14px] text-gray-800 dark:text-gray-100 uppercase break-words leading-tight group-hover:text-[#4a7c59] transition-all duration-300" title={p.name}>{p.name}</span>
+                                                                        <span className="font-extrabold text-[13px] text-slate-900 dark:text-white uppercase break-words leading-snug group-hover:text-primary transition-colors" title={p.name}>
+                                                                            {p.name}
+                                                                        </span>
                                                                     </div>
                                                                     {isLowStock && p.is_active && (
-                                                                        <div className="flex items-center gap-1.5 mt-1.5" title={`Tồn kho (${p.stock}) ≤ Mức cảnh báo (${threshold})`}>
-                                                                            <span className="flex h-1.5 w-1.5 rounded-full bg-amber-500 animate-ping" />
-                                                                            <span className="text-[10px] text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/30 px-2 py-0.5 rounded-full font-black uppercase tracking-tighter border border-amber-200 dark:border-amber-700/50 flex items-center gap-1">
-                                                                                <AlertTriangle size={11} className="text-amber-600 dark:text-amber-400 shrink-0" />
+                                                                        <div className="flex items-center gap-1.5 mt-1" title={`Tồn kho (${p.stock}) ≤ Mức cảnh báo (${threshold})`}>
+                                                                            <span className="inline-flex items-center gap-1 text-[9.5px] text-amber-700 dark:text-amber-300 bg-amber-500/12 px-2 py-0.5 rounded-full font-extrabold uppercase tracking-wide">
+                                                                                <AlertTriangle size={10} className="shrink-0" />
                                                                                 <span>Cần nhập (≤{threshold})</span>
                                                                             </span>
                                                                         </div>
                                                                     )}
                                                                     {!p.is_active && (
-                                                                        <div className="flex items-center gap-1.5 mt-1.5">
-                                                                            <span className="flex h-1.5 w-1.5 rounded-full bg-slate-400" />
-                                                                            <span className="text-[10px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800 px-2 py-0.5 rounded-full font-black uppercase tracking-tighter border border-slate-200 dark:border-slate-700 flex items-center gap-1">
-                                                                                <Ban size={11} className="text-slate-400 shrink-0" />
+                                                                        <div className="flex items-center gap-1.5 mt-1">
+                                                                            <span className="inline-flex items-center gap-1 text-[9.5px] text-slate-500 bg-black/[0.05] dark:bg-white/[0.08] px-2 py-0.5 rounded-full font-extrabold uppercase tracking-wide">
+                                                                                <Ban size={10} className="shrink-0" />
                                                                                 <span>Ngừng theo dõi</span>
                                                                             </span>
                                                                         </div>
                                                                     )}
                                                                 </div>
                                                             </td>
-                                                            <td className="p-3 hidden lg:table-cell">
-                                                                <span className="text-[11.5px] font-bold text-gray-500 bg-transparent/50 dark:bg-slate-800 px-2 py-1 rounded border border-gray-200/50 break-words leading-tight block max-w-[100px]">{p.brand || '---'}</span>
+                                                            <td className="px-3 py-3 hidden lg:table-cell">
+                                                                <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 bg-black/[0.035] dark:bg-white/[0.06] px-2 py-0.5 rounded-lg break-words leading-tight inline-block max-w-[110px] truncate">
+                                                                    {p.brand || '—'}
+                                                                </span>
                                                             </td>
-                                                            <td className="p-3 hidden xl:table-cell">
+                                                            <td className="px-3 py-3 hidden xl:table-cell">
                                                                 {p.active_ingredient ? (
                                                                     <ActiveIngredientTooltip activeIngredient={p.active_ingredient}>
-                                                                        <span className="text-[11.5px] font-bold text-gray-500 dark:text-gray-400 italic break-words leading-tight block max-w-[120px] truncate cursor-pointer hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors">
+                                                                        <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 italic block max-w-[130px] truncate cursor-pointer hover:text-primary transition-colors">
                                                                             {p.active_ingredient}
                                                                         </span>
                                                                     </ActiveIngredientTooltip>
                                                                 ) : (
-                                                                    <span className="text-[11.5px] text-gray-400 italic">-</span>
+                                                                    <span className="text-[11px] text-slate-300 dark:text-slate-600">—</span>
                                                                 )}
                                                             </td>
-                                                            <td className="p-3 text-center font-black text-[12px] text-[#8b6f47]">{normalizeUOM(p.unit)}</td>
-                                                            <td className="p-3 text-right font-black text-[14px] tabular-nums text-gray-500 hidden md:table-cell">{formatNumber(p.cost_price)}</td>
-                                                            <td className="p-3 text-right font-black text-[14px] tabular-nums text-[#2d5016] dark:text-emerald-400">{formatNumber(p.sale_price)}</td>
-                                                            <td className="p-3 text-right">
-                                                                <div className="flex items-center justify-end">
-                                                                    <div className={cn(
-                                                                        "flex items-center px-3 py-1.5 rounded-2xl border-2 transition-transform duration-300 group-hover:scale-110 shadow-sm font-black tabular-nums text-[14px]",
-                                                                        p.stock <= 0 ? "bg-rose-50 border-rose-200 text-rose-600 dark:bg-rose-900/30 dark:border-rose-800 dark:text-rose-300" :
-                                                                            isLowStock ? "bg-amber-50 border-amber-200 text-amber-600 dark:bg-amber-900/30 dark:border-amber-800 dark:text-amber-300" :
-                                                                                "bg-emerald-50 border-emerald-200/50 text-[#2d5016] dark:bg-emerald-900/30 dark:text-emerald-300"
-                                                                    )} title={isLowStock ? `Tồn kho: ${p.stock} (Mức cảnh báo: ${threshold})` : `Tồn kho: ${p.stock}`}>
-                                                                        <Boxes size={14} className="mr-2 opacity-60" />
-                                                                        {p.stock}
-                                                                    </div>
-                                                                </div>
+                                                            <td className="px-3 py-3 text-center">
+                                                                <span className="text-[10.5px] font-extrabold text-slate-600 dark:text-slate-300 bg-black/[0.04] dark:bg-white/[0.07] px-2 py-0.5 rounded-lg uppercase">
+                                                                    {normalizeUOM(p.unit)}
+                                                                </span>
                                                             </td>
-                                                            <td className="p-3 text-right hidden md:table-cell"><SecondaryStockCell product={p} onUpdate={fetchProducts} onToast={setToast} /></td>
-                                                            <td className="p-3 text-right hidden sm:table-cell">
-                                                                <div className={cn(
-                                                                    "inline-block px-3 py-1 rounded-full border-2 text-[12px] font-black tabular-nums transition-all",
-                                                                    expired ? "bg-rose-600 border-rose-500 text-white shadow-lg shadow-rose-200" :
-                                                                        nearExp ? "bg-amber-50 border-amber-200 text-amber-600 p-2" :
-                                                                            "border-transparent text-gray-400"
+                                                            <td className="px-3 py-3 text-right font-bold text-[13px] tabular-nums text-slate-500 dark:text-slate-400 hidden md:table-cell whitespace-nowrap">
+                                                                {formatNumber(p.cost_price)}
+                                                            </td>
+                                                            <td className="px-3 py-3 text-right font-black text-[13.5px] tabular-nums text-primary whitespace-nowrap">
+                                                                {formatNumber(p.sale_price)}
+                                                            </td>
+                                                            <td className="px-3 py-3 text-right whitespace-nowrap">
+                                                                <span
+                                                                    className={cn(
+                                                                        "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl font-black tabular-nums text-[12.5px]",
+                                                                        p.stock <= 0
+                                                                            ? "bg-rose-500/12 text-rose-600 dark:text-rose-400"
+                                                                            : isLowStock
+                                                                                ? "bg-amber-500/12 text-amber-700 dark:text-amber-300"
+                                                                                : "bg-primary/10 text-primary"
+                                                                    )}
+                                                                    title={isLowStock ? `Tồn kho: ${p.stock} (Mức cảnh báo: ${threshold})` : `Tồn kho: ${p.stock}`}
+                                                                >
+                                                                    {p.stock}
+                                                                </span>
+                                                            </td>
+                                                            <td className="px-3 py-3 text-right hidden md:table-cell">
+                                                                <SecondaryStockCell product={p} onUpdate={fetchProducts} onToast={setToast} />
+                                                            </td>
+                                                            <td className="px-3 py-3 text-right hidden sm:table-cell whitespace-nowrap">
+                                                                <span className={cn(
+                                                                    "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold tabular-nums",
+                                                                    expired
+                                                                        ? "bg-rose-600 text-white shadow-xs"
+                                                                        : nearExp
+                                                                            ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                                                                            : "text-slate-400"
                                                                 )}>
-                                                                    {expired && <AlertTriangle size={12} className="inline mr-1 -mt-0.5" />}
-                                                                    {p.expiry_date || '---'}
+                                                                    {expired && <AlertTriangle size={11} />}
+                                                                    {p.expiry_date || '—'}
+                                                                </span>
+                                                            </td>
+                                                            <td className="px-3.5 py-3 text-right whitespace-nowrap">
+                                                                <div className="inline-flex items-center gap-1">
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={(e) => { e.stopPropagation(); openEdit(p); }}
+                                                                        className="w-7 h-7 rounded-lg bg-black/[0.035] dark:bg-white/[0.06] hover:bg-primary hover:text-white text-slate-600 dark:text-slate-300 flex items-center justify-center transition-colors cursor-pointer"
+                                                                        title="Sửa sản phẩm"
+                                                                    >
+                                                                        <Edit3 size={13} />
+                                                                    </button>
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={(e) => { e.stopPropagation(); handleDelete(p.id); }}
+                                                                        className="w-7 h-7 rounded-lg bg-black/[0.035] dark:bg-white/[0.06] hover:bg-rose-600 hover:text-white text-rose-500 flex items-center justify-center transition-colors cursor-pointer"
+                                                                        title="Xóa sản phẩm"
+                                                                    >
+                                                                        <Trash2 size={13} />
+                                                                    </button>
                                                                 </div>
                                                             </td>
-                                                            <td className="p-3 text-right">
-                                                                <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100">
-                                                                    <button onClick={() => openEdit(p)} className="p-1 text-[#2d5016] hover:bg-[#2d5016]/10 rounded shadow-sm bg-transparent"><Edit3 size={13} /></button>
-                                                                    <button onClick={() => handleDelete(p.id)} className="p-1 text-rose-600 hover:bg-rose-50 rounded shadow-sm bg-transparent"><Trash2 size={13} /></button>
-                                                                </div>
-                                                            </td>
-                                                        </m.tr>
+                                                        </tr>
                                                     );
                                                 })}
                                             </AnimatePresence>
@@ -1617,31 +1719,59 @@ export default function ProductManager() {
                                 </div>
                             )}
                             {viewMode === 'table' && products.length === 0 && (
-                                <div className="p-20 text-center text-gray-500 font-bold uppercase tracking-widest text-sm">Không tìm thấy sản phẩm nào phù hợp.</div>
+                                <div className="p-20 text-center text-slate-400 font-extrabold uppercase tracking-wider text-xs">Không tìm thấy sản phẩm nào phù hợp.</div>
                             )}
 
                             {(viewMode === 'table' || viewMode === 'ingredient') && (
-                                <div className="p-4 bg-gradient-to-r from-[#faf8f3]/50 to-[#f5f1e8]/50 dark:bg-[#2d5016]/5 border-t-2 border-[#d4a574]/20 flex flex-col md:flex-row justify-between items-center gap-4">
-                                    <div className="text-sm font-bold text-[#8b6f47]">
+                                <div className="px-5 py-3.5 border-t border-black/[0.06] dark:border-white/[0.08] flex flex-col md:flex-row justify-between items-center gap-3">
+                                    <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
                                         {totalItems === 0 ? (
                                             <span>Không có sản phẩm nào</span>
                                         ) : (
                                             <span>
-                                                Hiển thị <span className="text-[#2d5016] dark:text-white">{(page - 1) * limit + 1} - {Math.min(page * limit, totalItems)}</span> trên tổng số <span className="text-[#2d5016] dark:text-white">{totalItems}</span> sản phẩm
+                                                Hiển thị <strong className="text-slate-800 dark:text-white">{(page - 1) * limit + 1}–{Math.min(page * limit, totalItems)}</strong> / {totalItems.toLocaleString('vi-VN')} sản phẩm
                                             </span>
                                         )}
                                     </div>
-                                    <div className="flex items-center gap-1.5">
-                                        <button disabled={page === 1} onClick={() => setPage(p => Math.max(1, p - 1))} className="px-5 py-2.5 border-2 border-[#d4a574]/30 rounded-2xl text-[10px] font-black uppercase tracking-widest disabled:opacity-30 hover:bg-[#d4a574]/10 transition-all text-[#2d5016] dark:text-white cursor-pointer">Trước</button>
+                                    <div className="flex items-center gap-1">
+                                        <button
+                                            type="button"
+                                            disabled={page === 1}
+                                            onClick={() => setPage(p => Math.max(1, p - 1))}
+                                            className="px-3 py-1.5 rounded-xl text-xs font-bold bg-black/[0.04] dark:bg-white/[0.06] hover:bg-primary/12 hover:text-primary disabled:opacity-35 transition-colors text-slate-700 dark:text-slate-300 cursor-pointer"
+                                        >
+                                            Trước
+                                        </button>
                                         {[...Array(totalPages)].map((_, i) => {
                                             const pNum = i + 1;
                                             if (pNum === 1 || pNum === totalPages || (pNum >= page - 2 && pNum <= page + 2)) {
-                                                return <button key={pNum} onClick={() => setPage(pNum)} className={cn("w-10 h-10 rounded-2xl text-xs font-black transition-all cursor-pointer", page === pNum ? "bg-gradient-to-r from-[#2d5016] to-[#4a7c59] text-white shadow-lg shadow-[#2d5016]/30 border-0" : "hover:bg-[#d4a574]/10 text-[#8b6f47] dark:text-[#d4a574]/60 border-2 border-[#d4a574]/30")}>{pNum}</button>;
+                                                return (
+                                                    <button
+                                                        key={pNum}
+                                                        type="button"
+                                                        onClick={() => setPage(pNum)}
+                                                        className={cn(
+                                                            "w-8 h-8 rounded-xl text-xs font-extrabold transition-all cursor-pointer tabular-nums",
+                                                            page === pNum
+                                                                ? "bg-primary text-white shadow-xs"
+                                                                : "hover:bg-primary/10 text-slate-600 dark:text-slate-400"
+                                                        )}
+                                                    >
+                                                        {pNum}
+                                                    </button>
+                                                );
                                             }
-                                            if (pNum === page - 3 || pNum === page + 3) return <span key={pNum} className="px-1 text-[#d4a574]">...</span>;
+                                            if (pNum === page - 3 || pNum === page + 3) return <span key={pNum} className="px-1 text-slate-400">…</span>;
                                             return null;
                                         })}
-                                        <button disabled={page === totalPages || totalPages === 0} onClick={() => setPage(p => Math.min(totalPages, p + 1))} className="px-5 py-2.5 border-2 border-[#d4a574]/30 rounded-2xl text-[10px] font-black uppercase tracking-widest disabled:opacity-30 hover:bg-[#d4a574]/10 transition-all text-[#2d5016] dark:text-white cursor-pointer">Sau</button>
+                                        <button
+                                            type="button"
+                                            disabled={page === totalPages || totalPages === 0}
+                                            onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                                            className="px-3 py-1.5 rounded-xl text-xs font-bold bg-black/[0.04] dark:bg-white/[0.06] hover:bg-primary/12 hover:text-primary disabled:opacity-35 transition-colors text-slate-700 dark:text-slate-300 cursor-pointer"
+                                        >
+                                            Sau
+                                        </button>
                                     </div>
                                 </div>
                             )}

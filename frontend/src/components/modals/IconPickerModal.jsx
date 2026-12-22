@@ -9,6 +9,7 @@ import { getMangaTheme } from '../../lib/sakugaVfx';
 import { Icon as IconifyIcon } from '@iconify/react';
 import Portal from '../widgets/Portal';
 import { cn } from '../../lib/utils';
+import { useCardGlassStyle, useGlassTheme } from '../../utils/cardGlassStyle';
 
 const INITIAL_DISPLAY_LIMIT = 80;
 const LOAD_MORE_STEP = 60;
@@ -292,79 +293,108 @@ export default function IconPickerModal({
     }, [isOpen, onClose]);
 
     const currentName = selectedIconName || currentTarget?.currentIconName;
+    const isGlassTheme = useGlassTheme();
+    const rawPopoverGlass = useCardGlassStyle({ opacityScale: 1.55, includeGlow: false });
+    const isDarkDoc = typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
+    const popoverBackdropLayerStyle = isGlassTheme
+        ? {
+            backgroundColor: rawPopoverGlass.backdropFilter
+                ? rawPopoverGlass.backgroundColor
+                : (isDarkDoc ? 'rgba(14, 20, 17, 0.90)' : 'rgba(255, 255, 255, 0.90)'),
+            ...(rawPopoverGlass.backgroundImage ? { backgroundImage: rawPopoverGlass.backgroundImage } : {}),
+            backdropFilter: rawPopoverGlass.backdropFilter || 'blur(20px)',
+            WebkitBackdropFilter: rawPopoverGlass.WebkitBackdropFilter || 'blur(20px)',
+            transform: 'translateZ(0)',
+            contain: 'strict',
+        }
+        : null;
+    const popoverBorderStyle = isGlassTheme
+        ? {
+            borderColor: rawPopoverGlass.borderColor || (isDarkDoc ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)'),
+        }
+        : {};
 
     return (
         <Portal>
             <AnimatePresence>
                 {isOpen && currentTarget && (
-                    <div id="icon-popout-picker" className="fixed inset-0 z-[999999] pointer-events-auto select-none">
-                        {/* Backdrop fade in/out siêu mượt */}
-                        <m.div
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            transition={{ duration: 0.18, ease: "easeOut" }}
+                    <div id="icon-popout-picker" className="fixed inset-0 z-[999999] pointer-events-auto select-none font-sans">
+                        {/* Transparent click-outside catcher (true floating Popover, no dark dim) */}
+                        <div
                             onClick={onClose}
-                            className="fixed inset-0 bg-black/25 backdrop-blur-[2px]"
+                            className="fixed inset-0 bg-transparent"
                         />
 
-                        {/* Anchored Popout Card với hiệu ứng Mở & Đóng co giãn mượt mà */}
+                        {/* Anchored Theme Glass Popover */}
                         <m.div
                             ref={popoutRef}
                             initial={{
                                 opacity: 0,
-                                scale: 0.88,
-                                y: popoutPosition.placement === 'top' ? 12 : -12,
-                                filter: 'blur(4px)'
+                                scale: 0.94,
+                                y: popoutPosition.placement === 'top' ? 10 : -10,
                             }}
                             animate={{
                                 opacity: 1,
                                 scale: 1,
                                 y: 0,
-                                filter: 'blur(0px)'
                             }}
                             exit={{
                                 opacity: 0,
-                                scale: 0.88,
-                                y: popoutPosition.placement === 'top' ? 10 : -10,
-                                filter: 'blur(4px)'
+                                scale: 0.94,
+                                y: popoutPosition.placement === 'top' ? 8 : -8,
+                                transition: { duration: 0.14, ease: 'easeOut' }
                             }}
                             transition={{
                                 type: "spring",
-                                stiffness: 420,
-                                damping: 30,
-                                mass: 0.75
+                                stiffness: 450,
+                                damping: 32,
+                                mass: 0.72
                             }}
                             style={{
                                 position: 'fixed',
                                 top: popoutPosition.top,
                                 left: popoutPosition.left,
-                                width: '430px',
-                                maxHeight: '540px'
+                                width: '440px',
+                                maxWidth: 'calc(100vw - 24px)',
+                                maxHeight: '560px',
+                                willChange: 'transform, opacity',
+                                ...popoverBorderStyle,
                             }}
-                            className="botanical-surface rounded-[24px] shadow-2xl flex flex-col overflow-hidden z-20 origin-center text-slate-800 dark:text-slate-100"
+                            className={cn(
+                                "rounded-[26px] border shadow-[0_24px_64px_-16px_rgba(0,0,0,0.28)] flex flex-col overflow-hidden z-20 origin-center transform-gpu text-slate-800 dark:text-slate-100",
+                                !isGlassTheme && "bg-[#fbf9f4] dark:bg-[#141816] border-black/10 dark:border-white/10"
+                            )}
                         >
-                            {/* Header Popout */}
-                            <div className="px-3.5 py-2.5 border-b border-[#2d5016]/12 dark:border-emerald-500/15 flex items-center justify-between">
-                                <div className="flex items-center gap-2 min-w-0">
-                                    <div className="w-7 h-7 rounded-xl bg-gradient-to-br from-[#2d5016] to-[#4a7c59] text-white flex items-center justify-center shrink-0 shadow-xs">
-                                        <Sparkles size={14} />
+                            {/* Isolated Static Theme Glass Gradient Backdrop Layer */}
+                            {popoverBackdropLayerStyle && (
+                                <div
+                                    aria-hidden="true"
+                                    className="absolute inset-0 pointer-events-none z-0 rounded-[inherit]"
+                                    style={popoverBackdropLayerStyle}
+                                />
+                            )}
+
+                            {/* Header Popover */}
+                            <div className="relative z-10 px-4 py-3 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2 shrink-0">
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                    <div className="w-8 h-8 rounded-xl bg-primary/12 dark:bg-primary/20 text-primary flex items-center justify-center shrink-0">
+                                        <Sparkles size={15} strokeWidth={2.4} />
                                     </div>
                                     <div className="min-w-0 truncate">
-                                        <h3 className="text-xs font-black uppercase tracking-tight text-[#2d5016] dark:text-emerald-300 leading-tight flex items-center gap-1.5">
-                                            <span>Tùy Chỉnh Icon</span>
-                                            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-[#2d5016]/10 dark:bg-emerald-500/15 text-[#2d5016] dark:text-emerald-300 font-bold">
+                                        <h3 className="text-[12.5px] font-black uppercase tracking-tight text-slate-900 dark:text-white leading-tight flex items-center gap-1.5">
+                                            <span>Tùy chỉnh icon</span>
+                                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/12 dark:bg-primary/20 text-primary font-extrabold tabular-nums">
                                                 {pickerMode === 'pack' ? `${ICON_PACKS.length} bộ` : `${allIcons.length}+`}
                                             </span>
                                         </h3>
-                                        <p className="text-[10.5px] text-slate-500 dark:text-slate-400 font-medium truncate">
+                                        <p className="text-[10.5px] text-slate-500 dark:text-slate-400 font-semibold truncate mt-0.5">
                                             {pickerMode === 'pack'
                                                 ? 'Áp dụng đồng bộ toàn bộ icon trong ứng dụng'
-                                                : <>Đổi cho: <strong className="text-[#2d5016] dark:text-emerald-300 font-bold">{currentTarget.label || currentTarget.id}</strong></>}
+                                                : <>Đổi cho: <strong className="text-primary font-extrabold">{currentTarget.label || currentTarget.id}</strong></>}
                                         </p>
                                     </div>
                                 </div>
-                                <div className="flex items-center gap-1 shrink-0 ml-2">
+                                <div className="flex items-center gap-1.5 shrink-0">
                                     {pickerMode === 'single' && onResetIcon && (
                                         <button
                                             type="button"
@@ -372,34 +402,35 @@ export default function IconPickerModal({
                                                 onResetIcon(currentTarget.id);
                                                 onClose();
                                             }}
-                                            className="px-2.5 py-1 rounded-full border border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 text-[10.5px] font-bold transition-colors flex items-center gap-1 cursor-pointer"
+                                            className="px-2.5 py-1 rounded-full bg-rose-500/10 hover:bg-rose-500/18 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-[10px] font-extrabold transition-colors flex items-center gap-1 cursor-pointer"
                                             title="Khôi phục lại icon và độ dày nét mặc định"
                                         >
-                                            <RotateCcw size={11} />
+                                            <RotateCcw size={11} strokeWidth={2.4} />
                                             <span>Mặc định</span>
                                         </button>
                                     )}
                                     <button
                                         type="button"
                                         onClick={onClose}
-                                        className="w-7 h-7 rounded-full flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-rose-500 hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
+                                        className="w-7 h-7 rounded-full bg-black/[0.045] hover:bg-black/[0.09] dark:bg-white/[0.06] dark:hover:bg-white/[0.14] flex items-center justify-center text-slate-500 dark:text-slate-300 hover:text-rose-500 transition-colors cursor-pointer"
+                                        title="Đóng (ESC)"
                                     >
-                                        <X size={15} />
+                                        <X size={14} strokeWidth={2.5} />
                                     </button>
                                 </div>
                             </div>
 
                             {/* Top Mode Switcher: Đổi 1 icon vs Đổi theo bộ (Toàn app) */}
-                            <div className="px-3 pt-2 pb-1.5 border-b border-[#2d5016]/10 dark:border-white/10">
-                                <div className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-black/[0.04] dark:bg-white/[0.06]">
+                            <div className="relative z-10 px-3.5 pt-2.5 pb-2 border-b border-black/[0.06] dark:border-white/[0.08] shrink-0">
+                                <div className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-black/[0.045] dark:bg-white/[0.06]">
                                     <button
                                         type="button"
                                         onClick={() => setPickerMode('single')}
                                         className={cn(
                                             "py-1.5 px-2.5 rounded-xl text-[11px] font-extrabold transition-all flex items-center justify-center gap-1.5 cursor-pointer",
                                             pickerMode === 'single'
-                                                ? "bg-white dark:bg-slate-900 text-[#2d5016] dark:text-emerald-300 shadow-xs"
-                                                : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+                                                ? "bg-primary text-white shadow-xs"
+                                                : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
                                         )}
                                     >
                                         <Sparkles size={12} />
@@ -411,8 +442,8 @@ export default function IconPickerModal({
                                         className={cn(
                                             "py-1.5 px-2.5 rounded-xl text-[11px] font-extrabold transition-all flex items-center justify-center gap-1.5 cursor-pointer",
                                             pickerMode === 'pack'
-                                                ? "bg-gradient-to-r from-[#2d5016] to-[#3a6320] text-white shadow-xs"
-                                                : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+                                                ? "bg-primary text-white shadow-xs"
+                                                : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
                                         )}
                                     >
                                         <Palette size={12} />
@@ -422,25 +453,25 @@ export default function IconPickerModal({
                             </div>
 
                             {pickerMode === 'pack' ? (
-                                <div className="flex-1 overflow-y-auto p-3 space-y-2 max-h-[385px]">
-                                    {ICON_PACKS.filter((pack) => (getMangaTheme() ? Boolean(pack.animeOnly) : !pack.animeOnly)).map((pack) => {
+                                <div
+                                    className="relative z-10 flex-1 overflow-y-auto overscroll-contain p-3.5 space-y-2 max-h-[400px] custom-scrollbar"
+                                    style={{ willChange: 'scroll-position', transform: 'translateZ(0)' }}
+                                >
+                                    {ICON_PACKS.map((pack) => {
                                         const isActive = activeGlobalPack === pack.id;
                                         return (
                                             <button
                                                 key={pack.id}
                                                 type="button"
                                                 onClick={() => {
-                                                    if (pack.animeOnly) {
-                                                        try { localStorage.setItem('lyang_manga_chosen_icon_pack', pack.id); } catch {}
-                                                    }
                                                     setStoredGlobalIconPack(pack.id);
                                                     setActiveGlobalPack(pack.id);
                                                 }}
                                                 className={cn(
                                                     "w-full text-left p-3 rounded-2xl border transition-all cursor-pointer flex flex-col gap-2 active:scale-[0.99]",
                                                     isActive
-                                                        ? "bg-[#2d5016]/10 dark:bg-emerald-500/15 border-[#2d5016] dark:border-emerald-400 shadow-xs ring-1 ring-[#2d5016]/40 dark:ring-emerald-400/40"
-                                                        : "bg-white/80 dark:bg-slate-900/75 border-[#2d5016]/12 dark:border-white/10 hover:border-[#2d5016]/40 dark:hover:border-emerald-500/40"
+                                                        ? "bg-primary/[0.1] dark:bg-primary/[0.16] border-primary/40 shadow-xs"
+                                                        : "bg-white/75 dark:bg-white/[0.05] border-white/70 dark:border-white/[0.08] hover:border-primary/35 hover:bg-white/95 dark:hover:bg-white/[0.08]"
                                                 )}
                                             >
                                                 <div className="flex items-center justify-between gap-2">
@@ -450,10 +481,10 @@ export default function IconPickerModal({
                                                                 {pack.name}
                                                             </span>
                                                             <span className={cn(
-                                                                "text-[9px] font-extrabold px-1.5 py-0.5 rounded-full shrink-0",
+                                                                "text-[9px] font-extrabold px-2 py-0.5 rounded-full shrink-0",
                                                                 isActive
-                                                                    ? "bg-[#2d5016] dark:bg-emerald-500 text-white dark:text-slate-950"
-                                                                    : "bg-black/5 dark:bg-white/10 text-slate-500 dark:text-slate-300"
+                                                                    ? "bg-primary text-white"
+                                                                    : "bg-black/[0.05] dark:bg-white/10 text-slate-500 dark:text-slate-300"
                                                             )}>
                                                                 {pack.badge}
                                                             </span>
@@ -463,18 +494,18 @@ export default function IconPickerModal({
                                                         </p>
                                                     </div>
                                                     {isActive && (
-                                                        <div className="w-5 h-5 rounded-full bg-[#2d5016] dark:bg-emerald-400 text-white dark:text-slate-950 flex items-center justify-center shrink-0">
+                                                        <div className="w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center shrink-0">
                                                             <Check size={12} strokeWidth={3} />
                                                         </div>
                                                     )}
                                                 </div>
 
                                                 {/* Live 5-icon preview strip */}
-                                                <div className="flex items-center gap-2 pt-1">
+                                                <div className="flex items-center gap-2 pt-0.5">
                                                     {pack.previewIcons.map((ic) => (
                                                         <div
                                                             key={ic}
-                                                            className="w-8 h-8 rounded-xl bg-[#f6f7f5] dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-center text-[#2d5016] dark:text-emerald-300"
+                                                            className="w-8 h-8 rounded-xl bg-black/[0.035] dark:bg-white/[0.06] flex items-center justify-center text-primary"
                                                         >
                                                             <IconifyIcon icon={ic} width={18} height={18} />
                                                         </div>
@@ -492,7 +523,7 @@ export default function IconPickerModal({
                                                 onClick={() => {
                                                     onResetAllIcons();
                                                 }}
-                                                className="flex-1 py-2 px-3 rounded-xl bg-white/80 dark:bg-slate-900/75 border border-rose-500/25 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 text-[10.5px] font-extrabold transition-colors cursor-pointer"
+                                                className="flex-1 py-2 px-3 rounded-xl bg-rose-500/10 hover:bg-rose-500/18 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-[10.5px] font-extrabold transition-colors cursor-pointer"
                                                 title="Xóa các icon đã chỉnh sửa lẻ để 100% ăn theo bộ icon"
                                             >
                                                 Xóa tùy chỉnh lẻ
@@ -505,7 +536,7 @@ export default function IconPickerModal({
                                                 setActiveGlobalPack('lucide');
                                                 onResetAllIcons?.();
                                             }}
-                                            className="flex-1 py-2 px-3 rounded-xl bg-white/80 dark:bg-slate-900/75 border border-slate-200/80 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-[10.5px] font-extrabold transition-colors cursor-pointer"
+                                            className="flex-1 py-2 px-3 rounded-xl bg-black/[0.045] hover:bg-black/[0.08] dark:bg-white/[0.06] dark:hover:bg-white/[0.12] text-slate-600 dark:text-slate-300 text-[10.5px] font-extrabold transition-colors cursor-pointer"
                                         >
                                             Khôi phục gốc 100%
                                         </button>
@@ -514,101 +545,51 @@ export default function IconPickerModal({
                             ) : (
                             <>
                             {/* Library Switcher Tabs */}
-                            <div className="px-2.5 pt-2 pb-1.5 border-b border-[#8b6f47]/15 dark:border-white/10 flex items-center gap-1 bg-[#d4a574]/5 dark:bg-white/[0.01]">
-                                <button
-                                    type="button"
-                                    onClick={() => { setActiveLibrary('all'); setSelectedCategory('All'); }}
-                                    className={cn(
-                                        "flex-1 py-1.5 px-1.5 rounded-xl text-[10px] font-bold transition-all flex items-center justify-center gap-1 border cursor-pointer",
-                                        activeLibrary === 'all'
-                                            ? "bg-gradient-to-r from-[#2d5016] to-[#3a6320] text-white border-transparent shadow-xs"
-                                            : "bg-white/70 dark:bg-white/5 text-[#8b6f47] dark:text-slate-300 border-[#8b6f47]/20 dark:border-white/10 hover:bg-[#8b6f47]/10"
-                                    )}
-                                >
-                                    <Sparkles size={11} className={activeLibrary === 'all' ? "text-amber-300" : "text-[#8b6f47]/70 dark:text-slate-400"} />
-                                    <span>Tất cả</span>
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => { setActiveLibrary('solar-duotone'); setSelectedCategory('All'); }}
-                                    className={cn(
-                                        "flex-1 py-1.5 px-1.5 rounded-xl text-[10px] font-bold transition-all flex items-center justify-center gap-1 border cursor-pointer",
-                                        activeLibrary === 'solar-duotone'
-                                            ? "bg-gradient-to-r from-[#2d5016] to-[#3a6320] text-white border-transparent shadow-xs"
-                                            : "bg-white/70 dark:bg-white/5 text-[#8b6f47] dark:text-slate-300 border-[#8b6f47]/20 dark:border-white/10 hover:bg-[#8b6f47]/10"
-                                    )}
-                                    title="Bộ sẵn 64+ Solar Bold Duotone tuyển chọn cho POS"
-                                >
-                                    <Palette size={11} className={activeLibrary === 'solar-duotone' ? "text-amber-300" : "text-[#8b6f47]/70 dark:text-slate-400"} />
-                                    <span>Solar</span>
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => { setActiveLibrary('iconify'); setSelectedCategory('All'); }}
-                                    className={cn(
-                                        "flex-1 py-1.5 px-1.5 rounded-xl text-[10px] font-bold transition-all flex items-center justify-center gap-1 border cursor-pointer",
-                                        activeLibrary === 'iconify'
-                                            ? "bg-gradient-to-r from-[#2d5016] to-[#3a6320] text-white border-transparent shadow-xs"
-                                            : "bg-white/70 dark:bg-white/5 text-[#8b6f47] dark:text-slate-300 border-[#8b6f47]/20 dark:border-white/10 hover:bg-[#8b6f47]/10"
-                                    )}
-                                    title="Kho hơn 200,000+ icons (Solar, Flat Color, 3D, Material, Tabler...)"
-                                >
-                                    <Globe size={11} className={activeLibrary === 'iconify' ? "text-white" : "text-[#8b6f47]/70 dark:text-slate-400"} />
-                                    <span>Iconify</span>
-                                    <span className={cn(
-                                        "text-[8px] px-1 py-0.2 rounded-full font-mono font-black",
-                                        activeLibrary === 'iconify' ? "bg-white/20 text-white" : "bg-[#8b6f47]/15 dark:bg-white/10 text-[#8b6f47] dark:text-slate-300"
-                                    )}>
-                                        200K+
-                                    </span>
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => { setActiveLibrary('duo'); setSelectedCategory('All'); }}
-                                    className={cn(
-                                        "flex-1 py-1.5 px-1.5 rounded-xl text-[10px] font-bold transition-all flex items-center justify-center gap-1 border cursor-pointer",
-                                        activeLibrary === 'duo'
-                                            ? "bg-gradient-to-r from-[#2d5016] to-[#3a6320] text-white border-transparent shadow-xs"
-                                            : "bg-white/70 dark:bg-white/5 text-[#8b6f47] dark:text-slate-300 border-[#8b6f47]/20 dark:border-white/10 hover:bg-[#8b6f47]/10"
-                                    )}
-                                >
-                                    <Layers size={11} className={activeLibrary === 'duo' ? "text-white" : "text-[#8b6f47]/70 dark:text-slate-400"} />
-                                    <span>Duo</span>
-                                    <span className={cn(
-                                        "text-[8.5px] px-1 py-0.2 rounded-full font-mono font-bold",
-                                        activeLibrary === 'duo' ? "bg-white/20 text-white" : "bg-[#8b6f47]/15 dark:bg-white/10 text-[#8b6f47] dark:text-slate-300"
-                                    )}>
-                                        91
-                                    </span>
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => { setActiveLibrary('lucide'); setSelectedCategory('All'); }}
-                                    className={cn(
-                                        "flex-1 py-1.5 px-1.5 rounded-xl text-[10px] font-bold transition-all flex items-center justify-center gap-1 border cursor-pointer",
-                                        activeLibrary === 'lucide'
-                                            ? "bg-gradient-to-r from-[#2d5016] to-[#3a6320] text-white border-transparent shadow-xs"
-                                            : "bg-white/70 dark:bg-white/5 text-[#8b6f47] dark:text-slate-300 border-[#8b6f47]/20 dark:border-white/10 hover:bg-[#8b6f47]/10"
-                                    )}
-                                >
-                                    <Sliders size={11} className={activeLibrary === 'lucide' ? "text-white" : "text-[#8b6f47]/70 dark:text-slate-400"} />
-                                    <span>Lucide</span>
-                                    <span className={cn(
-                                        "text-[8.5px] px-1 py-0.2 rounded-full font-mono font-bold",
-                                        activeLibrary === 'lucide' ? "bg-white/20 text-white" : "bg-[#8b6f47]/15 dark:bg-white/10 text-[#8b6f47] dark:text-slate-300"
-                                    )}>
-                                        1.9k
-                                    </span>
-                                </button>
+                            <div className="relative z-10 px-3.5 pt-2 pb-1.5 border-b border-black/[0.05] dark:border-white/[0.07] flex items-center gap-1 shrink-0">
+                                {[
+                                    { id: 'all', label: 'Tất cả', icon: Sparkles },
+                                    { id: 'solar-duotone', label: 'Solar', icon: Palette, title: 'Bộ sẵn 64+ Solar Bold Duotone tuyển chọn cho POS' },
+                                    { id: 'iconify', label: 'Iconify', badge: '200K+', icon: Globe, title: 'Kho hơn 200,000+ icons' },
+                                    { id: 'duo', label: 'Duo', badge: '91', icon: Layers },
+                                    { id: 'lucide', label: 'Lucide', badge: '1.9k', icon: Sliders },
+                                ].map((lib) => {
+                                    const LibIcon = lib.icon;
+                                    const isActive = activeLibrary === lib.id;
+                                    return (
+                                        <button
+                                            key={lib.id}
+                                            type="button"
+                                            title={lib.title}
+                                            onClick={() => { setActiveLibrary(lib.id); setSelectedCategory('All'); }}
+                                            className={cn(
+                                                "flex-1 py-1.5 px-1.5 rounded-xl text-[10px] font-extrabold transition-all flex items-center justify-center gap-1 cursor-pointer",
+                                                isActive
+                                                    ? "bg-primary text-white shadow-xs"
+                                                    : "bg-black/[0.04] dark:bg-white/[0.05] text-slate-600 dark:text-slate-300 hover:bg-primary/12 hover:text-primary"
+                                            )}
+                                        >
+                                            <LibIcon size={11} className="shrink-0" />
+                                            <span>{lib.label}</span>
+                                            {lib.badge && (
+                                                <span className={cn(
+                                                    "text-[8px] px-1 rounded-full font-mono font-black hidden sm:inline",
+                                                    isActive ? "bg-white/20 text-white" : "bg-black/[0.06] dark:bg-white/10 text-slate-500 dark:text-slate-400"
+                                                )}>
+                                                    {lib.badge}
+                                                </span>
+                                            )}
+                                        </button>
+                                    );
+                                })}
                             </div>
 
-                            {/* Control Stroke Width (chỉ hiển thị cho Lucide / Tất cả) */}
+                            {/* Control Stroke Width */}
                             {(activeLibrary === 'all' || activeLibrary === 'lucide') && (
-                                <div className="px-3 py-2 bg-black/[0.02] dark:bg-white/[0.02] border-b border-[#8b6f47]/10 dark:border-white/10 flex items-center justify-between gap-2">
-                                    <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#2d5016] dark:text-[#d4a574] shrink-0">
-                                        <Sliders size={13} className="text-[#2d5016] dark:text-[#4ade80]" />
-                                        <span>Độ dày nét:</span>
-                                        <span className="px-1.5 py-0.5 rounded bg-[#2d5016]/10 dark:bg-white/10 text-[#2d5016] dark:text-[#d4a574] font-mono text-[10.5px]">
+                                <div className="relative z-10 px-3.5 py-2 border-b border-black/[0.05] dark:border-white/[0.07] flex items-center justify-between gap-2 shrink-0">
+                                    <div className="flex items-center gap-1.5 text-[11px] font-extrabold text-slate-700 dark:text-slate-200 shrink-0">
+                                        <Sliders size={12} className="text-primary" />
+                                        <span>Độ dày nét</span>
+                                        <span className="px-1.5 py-0.5 rounded-lg bg-primary/12 text-primary font-mono text-[10px]">
                                             {strokeWidth.toFixed(2)}px
                                         </span>
                                     </div>
@@ -617,13 +598,13 @@ export default function IconPickerModal({
                                         <button
                                             type="button"
                                             onClick={() => handleStrokeChange(strokeWidth - 0.25)}
-                                            className="w-5 h-5 rounded bg-[#8b6f47]/10 dark:bg-white/10 hover:bg-[#8b6f47]/20 dark:hover:bg-white/20 flex items-center justify-center text-[#8b6f47] dark:text-slate-300 cursor-pointer transition-colors"
+                                            className="w-6 h-6 rounded-full bg-black/[0.05] dark:bg-white/[0.07] hover:bg-primary/15 hover:text-primary flex items-center justify-center text-slate-600 dark:text-slate-300 cursor-pointer transition-colors"
                                             title="Giảm độ dày nét"
                                         >
                                             <Minus size={10} />
                                         </button>
 
-                                        <div className="flex items-center gap-1 mx-1">
+                                        <div className="flex items-center gap-1 mx-0.5">
                                             {STROKE_PRESETS.map((p) => {
                                                 const isSelected = Math.abs(strokeWidth - p.value) < 0.1;
                                                 return (
@@ -632,10 +613,10 @@ export default function IconPickerModal({
                                                         type="button"
                                                         onClick={() => handleStrokeChange(p.value)}
                                                         className={cn(
-                                                            "px-1.5 py-0.5 rounded text-[10px] font-bold cursor-pointer transition-all",
+                                                            "px-2 py-0.5 rounded-lg text-[10px] font-extrabold cursor-pointer transition-all tabular-nums",
                                                             isSelected
-                                                                ? "bg-gradient-to-r from-[#2d5016] to-[#3a6320] text-white shadow-xs"
-                                                                : "bg-white/70 dark:bg-white/5 text-[#8b6f47] dark:text-slate-300 hover:bg-[#8b6f47]/10"
+                                                                ? "bg-primary text-white shadow-xs"
+                                                                : "bg-white/75 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 hover:bg-primary/12 hover:text-primary"
                                                         )}
                                                     >
                                                         {p.label}
@@ -647,7 +628,7 @@ export default function IconPickerModal({
                                         <button
                                             type="button"
                                             onClick={() => handleStrokeChange(strokeWidth + 0.25)}
-                                            className="w-5 h-5 rounded bg-[#8b6f47]/10 dark:bg-white/10 hover:bg-[#8b6f47]/20 dark:hover:bg-white/20 flex items-center justify-center text-[#8b6f47] dark:text-slate-300 cursor-pointer transition-colors"
+                                            className="w-6 h-6 rounded-full bg-black/[0.05] dark:bg-white/[0.07] hover:bg-primary/15 hover:text-primary flex items-center justify-center text-slate-600 dark:text-slate-300 cursor-pointer transition-colors"
                                             title="Tăng độ dày nét"
                                         >
                                             <Plus size={10} />
@@ -657,32 +638,32 @@ export default function IconPickerModal({
                             )}
 
                             {/* Search and Category Filter */}
-                            <div className="p-2.5 border-b border-[#8b6f47]/10 dark:border-white/10 space-y-2 bg-black/[0.01] dark:bg-white/[0.01]">
+                            <div className="relative z-10 px-3.5 py-2.5 border-b border-black/[0.05] dark:border-white/[0.07] space-y-2 shrink-0">
                                 <div className="relative">
-                                    <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#8b6f47]/60" />
+                                    <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                                     <input
                                         type="text"
                                         value={search}
                                         onChange={(e) => setSearch(e.target.value)}
                                         placeholder={
                                             activeLibrary === 'iconify'
-                                                ? "Tìm 200k+ icon toàn cầu (cart, shop, food, bill, car, card...)"
+                                                ? "Tìm 200k+ icon toàn cầu (cart, shop, food, bill, car...)"
                                                 : activeLibrary === 'duo'
-                                                ? "Tìm trong 91 DuoIcons (Bank, Box, User, Rocket, Car...)"
-                                                : "Tìm hơn 1500+ icon (Home, Cart, Bell, User, Flame, Wifi...)"
+                                                ? "Tìm trong 91 DuoIcons (Bank, Box, User, Car...)"
+                                                : "Tìm hơn 1500+ icon (Home, Cart, Bell, User...)"
                                         }
-                                        className="w-full pl-8 pr-7 py-1.5 rounded-xl bg-white/80 dark:bg-[#06140e] border border-[#8b6f47]/25 dark:border-white/10 text-xs font-semibold text-slate-800 dark:text-slate-100 placeholder-[#8b6f47]/60 focus:outline-none focus:ring-1.5 focus:ring-[#2d5016]/30 dark:focus:ring-[#4ade80]/30 focus:border-[#2d5016] dark:focus:border-[#4ade80] transition-all"
+                                        className="w-full h-9 pl-9 pr-8 rounded-2xl bg-white/80 dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.1] text-xs font-semibold text-slate-800 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/15 transition-all"
                                         autoFocus
                                     />
                                     {isSearchingIconify ? (
-                                        <Loader2 size={13} className="absolute right-2 top-1/2 -translate-y-1/2 text-[#2d5016] dark:text-[#4ade80] animate-spin" />
+                                        <Loader2 size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-primary animate-spin" />
                                     ) : search ? (
                                         <button
                                             type="button"
                                             onClick={() => setSearch('')}
-                                            className="absolute right-2 top-1/2 -translate-y-1/2 text-[#8b6f47]/60 hover:text-slate-800 dark:hover:text-white p-0.5 cursor-pointer"
+                                            className="absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-black/[0.06] dark:bg-white/10 text-slate-500 hover:text-slate-900 dark:hover:text-white flex items-center justify-center cursor-pointer"
                                         >
-                                            <X size={12} />
+                                            <X size={11} strokeWidth={2.5} />
                                         </button>
                                     ) : null}
                                 </div>
@@ -697,10 +678,10 @@ export default function IconPickerModal({
                                                 type="button"
                                                 onClick={() => setSelectedCategory(cat)}
                                                 className={cn(
-                                                    "px-2 py-1 rounded-lg text-[10px] font-bold whitespace-nowrap transition-all border shrink-0 cursor-pointer",
+                                                    "px-2.5 py-1 rounded-full text-[10px] font-extrabold whitespace-nowrap transition-all shrink-0 cursor-pointer",
                                                     isSelected
-                                                        ? "bg-gradient-to-r from-[#2d5016] to-[#3a6320] text-white border-transparent shadow-xs"
-                                                        : "bg-white/70 dark:bg-white/5 text-[#8b6f47] dark:text-slate-300 border-[#8b6f47]/20 dark:border-white/10 hover:bg-[#8b6f47]/10"
+                                                        ? "bg-primary text-white shadow-xs"
+                                                        : "bg-black/[0.04] dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 hover:bg-primary/12 hover:text-primary"
                                                 )}
                                             >
                                                 {cat === 'All' ? `Tất cả (${filteredIcons.length})` : cat}
@@ -710,24 +691,25 @@ export default function IconPickerModal({
                                 </div>
                             </div>
 
-                            {/* Icon Grid (5-column compact, high-density) */}
+                            {/* Icon Grid (5-column compact, isolated GPU scroll layer) */}
                             <div
                                 ref={scrollContainerRef}
                                 onScroll={handleScroll}
-                                className="flex-1 overflow-y-auto p-2 min-h-[240px] max-h-[290px]"
+                                className="relative z-10 flex-1 overflow-y-auto overscroll-contain p-2.5 min-h-[240px] max-h-[290px] custom-scrollbar"
+                                style={{ willChange: 'scroll-position', transform: 'translateZ(0)', contain: 'layout paint style' }}
                             >
                                 {isSearchingIconify && filteredIcons.length === 0 ? (
-                                    <div className="flex flex-col items-center justify-center py-12 text-[#8b6f47] dark:text-slate-400 gap-2">
-                                        <Loader2 size={24} className="animate-spin text-[#2d5016] dark:text-[#4ade80]" />
-                                        <p className="text-xs font-bold text-[#2d5016] dark:text-[#d4a574]">Đang tìm trong 200,000+ Iconify icons...</p>
+                                    <div className="flex flex-col items-center justify-center py-12 text-slate-400 gap-2">
+                                        <Loader2 size={24} className="animate-spin text-primary" />
+                                        <p className="text-xs font-bold text-primary">Đang tìm trong 200,000+ Iconify icons...</p>
                                     </div>
                                 ) : filteredIcons.length === 0 ? (
-                                    <div className="flex flex-col items-center justify-center py-12 text-[#8b6f47] dark:text-slate-400">
+                                    <div className="flex flex-col items-center justify-center py-12 text-slate-400">
                                         <Search size={28} className="opacity-30 mb-2" />
-                                        <p className="text-xs font-bold">Không tìm thấy icon "{search}"</p>
-                                        <p className="text-[10px] opacity-70">
-                                            {activeLibrary === 'iconify' 
-                                                ? 'Thử gõ từ khóa tiếng Anh ngắn như: cart, money, shop, car, star...' 
+                                        <p className="text-xs font-bold text-slate-600 dark:text-slate-300">Không tìm thấy icon "{search}"</p>
+                                        <p className="text-[10px] opacity-75 mt-0.5">
+                                            {activeLibrary === 'iconify'
+                                                ? 'Thử gõ từ khóa tiếng Anh ngắn như: cart, money, shop, car, star...'
                                                 : 'Thử gõ tên tiếng Anh như: Bank, Box, Store, Star, Key...'}
                                         </p>
                                     </div>
@@ -737,8 +719,8 @@ export default function IconPickerModal({
                                             const isIconify = item.library === 'iconify' || isIconifyName(item.name);
                                             const isDuo = !isIconify && (item.library === 'duo' || (item.name && item.name.startsWith('duo:')));
                                             const IconComp = item.component || getLucideIconComponent(item.name);
-                                            const isCurrent = currentName === item.name || currentName === item.rawName || 
-                                                (item.name && item.name.startsWith('duo:') && currentName === `duo:${item.rawName}`) || 
+                                            const isCurrent = currentName === item.name || currentName === item.rawName ||
+                                                (item.name && item.name.startsWith('duo:') && currentName === `duo:${item.rawName}`) ||
                                                 (currentName && item.name === `duo:${currentName}`) ||
                                                 (isIconify && currentName === (item.id || item.name));
 
@@ -761,19 +743,19 @@ export default function IconPickerModal({
                                                         onClose();
                                                     }}
                                                     className={cn(
-                                                        "group relative flex flex-col items-center justify-center p-1.5 rounded-xl border transition-all duration-150 cursor-pointer text-center",
+                                                        "group relative flex flex-col items-center justify-center p-2 rounded-2xl border transition-all duration-150 cursor-pointer text-center",
                                                         isCurrent
-                                                            ? "bg-[#2d5016]/12 dark:bg-[#4ade80]/15 border-[#2d5016] dark:border-[#4ade80] text-[#2d5016] dark:text-[#4ade80] shadow-sm ring-1 ring-[#2d5016] dark:ring-[#4ade80]"
-                                                            : "bg-white/75 dark:bg-white/[0.03] border-[#8b6f47]/20 dark:border-white/10 hover:bg-[#2d5016]/8 dark:hover:bg-white/[0.08] hover:border-[#2d5016]/50 dark:hover:border-[#4ade80]/50 hover:scale-[1.04]"
+                                                            ? "bg-primary/12 dark:bg-primary/20 border-primary text-primary shadow-xs ring-1 ring-primary/35"
+                                                            : "bg-white/75 dark:bg-white/[0.045] border-white/70 dark:border-white/[0.07] hover:bg-white dark:hover:bg-white/[0.09] hover:border-primary/35 hover:scale-[1.03]"
                                                     )}
                                                 >
                                                     {isCurrent && (
-                                                        <div className="absolute top-1 right-1 w-3.5 h-3.5 rounded-full text-white flex items-center justify-center shadow-xs z-10 bg-[#2d5016] dark:bg-[#4ade80] dark:text-slate-900">
+                                                        <div className="absolute top-1 right-1 w-3.5 h-3.5 rounded-full text-white flex items-center justify-center shadow-xs z-10 bg-primary">
                                                             <Check size={8} strokeWidth={3} />
                                                         </div>
                                                     )}
 
-                                                    <div className="w-6 h-6 rounded-lg flex items-center justify-center transition-colors text-[#2d5016] dark:text-[#a7f3d0] group-hover:text-[#1e3a0f] dark:group-hover:text-white">
+                                                    <div className="w-6 h-6 rounded-lg flex items-center justify-center transition-colors text-primary">
                                                         {isIconify ? (
                                                             <IconifyIcon icon={item.id || item.name} width={19} height={19} />
                                                         ) : isDuo ? (
@@ -782,10 +764,10 @@ export default function IconPickerModal({
                                                             <IconComp size={17} strokeWidth={strokeWidth} />
                                                         )}
                                                     </div>
-                                                    <span className="text-[9px] font-bold text-slate-800 dark:text-slate-100 truncate w-full mt-0.5 leading-tight">
+                                                    <span className="text-[9.5px] font-bold text-slate-800 dark:text-slate-100 truncate w-full mt-1 leading-tight">
                                                         {item.label}
                                                     </span>
-                                                    <span className="text-[7.5px] font-mono text-[#8b6f47]/80 dark:text-slate-400 truncate w-full leading-none">
+                                                    <span className="text-[7.5px] font-mono text-slate-400 dark:text-slate-500 truncate w-full leading-none mt-0.5">
                                                         {item.rawName || item.name}
                                                     </span>
                                                 </button>
@@ -799,9 +781,9 @@ export default function IconPickerModal({
                                         <button
                                             type="button"
                                             onClick={() => setDisplayLimit(prev => Math.min(prev + LOAD_MORE_STEP * 2, filteredIcons.length))}
-                                            className="px-3 py-1 rounded-lg bg-[#8b6f47]/10 dark:bg-white/10 hover:bg-[#8b6f47]/20 dark:hover:bg-white/20 text-[#2d5016] dark:text-slate-200 border border-[#8b6f47]/20 dark:border-white/10 text-[10px] font-bold cursor-pointer transition-colors"
+                                            className="px-3.5 py-1.5 rounded-full bg-primary/10 hover:bg-primary/18 text-primary text-[10px] font-extrabold cursor-pointer transition-colors"
                                         >
-                                            Đang hiện {displayLimit}/{filteredIcons.length} icon — Cuộn hoặc bấm để tải thêm
+                                            Đang hiện {displayLimit}/{filteredIcons.length} icon — Cuộn hoặc bấm tải thêm
                                         </button>
                                     </div>
                                 )}
@@ -810,21 +792,21 @@ export default function IconPickerModal({
                             )}
 
                             {/* Footer */}
-                            <div className="px-3 py-2 border-t border-[#2d5016]/12 dark:border-white/10 flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400">
-                                <span className="font-medium flex items-center gap-1">
-                                    <Layers size={11} className="text-[#2d5016] dark:text-emerald-400" />
+                            <div className="relative z-10 px-4 py-2.5 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between text-[10.5px] text-slate-500 dark:text-slate-400 shrink-0">
+                                <span className="font-semibold flex items-center gap-1.5">
+                                    <Layers size={11} className="text-primary" />
                                     {pickerMode === 'pack' ? (
                                         <span>
-                                            Đang dùng: <strong className="text-[#2d5016] dark:text-emerald-300 font-bold">{ICON_PACKS.find(p => p.id === activeGlobalPack)?.name || 'Lucide'}</strong>
+                                            Đang dùng: <strong className="text-primary font-extrabold">{ICON_PACKS.find(p => p.id === activeGlobalPack)?.name || 'Lucide'}</strong>
                                         </span>
                                     ) : (
-                                        <span>
-                                            Hiển thị <strong className="text-[#2d5016] dark:text-emerald-300 font-bold">{filteredIcons.length}</strong> / {allIcons.length} icon
+                                        <span className="tabular-nums">
+                                            Hiển thị <strong className="text-primary font-extrabold">{filteredIcons.length}</strong> / {allIcons.length} icon
                                         </span>
                                     )}
                                 </span>
-                                <span>
-                                    {pickerMode === 'pack' ? 'Chạm vào bộ để đổi toàn app' : 'Bấm vào icon bất kỳ để áp dụng'}
+                                <span className="font-medium">
+                                    {pickerMode === 'pack' ? 'Chạm vào bộ để đổi toàn app' : 'Bấm icon bất kỳ để áp dụng'}
                                 </span>
                             </div>
                         </m.div>

@@ -420,14 +420,14 @@ export default function QuickEditModal({
                                         <div className="flex items-center gap-3 w-full md:w-auto">
                                             <button
                                                 onClick={onClose}
-                                                className="flex-1 md:w-36 px-6 py-3 bg-[#faf8f3] dark:bg-slate-800 text-[#8b6f47] dark:text-[#d4a574] rounded-2xl font-black text-xs uppercase tracking-wider hover:bg-[#d4a574]/15 transition-all border border-[#d4a574]/30 dark:border-slate-700"
+                                                className="flex-1 md:w-36 px-6 py-3 bg-[#faf8f3] dark:bg-slate-800 text-[#8b6f47] dark:text-[#d4a574] rounded-2xl font-black text-xs uppercase tracking-wider hover:bg-primary/15 transition-all border border-[#d4a574]/30 dark:border-slate-700"
                                             >
                                                 Hủy bỏ
                                             </button>
                                             <button
                                                 onClick={handleSubmit}
                                                 disabled={rows.filter(r => r.productId).length === 0}
-                                                className="flex-1 md:w-80 px-8 py-3 bg-gradient-to-r from-[#2d5016] to-[#4a7c59] text-white rounded-2xl font-black text-xs uppercase tracking-wider shadow-lg shadow-[#2d5016]/30 hover:scale-[1.02] hover:shadow-[#2d5016]/50 disabled:opacity-30 disabled:scale-100 disabled:shadow-none transition-all flex items-center justify-center gap-2.5 group"
+                                                className="flex-1 md:w-80 px-8 py-3 bg-gradient-to-r from-[#2d5016] to-[#4a7c59] text-white rounded-2xl font-black text-xs uppercase tracking-wider shadow-lg shadow-[#2d5016]/30 hover:scale-[1.02] hover:shadow-primary/50 disabled:opacity-30 disabled:scale-100 disabled:shadow-none transition-all flex items-center justify-center gap-2.5 group"
                                             >
                                                 <Save size={18} />
                                                 XÁC NHẬN CẬP NHẬT ({rows.filter(r => r.productId).length})

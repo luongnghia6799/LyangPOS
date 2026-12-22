@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,600;0,700;1,400&family=Comfortaa:wght@400;600;700&family=Inter:wght@400;600;700&family=Lexend+Deca:wght@400;600;700&family=Lora:ital,wght@0,400;0,600;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Roboto+Mono:wght@400;600;700&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,600;0,700;1,400&family=Comfortaa:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Inter:wght@400;600;700&family=Lexend+Deca:wght@400;600;700&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Roboto+Mono:wght@400;600;700&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap');
 @import "tailwindcss";
 @variant dark (&:where(.dark, .dark *));
 
@@ -1643,6 +1643,31 @@ html.theme-manga.dark #partner-bubble .group\/fert svg {
 /* Ensure no layout shift during transition */
 ::view-transition-group(root) {
   animation-duration: 0.6s;
+}
+
+/* Crisp GPU-only cross-fade & zero per-card repaint thrash during theme switching */
+html.theme-switching,
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
+}
+
+html.theme-view-transition::view-transition-group(root),
+html.theme-view-transition::view-transition-old(root),
+html.theme-view-transition::view-transition-new(root) {
+  animation-duration: 0.24s !important;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+html.theme-view-transition::view-transition-old(root) {
+  animation: none !important;
+  mix-blend-mode: normal;
+}
+
+html.theme-view-transition::view-transition-new(root) {
+  animation: fadeIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  will-change: opacity;
 }
 
 /* Lite Eco Mode (1% GPU) */
@@ -5640,39 +5665,39 @@ html.theme-glass.dark.has-wallpaper .manga-clock-pill {
    ============================================================================ */
 
 /* --- 1. THEME GỐC (Classic Botanical Solid Highlight) --- */
-html:not(.theme-glass):not(.theme-manga) .pos-search-row.is-active {
+html:not(.theme-glass):not(.theme-manga):not(.theme-luxury) .pos-search-row.is-active {
   background: linear-gradient(135deg, var(--primary-color, #2d5016) 0%, var(--primary-hover, #3d6b1e) 100%);
   border-color: transparent;
   box-shadow: 0 4px 12px -4px rgba(var(--primary-rgb, 45, 80, 22), 0.45);
 }
-html:not(.theme-glass):not(.theme-manga) .pos-search-row.is-active .pos-search-accent {
+html:not(.theme-glass):not(.theme-manga):not(.theme-luxury) .pos-search-row.is-active .pos-search-accent {
   background: #d4a574;
 }
-html:not(.theme-glass):not(.theme-manga) .pos-search-row.is-active .pos-search-title,
-html:not(.theme-glass):not(.theme-manga) .pos-search-row.is-active .pos-search-price {
+html:not(.theme-glass):not(.theme-manga):not(.theme-luxury) .pos-search-row.is-active .pos-search-title,
+html:not(.theme-glass):not(.theme-manga):not(.theme-luxury) .pos-search-row.is-active .pos-search-price {
   color: #ffffff;
 }
-html:not(.theme-glass):not(.theme-manga) .pos-search-row.is-active .pos-search-sub,
-html:not(.theme-glass):not(.theme-manga) .pos-search-row.is-active .pos-search-cost {
+html:not(.theme-glass):not(.theme-manga):not(.theme-luxury) .pos-search-row.is-active .pos-search-sub,
+html:not(.theme-glass):not(.theme-manga):not(.theme-luxury) .pos-search-row.is-active .pos-search-cost {
   color: rgba(255, 255, 255, 0.78);
 }
-html:not(.theme-glass):not(.theme-manga) .pos-search-row.is-active .pos-search-code,
-html:not(.theme-glass):not(.theme-manga) .pos-search-row.is-active .pos-search-unit,
-html:not(.theme-glass):not(.theme-manga) .pos-search-row.is-active .pos-search-badge,
-html:not(.theme-glass):not(.theme-manga) .pos-search-row.is-active .pos-search-stock {
+html:not(.theme-glass):not(.theme-manga):not(.theme-luxury) .pos-search-row.is-active .pos-search-code,
+html:not(.theme-glass):not(.theme-manga):not(.theme-luxury) .pos-search-row.is-active .pos-search-unit,
+html:not(.theme-glass):not(.theme-manga):not(.theme-luxury) .pos-search-row.is-active .pos-search-badge,
+html:not(.theme-glass):not(.theme-manga):not(.theme-luxury) .pos-search-row.is-active .pos-search-stock {
   background: rgba(255, 255, 255, 0.2) !important;
   border-color: rgba(255, 255, 255, 0.35) !important;
   color: #ffffff !important;
 }
-html:not(.theme-glass):not(.theme-manga) .pos-search-row.is-active .pos-search-stock svg {
+html:not(.theme-glass):not(.theme-manga):not(.theme-luxury) .pos-search-row.is-active .pos-search-stock svg {
   color: #ffffff !important;
 }
-html:not(.theme-glass):not(.theme-manga) .pos-search-row.is-active .pos-search-avatar {
+html:not(.theme-glass):not(.theme-manga):not(.theme-luxury) .pos-search-row.is-active .pos-search-avatar {
   background: rgba(255, 255, 255, 0.2);
   border-color: transparent;
   color: #ffffff;
 }
-html:not(.theme-glass):not(.theme-manga) .pos-search-row.is-active .pos-search-enter {
+html:not(.theme-glass):not(.theme-manga):not(.theme-luxury) .pos-search-row.is-active .pos-search-enter {
   background: rgba(255, 255, 255, 0.92);
   color: var(--primary-color, #2d5016);
 }
@@ -5870,20 +5895,20 @@ html.theme-manga.dark .pos-search-kbd {
 
 /* --- QUICK ADD PRODUCT ROW (3-THEME) --- */
 /* 1. Theme Gốc */
-html:not(.theme-glass):not(.theme-manga) .pos-search-quick-add {
+html:not(.theme-glass):not(.theme-manga):not(.theme-luxury) .pos-search-quick-add {
   background: rgba(var(--primary-rgb, 45, 80, 22), 0.04);
   border-color: rgba(var(--primary-rgb, 45, 80, 22), 0.14);
 }
-html:not(.theme-glass):not(.theme-manga) .pos-search-quick-add:hover {
+html:not(.theme-glass):not(.theme-manga):not(.theme-luxury) .pos-search-quick-add:hover {
   background: linear-gradient(135deg, var(--primary-color, #2d5016) 0%, var(--primary-hover, #3d6b1e) 100%);
   border-color: transparent;
 }
-html:not(.theme-glass):not(.theme-manga) .pos-search-quick-add:hover .pos-quick-add-title,
-html:not(.theme-glass):not(.theme-manga) .pos-search-quick-add:hover .pos-quick-add-sub {
+html:not(.theme-glass):not(.theme-manga):not(.theme-luxury) .pos-search-quick-add:hover .pos-quick-add-title,
+html:not(.theme-glass):not(.theme-manga):not(.theme-luxury) .pos-search-quick-add:hover .pos-quick-add-sub {
   color: #ffffff;
 }
-html:not(.theme-glass):not(.theme-manga) .pos-search-quick-add:hover .pos-quick-add-icon,
-html:not(.theme-glass):not(.theme-manga) .pos-search-quick-add:hover .pos-quick-add-badge {
+html:not(.theme-glass):not(.theme-manga):not(.theme-luxury) .pos-search-quick-add:hover .pos-quick-add-icon,
+html:not(.theme-glass):not(.theme-manga):not(.theme-luxury) .pos-search-quick-add:hover .pos-quick-add-badge {
   background: rgba(255, 255, 255, 0.2);
   border-color: rgba(255, 255, 255, 0.35);
   color: #ffffff;
@@ -6026,26 +6051,26 @@ html.theme-manga .manga-pos-right-rail button[class*="rounded-"]:not(.w-12):not(
    ============================================================================ */
 
 /* --- 1. THEME GỐC (Classic Botanical) --- */
-html:not(.theme-glass):not(.theme-manga) .ai-mode-active-pill {
+html:not(.theme-glass):not(.theme-manga):not(.theme-luxury) .ai-mode-active-pill {
   background: linear-gradient(135deg, var(--primary-color, #2d5016) 0%, var(--primary-hover, #3d6b1e) 100%);
   box-shadow: 0 3px 10px -3px rgba(var(--primary-rgb, 45, 80, 22), 0.45);
 }
-html:not(.theme-glass):not(.theme-manga) .ai-mode-btn.is-active {
+html:not(.theme-glass):not(.theme-manga):not(.theme-luxury) .ai-mode-btn.is-active {
   color: #ffffff !important;
 }
-html:not(.theme-glass):not(.theme-manga) .ai-spotlight-box,
-html:not(.theme-glass):not(.theme-manga) .ai-cockpit-panel,
-html:not(.theme-glass):not(.theme-manga) .ai-model-bubble {
+html:not(.theme-glass):not(.theme-manga):not(.theme-luxury) .ai-spotlight-box,
+html:not(.theme-glass):not(.theme-manga):not(.theme-luxury) .ai-cockpit-panel,
+html:not(.theme-glass):not(.theme-manga):not(.theme-luxury) .ai-model-bubble {
   background: rgba(255, 255, 255, 0.92);
   border-color: rgba(var(--primary-rgb, 45, 80, 22), 0.16);
 }
-html:not(.theme-glass):not(.theme-manga).dark .ai-spotlight-box,
-html:not(.theme-glass):not(.theme-manga).dark .ai-cockpit-panel,
-html:not(.theme-glass):not(.theme-manga).dark .ai-model-bubble {
+html:not(.theme-glass):not(.theme-manga):not(.theme-luxury).dark .ai-spotlight-box,
+html:not(.theme-glass):not(.theme-manga):not(.theme-luxury).dark .ai-cockpit-panel,
+html:not(.theme-glass):not(.theme-manga):not(.theme-luxury).dark .ai-model-bubble {
   background: rgba(15, 23, 20, 0.9);
   border-color: rgba(52, 211, 153, 0.2);
 }
-html:not(.theme-glass):not(.theme-manga) .ai-user-bubble {
+html:not(.theme-glass):not(.theme-manga):not(.theme-luxury) .ai-user-bubble {
   background: linear-gradient(135deg, var(--primary-color, #2d5016) 0%, var(--primary-hover, #3d6b1e) 100%);
 }
 
@@ -6169,4 +6194,3847 @@ html.theme-manga .ai-dock-input {
   border-radius: 10px !important;
   box-shadow: var(--manga-shadow-sm) !important;
   backdrop-filter: none !important;
+}
+
+
+/* ============================================================================
+   THEME LUXURY (html.theme-luxury) — L'Amour Editorial Quiet Luxury
+   Soft-square, matte, calm architecture inspired by D:\web\css\styles.css:
+   10px Matte Cards · 12px Modals · 6–8px Soft Controls · Hairline Champagne Borders
+   Ivory #f7f3ec · Ivory Soft #fcfaf6 · Linen #efe8dc · Velvet Noir #1b221c
+   Olive #4e5b47 · Champagne Gold #c5a267 / #dec292 / #9c7c46 · Wax #7a2c2b
+   ============================================================================ */
+
+/* --- A. Theme Design Tokens --- */
+html.theme-luxury,
+html.theme-luxury[data-theme='agri'] {
+  --lux-ivory: #f7f3ec;
+  --lux-ivory-soft: #fcfaf6;
+  --lux-linen: #efe8dc;
+  --lux-linen-deep: #e5dccb;
+  --lux-noir: #1b221c;
+  --lux-noir-soft: #232b24;
+  --lux-olive: #4e5b47;
+  --lux-ink: #1f2420;
+  --lux-ink-muted: #5a6056;
+  --lux-gold: #c5a267;
+  --lux-gold-light: #dec292;
+  --lux-gold-dark: #9c7c46;
+  --lux-gold-matte: #cfa96c;
+  --lux-rose: #b37a6b;
+  --lux-wax: #7a2c2b;
+  --lux-card-solid: #fcfaf6;
+  --lux-radius-card: 10px;
+  --lux-radius-control: 6px;
+  --lux-radius-button: 8px;
+  --lux-radius-modal: 12px;
+  --lux-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --lux-font-display: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
+  --lux-font-quote: 'Playfair Display', 'Cormorant Garamond', Georgia, serif;
+
+  --primary-color: #1b221c;
+  --primary-hover: #9c7c46;
+  --primary-rgb: 27, 34, 28;
+  --color-primary: #1b221c;
+  --color-primary-hover: #9c7c46;
+  --color-ring: #c5a267;
+  --secondary-color: #9c7c46;
+  --accent-color: #c5a267;
+  --chart-gold-color: #c5a267;
+  --leaf-green: #4e5b47;
+  --earth-brown: #7a6241;
+  --bg-color: #f7f3ec;
+  --color-app-bg: #f7f3ec;
+  --color-background: #f7f3ec;
+  --surface-1: #fcfaf6;
+  --surface-2: #efe8dc;
+  --surface-glass: rgba(252, 250, 246, 0.96);
+  --card-bg: rgba(252, 250, 246, 0.96);
+  --text-main: #1f2420;
+  --text-muted: #5a6056;
+  --border-color: rgba(197, 162, 103, 0.28);
+  --border-subtle: rgba(197, 162, 103, 0.14);
+  --border-strong: rgba(156, 124, 70, 0.44);
+  --top-nav-gradient: linear-gradient(180deg, #1b221c 0%, #181f19 100%);
+  --button-gradient: linear-gradient(180deg, #212922 0%, #1b221c 100%);
+  --main-gradient: linear-gradient(180deg, #f9f6f0 0%, #f5efe6 100%);
+  --radius-card: 10px;
+  --radius-control: 6px;
+  --shadow-elevated: 0 4px 16px -6px rgba(20, 25, 21, 0.06), 0 1px 3px rgba(20, 25, 21, 0.03);
+}
+
+html.theme-luxury.dark,
+html.theme-luxury.dark[data-theme='agri'] {
+  --lux-card-solid: #171d18;
+  --primary-color: #cfa96c;
+  --primary-hover: #dab87f;
+  --primary-rgb: 207, 169, 108;
+  --color-primary: #cfa96c;
+  --color-primary-hover: #dab87f;
+  --color-ring: #cfa96c;
+  --secondary-color: #c5a267;
+  --accent-color: #dec292;
+  --chart-gold-color: #e2c897;
+  --leaf-green: #8fa684;
+  --bg-color: #131814;
+  --color-app-bg: #131814;
+  --color-background: #131814;
+  --surface-1: #171d18;
+  --surface-2: #1f2620;
+  --surface-glass: rgba(23, 29, 24, 0.94);
+  --card-bg: rgba(23, 29, 24, 0.94);
+  --text-main: #f5f0e7;
+  --text-muted: #a69f90;
+  --border-color: rgba(197, 162, 103, 0.22);
+  --border-subtle: rgba(197, 162, 103, 0.12);
+  --border-strong: rgba(222, 194, 146, 0.38);
+  --top-nav-gradient: linear-gradient(180deg, #161c17 0%, #121713 100%);
+  --button-gradient: linear-gradient(180deg, #d5b278 0%, #cfa96c 100%);
+  --main-gradient: linear-gradient(180deg, #161c17 0%, #121713 100%);
+  --shadow-elevated: 0 6px 20px -8px rgba(0, 0, 0, 0.40);
+}
+
+/* --- Ambient Silk/Linen Canvas & Archival Cotton Paper Grain --- */
+html.theme-luxury:not(.dark):not(.has-wallpaper) body,
+html.theme-luxury:not(.dark):not(.has-wallpaper) .main-content-bg,
+html.theme-luxury:not(.dark):not(.has-wallpaper)[style*="--custom-page-bg"] body,
+html.theme-luxury:not(.dark):not(.has-wallpaper)[style*="--custom-page-bg"] .main-content-bg,
+html.theme-luxury:not(.dark):not(.has-wallpaper) .pos-manga-surface,
+html.theme-luxury:not(.dark):not(.has-wallpaper) .manga-dashboard-surface {
+  background-color: var(--bg-color, #f7f3ec) !important;
+  background-image:
+    radial-gradient(ellipse 66% 52% at 10% 4%, rgba(255, 255, 255, 0.90) 0%, transparent 62%),
+    radial-gradient(ellipse 58% 48% at 92% 8%, rgba(197, 162, 103, 0.14) 0%, transparent 62%),
+    radial-gradient(ellipse 72% 56% at 78% 96%, rgba(229, 220, 203, 0.56) 0%, transparent 66%),
+    linear-gradient(155deg, #fcfaf6 0%, #f7f3ec 52%, #efe8dc 100%) !important;
+  background-attachment: fixed !important;
+  transition: background-color 0.3s var(--lux-ease);
+}
+
+html.theme-luxury.dark:not(.has-wallpaper) body,
+html.theme-luxury.dark:not(.has-wallpaper) .main-content-bg,
+html.theme-luxury.dark:not(.has-wallpaper) .pos-manga-surface,
+html.theme-luxury.dark:not(.has-wallpaper) .manga-dashboard-surface {
+  background-color: #121713 !important;
+  background-image:
+    radial-gradient(ellipse 64% 52% at 10% 4%, rgba(78, 91, 71, 0.16) 0%, transparent 60%),
+    radial-gradient(ellipse 54% 46% at 92% 8%, rgba(207, 169, 108, 0.10) 0%, transparent 58%),
+    radial-gradient(ellipse 66% 52% at 54% 100%, rgba(197, 162, 103, 0.07) 0%, transparent 62%),
+    linear-gradient(160deg, #171e18 0%, #121713 56%, #0f1410 100%) !important;
+  background-attachment: fixed !important;
+  transition: background-color 0.3s var(--lux-ease);
+}
+
+html.theme-luxury:not(.has-wallpaper):not(.gpu-disabled):not(.gpu-disabled-mode) .main-content-bg::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.022;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+html.theme-luxury.dark:not(.has-wallpaper):not(.gpu-disabled):not(.gpu-disabled-mode) .main-content-bg::before {
+  opacity: 0.030;
+}
+
+/* --- Bespoke Custom Scrollbar System (2-Layer Quiet Luxury) --- */
+
+/* Layer 0: Hide native scrollbars by default across Luxury theme */
+html.theme-luxury * {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html.theme-luxury *::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* Layer 2: Floating Champagne Needle for inner scrollable panels, modals, drawers & popovers.
+   CRITICAL: scrollbar-width: auto & scrollbar-color: auto re-enable ::-webkit-scrollbar in Chromium 121+ / WebView2. */
+html.theme-luxury :is(
+  .custom-scrollbar,
+  [role="dialog"] *,
+  .lyang-portal-root .fixed.inset-0 > div *,
+  .manga-drawer *,
+  .manga-calendar-drawer *,
+  .manga-dropdown,
+  .luxury-popover-surface,
+  .dropdown-frosted-glass,
+  .custom-select-dropdown,
+  .brand-select-dropdown,
+  .unit-select-dropdown,
+  .combo-search-dropdown,
+  .active-ingredient-dropdown,
+  textarea
+) {
+  scrollbar-width: auto;
+  scrollbar-color: auto;
+}
+
+html.theme-luxury :is(
+  .custom-scrollbar,
+  [role="dialog"] *,
+  .lyang-portal-root .fixed.inset-0 > div *,
+  .manga-drawer *,
+  .manga-calendar-drawer *,
+  .manga-dropdown,
+  .luxury-popover-surface,
+  .dropdown-frosted-glass,
+  .custom-select-dropdown,
+  .brand-select-dropdown,
+  .unit-select-dropdown,
+  .combo-search-dropdown,
+  .active-ingredient-dropdown,
+  textarea
+)::-webkit-scrollbar {
+  display: block;
+  width: 9px;
+  height: 9px;
+}
+
+html.theme-luxury :is(
+  .custom-scrollbar,
+  [role="dialog"] *,
+  .lyang-portal-root .fixed.inset-0 > div *,
+  .manga-drawer *,
+  .manga-calendar-drawer *,
+  .manga-dropdown,
+  .luxury-popover-surface,
+  .dropdown-frosted-glass,
+  .custom-select-dropdown,
+  .brand-select-dropdown,
+  .unit-select-dropdown,
+  .combo-search-dropdown,
+  .active-ingredient-dropdown,
+  textarea
+)::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 4px 0;
+}
+
+html.theme-luxury :is(
+  .custom-scrollbar,
+  [role="dialog"] *,
+  .lyang-portal-root .fixed.inset-0 > div *,
+  .manga-drawer *,
+  .manga-calendar-drawer *,
+  .manga-dropdown,
+  .luxury-popover-surface,
+  .dropdown-frosted-glass,
+  .custom-select-dropdown,
+  .brand-select-dropdown,
+  .unit-select-dropdown,
+  .combo-search-dropdown,
+  .active-ingredient-dropdown,
+  textarea
+)::-webkit-scrollbar-thumb {
+  background-color: rgba(197, 162, 103, 0.42);
+  border: 2.5px solid transparent;
+  background-clip: content-box;
+  border-radius: 999px;
+  min-height: 32px;
+  min-width: 32px;
+  transition: background-color 0.18s ease, border-width 0.18s ease;
+}
+
+html.theme-luxury.dark :is(
+  .custom-scrollbar,
+  [role="dialog"] *,
+  .lyang-portal-root .fixed.inset-0 > div *,
+  .manga-drawer *,
+  .manga-calendar-drawer *,
+  .manga-dropdown,
+  .luxury-popover-surface,
+  .dropdown-frosted-glass,
+  .custom-select-dropdown,
+  .brand-select-dropdown,
+  .unit-select-dropdown,
+  .combo-search-dropdown,
+  .active-ingredient-dropdown,
+  textarea
+)::-webkit-scrollbar-thumb {
+  background-color: rgba(207, 169, 108, 0.36);
+}
+
+html.theme-luxury :is(
+  .custom-scrollbar,
+  [role="dialog"] *,
+  .lyang-portal-root .fixed.inset-0 > div *,
+  .manga-drawer *,
+  .manga-calendar-drawer *,
+  .manga-dropdown,
+  .luxury-popover-surface,
+  .dropdown-frosted-glass,
+  .custom-select-dropdown,
+  .brand-select-dropdown,
+  .unit-select-dropdown,
+  .combo-search-dropdown,
+  .active-ingredient-dropdown,
+  textarea
+)::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(165, 132, 77, 0.82);
+  border: 1.5px solid transparent;
+  background-clip: content-box;
+}
+
+html.theme-luxury.dark :is(
+  .custom-scrollbar,
+  [role="dialog"] *,
+  .lyang-portal-root .fixed.inset-0 > div *,
+  .manga-drawer *,
+  .manga-calendar-drawer *,
+  .manga-dropdown,
+  .luxury-popover-surface,
+  .dropdown-frosted-glass,
+  .custom-select-dropdown,
+  .brand-select-dropdown,
+  .unit-select-dropdown,
+  .combo-search-dropdown,
+  .active-ingredient-dropdown,
+  textarea
+)::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(222, 194, 146, 0.78);
+  border: 1.5px solid transparent;
+  background-clip: content-box;
+}
+
+html.theme-luxury :is(
+  .custom-scrollbar,
+  [role="dialog"] *,
+  .lyang-portal-root .fixed.inset-0 > div *,
+  .manga-drawer *,
+  .manga-calendar-drawer *,
+  .manga-dropdown,
+  .luxury-popover-surface,
+  .dropdown-frosted-glass,
+  .custom-select-dropdown,
+  .brand-select-dropdown,
+  .unit-select-dropdown,
+  .combo-search-dropdown,
+  .active-ingredient-dropdown,
+  textarea
+)::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Layer 0b: Hard-hide scrollbars & remove dead gutter inside POS/Purchase cart tables, sidebar & rail-controlled pages */
+html.theme-luxury :is(
+  .pos-manga-cart-frame,
+  .pos-manga-cart-frame *,
+  [data-cart-frame="true"],
+  [data-cart-frame="true"] *,
+  .no-scrollbar-on-empty,
+  .no-scrollbar,
+  .manga-left-sidebar,
+  .manga-left-sidebar *,
+  #main-content > div,
+  [data-luxury-rail-active="true"]
+) {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+  scrollbar-gutter: auto !important;
+}
+
+html.theme-luxury :is(
+  .pos-manga-cart-frame,
+  .pos-manga-cart-frame *,
+  [data-cart-frame="true"],
+  [data-cart-frame="true"] *,
+  .no-scrollbar-on-empty,
+  .no-scrollbar,
+  .manga-left-sidebar,
+  .manga-left-sidebar *,
+  #main-content > div,
+  [data-luxury-rail-active="true"]
+)::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+/* Layer 1: Interactive Floating Couture Scroll Rail (Quiet Luxury, Matte Soft-Square) */
+html.theme-luxury .luxury-custom-scroll-rail {
+  position: fixed;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%) translateX(8px);
+  z-index: 65;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 3px;
+  border-radius: 7px;
+  background-color: rgba(252, 250, 246, 0.84);
+  border: 1px solid rgba(197, 162, 103, 0.28);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 6px 18px -8px rgba(20, 25, 21, 0.14);
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+  touch-action: none;
+  transition: opacity 0.24s var(--lux-ease), transform 0.24s var(--lux-ease), border-color 0.22s var(--lux-ease), background-color 0.22s var(--lux-ease);
+}
+
+html.theme-luxury.dark .luxury-custom-scroll-rail {
+  background-color: rgba(23, 29, 24, 0.86);
+  border-color: rgba(197, 162, 103, 0.24);
+  box-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.48);
+}
+
+html.theme-luxury .luxury-custom-scroll-rail.is-visible {
+  opacity: 0.45;
+  pointer-events: auto;
+  transform: translateY(-50%) translateX(0);
+}
+
+html.theme-luxury .luxury-custom-scroll-rail.is-visible.is-active,
+html.theme-luxury .luxury-custom-scroll-rail.is-visible.is-dragging,
+html.theme-luxury .luxury-custom-scroll-rail.is-visible:hover {
+  opacity: 1;
+  border-color: rgba(197, 162, 103, 0.48);
+}
+
+html.theme-luxury.gpu-disabled-mode .luxury-custom-scroll-rail,
+html.theme-luxury.lite-eco-mode .luxury-custom-scroll-rail {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background-color: #fcfaf6;
+}
+
+html.theme-luxury.dark.gpu-disabled-mode .luxury-custom-scroll-rail,
+html.theme-luxury.dark.lite-eco-mode .luxury-custom-scroll-rail {
+  background-color: #171d18;
+}
+
+html.theme-luxury .luxury-scroll-btn {
+  width: 14px;
+  height: 14px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: #9c7c46;
+  cursor: pointer;
+  transition: background-color 0.18s var(--lux-ease), color 0.18s var(--lux-ease);
+}
+
+html.theme-luxury.dark .luxury-scroll-btn {
+  color: #dec292;
+}
+
+html.theme-luxury .luxury-scroll-btn:hover {
+  background-color: rgba(197, 162, 103, 0.16);
+  color: #1b221c;
+}
+
+html.theme-luxury.dark .luxury-scroll-btn:hover {
+  background-color: rgba(207, 169, 108, 0.18);
+  color: #f5f0e7;
+}
+
+html.theme-luxury .luxury-scroll-track {
+  position: relative;
+  width: 10px;
+  height: 84px;
+  cursor: pointer;
+  touch-action: none;
+}
+
+html.theme-luxury .luxury-scroll-spine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background-color: rgba(197, 162, 103, 0.28);
+}
+
+html.theme-luxury.dark .luxury-scroll-spine {
+  background-color: rgba(222, 194, 146, 0.22);
+}
+
+html.theme-luxury .luxury-scroll-fill {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 1.5px;
+  height: 0%;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #b59154 0%, #c5a267 60%, #dec292 100%);
+  pointer-events: none;
+}
+
+html.theme-luxury .luxury-scroll-diamond {
+  position: absolute;
+  top: 0%;
+  left: 50%;
+  width: 6.5px;
+  height: 6.5px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  border-radius: 1.5px;
+  background-color: #cfa96c;
+  border: 1px solid #1b221c;
+  box-shadow: 0 1px 4px rgba(20, 25, 21, 0.22);
+  pointer-events: none;
+  transition: transform 0.16s var(--lux-ease), background-color 0.16s var(--lux-ease);
+}
+
+html.theme-luxury.dark .luxury-scroll-diamond {
+  background-color: #dec292;
+  border-color: #171d18;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+}
+
+html.theme-luxury .luxury-custom-scroll-rail.is-dragging .luxury-scroll-diamond,
+html.theme-luxury .luxury-scroll-track:hover .luxury-scroll-diamond {
+  transform: translate(-50%, -50%) rotate(45deg) scale(1.22);
+  background-color: #dec292;
+}
+
+/* --- Quiet Luxury Typography Pairing (Plus Jakarta Sans UI + Cormorant Garamond Display) --- */
+html.theme-luxury :is(body, .main-content-bg, .lyang-portal-root) {
+  letter-spacing: -0.008em;
+  word-spacing: normal;
+  font-kerning: normal;
+  font-feature-settings: "kern" 1, "liga" 1;
+}
+
+html.theme-luxury .pos-manga-cart-table,
+html.theme-luxury .pos-manga-cart-table :is(th, td, span, div, p, input) {
+  word-spacing: normal !important;
+  letter-spacing: -0.006em !important;
+}
+
+html.theme-luxury .pos-manga-cart-table thead th {
+  word-spacing: normal !important;
+  letter-spacing: 0.01em !important;
+  padding-top: 9px !important;
+  padding-bottom: 9px !important;
+}
+
+html.theme-luxury :is(
+  .tracking-tight,
+  .tracking-tighter
+):not(#print-template *):not(.typing-practice-root *):not(.font-preview-sample *):not([class*="writing-mode"]) {
+  letter-spacing: -0.022em !important;
+}
+
+html.theme-luxury .tracking-normal:not(#print-template *):not(.typing-practice-root *):not(.font-preview-sample *):not([class*="writing-mode"]) {
+  letter-spacing: -0.012em !important;
+}
+
+html.theme-luxury .tracking-wide:not(#print-template *):not(.typing-practice-root *):not(.font-preview-sample *):not([class*="writing-mode"]) {
+  letter-spacing: -0.005em !important;
+}
+
+html.theme-luxury .tracking-wider:not(#print-template *):not(.typing-practice-root *):not(.font-preview-sample *):not([class*="writing-mode"]) {
+  letter-spacing: 0.005em !important;
+}
+
+html.theme-luxury :is(
+  .tracking-widest,
+  [class*="tracking-[0.1"],
+  [class*="tracking-[0.2"],
+  [class*="tracking-[0.3"],
+  [class*="tracking-[0.4"],
+  [class*="tracking-[0.5"]
+):not(#print-template *):not(.typing-practice-root *):not(.font-preview-sample *):not([class*="writing-mode"]) {
+  letter-spacing: 0.018em !important;
+}
+
+html.theme-luxury :is(input, textarea):not(#print-template *)::placeholder {
+  color: #968d7d !important;
+  opacity: 1;
+}
+
+html.theme-luxury.dark :is(input, textarea):not(#print-template *)::placeholder {
+  color: #7c7668 !important;
+  opacity: 1;
+}
+
+/* Editorial Serif Display Headings (preserve Be Vietnam Pro for print/typing) */
+html.theme-luxury main :is(h1, h2, h3):not(#print-template *):not(.typing-practice-root *):not(button *):not(input):not(select):not(textarea),
+html.theme-luxury [role="dialog"] :is(h1, h2, h3):not(#print-template *),
+html.theme-luxury .main-content-bg :is(h1, h2, h3):not(#print-template *):not(.typing-practice-root *):not(button *):not(input):not(select):not(textarea) {
+  font-family: var(--lux-font-display) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.018em !important;
+}
+
+/* --- Unified Editorial Atelier Title Headers (All 20+ Tabs — Open Canvas, No Box/Border) --- */
+html.theme-luxury .main-content-bg div[class*="justify-between"]:has(h1):not(:has(table)):not(:has(form)):not(#pos-root-container *):not(#purchase-root-container *):not(#print-template *):not(.typing-practice-root *):not(.typing-practice-root):not(.manga-welcome-surface *):not(.pos-manga-toolbar) {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  border-left: 3px solid #c5a267 !important;
+  border-radius: 0 !important;
+  padding: 4px 0 4px 16px !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html.theme-luxury.dark .main-content-bg div[class*="justify-between"]:has(h1):not(:has(table)):not(:has(form)):not(#pos-root-container *):not(#purchase-root-container *):not(#print-template *):not(.typing-practice-root *):not(.typing-practice-root):not(.manga-welcome-surface *):not(.pos-manga-toolbar) {
+  background: transparent !important;
+  border-left-color: #cfa96c !important;
+  box-shadow: none !important;
+}
+
+/* Remove green gradient glow on active segmented tab buttons inside page header switchers (exclude POS/Purchase toolbars) */
+html.theme-luxury:not(.dark) .main-content-bg div[class*="justify-between"]:has(h1):not(.pos-manga-toolbar):not(#pos-root-container *):not(#purchase-root-container *) button[class*="from-"]:not(:disabled),
+html.theme-luxury:not(.dark) .main-content-bg div[class*="justify-between"]:has(h1):not(.pos-manga-toolbar):not(#pos-root-container *):not(#purchase-root-container *) button.bg-primary:not(:disabled) {
+  background: #1b221c !important;
+  background-image: none !important;
+  color: #f5f0e7 !important;
+  border: 1px solid rgba(197, 162, 103, 0.34) !important;
+  border-radius: 7px !important;
+  box-shadow: 0 2px 8px -3px rgba(20, 25, 21, 0.20) !important;
+}
+
+html.theme-luxury.dark .main-content-bg div[class*="justify-between"]:has(h1):not(.pos-manga-toolbar):not(#pos-root-container *):not(#purchase-root-container *) button[class*="from-"]:not(:disabled),
+html.theme-luxury.dark .main-content-bg div[class*="justify-between"]:has(h1):not(.pos-manga-toolbar):not(#pos-root-container *):not(#purchase-root-container *) button.bg-primary:not(:disabled) {
+  background: #cfa96c !important;
+  background-image: none !important;
+  color: #141915 !important;
+  border: 1px solid rgba(222, 194, 146, 0.45) !important;
+  border-radius: 7px !important;
+  box-shadow: 0 2px 8px -4px rgba(0, 0, 0, 0.32) !important;
+}
+
+/* Selected Partner Pill in POS & Purchase Toolbars (Matte Velvet Noir / Champagne Gold, zero green gradient) */
+html.theme-luxury:not(.dark) .pos-partner-pop.manga-partner-input:is([class*="from-[#2d5016]"], [class*="from-[#8b6f47]"]) {
+  background: #1b221c !important;
+  background-image: none !important;
+  border: 1px solid rgba(197, 162, 103, 0.42) !important;
+  border-radius: 8px !important;
+  box-shadow: 0 2px 8px -3px rgba(20, 25, 21, 0.20) !important;
+  color: #f5f0e7 !important;
+}
+
+html.theme-luxury:not(.dark) .pos-partner-pop.manga-partner-input:is([class*="from-[#2d5016]"], [class*="from-[#8b6f47]"]) :is(span, p, button, div) {
+  color: #f5f0e7 !important;
+}
+
+html.theme-luxury:not(.dark) .pos-partner-pop.manga-partner-input:is([class*="from-[#2d5016]"], [class*="from-[#8b6f47]"]) svg {
+  color: #dec292 !important;
+}
+
+html.theme-luxury.dark .pos-partner-pop.manga-partner-input:is([class*="from-[#2d5016]"], [class*="from-[#8b6f47]"]) {
+  background: #cfa96c !important;
+  background-image: none !important;
+  border: 1px solid rgba(222, 194, 146, 0.50) !important;
+  border-radius: 8px !important;
+  box-shadow: 0 2px 10px -4px rgba(0, 0, 0, 0.32) !important;
+  color: #141915 !important;
+}
+
+html.theme-luxury.dark .pos-partner-pop.manga-partner-input:is([class*="from-[#2d5016]"], [class*="from-[#8b6f47]"]) :is(span, p, button, div, svg) {
+  color: #141915 !important;
+}
+
+/* POS Top-Right Order Code & Date Button (#pos-order-date-btn) — crisp, readable contrast */
+html.theme-luxury:not(.dark) #pos-order-date-btn {
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: #1b221c !important;
+}
+
+html.theme-luxury:not(.dark) #pos-order-date-btn:hover {
+  background: rgba(197, 162, 103, 0.12) !important;
+}
+
+html.theme-luxury:not(.dark) #pos-order-date-btn span.font-mono {
+  color: #1b221c !important;
+}
+
+html.theme-luxury.dark #pos-order-date-btn {
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: #f5f0e7 !important;
+}
+
+html.theme-luxury.dark #pos-order-date-btn:hover {
+  background: rgba(207, 169, 108, 0.14) !important;
+}
+
+html.theme-luxury.dark #pos-order-date-btn span.font-mono {
+  color: #dec292 !important;
+}
+
+/* Type A Header Icon (transparent, borderless, warm antique gold — matches editorial masthead) */
+html.theme-luxury .main-content-bg div[class*="justify-between"]:has(h1):not(:has(table)):not(:has(form)):not(#pos-root-container *):not(#purchase-root-container *):not(#print-template *):not(.typing-practice-root *):not(.pos-manga-toolbar) div:is(.w-10, .w-11, .w-12):is(.h-10, .h-11, .h-12):not(button) {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  border-radius: 0 !important;
+  color: #9c7c46 !important;
+  box-shadow: none !important;
+  width: auto !important;
+  height: auto !important;
+  padding: 0 2px !important;
+}
+
+html.theme-luxury.dark .main-content-bg div[class*="justify-between"]:has(h1):not(:has(table)):not(:has(form)):not(#pos-root-container *):not(#purchase-root-container *):not(#print-template *):not(.typing-practice-root *):not(.pos-manga-toolbar) div:is(.w-10, .w-11, .w-12):is(.h-10, .h-11, .h-12):not(button) {
+  background: transparent !important;
+  border: none !important;
+  color: #dec292 !important;
+}
+
+html.theme-luxury .main-content-bg div[class*="justify-between"]:has(h1):not(:has(table)):not(:has(form)):not(#pos-root-container *):not(#purchase-root-container *):not(#print-template *):not(.typing-practice-root *):not(.pos-manga-toolbar) div:is(.w-10, .w-11, .w-12):is(.h-10, .h-11, .h-12):not(button) svg {
+  color: #9c7c46 !important;
+  width: 26px !important;
+  height: 26px !important;
+}
+
+html.theme-luxury.dark .main-content-bg div[class*="justify-between"]:has(h1):not(:has(table)):not(:has(form)):not(#pos-root-container *):not(#purchase-root-container *):not(#print-template *):not(.typing-practice-root *):not(.pos-manga-toolbar) div:is(.w-10, .w-11, .w-12):is(.h-10, .h-11, .h-12):not(button) svg {
+  color: #dec292 !important;
+}
+
+/* Type B Inline Header Icon */
+html.theme-luxury .main-content-bg div[class*="justify-between"]:has(h1):not(:has(table)):not(:has(form)):not(#pos-root-container *):not(#purchase-root-container *):not(#print-template *):not(.typing-practice-root *):not(.pos-manga-toolbar) h1 > svg {
+  color: #9c7c46 !important;
+}
+
+html.theme-luxury.dark .main-content-bg div[class*="justify-between"]:has(h1):not(:has(table)):not(:has(form)):not(#pos-root-container *):not(#purchase-root-container *):not(#print-template *):not(.typing-practice-root *):not(.pos-manga-toolbar) h1 > svg {
+  color: #dec292 !important;
+}
+
+/* Page h1 Masthead (Natural Vietnamese Title Case, Tight Serif) */
+html.theme-luxury .main-content-bg div[class*="justify-between"]:has(h1):not(:has(table)):not(:has(form)):not(#pos-root-container *):not(#purchase-root-container *):not(#print-template *):not(.typing-practice-root *):not(.pos-manga-toolbar) h1 {
+  font-family: var(--lux-font-display) !important;
+  font-weight: 700 !important;
+  text-transform: none !important;
+  letter-spacing: -0.02em !important;
+  line-height: 1.15 !important;
+  color: #1b221c !important;
+}
+
+html.theme-luxury.dark .main-content-bg div[class*="justify-between"]:has(h1):not(:has(table)):not(:has(form)):not(#pos-root-container *):not(#purchase-root-container *):not(#print-template *):not(.typing-practice-root *):not(.pos-manga-toolbar) h1 {
+  color: #f5f0e7 !important;
+}
+
+/* Header Count & Brand Tag Badges */
+html.theme-luxury .main-content-bg div[class*="justify-between"]:has(h1):not(:has(table)):not(:has(form)):not(#pos-root-container *):not(#purchase-root-container *):not(#print-template *):not(.typing-practice-root *):not(.pos-manga-toolbar) h1 ~ span:is(.rounded-full, .rounded-md, [class*="bg-primary/1"]),
+html.theme-luxury .main-content-bg div[class*="justify-between"]:has(h1):not(:has(table)):not(:has(form)):not(#pos-root-container *):not(#purchase-root-container *):not(#print-template *):not(.typing-practice-root *):not(.pos-manga-toolbar) > div:first-child span:is(.rounded-md, [class*="bg-primary/1"]):not(button *) {
+  border-radius: 6px !important;
+  background-color: rgba(197, 162, 103, 0.14) !important;
+  border: 1px solid rgba(197, 162, 103, 0.32) !important;
+  color: #8c6d3b !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.005em !important;
+  box-shadow: none !important;
+}
+
+html.theme-luxury.dark .main-content-bg div[class*="justify-between"]:has(h1):not(:has(table)):not(:has(form)):not(#pos-root-container *):not(#purchase-root-container *):not(#print-template *):not(.typing-practice-root *):not(.pos-manga-toolbar) h1 ~ span:is(.rounded-full, .rounded-md, [class*="bg-primary/1"]),
+html.theme-luxury.dark .main-content-bg div[class*="justify-between"]:has(h1):not(:has(table)):not(:has(form)):not(#pos-root-container *):not(#purchase-root-container *):not(#print-template *):not(.typing-practice-root *):not(.pos-manga-toolbar) > div:first-child span:is(.rounded-md, [class*="bg-primary/1"]):not(button *) {
+  background-color: rgba(207, 169, 108, 0.14) !important;
+  border-color: rgba(222, 194, 146, 0.28) !important;
+  color: #dec292 !important;
+}
+
+/* Header Subtitle */
+html.theme-luxury .main-content-bg div[class*="justify-between"]:has(h1):not(:has(table)):not(:has(form)):not(#pos-root-container *):not(#purchase-root-container *):not(#print-template *):not(.typing-practice-root *):not(.pos-manga-toolbar) > div:first-child p {
+  color: #6b685e !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.01em !important;
+}
+
+html.theme-luxury.dark .main-content-bg div[class*="justify-between"]:has(h1):not(:has(table)):not(:has(form)):not(#pos-root-container *):not(#purchase-root-container *):not(#print-template *):not(.typing-practice-root *):not(.pos-manga-toolbar) > div:first-child p {
+  color: #a69f90 !important;
+}
+
+/* Dashboard Hero Greeting Title */
+html.theme-luxury .manga-dashboard-surface .group\/greet h2 {
+  font-family: var(--lux-font-display) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.025em !important;
+  line-height: 1.08 !important;
+  color: #1b221c !important;
+  padding-bottom: 4px;
+  border-bottom: 1.5px solid rgba(197, 162, 103, 0.36);
+}
+
+html.theme-luxury.dark .manga-dashboard-surface .group\/greet h2 {
+  color: #f5f0e7 !important;
+  border-bottom-color: rgba(222, 194, 146, 0.30);
+}
+
+/* --- B. Global Soft-Square Shape & Matte Surfaces (10px Cards · 12px Modals) --- */
+html.theme-luxury .main-content-bg :is(
+  .pos-card,
+  .bg-card,
+  [class*="bg-[var(--card-bg)]"],
+  .rounded-2xl,
+  .rounded-3xl,
+  .rounded-\[2rem\],
+  .rounded-\[1\.8rem\],
+  .rounded-\[1\.5rem\]
+):not(#pos-root-container):not(#pos-root-container *):not(#dashboard-root-container):not(#dashboard-root-container *):not(#print-template):not(#print-template *):not(button):not(a):not(input):not(select):not(textarea):not(span):not(.rounded-full):not(.manga-screensaver):not(.manga-left-sidebar *):not(.manga-mascot-logo):not(.w-2):not(.h-2):not(.w-8):not(.w-9):not(.w-10):not(.w-11):not(.w-12) {
+  border-radius: var(--lux-radius-card, 10px) !important;
+}
+
+html.theme-luxury .main-content-bg :is(
+  .pos-card,
+  .bg-card,
+  [class*="bg-[var(--card-bg)]"],
+  .bg-white.rounded-2xl,
+  .bg-white.rounded-3xl,
+  .bg-white.rounded-\[2rem\],
+  .bg-white.rounded-\[1\.8rem\],
+  .bg-white.rounded-\[1\.5rem\]
+):not(#pos-root-container):not(#pos-root-container *):not(#dashboard-root-container):not(#dashboard-root-container *):not(#print-template):not(#print-template *):not(button):not(input):not(select):not(textarea):not(.manga-left-sidebar *) {
+  background-color: rgba(252, 250, 246, 0.96) !important;
+  background-image: none !important;
+  border: 1px solid rgba(197, 162, 103, 0.28) !important;
+  border-radius: var(--lux-radius-card, 10px) !important;
+  box-shadow: 0 4px 16px -6px rgba(20, 25, 21, 0.06), 0 1px 3px rgba(20, 25, 21, 0.03) !important;
+  transition: border-color 0.22s var(--lux-ease), box-shadow 0.22s var(--lux-ease);
+}
+
+html.theme-luxury.has-wallpaper .main-content-bg :is(
+  .pos-card,
+  .bg-card,
+  [class*="bg-[var(--card-bg)]"],
+  .bg-white.rounded-2xl,
+  .bg-white.rounded-3xl,
+  .bg-white.rounded-\[2rem\],
+  .bg-white.rounded-\[1\.8rem\],
+  .bg-white.rounded-\[1\.5rem\]
+):not(#pos-root-container):not(#pos-root-container *):not(#dashboard-root-container):not(#dashboard-root-container *):not(#print-template):not(#print-template *):not(button):not(input):not(select):not(textarea):not(.manga-left-sidebar *) {
+  background-color: rgba(252, 250, 246, var(--glass-opacity, 0.62)) !important;
+  backdrop-filter: blur(var(--glass-blur, 14px)) saturate(135%) !important;
+  -webkit-backdrop-filter: blur(var(--glass-blur, 14px)) saturate(135%) !important;
+  box-shadow: 0 4px 16px -6px rgba(20, 25, 21, 0.07) !important;
+}
+
+html.theme-luxury.dark .main-content-bg :is(
+  .pos-card,
+  .bg-card,
+  [class*="bg-[var(--card-bg)]"],
+  .dark\:bg-slate-900.rounded-2xl,
+  .dark\:bg-slate-900.rounded-3xl,
+  .dark\:bg-slate-900.rounded-\[2rem\],
+  .dark\:bg-slate-950.rounded-2xl,
+  .dark\:bg-slate-950.rounded-3xl
+):not(#pos-root-container):not(#pos-root-container *):not(#dashboard-root-container):not(#dashboard-root-container *):not(#print-template):not(#print-template *):not(button):not(input):not(select):not(textarea):not(.manga-left-sidebar *) {
+  background-color: rgba(23, 29, 24, 0.94) !important;
+  background-image: none !important;
+  border: 1px solid rgba(197, 162, 103, 0.22) !important;
+  border-radius: var(--lux-radius-card, 10px) !important;
+  box-shadow: 0 6px 20px -8px rgba(0, 0, 0, 0.40) !important;
+}
+
+html.theme-luxury.dark.has-wallpaper .main-content-bg :is(
+  .pos-card,
+  .bg-card,
+  [class*="bg-[var(--card-bg)]"],
+  .dark\:bg-slate-900.rounded-2xl,
+  .dark\:bg-slate-900.rounded-3xl,
+  .dark\:bg-slate-900.rounded-\[2rem\],
+  .dark\:bg-slate-950.rounded-2xl,
+  .dark\:bg-slate-950.rounded-3xl
+):not(#pos-root-container):not(#pos-root-container *):not(#dashboard-root-container):not(#dashboard-root-container *):not(#print-template):not(#print-template *):not(button):not(input):not(select):not(textarea):not(.manga-left-sidebar *) {
+  background-color: rgba(23, 29, 24, var(--glass-opacity, 0.62)) !important;
+  backdrop-filter: blur(var(--glass-blur, 14px)) saturate(135%) !important;
+  -webkit-backdrop-filter: blur(var(--glass-blur, 14px)) saturate(135%) !important;
+  box-shadow: 0 6px 20px -8px rgba(0, 0, 0, 0.42) !important;
+}
+
+html.theme-luxury .pos-card:hover {
+  border-color: rgba(156, 124, 70, 0.44) !important;
+}
+
+html.theme-luxury.dark .pos-card:hover {
+  border-color: rgba(222, 194, 146, 0.36) !important;
+}
+
+/* Soft-Square Matte Modals & Dialogs (single hairline, feather shadow) */
+html.theme-luxury .botanical-surface,
+html.theme-luxury [role="dialog"],
+html.theme-luxury .fixed.inset-0 > div[class*="rounded-2xl"]:not(.manga-screensaver),
+html.theme-luxury .fixed.inset-0 > div[class*="rounded-3xl"]:not(.manga-screensaver),
+html.theme-luxury .fixed.inset-0 > div[class*="rounded-[2"]:not(.manga-screensaver),
+html.theme-luxury .fixed.inset-0 > div[class*="rounded-[3"]:not(.manga-screensaver) {
+  background-color: var(--lux-card-solid, #fcfaf6) !important;
+  background-image: none !important;
+  border: 1px solid rgba(197, 162, 103, 0.32) !important;
+  border-radius: var(--lux-radius-modal, 12px) !important;
+  box-shadow: 0 16px 40px -12px rgba(20, 25, 21, 0.16) !important;
+}
+
+html.theme-luxury.dark .botanical-surface,
+html.theme-luxury.dark [role="dialog"],
+html.theme-luxury.dark .fixed.inset-0 > div[class*="rounded-2xl"]:not(.manga-screensaver),
+html.theme-luxury.dark .fixed.inset-0 > div[class*="rounded-3xl"]:not(.manga-screensaver),
+html.theme-luxury.dark .fixed.inset-0 > div[class*="rounded-[2"]:not(.manga-screensaver),
+html.theme-luxury.dark .fixed.inset-0 > div[class*="rounded-[3"]:not(.manga-screensaver) {
+  background-color: #171d18 !important;
+  background-image: none !important;
+  border: 1px solid rgba(197, 162, 103, 0.24) !important;
+  box-shadow: 0 20px 48px -14px rgba(0, 0, 0, 0.58) !important;
+}
+
+html.theme-luxury [role="dialog"] :is(.rounded-2xl, .rounded-3xl, [class*="rounded-[2"]):not(button):not(input):not(select):not(textarea):not(.rounded-full) {
+  border-radius: 8px !important;
+}
+
+/* Soft Blurred Backdrop behind Modals */
+html.theme-luxury .fixed.inset-0.bg-black\/50,
+html.theme-luxury .fixed.inset-0.bg-black\/60,
+html.theme-luxury .fixed.inset-0.bg-black\/40 {
+  background-color: rgba(16, 20, 17, 0.52) !important;
+  backdrop-filter: blur(6px) !important;
+  -webkit-backdrop-filter: blur(6px) !important;
+}
+
+/* --- C. Matte Soft-Square Buttons, Watch-Clasp Switches, Subtle Diamond Sliders & Inputs --- */
+
+/* Primary CTAs: Soft-Square 8px Matte Velvet Noir / Champagne Gold */
+html.theme-luxury:not(.dark) .main-content-bg button:is(.bg-primary, .bg-\[\#2d5016\], [type="submit"]):not(:disabled),
+html.theme-luxury:not(.dark) [role="dialog"] button:is(.bg-primary, .bg-\[\#2d5016\], [type="submit"]):not(:disabled) {
+  background: #1b221c !important;
+  color: #fcfaf6 !important;
+  border: 1px solid rgba(197, 162, 103, 0.34) !important;
+  border-radius: var(--lux-radius-button, 8px) !important;
+  letter-spacing: -0.005em;
+  box-shadow: 0 2px 8px -3px rgba(20, 25, 21, 0.20) !important;
+  transition: background-color 0.2s var(--lux-ease), border-color 0.2s var(--lux-ease), color 0.2s var(--lux-ease) !important;
+}
+
+html.theme-luxury:not(.dark) .main-content-bg button:is(.bg-primary, .bg-\[\#2d5016\], [type="submit"]):not(:disabled):hover,
+html.theme-luxury:not(.dark) [role="dialog"] button:is(.bg-primary, .bg-\[\#2d5016\], [type="submit"]):not(:disabled):hover {
+  background: #a5844d !important;
+  border-color: #a5844d !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px -4px rgba(156, 124, 70, 0.28) !important;
+}
+
+html.theme-luxury.dark .main-content-bg button:is(.bg-primary, .bg-\[\#2d5016\], [type="submit"]):not(:disabled),
+html.theme-luxury.dark [role="dialog"] button:is(.bg-primary, .bg-\[\#2d5016\], [type="submit"]):not(:disabled) {
+  background: #cfa96c !important;
+  color: #141915 !important;
+  border: 1px solid rgba(222, 194, 146, 0.45) !important;
+  border-radius: var(--lux-radius-button, 8px) !important;
+  letter-spacing: -0.005em;
+  box-shadow: 0 2px 10px -4px rgba(0, 0, 0, 0.32) !important;
+  transition: background-color 0.2s var(--lux-ease), border-color 0.2s var(--lux-ease) !important;
+}
+
+html.theme-luxury.dark .main-content-bg button:is(.bg-primary, .bg-\[\#2d5016\], [type="submit"]):not(:disabled) svg,
+html.theme-luxury.dark [role="dialog"] button:is(.bg-primary, .bg-\[\#2d5016\], [type="submit"]):not(:disabled) svg {
+  color: #141915 !important;
+}
+
+html.theme-luxury.dark .main-content-bg button:is(.bg-primary, .bg-\[\#2d5016\], [type="submit"]):not(:disabled):hover,
+html.theme-luxury.dark [role="dialog"] button:is(.bg-primary, .bg-\[\#2d5016\], [type="submit"]):not(:disabled):hover {
+  background: #dab87f !important;
+  border-color: rgba(235, 212, 168, 0.65) !important;
+}
+
+html.theme-luxury .main-content-bg .manga-tabs-strip button:is(.bg-primary, .bg-\[\#2d5016\]):not(:disabled) {
+  box-shadow: none !important;
+  border-radius: 6px !important;
+}
+
+/* Secondary / Toolbar / Filter Buttons: Soft 7px Corners */
+html.theme-luxury .main-content-bg button:is(.rounded-xl, .rounded-2xl):not(.bg-primary):not(.bg-\[\#2d5016\]):not([type="submit"]):not(.rounded-full):not(.manga-left-sidebar *):not([data-bubble] *):not(.pos-manga-right-rail *) {
+  border-radius: 7px !important;
+  border-color: rgba(197, 162, 103, 0.28);
+  transition: border-color 0.2s var(--lux-ease), background-color 0.2s var(--lux-ease), color 0.2s var(--lux-ease);
+}
+
+html.theme-luxury .main-content-bg button:is(.rounded-xl, .rounded-2xl):not(.bg-primary):not(.bg-\[\#2d5016\]):not([type="submit"]):not(.rounded-full):not(:disabled):not(.manga-left-sidebar *):not([data-bubble] *):not(.pos-manga-right-rail *):hover {
+  border-color: rgba(156, 124, 70, 0.48);
+}
+
+/* Flat Watch-Clasp Luxury Toggle Switches */
+html.theme-luxury .manga-switch-track,
+html.theme-luxury [role="switch"],
+html.theme-luxury .w-9.h-5.rounded-full,
+html.theme-luxury .w-10.h-5.rounded-full,
+html.theme-luxury .w-10.h-6.rounded-full,
+html.theme-luxury .w-11.h-6.rounded-full {
+  border: 1px solid rgba(197, 162, 103, 0.45) !important;
+  background-color: #efe8dc !important;
+  box-shadow: none !important;
+  transition: background-color 0.22s var(--lux-ease), border-color 0.22s var(--lux-ease) !important;
+}
+
+html.theme-luxury.dark .manga-switch-track,
+html.theme-luxury.dark [role="switch"],
+html.theme-luxury.dark .w-9.h-5.rounded-full,
+html.theme-luxury.dark .w-10.h-5.rounded-full,
+html.theme-luxury.dark .w-10.h-6.rounded-full,
+html.theme-luxury.dark .w-11.h-6.rounded-full {
+  background-color: #202721 !important;
+  border-color: rgba(197, 162, 103, 0.34) !important;
+  box-shadow: none !important;
+}
+
+html.theme-luxury .manga-switch-track.justify-end,
+html.theme-luxury .manga-switch-track[class*="bg-emerald"],
+html.theme-luxury .manga-switch-track[class*="bg-primary"],
+html.theme-luxury [role="switch"][aria-checked="true"],
+html.theme-luxury .w-9.h-5.rounded-full.justify-end,
+html.theme-luxury .w-10.h-5.rounded-full.justify-end,
+html.theme-luxury .w-10.h-6.rounded-full.justify-end,
+html.theme-luxury .w-11.h-6.rounded-full.justify-end,
+html.theme-luxury .w-9.h-5.rounded-full[class*="bg-emerald"],
+html.theme-luxury .w-10.h-5.rounded-full[class*="bg-emerald"],
+html.theme-luxury .w-10.h-6.rounded-full[class*="bg-emerald"],
+html.theme-luxury .w-11.h-6.rounded-full[class*="bg-emerald"],
+html.theme-luxury .w-9.h-5.rounded-full[class*="bg-primary"],
+html.theme-luxury .w-10.h-5.rounded-full[class*="bg-primary"],
+html.theme-luxury .w-10.h-6.rounded-full[class*="bg-primary"],
+html.theme-luxury .w-11.h-6.rounded-full[class*="bg-primary"] {
+  background-color: #1b221c !important;
+  border-color: rgba(197, 162, 103, 0.72) !important;
+}
+
+html.theme-luxury.dark .manga-switch-track.justify-end,
+html.theme-luxury.dark .manga-switch-track[class*="bg-emerald"],
+html.theme-luxury.dark .manga-switch-track[class*="bg-primary"],
+html.theme-luxury.dark [role="switch"][aria-checked="true"],
+html.theme-luxury.dark .w-9.h-5.rounded-full.justify-end,
+html.theme-luxury.dark .w-10.h-5.rounded-full.justify-end,
+html.theme-luxury.dark .w-10.h-6.rounded-full.justify-end,
+html.theme-luxury.dark .w-11.h-6.rounded-full.justify-end,
+html.theme-luxury.dark .w-9.h-5.rounded-full[class*="bg-emerald"],
+html.theme-luxury.dark .w-10.h-5.rounded-full[class*="bg-emerald"],
+html.theme-luxury.dark .w-10.h-6.rounded-full[class*="bg-emerald"],
+html.theme-luxury.dark .w-11.h-6.rounded-full[class*="bg-emerald"],
+html.theme-luxury.dark .w-9.h-5.rounded-full[class*="bg-primary"],
+html.theme-luxury.dark .w-10.h-5.rounded-full[class*="bg-primary"],
+html.theme-luxury.dark .w-10.h-6.rounded-full[class*="bg-primary"],
+html.theme-luxury.dark .w-11.h-6.rounded-full[class*="bg-primary"] {
+  background-color: #cfa96c !important;
+  border-color: #dec292 !important;
+}
+
+html.theme-luxury .manga-switch-track > div,
+html.theme-luxury .manga-switch-track > span,
+html.theme-luxury [role="switch"] > span,
+html.theme-luxury .w-9.h-5.rounded-full > div,
+html.theme-luxury .w-10.h-5.rounded-full > div,
+html.theme-luxury .w-10.h-6.rounded-full > div,
+html.theme-luxury .w-11.h-6.rounded-full > div,
+html.theme-luxury .w-9.h-5.rounded-full > span,
+html.theme-luxury .w-10.h-5.rounded-full > span,
+html.theme-luxury .w-10.h-6.rounded-full > span,
+html.theme-luxury .w-11.h-6.rounded-full > span {
+  background-color: #fcfaf6 !important;
+  border: 1px solid rgba(197, 162, 103, 0.55) !important;
+  box-shadow: 0 1px 2px rgba(20, 25, 21, 0.12) !important;
+}
+
+html.theme-luxury .manga-switch-track.justify-end > div,
+html.theme-luxury .manga-switch-track.justify-end > span,
+html.theme-luxury [role="switch"][aria-checked="true"] > span,
+html.theme-luxury .w-9.h-5.rounded-full.justify-end > div,
+html.theme-luxury .w-10.h-5.rounded-full.justify-end > div,
+html.theme-luxury .w-10.h-6.rounded-full.justify-end > div,
+html.theme-luxury .w-11.h-6.rounded-full.justify-end > div,
+html.theme-luxury .w-9.h-5.rounded-full.justify-end > span,
+html.theme-luxury .w-10.h-5.rounded-full.justify-end > span,
+html.theme-luxury .w-10.h-6.rounded-full.justify-end > span,
+html.theme-luxury .w-11.h-6.rounded-full.justify-end > span {
+  background: #cfa96c !important;
+  border-color: #dec292 !important;
+}
+
+html.theme-luxury.dark .manga-switch-track.justify-end > div,
+html.theme-luxury.dark .manga-switch-track.justify-end > span,
+html.theme-luxury.dark [role="switch"][aria-checked="true"] > span,
+html.theme-luxury.dark .w-9.h-5.rounded-full.justify-end > div,
+html.theme-luxury.dark .w-10.h-5.rounded-full.justify-end > div,
+html.theme-luxury.dark .w-10.h-6.rounded-full.justify-end > div,
+html.theme-luxury.dark .w-11.h-6.rounded-full.justify-end > div,
+html.theme-luxury.dark .w-9.h-5.rounded-full.justify-end > span,
+html.theme-luxury.dark .w-10.h-5.rounded-full.justify-end > span,
+html.theme-luxury.dark .w-10.h-6.rounded-full.justify-end > span,
+html.theme-luxury.dark .w-11.h-6.rounded-full.justify-end > span {
+  background: #171d18 !important;
+  border-color: #171d18 !important;
+}
+
+/* Subtle Matte Diamond Range Sliders */
+html.theme-luxury input[type="range"] {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  height: 16px !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  overflow: visible !important;
+}
+
+html.theme-luxury input[type="range"]::-webkit-slider-runnable-track {
+  height: 2px;
+  border-radius: 999px;
+  background: rgba(197, 162, 103, 0.55);
+}
+
+html.theme-luxury.dark input[type="range"]::-webkit-slider-runnable-track {
+  background: rgba(222, 194, 146, 0.42);
+}
+
+html.theme-luxury input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 10px;
+  height: 10px;
+  margin-top: -4px;
+  border-radius: 2px;
+  transform: rotate(45deg);
+  background: #cfa96c;
+  border: 1px solid #1b221c;
+  box-shadow: 0 1px 4px rgba(20, 25, 21, 0.22);
+  cursor: pointer;
+  transition: transform 0.2s var(--lux-ease), background-color 0.2s var(--lux-ease);
+}
+
+html.theme-luxury input[type="range"]:hover::-webkit-slider-thumb {
+  transform: rotate(45deg) scale(1.12);
+  background: #dec292;
+}
+
+/* Fine Stationery Inputs */
+html.theme-luxury .main-content-bg :is(input[type="text"], input[type="search"], input[type="number"], input[type="date"], select, textarea):not(#print-template *):not(.bg-transparent) {
+  border-radius: var(--lux-radius-control, 6px) !important;
+  border-color: rgba(197, 162, 103, 0.30);
+}
+
+html.theme-luxury .main-content-bg :is(input[type="text"], input[type="search"], input[type="number"], input[type="date"], select, textarea):not(#print-template *):not(.bg-transparent):not(.border-none):focus {
+  border-color: #9c7c46 !important;
+  box-shadow: 0 0 0 3px rgba(197, 162, 103, 0.14) !important;
+}
+
+html.theme-luxury.dark .main-content-bg :is(input[type="text"], input[type="search"], input[type="number"], input[type="date"], select, textarea):not(#print-template *):not(.bg-transparent):not(.border-none):focus {
+  border-color: #cfa96c !important;
+  box-shadow: 0 0 0 3px rgba(207, 169, 108, 0.14) !important;
+}
+
+/* Never draw boxed focus borders/rings on seamless transparent or borderless inputs */
+html.theme-luxury :is(.main-content-bg, .lyang-portal-root, [role="dialog"]) input:is(.bg-transparent, .border-none):focus {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Global Single-Box Reset for Nested Inputs */
+html.theme-luxury .pos-manga-cart-table tbody [class*="border"] input,
+html.theme-luxury .manga-pos-expanded-panel [class*="border"] input,
+html.theme-luxury .manga-pos-expanded-panel [class*="border"] textarea,
+html.theme-luxury .manga-drawer [class*="border"] input,
+html.theme-luxury .manga-dashboard-surface [class*="border"] input,
+html.theme-luxury .manga-order-edit-modal td div[class*="rounded-xl"] input[type="number"] {
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+}
+
+/* Global Table Styling (excluding #print-template & POS ledger) */
+html.theme-luxury .main-content-bg table:not(#print-template *):not(#pos-root-container *):not(#purchase-root-container *) thead,
+html.theme-luxury .main-content-bg table:not(#print-template *):not(#pos-root-container *):not(#purchase-root-container *) thead th {
+  background-color: #efe8dc !important;
+  color: #1b221c !important;
+  border-bottom: 1px solid rgba(197, 162, 103, 0.38) !important;
+  letter-spacing: 0em;
+}
+
+html.theme-luxury.dark .main-content-bg table:not(#print-template *):not(#pos-root-container *):not(#purchase-root-container *) thead,
+html.theme-luxury.dark .main-content-bg table:not(#print-template *):not(#pos-root-container *):not(#purchase-root-container *) thead th {
+  background-color: #1f2620 !important;
+  color: #dec292 !important;
+  border-bottom: 1px solid rgba(197, 162, 103, 0.28) !important;
+}
+
+html.theme-luxury .main-content-bg table:not(#print-template *):not(#pos-root-container *) tbody tr {
+  border-bottom: 1px solid rgba(197, 162, 103, 0.14);
+}
+
+html.theme-luxury .main-content-bg table:not(#print-template *):not(#pos-root-container *) tbody tr:hover {
+  background-color: rgba(197, 162, 103, 0.07) !important;
+}
+
+html.theme-luxury.dark .main-content-bg table:not(#print-template *):not(#pos-root-container *) tbody tr:hover {
+  background-color: rgba(197, 162, 103, 0.08) !important;
+}
+
+/* --- D. Matte Velvet Noir Sidebar (Soft-Square, Calm Elevation) --- */
+html.theme-luxury .manga-left-sidebar:not(.bg-transparent) {
+  background: #181f19 !important;
+  border-right: 1px solid rgba(197, 162, 103, 0.22) !important;
+  box-shadow: 4px 0 20px -10px rgba(0, 0, 0, 0.24) !important;
+  color: #f5f0e7 !important;
+}
+
+html.theme-luxury .manga-left-sidebar .sidebar-nav-dock {
+  background: #1d241e !important;
+  background-image: none !important;
+  border: 1px solid rgba(197, 162, 103, 0.22) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 4px 16px -8px rgba(0, 0, 0, 0.28) !important;
+}
+
+html.theme-luxury .manga-left-sidebar .sidebar-nav-dock :is(a, button) {
+  border-radius: 7px !important;
+  transition: background-color 0.2s var(--lux-ease), color 0.2s var(--lux-ease), border-color 0.2s var(--lux-ease) !important;
+}
+
+html.theme-luxury .manga-left-sidebar .sidebar-nav-dock :is(a, button):not([data-nav-active="true"]) {
+  color: rgba(245, 240, 231, 0.86) !important;
+}
+
+html.theme-luxury .manga-left-sidebar .sidebar-nav-dock :is(a, button):not([data-nav-active="true"]) svg {
+  color: #d6ba88 !important;
+}
+
+html.theme-luxury .manga-left-sidebar .sidebar-nav-dock :is(a, button):not([data-nav-active="true"]):hover {
+  background-color: rgba(197, 162, 103, 0.14) !important;
+  color: #fcfaf6 !important;
+}
+
+html.theme-luxury .manga-left-sidebar [data-nav-active="true"] {
+  background: #cfa96c !important;
+  color: #141915 !important;
+  border: 1px solid rgba(222, 194, 146, 0.45) !important;
+  border-radius: 7px !important;
+  box-shadow: 0 2px 10px -4px rgba(197, 162, 103, 0.30) !important;
+}
+
+html.theme-luxury .manga-left-sidebar [data-nav-active="true"] svg,
+html.theme-luxury .manga-left-sidebar [data-nav-active="true"] span {
+  color: #141915 !important;
+  opacity: 1 !important;
+}
+
+/* Soft-Square Single-Hairline Crest Logo */
+html.theme-luxury .manga-mascot-logo,
+html.theme-luxury .manga-left-sidebar img {
+  border-radius: 10px !important;
+  border: 1px solid rgba(222, 194, 146, 0.42) !important;
+  box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.30) !important;
+}
+
+/* Velvet Noir Bottom Utility Rail */
+html.theme-luxury .manga-sidebar-cluster {
+  background: #1d241e !important;
+  background-image: none !important;
+  border: 1px solid rgba(197, 162, 103, 0.22) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 4px 16px -8px rgba(0, 0, 0, 0.28) !important;
+  color: #f5f0e7 !important;
+}
+
+html.theme-luxury .manga-sidebar-cluster button {
+  border-radius: 7px !important;
+  color: #f5f0e7 !important;
+  transition: background-color 0.2s var(--lux-ease), color 0.2s var(--lux-ease) !important;
+}
+
+html.theme-luxury .manga-sidebar-cluster button span:not(.bg-amber-500) {
+  color: #f5f0e7 !important;
+}
+
+html.theme-luxury .manga-sidebar-cluster button svg {
+  color: #d6ba88 !important;
+}
+
+html.theme-luxury .manga-sidebar-cluster button:hover {
+  background-color: rgba(197, 162, 103, 0.16) !important;
+  color: #f0dab2 !important;
+}
+
+html.theme-luxury .manga-sidebar-cluster .text-rose-300,
+html.theme-luxury .manga-sidebar-cluster .text-rose-200 {
+  color: #e29a95 !important;
+}
+
+html.theme-luxury .manga-sidebar-cluster .border-t {
+  border-top-color: rgba(197, 162, 103, 0.18) !important;
+}
+
+html.theme-luxury .manga-sidebar-cluster .bg-white\/10,
+html.theme-luxury .manga-sidebar-cluster .bg-white\/20 {
+  background-color: rgba(197, 162, 103, 0.12) !important;
+}
+
+/* Soft-Square Sidebar Flyout */
+html.theme-luxury [data-flyout="true"] .botanical-surface {
+  border-radius: 10px !important;
+  background-color: #fcfaf6 !important;
+  background-image: none !important;
+  border: 1px solid rgba(197, 162, 103, 0.30) !important;
+  box-shadow: 0 10px 28px -10px rgba(20, 25, 21, 0.16) !important;
+}
+
+html.theme-luxury.dark [data-flyout="true"] .botanical-surface {
+  background-color: #171d18 !important;
+  background-image: none !important;
+  border: 1px solid rgba(197, 162, 103, 0.24) !important;
+  box-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.52) !important;
+}
+
+html.theme-luxury [data-flyout="true"] a {
+  border-radius: 6px !important;
+}
+
+html.theme-luxury [data-flyout="true"] a:hover {
+  background-color: rgba(197, 162, 103, 0.12) !important;
+}
+
+/* --- E. Editorial Salon Dashboard (Soft-Square Flat Gallery Cards) --- */
+html.theme-luxury .manga-dashboard-surface [class*="rounded-3xl"][class*="border"],
+html.theme-luxury .manga-dashboard-surface [class*="rounded-2xl"][class*="border"],
+html.theme-luxury .manga-dashboard-surface [class*="rounded-[1"][class*="border"],
+html.theme-luxury .manga-dashboard-surface [class*="rounded-[2"][class*="border"] {
+  border-radius: 10px !important;
+  border-color: rgba(197, 162, 103, 0.26) !important;
+}
+
+/* Split merged KPI strip into 4 Calm Matte Cards */
+html.theme-luxury .manga-dashboard-surface .manga-split-outer,
+html.theme-luxury .manga-dashboard-surface .manga-split-outer[class*="rounded-"],
+html.theme-luxury .manga-dashboard-surface .manga-split-strip,
+html.theme-luxury .manga-dashboard-surface .manga-split-strip[class*="rounded-"],
+html.theme-luxury.dark .manga-dashboard-surface .manga-split-outer,
+html.theme-luxury.dark .manga-dashboard-surface .manga-split-outer[class*="rounded-"],
+html.theme-luxury.dark .manga-dashboard-surface .manga-split-strip,
+html.theme-luxury.dark .manga-dashboard-surface .manga-split-strip[class*="rounded-"] {
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  border-radius: 0 !important;
+}
+
+html.theme-luxury .manga-dashboard-surface .manga-split-outer {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 14px !important;
+}
+
+html.theme-luxury .manga-dashboard-surface .manga-split-strip {
+  gap: 14px !important;
+}
+
+html.theme-luxury .manga-dashboard-surface .manga-split-strip > * {
+  background-color: #fcfaf6 !important;
+  background-image: none !important;
+  border: 1px solid rgba(197, 162, 103, 0.26) !important;
+  border-top: 2px solid rgba(197, 162, 103, 0.65) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 4px 16px -6px rgba(20, 25, 21, 0.06), 0 1px 3px rgba(20, 25, 21, 0.03) !important;
+  transition: border-color 0.22s var(--lux-ease), box-shadow 0.22s var(--lux-ease);
+}
+
+html.theme-luxury.dark .manga-dashboard-surface .manga-split-strip > * {
+  background-color: rgba(23, 29, 24, 0.94) !important;
+  background-image: none !important;
+  border: 1px solid rgba(197, 162, 103, 0.22) !important;
+  border-top: 2px solid rgba(207, 169, 108, 0.58) !important;
+  box-shadow: 0 6px 20px -8px rgba(0, 0, 0, 0.40) !important;
+}
+
+html.theme-luxury .manga-dashboard-surface .manga-split-strip > *:hover {
+  border-color: rgba(156, 124, 70, 0.44) !important;
+  box-shadow: 0 6px 18px -6px rgba(20, 25, 21, 0.09) !important;
+}
+
+html.theme-luxury.dark .manga-dashboard-surface .manga-split-strip > *:hover {
+  border-color: rgba(222, 194, 146, 0.36) !important;
+  box-shadow: 0 8px 22px -8px rgba(0, 0, 0, 0.48) !important;
+}
+
+html.theme-luxury .manga-dashboard-surface .manga-split-strip .tabular-nums:is(.text-xl, .text-2xl, .text-3xl, .text-4xl),
+html.theme-luxury .manga-dashboard-surface .manga-split-strip [class*="font-black"]:is(.text-xl, .text-2xl, .text-3xl, .text-4xl) {
+  font-family: var(--lux-font-display) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.015em !important;
+  font-variant-numeric: tabular-nums;
+}
+
+html.theme-luxury .manga-dashboard-surface .manga-split-strip > * :is(p, span).uppercase {
+  color: #9c7c46 !important;
+  letter-spacing: 0.015em !important;
+}
+
+html.theme-luxury.dark .manga-dashboard-surface .manga-split-strip > * :is(p, span).uppercase {
+  color: #d6ba88 !important;
+}
+
+/* Matte Velvet Noir Clock Plaque (Single Hairline, No 3D Ring) */
+html.theme-luxury .manga-clock-pill {
+  background: #1b221c !important;
+  background-image: none !important;
+  border: 1px solid rgba(222, 194, 146, 0.30) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 4px 14px -6px rgba(20, 25, 21, 0.22) !important;
+  color: #f5f0e7 !important;
+}
+
+html.theme-luxury .manga-clock-pill .tabular-nums {
+  font-family: var(--lux-font-display) !important;
+  color: #dec292 !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.01em !important;
+}
+
+html.theme-luxury .manga-clock-pill .text-white {
+  color: #f5f0e7 !important;
+}
+
+html.theme-luxury .manga-clock-pill .text-amber-300,
+html.theme-luxury .manga-clock-pill .text-amber-200 {
+  color: #dec292 !important;
+}
+
+html.theme-luxury .manga-clock-pill .text-emerald-200\/90 {
+  color: rgba(245, 240, 231, 0.78) !important;
+}
+
+html.theme-luxury .manga-clock-pill .bg-white\/25 {
+  background-color: rgba(222, 194, 146, 0.28) !important;
+}
+
+/* --- F. Boutique Concierge POS (Soft-Square Flat Ledger) --- */
+html.theme-luxury .manga-page-brand {
+  border-left: 2.5px solid #c5a267 !important;
+  padding-left: 11px !important;
+  gap: 1px !important;
+}
+
+html.theme-luxury.dark .manga-page-brand {
+  border-left-color: #cfa96c !important;
+}
+
+html.theme-luxury .manga-page-brand h1 {
+  font-family: var(--lux-font-display) !important;
+  font-weight: 700 !important;
+  font-size: 1.5rem !important;
+  line-height: 1.05 !important;
+  letter-spacing: -0.02em !important;
+  font-style: normal !important;
+  transform: none !important;
+  color: #1b221c !important;
+  text-shadow: none !important;
+}
+
+html.theme-luxury.dark .manga-page-brand h1 {
+  color: #e6cfa0 !important;
+}
+
+html.theme-luxury .manga-page-brand span {
+  font-size: 10.5px !important;
+  font-style: italic !important;
+  letter-spacing: 0.005em !important;
+  text-transform: none !important;
+  color: #9c7c46 !important;
+  background: transparent !important;
+  padding: 0 !important;
+}
+
+html.theme-luxury.dark .manga-page-brand span {
+  color: rgba(222, 194, 146, 0.78) !important;
+}
+
+/* Yearly Revenue Matte Velvet Noir Plaque */
+html.theme-luxury .manga-partner-input.group\/revenue {
+  background: #1b221c !important;
+  background-image: none !important;
+  border: 1px solid rgba(197, 162, 103, 0.32) !important;
+  border-radius: 8px !important;
+  box-shadow: 0 4px 12px -6px rgba(20, 25, 21, 0.20) !important;
+}
+
+html.theme-luxury .manga-partner-input.group\/revenue p:first-child {
+  color: rgba(245, 240, 231, 0.72) !important;
+  letter-spacing: 0.015em !important;
+}
+
+html.theme-luxury .manga-partner-input.group\/revenue p:last-child {
+  font-family: var(--lux-font-display) !important;
+  font-weight: 600 !important;
+  font-size: 18px !important;
+  color: #dec292 !important;
+  font-style: normal !important;
+  text-shadow: none !important;
+  transform: none !important;
+}
+
+html.theme-luxury .manga-partner-input {
+  border-radius: 7px !important;
+  border: 1px solid rgba(197, 162, 103, 0.30) !important;
+}
+
+html.theme-luxury .pos-manga-toolbar button[class*="rounded-"],
+html.theme-luxury .pos-manga-toolbar button[class*="border"] {
+  border-radius: 6px !important;
+  border: 1px solid rgba(197, 162, 103, 0.32) !important;
+  background-image: none !important;
+  transition: background-color 0.18s var(--lux-ease), border-color 0.18s var(--lux-ease), color 0.18s var(--lux-ease), transform 0.18s var(--lux-ease) !important;
+}
+
+/* Matte Luxury hover on POS/Purchase toolbar icon buttons (removes harsh black/glossy flash) */
+html.theme-luxury:not(.dark) .pos-manga-toolbar button[class*="rounded-"]:not(:disabled):hover,
+html.theme-luxury:not(.dark) .pos-manga-toolbar button[class*="border"]:not(:disabled):hover {
+  background: #f2e8d5 !important;
+  background-color: #f2e8d5 !important;
+  background-image: none !important;
+  border-color: rgba(156, 124, 70, 0.56) !important;
+  color: #1b221c !important;
+  box-shadow: 0 3px 10px -4px rgba(20, 25, 21, 0.16) !important;
+  transform: translateY(-1px) !important;
+}
+
+html.theme-luxury:not(.dark) .pos-manga-toolbar button[class*="rounded-"]:not(:disabled):hover :is(svg, span),
+html.theme-luxury:not(.dark) .pos-manga-toolbar button[class*="border"]:not(:disabled):hover :is(svg, span) {
+  color: #1b221c !important;
+}
+
+html.theme-luxury.dark .pos-manga-toolbar button[class*="rounded-"]:not(:disabled):hover,
+html.theme-luxury.dark .pos-manga-toolbar button[class*="border"]:not(:disabled):hover {
+  background: rgba(197, 162, 103, 0.20) !important;
+  background-color: rgba(197, 162, 103, 0.20) !important;
+  background-image: none !important;
+  border-color: rgba(222, 194, 146, 0.48) !important;
+  color: #dec292 !important;
+  box-shadow: none !important;
+  transform: translateY(-1px) !important;
+}
+
+html.theme-luxury.dark .pos-manga-toolbar button[class*="rounded-"]:not(:disabled):hover :is(svg, span),
+html.theme-luxury.dark .pos-manga-toolbar button[class*="border"]:not(:disabled):hover :is(svg, span) {
+  color: #dec292 !important;
+}
+
+/* POS Ledger Frame & Matte Velvet Noir Header */
+html.theme-luxury .pos-manga-cart-frame {
+  background-color: #fcfaf6 !important;
+  border: 1px solid rgba(197, 162, 103, 0.28) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 4px 16px -6px rgba(20, 25, 21, 0.06), 0 1px 3px rgba(20, 25, 21, 0.03) !important;
+}
+
+html.theme-luxury.dark .pos-manga-cart-frame {
+  background-color: rgba(23, 29, 24, 0.94) !important;
+  border: 1px solid rgba(197, 162, 103, 0.22) !important;
+  box-shadow: 0 6px 20px -8px rgba(0, 0, 0, 0.40) !important;
+}
+
+html.theme-luxury .pos-manga-cart-table thead,
+html.theme-luxury .pos-manga-cart-table thead th {
+  background-color: #1b221c !important;
+  color: #dec292 !important;
+  letter-spacing: 0em !important;
+  border-bottom: 1px solid rgba(197, 162, 103, 0.55) !important;
+}
+
+html.theme-luxury .pos-manga-cart-table thead th svg,
+html.theme-luxury .pos-manga-cart-table thead th button {
+  color: #dec292 !important;
+  border-radius: 6px !important;
+}
+
+html.theme-luxury .pos-manga-cart-table tbody tr {
+  border-bottom: 1px solid rgba(197, 162, 103, 0.14) !important;
+}
+
+html.theme-luxury .pos-manga-cart-table tbody tr:hover {
+  background-color: rgba(197, 162, 103, 0.06) !important;
+}
+
+html.theme-luxury .pos-manga-cart-table tbody tr.pos-working-row,
+html.theme-luxury .pos-manga-cart-table tbody tr.pos-working-row:hover {
+  background-color: #f9f5ed !important;
+  border-bottom: 1px solid rgba(197, 162, 103, 0.28) !important;
+}
+
+html.theme-luxury.dark .pos-manga-cart-table tbody tr.pos-working-row,
+html.theme-luxury.dark .pos-manga-cart-table tbody tr.pos-working-row:hover {
+  background-color: #1e251f !important;
+  border-bottom: 1px solid rgba(197, 162, 103, 0.24) !important;
+}
+
+html.theme-luxury .pos-manga-cart-table tbody :is(button[class*="rounded-"], div[class*="rounded-xl"][class*="border"], div[class*="rounded-2xl"][class*="border"]) {
+  border-radius: 6px !important;
+}
+
+/* Regular/Medium weight (not bold) for Units, Unit Prices & Line Totals in Luxury theme
+   POS table has 9 cols (Product=3, Unit=4, Price=7, Total=8);
+   Purchase table has 8 cols (Product=2, Unit=3, Price=6, Total=7). */
+html.theme-luxury #pos-root-container .pos-manga-cart-table tbody :is(td:nth-child(4), td:nth-child(7), td:nth-child(8)),
+html.theme-luxury #pos-root-container .pos-manga-cart-table tbody :is(td:nth-child(4), td:nth-child(7), td:nth-child(8)) :is(div, span, input, p, button),
+html.theme-luxury #purchase-root-container .pos-manga-cart-table tbody :is(td:nth-child(3), td:nth-child(6), td:nth-child(7)),
+html.theme-luxury #purchase-root-container .pos-manga-cart-table tbody :is(td:nth-child(3), td:nth-child(6), td:nth-child(7)) :is(div, span, input, p, button),
+html.theme-luxury .pos-search-row :is(.pos-search-unit, .pos-search-price, .pos-search-cost),
+html.theme-luxury .pos-search-row :is(.pos-search-unit, .pos-search-price, .pos-search-cost) span,
+html.theme-luxury #total-amount-bubble .text-2xl,
+html.theme-luxury #total-amount-bubble .text-2xl > span {
+  font-weight: 400 !important;
+}
+
+/* Bold product names inside POS & Purchase cart tables (without bolding badges) */
+html.theme-luxury #pos-root-container .pos-manga-cart-table tbody td:nth-child(3) :is(input, span, div, a, button):not(.group\/stock):not(.group\/stock *),
+html.theme-luxury #purchase-root-container .pos-manga-cart-table tbody td:nth-child(2) :is(input, span, div, a, button):not(.group\/stock):not(.group\/stock *) {
+  font-weight: 700 !important;
+}
+
+/* Keep small helper/placeholder & badge text in product column balanced */
+html.theme-luxury #pos-root-container .pos-manga-cart-table tbody td:nth-child(3) :is(input::placeholder, .group\/stock, .group\/stock *),
+html.theme-luxury #purchase-root-container .pos-manga-cart-table tbody td:nth-child(2) :is(input::placeholder, .group\/stock, .group\/stock *) {
+  font-weight: 500 !important;
+}
+
+/* POS Bottom Matte Soft-Square Cards */
+html.theme-luxury #partner-bubble,
+html.theme-luxury #total-bubble,
+html.theme-luxury [data-bubble="total-container"] {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  gap: 10px !important;
+}
+
+html.theme-luxury .pos-manga-panel,
+html.theme-luxury #partner-card-bubble,
+html.theme-luxury #debt-card-bubble,
+html.theme-luxury #note-bubble,
+html.theme-luxury #ship-bubble,
+html.theme-luxury #cash-bubble,
+html.theme-luxury #debt-payment-bubble,
+html.theme-luxury [data-bubble="payment"] {
+  background-color: #fcfaf6 !important;
+  background-image: none !important;
+  border: 1px solid rgba(197, 162, 103, 0.28) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 4px 14px -6px rgba(20, 25, 21, 0.07) !important;
+  transition: border-color 0.2s var(--lux-ease), box-shadow 0.2s var(--lux-ease) !important;
+}
+
+html.theme-luxury.dark .pos-manga-panel,
+html.theme-luxury.dark #partner-card-bubble,
+html.theme-luxury.dark #debt-card-bubble,
+html.theme-luxury.dark #note-bubble,
+html.theme-luxury.dark #ship-bubble,
+html.theme-luxury.dark #cash-bubble,
+html.theme-luxury.dark #debt-payment-bubble,
+html.theme-luxury.dark [data-bubble="payment"] {
+  background-color: rgba(23, 29, 24, 0.94) !important;
+  background-image: none !important;
+  border: 1px solid rgba(197, 162, 103, 0.22) !important;
+  box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.42) !important;
+}
+
+html.theme-luxury #partner-card-bubble:hover,
+html.theme-luxury #debt-card-bubble:hover,
+html.theme-luxury #note-bubble:hover,
+html.theme-luxury #ship-bubble:hover,
+html.theme-luxury #cash-bubble:hover,
+html.theme-luxury #debt-payment-bubble:hover,
+html.theme-luxury [data-bubble="payment"]:hover {
+  border-color: rgba(156, 124, 70, 0.46) !important;
+}
+
+/* Matte Payment Segmented Pill */
+html.theme-luxury .manga-payment-pill {
+  background: #1b221c !important;
+  border: 1px solid rgba(197, 162, 103, 0.34) !important;
+  border-radius: 7px !important;
+  box-shadow: 0 2px 6px -2px rgba(20, 25, 21, 0.18) !important;
+}
+
+html.theme-luxury.dark .manga-payment-pill {
+  background: #cfa96c !important;
+  border-color: rgba(222, 194, 146, 0.48) !important;
+}
+
+html.theme-luxury:not(.dark) [data-bubble="payment"] button[data-payment-active="true"],
+html.theme-luxury:not(.dark) [data-bubble="payment"] button[data-payment-active="true"] svg {
+  color: #dec292 !important;
+  stroke: #dec292 !important;
+}
+
+html.theme-luxury.dark [data-bubble="payment"] button[data-payment-active="true"],
+html.theme-luxury.dark [data-bubble="payment"] button[data-payment-active="true"] svg {
+  color: #141915 !important;
+  stroke: #141915 !important;
+}
+
+/* Calm Matte Velvet Noir Receipt Plaque (#total-amount-bubble — POS & Purchase) */
+html.theme-luxury #total-amount-bubble,
+html.theme-luxury [data-bubble="total"] {
+  background: #1b221c !important;
+  background-color: #1b221c !important;
+  background-image: linear-gradient(160deg, #212a22 0%, #171d18 100%) !important;
+  border: 1px solid rgba(197, 162, 103, 0.42) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 8px 24px -8px rgba(20, 25, 21, 0.30) !important;
+  color: #f5f0e7 !important;
+  transition: border-color 0.22s var(--lux-ease), box-shadow 0.22s var(--lux-ease) !important;
+}
+
+html.theme-luxury #total-amount-bubble:hover,
+html.theme-luxury [data-bubble="total"]:hover {
+  border-color: rgba(222, 194, 146, 0.62) !important;
+  box-shadow: 0 10px 28px -8px rgba(20, 25, 21, 0.38) !important;
+}
+
+html.theme-luxury #total-amount-bubble .animate-pulse {
+  background-color: #dec292 !important;
+}
+
+html.theme-luxury #total-amount-bubble svg {
+  color: rgba(222, 194, 146, 0.12) !important;
+}
+
+html.theme-luxury #total-amount-bubble > div:first-of-type span,
+html.theme-luxury [data-bubble="total"] > div:first-of-type span,
+html.theme-luxury #total-amount-bubble:has(.border-t) span:not(.text-2xl),
+html.theme-luxury #total-amount-bubble:has(.border-t) p:not(.text-2xl) {
+  color: rgba(245, 240, 231, 0.80) !important;
+}
+
+html.theme-luxury #total-amount-bubble .text-2xl,
+html.theme-luxury #total-amount-bubble .text-2xl > span {
+  font-family: var(--lux-font-display) !important;
+  font-weight: 500 !important;
+  font-style: normal !important;
+  font-size: 32px !important;
+  letter-spacing: -0.015em !important;
+  color: #dec292 !important;
+  text-shadow: none !important;
+  transform: none !important;
+}
+
+/* Right POS Action Rail & Expanded Summary Panel */
+html.theme-luxury .manga-pos-right-rail button:is(.w-12, .w-14),
+html.theme-luxury .manga-pos-right-rail .partner-popout-trigger {
+  background-color: #fcfaf6 !important;
+  border: 1px solid rgba(197, 162, 103, 0.30) !important;
+  border-radius: 8px !important;
+  box-shadow: 0 3px 10px -4px rgba(20, 25, 21, 0.10) !important;
+  transition: border-color 0.2s var(--lux-ease), background-color 0.2s var(--lux-ease) !important;
+}
+
+html.theme-luxury.dark .manga-pos-right-rail button:is(.w-12, .w-14),
+html.theme-luxury.dark .manga-pos-right-rail .partner-popout-trigger {
+  background-color: #171d18 !important;
+  border: 1px solid rgba(197, 162, 103, 0.24) !important;
+  color: #dec292 !important;
+  box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.35) !important;
+}
+
+html.theme-luxury .manga-pos-right-rail button:is(.w-12, .w-14)[title*="In đơn"] {
+  background: #cfa96c !important;
+  color: #141915 !important;
+  border-color: rgba(222, 194, 146, 0.55) !important;
+}
+
+html.theme-luxury .manga-pos-right-rail button:is(.w-12, .w-14)[title*="In đơn"] svg {
+  color: #141915 !important;
+}
+
+html.theme-luxury .manga-pos-expanded-panel {
+  background-color: #fcfaf6 !important;
+  border: 1px solid rgba(197, 162, 103, 0.28) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 6px 20px -8px rgba(20, 25, 21, 0.10) !important;
+}
+
+html.theme-luxury.dark .manga-pos-expanded-panel {
+  background-color: #171d18 !important;
+  border: 1px solid rgba(197, 162, 103, 0.22) !important;
+  box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.42) !important;
+}
+
+html.theme-luxury .manga-pos-expanded-panel [class*="rounded-2xl"][class*="border"],
+html.theme-luxury .manga-pos-expanded-panel [class*="rounded-3xl"][class*="border"],
+html.theme-luxury .manga-pos-expanded-panel [class*="rounded-xl"][class*="border"] {
+  border-radius: 8px !important;
+  border-color: rgba(197, 162, 103, 0.24) !important;
+}
+
+html.theme-luxury .manga-scroll-down-pill {
+  background-color: #1b221c !important;
+  color: #dec292 !important;
+  border: 1px solid rgba(197, 162, 103, 0.55) !important;
+  border-radius: 999px !important;
+  box-shadow: 0 4px 14px -4px rgba(20, 25, 21, 0.26) !important;
+}
+
+/* --- G. Drawers, Calendar, Quick Search, Order Edit, Mascot, Audit, Dropdowns, Toasts & Welcome --- */
+
+/* Slide-Over Drawers & Calendar Drawer */
+html.theme-luxury .manga-drawer,
+html.theme-luxury .manga-calendar-drawer {
+  background-color: #f7f3ec !important;
+  border-left: 1px solid rgba(197, 162, 103, 0.30) !important;
+  box-shadow: -8px 0 28px -10px rgba(20, 25, 21, 0.16) !important;
+}
+
+html.theme-luxury.dark .manga-drawer,
+html.theme-luxury.dark .manga-calendar-drawer {
+  background-color: #141915 !important;
+  border-left: 1px solid rgba(197, 162, 103, 0.24) !important;
+  box-shadow: -10px 0 32px -10px rgba(0, 0, 0, 0.52) !important;
+}
+
+html.theme-luxury .manga-drawer > div:first-child {
+  background-color: #1b221c !important;
+  color: #dec292 !important;
+  border-bottom: 1px solid rgba(197, 162, 103, 0.32) !important;
+}
+
+html.theme-luxury .manga-drawer [class*="rounded-2xl"][class*="border"],
+html.theme-luxury .manga-drawer [class*="rounded-3xl"][class*="border"],
+html.theme-luxury .manga-calendar-drawer .manga-cal-card,
+html.theme-luxury .manga-calendar-drawer .manga-cal-nav,
+html.theme-luxury .manga-calendar-drawer .manga-cal-grid,
+html.theme-luxury .manga-calendar-drawer .manga-cal-subbox {
+  background-color: #fcfaf6 !important;
+  border: 1px solid rgba(197, 162, 103, 0.26) !important;
+  border-radius: 10px !important;
+}
+
+html.theme-luxury.dark .manga-drawer [class*="rounded-2xl"][class*="border"],
+html.theme-luxury.dark .manga-drawer [class*="rounded-3xl"][class*="border"],
+html.theme-luxury.dark .manga-calendar-drawer .manga-cal-card,
+html.theme-luxury.dark .manga-calendar-drawer .manga-cal-nav,
+html.theme-luxury.dark .manga-calendar-drawer .manga-cal-grid,
+html.theme-luxury.dark .manga-calendar-drawer .manga-cal-subbox {
+  background-color: #171d18 !important;
+  border: 1px solid rgba(197, 162, 103, 0.22) !important;
+}
+
+html.theme-luxury .manga-calendar-drawer .manga-cal-cell {
+  border-radius: 7px !important;
+}
+
+html.theme-luxury .manga-calendar-drawer .manga-cal-today {
+  background-color: #efe8dc !important;
+  border: 1px solid #a5844d !important;
+}
+
+html.theme-luxury.dark .manga-calendar-drawer .manga-cal-today {
+  background-color: #242b24 !important;
+  border: 1px solid #cfa96c !important;
+}
+
+html.theme-luxury .manga-calendar-drawer .manga-cal-selected,
+html.theme-luxury .manga-calendar-drawer .manga-cal-primary-btn {
+  background: #cfa96c !important;
+  color: #141915 !important;
+  border: 1px solid rgba(222, 194, 146, 0.55) !important;
+}
+
+html.theme-luxury .manga-calendar-drawer .manga-cal-selected * {
+  color: #141915 !important;
+}
+
+/* Quick Search, Order Edit, Mascot, Audit & AI Modals (Flat Soft-Square 12px) */
+html.theme-luxury :is(.manga-quick-search-modal, .manga-order-edit-modal, .manga-ai-modal, .manga-mascot-popover, .manga-audit-popout) {
+  border-radius: 12px !important;
+  background-color: #fcfaf6 !important;
+  background-image: none !important;
+  border: 1px solid rgba(197, 162, 103, 0.30) !important;
+  box-shadow: 0 16px 40px -12px rgba(20, 25, 21, 0.16) !important;
+}
+
+html.theme-luxury.dark :is(.manga-quick-search-modal, .manga-order-edit-modal, .manga-ai-modal, .manga-mascot-popover, .manga-audit-popout) {
+  background-color: #171d18 !important;
+  background-image: none !important;
+  border: 1px solid rgba(197, 162, 103, 0.24) !important;
+  box-shadow: 0 20px 48px -14px rgba(0, 0, 0, 0.58) !important;
+}
+
+html.theme-luxury :is(.manga-quick-search-modal, .manga-order-edit-modal, .manga-mascot-popover, .manga-audit-popout) > div:first-child {
+  background-color: #f3ede2 !important;
+  border-bottom: 1px solid rgba(197, 162, 103, 0.26) !important;
+}
+
+html.theme-luxury.dark :is(.manga-quick-search-modal, .manga-order-edit-modal, .manga-mascot-popover, .manga-audit-popout) > div:first-child {
+  background-color: #1e251f !important;
+  border-bottom: 1px solid rgba(197, 162, 103, 0.20) !important;
+}
+
+html.theme-luxury .manga-quick-search-modal button,
+html.theme-luxury .manga-mascot-popover .manga-mascot-card,
+html.theme-luxury .manga-audit-popout .rounded-xl,
+html.theme-luxury .manga-audit-popout .rounded-2xl {
+  border-radius: 7px !important;
+  border-color: rgba(197, 162, 103, 0.26) !important;
+}
+
+html.theme-luxury .manga-quick-search-modal button:hover,
+html.theme-luxury .manga-mascot-popover .manga-mascot-card[data-selected="true"] {
+  background-color: rgba(197, 162, 103, 0.14) !important;
+  border-color: rgba(156, 124, 70, 0.50) !important;
+}
+
+html.theme-luxury .manga-order-edit-modal table thead {
+  background-color: #1b221c !important;
+  color: #dec292 !important;
+}
+
+/* Folio Dropdowns */
+html.theme-luxury .manga-dropdown,
+html.theme-luxury .dropdown-frosted-glass {
+  background-color: #fcfaf6 !important;
+  background-image: none !important;
+  border: 1px solid rgba(197, 162, 103, 0.30) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 10px 28px -10px rgba(20, 25, 21, 0.16) !important;
+  backdrop-filter: blur(12px) !important;
+}
+
+html.theme-luxury.dark .manga-dropdown,
+html.theme-luxury.dark .dropdown-frosted-glass {
+  background-color: rgba(23, 29, 24, 0.98) !important;
+  background-image: none !important;
+  border: 1px solid rgba(197, 162, 103, 0.24) !important;
+  box-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.52) !important;
+}
+
+/* Matte Notification Toasts */
+html.theme-luxury .pos-manga-toast,
+html.theme-luxury .lyang-hot-toast {
+  background-color: #fcfaf6 !important;
+  border: 1px solid rgba(197, 162, 103, 0.30) !important;
+  border-left: 3px solid #c5a267 !important;
+  border-radius: 10px !important;
+  box-shadow: 0 10px 28px -10px rgba(20, 25, 21, 0.16) !important;
+  color: #1b221c !important;
+}
+
+html.theme-luxury.dark .pos-manga-toast,
+html.theme-luxury.dark .lyang-hot-toast {
+  background-color: #171d18 !important;
+  border: 1px solid rgba(197, 162, 103, 0.24) !important;
+  border-left: 3px solid #cfa96c !important;
+  box-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.52) !important;
+  color: #f5f0e7 !important;
+}
+
+html.theme-luxury .pos-manga-toast[data-toast-type="success"],
+html.theme-luxury .lyang-hot-toast.lyang-toast-success {
+  border-left-color: #4e5b47 !important;
+}
+
+html.theme-luxury .pos-manga-toast[data-toast-type="error"],
+html.theme-luxury .lyang-hot-toast.lyang-toast-error {
+  border-left-color: #7a2c2b !important;
+}
+
+html.theme-luxury .page-transition-sweep::after {
+  background: linear-gradient(90deg, transparent 0%, #dec292 40%, #c5a267 70%, transparent 100%) !important;
+  box-shadow: none;
+}
+
+/* L'Amour Invitation Welcome Screen (Calm Matte 12px) */
+html.theme-luxury .manga-welcome-surface {
+  background-color: #f7f3ec !important;
+  background-image: linear-gradient(180deg, #f9f6f0 0%, #f3ede2 100%) !important;
+}
+
+html.theme-luxury.dark .manga-welcome-surface {
+  background-color: #131814 !important;
+  background-image: linear-gradient(180deg, #161c17 0%, #111612 100%) !important;
+}
+
+html.theme-luxury .manga-welcome-surface .manga-hero-card,
+html.theme-luxury .manga-welcome-surface .manga-auth-card {
+  background-color: #fcfaf6 !important;
+  background-image: none !important;
+  border: 1px solid rgba(197, 162, 103, 0.34) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 16px 40px -12px rgba(20, 25, 21, 0.14) !important;
+}
+
+html.theme-luxury.dark .manga-welcome-surface .manga-hero-card,
+html.theme-luxury.dark .manga-welcome-surface .manga-auth-card {
+  background-color: #171d18 !important;
+  background-image: none !important;
+  border: 1px solid rgba(197, 162, 103, 0.26) !important;
+  box-shadow: 0 20px 48px -14px rgba(0, 0, 0, 0.56) !important;
+}
+
+html.theme-luxury .manga-welcome-surface .manga-brand-wordmark {
+  font-family: var(--lux-font-display) !important;
+  font-style: italic !important;
+  font-weight: 600 !important;
+  background: linear-gradient(135deg, #9c7c46 0%, #c5a267 55%, #7a5c2e 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+}
+
+html.theme-luxury.dark .manga-welcome-surface .manga-brand-wordmark {
+  background: linear-gradient(135deg, #ebd6aa 0%, #dec292 50%, #c5a267 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+}
+
+html.theme-luxury .manga-welcome-surface .manga-greeting-pill {
+  background-color: #1b221c !important;
+  color: #dec292 !important;
+  border: 1px solid rgba(197, 162, 103, 0.36) !important;
+  letter-spacing: 0.015em !important;
+}
+
+html.theme-luxury .manga-welcome-surface .manga-feature-chip {
+  border-radius: 7px !important;
+  border: 1px solid rgba(197, 162, 103, 0.28) !important;
+}
+
+/* --- Cart Stock & Status Badges (Quiet Luxury Soft-Square Matte) --- */
+html.theme-luxury :is(.pos-manga-cart-table .group\/stock, .pos-search-stock):not([style*="background-color"]) {
+  border-radius: 6px !important;
+  border-width: 1px !important;
+  border-style: solid !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  letter-spacing: 0em !important;
+  font-weight: 700 !important;
+}
+
+/* In-stock (Olive Sage) */
+html.theme-luxury:not(.dark) :is(.pos-manga-cart-table .group\/stock, .pos-search-stock):is([class*="#2d5016"], [class*="emerald-"]):not([style*="background-color"]) {
+  background-color: #eef2ea !important;
+  border-color: rgba(78, 91, 71, 0.34) !important;
+  color: #364530 !important;
+}
+
+html.theme-luxury.dark :is(.pos-manga-cart-table .group\/stock, .pos-search-stock):is([class*="#2d5016"], [class*="emerald-"]):not([style*="background-color"]) {
+  background-color: rgba(78, 91, 71, 0.28) !important;
+  border-color: rgba(143, 166, 132, 0.36) !important;
+  color: #cfe0c6 !important;
+}
+
+/* Low-stock (Antique Champagne Amber) */
+html.theme-luxury:not(.dark) :is(.pos-manga-cart-table .group\/stock, .pos-search-stock)[class*="amber-"]:not([style*="background-color"]) {
+  background-color: #fbf3e2 !important;
+  border-color: rgba(197, 162, 103, 0.52) !important;
+  color: #845d24 !important;
+}
+
+html.theme-luxury.dark :is(.pos-manga-cart-table .group\/stock, .pos-search-stock)[class*="amber-"]:not([style*="background-color"]) {
+  background-color: rgba(197, 162, 103, 0.20) !important;
+  border-color: rgba(222, 194, 146, 0.38) !important;
+  color: #ebd09e !important;
+}
+
+/* Out-of-stock (Wax Crimson) */
+html.theme-luxury:not(.dark) :is(.pos-manga-cart-table .group\/stock, .pos-search-stock)[class*="rose-"]:not([style*="background-color"]) {
+  background-color: #faeeed !important;
+  border-color: rgba(122, 44, 43, 0.36) !important;
+  color: #7a2c2b !important;
+}
+
+html.theme-luxury.dark :is(.pos-manga-cart-table .group\/stock, .pos-search-stock)[class*="rose-"]:not([style*="background-color"]) {
+  background-color: rgba(122, 44, 43, 0.32) !important;
+  border-color: rgba(217, 132, 127, 0.38) !important;
+  color: #f2b6b1 !important;
+}
+
+/* Inherit clean semantic color across inner icon, divider & accounting stock count */
+html.theme-luxury :is(.pos-manga-cart-table .group\/stock, .pos-search-stock):not([style*="color"]) :is(*, svg) {
+  color: inherit !important;
+  border-color: currentColor;
+}
+
+html.theme-luxury .pos-manga-cart-table .group\/stock span.w-px {
+  background-color: currentColor !important;
+  opacity: 0.28 !important;
+}
+
+/* Other cart badges (COMBO, Đã mua, shortage/low-stock, AI scanned, price warnings) */
+html.theme-luxury .pos-manga-cart-table tbody :is(button, span, div):is(.rounded-full, .rounded-md):not(.rounded-xl):not(.w-5):not(.h-5):not(.w-7):not(.h-7):not([style*="background-color"]):not(.group\/stock) {
+  border-radius: 6px !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  border-width: 1px !important;
+}
+
+html.theme-luxury:not(.dark) .pos-manga-cart-table tbody :is(button, span, div):is(.rounded-full, .rounded-md):is([class*="amber-"], [class*="#8b6f47"], [class*="#d97706"]):not([style*="background-color"]):not(.group\/stock) {
+  background-color: #fbf3e2 !important;
+  border-color: rgba(197, 162, 103, 0.45) !important;
+  color: #845d24 !important;
+}
+
+html.theme-luxury.dark .pos-manga-cart-table tbody :is(button, span, div):is(.rounded-full, .rounded-md):is([class*="amber-"], [class*="#8b6f47"], [class*="#d97706"]):not([style*="background-color"]):not(.group\/stock) {
+  background-color: rgba(197, 162, 103, 0.18) !important;
+  border-color: rgba(222, 194, 146, 0.34) !important;
+  color: #ebd09e !important;
+}
+
+html.theme-luxury:not(.dark) .pos-manga-cart-table tbody :is(button, span, div):is(.rounded-full, .rounded-md):is([class*="rose-"], [class*="orange-"]):not([style*="background-color"]):not(.group\/stock) {
+  background-color: #faeeed !important;
+  border-color: rgba(122, 44, 43, 0.34) !important;
+  color: #7a2c2b !important;
+}
+
+html.theme-luxury.dark .pos-manga-cart-table tbody :is(button, span, div):is(.rounded-full, .rounded-md):is([class*="rose-"], [class*="orange-"]):not([style*="background-color"]):not(.group\/stock) {
+  background-color: rgba(122, 44, 43, 0.30) !important;
+  border-color: rgba(217, 132, 127, 0.36) !important;
+  color: #f2b6b1 !important;
+}
+
+html.theme-luxury:not(.dark) .pos-manga-cart-table tbody :is(button, span, div):is(.rounded-full, .rounded-md):is([class*="emerald-"], [class*="#2d5016"], [class*="bg-primary/1"]):not([style*="background-color"]):not(.group\/stock) {
+  background-color: #eef2ea !important;
+  border-color: rgba(78, 91, 71, 0.32) !important;
+  color: #364530 !important;
+}
+
+html.theme-luxury.dark .pos-manga-cart-table tbody :is(button, span, div):is(.rounded-full, .rounded-md):is([class*="emerald-"], [class*="#2d5016"], [class*="bg-primary/1"]):not([style*="background-color"]):not(.group\/stock) {
+  background-color: rgba(78, 91, 71, 0.28) !important;
+  border-color: rgba(143, 166, 132, 0.34) !important;
+  color: #cfe0c6 !important;
+}
+
+/* --- Partner & Product Search Dropdowns (POS + Purchase) --- */
+html.theme-luxury:not(.dark) :is(
+  #pos-partner-dropdown .manga-dropdown,
+  #pos-product-dropdown .manga-dropdown,
+  [id*="product-dropdown"] .manga-dropdown,
+  .dropdown-premium,
+  .pos-manga-surface .frosted-glass.fixed,
+  .lyang-portal-root .frosted-glass.fixed
+) {
+  background-color: #fcfaf6 !important;
+  background-image: none !important;
+  border: 1px solid rgba(197, 162, 103, 0.32) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 12px 32px -10px rgba(20, 25, 21, 0.16) !important;
+  color: #1f2420 !important;
+}
+
+html.theme-luxury.dark :is(
+  #pos-partner-dropdown .manga-dropdown,
+  #pos-product-dropdown .manga-dropdown,
+  [id*="product-dropdown"] .manga-dropdown,
+  .dropdown-premium,
+  .pos-manga-surface .frosted-glass.fixed,
+  .lyang-portal-root .frosted-glass.fixed
+) {
+  background-color: #171d18 !important;
+  background-image: none !important;
+  border: 1px solid rgba(197, 162, 103, 0.24) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 16px 38px -10px rgba(0, 0, 0, 0.56) !important;
+  color: #f5f0e7 !important;
+}
+
+/* POS Partner & Product Search Rows */
+html.theme-luxury .pos-search-row {
+  border-radius: 8px !important;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+html.theme-luxury .pos-search-row .pos-search-avatar {
+  background-color: #f3ede2 !important;
+  border: 1px solid rgba(197, 162, 103, 0.28) !important;
+  border-radius: 8px !important;
+  color: #8c6d3b !important;
+}
+
+html.theme-luxury.dark .pos-search-row .pos-search-avatar {
+  background-color: #212822 !important;
+  border-color: rgba(222, 194, 146, 0.24) !important;
+  color: #dec292 !important;
+}
+
+html.theme-luxury .pos-search-row:not(.is-active):not(.is-selected) .pos-search-title {
+  color: #1b221c !important;
+  letter-spacing: -0.015em !important;
+}
+
+html.theme-luxury.dark .pos-search-row:not(.is-active):not(.is-selected) .pos-search-title {
+  color: #f5f0e7 !important;
+}
+
+html.theme-luxury .pos-search-row .pos-search-sub,
+html.theme-luxury .pos-search-row .pos-search-cost {
+  color: #6e6a60 !important;
+}
+
+html.theme-luxury.dark .pos-search-row .pos-search-sub,
+html.theme-luxury.dark .pos-search-row .pos-search-cost {
+  color: #a69f90 !important;
+}
+
+html.theme-luxury .pos-search-row .pos-search-code,
+html.theme-luxury .pos-search-row .pos-search-unit {
+  background-color: #f2ece1 !important;
+  border: 1px solid rgba(197, 162, 103, 0.22) !important;
+  border-radius: 5px !important;
+  color: #7a684a !important;
+  letter-spacing: 0em !important;
+}
+
+html.theme-luxury.dark .pos-search-row .pos-search-code,
+html.theme-luxury.dark .pos-search-row .pos-search-unit {
+  background-color: rgba(197, 162, 103, 0.12) !important;
+  border-color: rgba(222, 194, 146, 0.22) !important;
+  color: #d4bf96 !important;
+}
+
+/* Search Badges (KH, NCC, KH & NCC, Debt Status, COMBO, Last Purchase) */
+html.theme-luxury .pos-search-row .pos-search-badge {
+  border-radius: 5px !important;
+  border-width: 1px !important;
+  letter-spacing: 0em !important;
+}
+
+html.theme-luxury:not(.dark) .pos-search-row .pos-search-badge[class*="emerald-"] {
+  background-color: #eef2ea !important;
+  border-color: rgba(78, 91, 71, 0.32) !important;
+  color: #364530 !important;
+}
+
+html.theme-luxury.dark .pos-search-row .pos-search-badge[class*="emerald-"] {
+  background-color: rgba(78, 91, 71, 0.28) !important;
+  border-color: rgba(143, 166, 132, 0.34) !important;
+  color: #cfe0c6 !important;
+}
+
+html.theme-luxury:not(.dark) .pos-search-row .pos-search-badge[class*="amber-"] {
+  background-color: #fbf3e2 !important;
+  border-color: rgba(197, 162, 103, 0.48) !important;
+  color: #845d24 !important;
+}
+
+html.theme-luxury.dark .pos-search-row .pos-search-badge[class*="amber-"] {
+  background-color: rgba(197, 162, 103, 0.20) !important;
+  border-color: rgba(222, 194, 146, 0.34) !important;
+  color: #ebd09e !important;
+}
+
+html.theme-luxury:not(.dark) .pos-search-row .pos-search-badge[class*="rose-"] {
+  background-color: #faeeed !important;
+  border-color: rgba(122, 44, 43, 0.34) !important;
+  color: #7a2c2b !important;
+}
+
+html.theme-luxury.dark .pos-search-row .pos-search-badge[class*="rose-"] {
+  background-color: rgba(122, 44, 43, 0.30) !important;
+  border-color: rgba(217, 132, 127, 0.36) !important;
+  color: #f2b6b1 !important;
+}
+
+html.theme-luxury:not(.dark) .pos-search-row .pos-search-badge:is([class*="sky-"], [class*="indigo-"]) {
+  background-color: #f3efe6 !important;
+  border-color: rgba(140, 109, 59, 0.28) !important;
+  color: #6b5d47 !important;
+}
+
+html.theme-luxury.dark .pos-search-row .pos-search-badge:is([class*="sky-"], [class*="indigo-"]) {
+  background-color: rgba(197, 162, 103, 0.14) !important;
+  border-color: rgba(222, 194, 146, 0.26) !important;
+  color: #d6c5a3 !important;
+}
+
+/* Product inline badges (COMBO & Last Purchase inside ProductSearchItem) */
+html.theme-luxury:not(.dark) .pos-search-row span[class*="amber-"] {
+  border-radius: 5px !important;
+  background-color: #fbf3e2 !important;
+  border-color: rgba(197, 162, 103, 0.45) !important;
+  color: #845d24 !important;
+}
+
+html.theme-luxury.dark .pos-search-row span[class*="amber-"] {
+  border-radius: 5px !important;
+  background-color: rgba(197, 162, 103, 0.18) !important;
+  border-color: rgba(222, 194, 146, 0.34) !important;
+  color: #ebd09e !important;
+}
+
+html.theme-luxury:not(.dark) .pos-search-row span[class*="indigo-"] {
+  border-radius: 5px !important;
+  background-color: #f3efe6 !important;
+  border-color: rgba(140, 109, 59, 0.28) !important;
+  color: #6b5d47 !important;
+}
+
+html.theme-luxury.dark .pos-search-row span[class*="indigo-"] {
+  border-radius: 5px !important;
+  background-color: rgba(197, 162, 103, 0.14) !important;
+  border-color: rgba(222, 194, 146, 0.26) !important;
+  color: #d6c5a3 !important;
+}
+
+/* Semantic Price Colors in Partner & Product Rows (inactive only — active overrides below) */
+html.theme-luxury:not(.dark) .pos-search-row:not(.is-active) .pos-search-price[class*="rose-"] { color: #8c2f2e !important; }
+html.theme-luxury.dark .pos-search-row:not(.is-active) .pos-search-price[class*="rose-"] { color: #f0b3ae !important; }
+html.theme-luxury:not(.dark) .pos-search-row:not(.is-active) .pos-search-price[class*="amber-"] { color: #8e6524 !important; }
+html.theme-luxury.dark .pos-search-row:not(.is-active) .pos-search-price[class*="amber-"] { color: #e8c682 !important; }
+html.theme-luxury:not(.dark) .pos-search-row:not(.is-active) .pos-search-price[class*="emerald-"] { color: #3c4e36 !important; }
+html.theme-luxury.dark .pos-search-row:not(.is-active) .pos-search-price[class*="emerald-"] { color: #b4cca8 !important; }
+html.theme-luxury:not(.dark) .pos-search-row:not(.is-active) .pos-search-price[class*="slate-"] { color: #1b221c !important; }
+html.theme-luxury.dark .pos-search-row:not(.is-active) .pos-search-price:is([class*="slate-"], [class*="dark:text-white"]) { color: #e6cfa0 !important; }
+
+/* Eliminate white→dark transition flash on stock/code/unit badges when arrow-navigating */
+html.theme-luxury .pos-search-row,
+html.theme-luxury .pos-search-row :is(.pos-search-stock, .group\/stock, .pos-search-code, .pos-search-unit, .pos-search-title, .pos-search-price, .pos-search-cost, .pos-search-badge, .pos-search-avatar, .pos-search-enter),
+html.theme-luxury .pos-search-row :is(.pos-search-stock, .group\/stock) :is(svg, span) {
+  transition: none !important;
+}
+
+/* Active Search Row — Rich Velvet Noir & Champagne Gold */
+html.theme-luxury .pos-search-row.is-active,
+html.theme-luxury .custom-select-dropdown .pos-search-row.is-selected {
+  background: linear-gradient(135deg, #1b221c 0%, #242d26 100%) !important;
+  border-color: rgba(197, 162, 103, 0.58) !important;
+  box-shadow: 0 8px 20px -8px rgba(20, 25, 21, 0.34), inset 0 1px 0 rgba(222, 194, 146, 0.16) !important;
+  color: #faf6ef !important;
+}
+
+html.theme-luxury.dark .pos-search-row.is-active,
+html.theme-luxury.dark .custom-select-dropdown .pos-search-row.is-selected {
+  background: linear-gradient(135deg, #2d372e 0%, #1f2620 100%) !important;
+  border-color: rgba(222, 194, 146, 0.52) !important;
+  box-shadow: 0 8px 22px -8px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(222, 194, 146, 0.22) !important;
+  color: #faf6ef !important;
+}
+
+html.theme-luxury .custom-select-dropdown .pos-search-row.is-selected:hover {
+  background: linear-gradient(135deg, #242d26 0%, #2c372e 100%) !important;
+  color: #faf6ef !important;
+}
+
+html.theme-luxury .pos-search-row.is-active .pos-search-accent {
+  background: #dec292 !important;
+  width: 3px !important;
+}
+
+html.theme-luxury .pos-search-row.is-active .pos-search-title,
+html.theme-luxury .pos-search-row.is-active .pos-search-title *,
+html.theme-luxury .custom-select-dropdown .pos-search-row.is-selected .pos-search-title,
+html.theme-luxury .custom-select-dropdown .pos-search-row.is-selected .pos-search-title *,
+html.theme-luxury .custom-select-dropdown .pos-search-row.is-selected svg {
+  color: #faf6ef !important;
+  opacity: 1 !important;
+}
+
+html.theme-luxury .custom-select-dropdown .pos-search-row.is-selected > svg {
+  color: #dec292 !important;
+}
+
+html.theme-luxury .pos-search-row.is-active .pos-search-price,
+html.theme-luxury .pos-search-row.is-active .pos-search-price * {
+  color: #f0d49f !important;
+}
+
+html.theme-luxury .pos-search-row.is-active .pos-search-price[class*="rose-"],
+html.theme-luxury .pos-search-row.is-active .pos-search-price[class*="rose-"] * {
+  color: #f4a8a2 !important;
+}
+
+html.theme-luxury .pos-search-row.is-active .pos-search-price[class*="amber-"],
+html.theme-luxury .pos-search-row.is-active .pos-search-price[class*="amber-"] * {
+  color: #f0cd82 !important;
+}
+
+html.theme-luxury .pos-search-row.is-active .pos-search-price[class*="emerald-"],
+html.theme-luxury .pos-search-row.is-active .pos-search-price[class*="emerald-"] * {
+  color: #c5dfb7 !important;
+}
+
+html.theme-luxury .pos-search-row.is-active :is(.pos-search-cost, .pos-search-subtitle, .pos-search-meta, [class*="text-slate-"], [class*="text-muted"], .italic) {
+  color: rgba(245, 240, 231, 0.78) !important;
+}
+
+/* Override any :not(.dark) cream stock/code/unit badges inside active Velvet Noir row */
+html.theme-luxury:not(.dark) .pos-search-row.is-active :is(.pos-search-code, .pos-search-unit, .pos-search-stock, .group\/stock):not([style*="color"]),
+html.theme-luxury:not(.dark) .pos-search-row.is-active :is(.pos-search-stock, .group\/stock):is([class*="#2d5016"], [class*="emerald-"], [class*="amber-"], [class*="rose-"]):not([style*="background-color"]),
+html.theme-luxury.dark .pos-search-row.is-active :is(.pos-search-code, .pos-search-unit, .pos-search-stock, .group\/stock):not([style*="color"]),
+html.theme-luxury.dark .pos-search-row.is-active :is(.pos-search-stock, .group\/stock):is([class*="#2d5016"], [class*="emerald-"], [class*="amber-"], [class*="rose-"]):not([style*="background-color"]) {
+  background: rgba(197, 162, 103, 0.20) !important;
+  background-color: rgba(197, 162, 103, 0.20) !important;
+  background-image: none !important;
+  border: 1px solid rgba(222, 194, 146, 0.42) !important;
+  border-radius: 5px !important;
+  color: #f5e5c4 !important;
+}
+
+html.theme-luxury:not(.dark) .pos-search-row.is-active :is(.pos-search-stock, .group\/stock) :is(svg, span),
+html.theme-luxury.dark .pos-search-row.is-active :is(.pos-search-stock, .group\/stock) :is(svg, span) {
+  color: #f5e5c4 !important;
+}
+
+html.theme-luxury:not(.dark) .pos-search-row.is-active span[class*="amber-"],
+html.theme-luxury:not(.dark) .pos-search-row.is-active span[class*="indigo-"] {
+  background: rgba(197, 162, 103, 0.20) !important;
+  border-color: rgba(222, 194, 146, 0.36) !important;
+  color: #f5e5c4 !important;
+}
+
+html.theme-luxury:not(.dark) .pos-search-row.is-active :is(.pos-search-badge, [class*="text-[#2d5016]"]) {
+  color: #1b221c !important;
+}
+
+html.theme-luxury .pos-search-row.is-active .pos-search-avatar,
+html.theme-luxury .pos-search-row.is-active .pos-search-enter {
+  background: linear-gradient(135deg, #b59154 0%, #dec292 52%, #c5a267 100%) !important;
+  border-color: rgba(255, 250, 236, 0.45) !important;
+  border-radius: 7px !important;
+  color: #141915 !important;
+}
+
+html.theme-luxury .pos-search-row.is-active .pos-search-avatar svg,
+html.theme-luxury .pos-search-row.is-active .pos-search-enter svg {
+  color: #141915 !important;
+}
+
+/* Search Dropdown Footer Bar, KBD & Resize Grips */
+html.theme-luxury .pos-search-footer {
+  background-color: #f4eee3 !important;
+  border-top: 1px solid rgba(197, 162, 103, 0.24) !important;
+}
+
+html.theme-luxury.dark .pos-search-footer {
+  background-color: #1c231d !important;
+  border-top-color: rgba(197, 162, 103, 0.20) !important;
+}
+
+html.theme-luxury .pos-search-kbd {
+  background-color: #fcfaf6 !important;
+  border: 1px solid rgba(197, 162, 103, 0.32) !important;
+  border-radius: 4px !important;
+  color: #8c6d3b !important;
+}
+
+html.theme-luxury.dark .pos-search-kbd {
+  background-color: #252e26 !important;
+  border-color: rgba(222, 194, 146, 0.26) !important;
+  color: #dec292 !important;
+}
+
+html.theme-luxury .pos-search-footer .group\/handle > div {
+  background-color: rgba(197, 162, 103, 0.42) !important;
+}
+
+html.theme-luxury .pos-search-footer button {
+  color: #8c6d3b !important;
+}
+
+html.theme-luxury.dark .pos-search-footer button {
+  color: #dec292 !important;
+}
+
+/* Quick-Add Rows (Product & Partner Dropdowns) */
+html.theme-luxury .pos-search-quick-add,
+html.theme-luxury #pos-partner-dropdown .group\/add {
+  background: rgba(197, 162, 103, 0.08) !important;
+  border: 1px solid rgba(197, 162, 103, 0.26) !important;
+  border-radius: 8px !important;
+}
+
+html.theme-luxury .pos-search-quick-add:hover,
+html.theme-luxury #pos-partner-dropdown .group\/add:hover {
+  background: rgba(197, 162, 103, 0.16) !important;
+  border-color: rgba(156, 124, 70, 0.44) !important;
+}
+
+html.theme-luxury.dark .pos-search-quick-add:hover,
+html.theme-luxury.dark #pos-partner-dropdown .group\/add:hover {
+  background: rgba(197, 162, 103, 0.18) !important;
+  border-color: rgba(222, 194, 146, 0.36) !important;
+}
+
+html.theme-luxury .pos-quick-add-icon,
+html.theme-luxury #pos-partner-dropdown .group\/add .w-8 {
+  background: #1b221c !important;
+  color: #dec292 !important;
+  border-radius: 7px !important;
+}
+
+html.theme-luxury.dark .pos-quick-add-icon,
+html.theme-luxury.dark #pos-partner-dropdown .group\/add .w-8 {
+  background: #cfa96c !important;
+  color: #141915 !important;
+}
+
+html.theme-luxury .pos-quick-add-title,
+html.theme-luxury #pos-partner-dropdown .group\/add p:last-child {
+  color: #1b221c !important;
+}
+
+html.theme-luxury.dark .pos-quick-add-title,
+html.theme-luxury.dark #pos-partner-dropdown .group\/add p:last-child {
+  color: #dec292 !important;
+}
+
+html.theme-luxury .pos-quick-add-badge {
+  background-color: rgba(197, 162, 103, 0.14) !important;
+  border: 1px solid rgba(197, 162, 103, 0.32) !important;
+  border-radius: 6px !important;
+  color: #8c6d3b !important;
+}
+
+html.theme-luxury.dark .pos-quick-add-badge {
+  background-color: rgba(207, 169, 108, 0.16) !important;
+  border-color: rgba(222, 194, 146, 0.30) !important;
+  color: #dec292 !important;
+}
+
+/* Purchase Partner & Product Dropdowns (.dropdown-item override — Rich Velvet Noir Active) */
+html.theme-luxury .dropdown-item:hover,
+html.theme-luxury .dropdown-item.active {
+  background: linear-gradient(135deg, #1b221c 0%, #242d26 100%) !important;
+  color: #f5f0e7 !important;
+  box-shadow: inset 0 1px 0 rgba(222, 194, 146, 0.14) !important;
+}
+
+html.theme-luxury.dark .dropdown-item:hover,
+html.theme-luxury.dark .dropdown-item.active {
+  background: linear-gradient(135deg, #2d372e 0%, #1f2620 100%) !important;
+  color: #f5e5c4 !important;
+  box-shadow: inset 0 1px 0 rgba(222, 194, 146, 0.20) !important;
+}
+
+html.theme-luxury .dropdown-item:hover::before,
+html.theme-luxury .dropdown-item.active::before {
+  background: #dec292 !important;
+  width: 3px !important;
+}
+
+html.theme-luxury .dropdown-item:hover :is(div, span, p),
+html.theme-luxury .dropdown-item.active :is(div, span, p) {
+  color: #f5f0e7 !important;
+}
+
+html.theme-luxury .dropdown-item:hover [class*="text-slate-500"],
+html.theme-luxury .dropdown-item.active [class*="text-slate-500"],
+html.theme-luxury .dropdown-item:hover [class*="text-white/80"],
+html.theme-luxury .dropdown-item.active [class*="text-white/80"] {
+  color: rgba(245, 240, 231, 0.72) !important;
+}
+
+html.theme-luxury .dropdown-item:hover [class*="text-[#2d5016]"],
+html.theme-luxury .dropdown-item.active [class*="text-[#2d5016]"] {
+  color: #dec292 !important;
+}
+
+html.theme-luxury .dropdown-item [class*="rounded-full"] {
+  border-radius: 6px !important;
+  border-width: 1px !important;
+  box-shadow: none !important;
+}
+
+html.theme-luxury:not(.dark) .dropdown-item [class*="bg-rose-600"] {
+  background-color: #faeeed !important;
+  border-color: rgba(122, 44, 43, 0.36) !important;
+  color: #7a2c2b !important;
+}
+
+html.theme-luxury.dark .dropdown-item [class*="bg-rose-600"] {
+  background-color: rgba(122, 44, 43, 0.32) !important;
+  border-color: rgba(217, 132, 127, 0.38) !important;
+  color: #f2b6b1 !important;
+}
+
+html.theme-luxury:not(.dark) .dropdown-item [class*="bg-amber-500"] {
+  background-color: #fbf3e2 !important;
+  border-color: rgba(197, 162, 103, 0.50) !important;
+  color: #845d24 !important;
+}
+
+html.theme-luxury.dark .dropdown-item [class*="bg-amber-500"] {
+  background-color: rgba(197, 162, 103, 0.22) !important;
+  border-color: rgba(222, 194, 146, 0.38) !important;
+  color: #ebd09e !important;
+}
+
+html.theme-luxury .dropdown-item [class*="text-[#2d5016]"] {
+  color: #1b221c !important;
+}
+
+html.theme-luxury.dark .dropdown-item [class*="text-[#2d5016]"] {
+  color: #e6cfa0 !important;
+}
+
+/* AI Consultant Studio (Soft-Square Matte) */
+html.theme-luxury .ai-mode-active-pill {
+  background: #1b221c;
+  border: 1px solid rgba(197, 162, 103, 0.38);
+  border-radius: 7px !important;
+  box-shadow: 0 2px 8px -3px rgba(20, 25, 21, 0.22);
+}
+
+html.theme-luxury:not(.dark) .ai-mode-btn.is-active {
+  color: #f0dab2 !important;
+}
+
+html.theme-luxury.dark .ai-mode-active-pill {
+  background: #cfa96c;
+  border: 1px solid rgba(222, 194, 146, 0.50);
+}
+
+html.theme-luxury.dark .ai-mode-btn.is-active {
+  color: #141915 !important;
+}
+
+html.theme-luxury :is(.ai-spotlight-box, .ai-cockpit-panel, .ai-model-bubble, .ai-settings-popover, .ai-dock-input) {
+  background: rgba(252, 250, 246, 0.96) !important;
+  background-image: none !important;
+  border: 1px solid rgba(197, 162, 103, 0.28) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 4px 16px -6px rgba(20, 25, 21, 0.07) !important;
+}
+
+html.theme-luxury.dark :is(.ai-spotlight-box, .ai-cockpit-panel, .ai-model-bubble, .ai-settings-popover, .ai-dock-input) {
+  background: rgba(23, 29, 24, 0.94) !important;
+  background-image: none !important;
+  border: 1px solid rgba(197, 162, 103, 0.22) !important;
+  box-shadow: 0 6px 20px -8px rgba(0, 0, 0, 0.42) !important;
+}
+
+html.theme-luxury .ai-quick-card {
+  background: rgba(252, 250, 246, 0.95) !important;
+  border: 1px solid rgba(197, 162, 103, 0.24) !important;
+  border-radius: 8px !important;
+}
+
+html.theme-luxury .ai-quick-card:hover {
+  background: #f5efe6 !important;
+  border-color: rgba(156, 124, 70, 0.44) !important;
+}
+
+html.theme-luxury.dark .ai-quick-card {
+  background: rgba(29, 36, 30, 0.85) !important;
+  border: 1px solid rgba(197, 162, 103, 0.20) !important;
+}
+
+html.theme-luxury.dark .ai-quick-card:hover {
+  background: rgba(36, 44, 37, 0.94) !important;
+  border-color: rgba(222, 194, 146, 0.36) !important;
+}
+
+html.theme-luxury .ai-user-bubble {
+  background: #1b221c !important;
+  border: 1px solid rgba(197, 162, 103, 0.34) !important;
+  border-radius: 10px 10px 4px 10px !important;
+  color: #fcfaf6 !important;
+}
+
+html.theme-luxury.dark .ai-user-bubble {
+  background: #cfa96c !important;
+  border: 1px solid rgba(222, 194, 146, 0.48) !important;
+  color: #141915 !important;
+}
+
+/* ============================================================================
+   UNIFIED LUXURY ARCHITECTURE — ALL TABS, ALL TABLES, ALL MODALS, ALL POPOVERS
+   1. Tab Cards, Translucent Panels, Tab Switcher Bars & Pagination Footers
+   2. Unified Matte Ledger Tables (All Tabs + Purchase + Inside All Modals)
+   3. Unified Soft-Square Modals & Dialogs (45+ Portaled Modals)
+   4. Unified Soft-Square Folio Popovers, Dropdowns, DatePickers & Hover Cards
+   ============================================================================ */
+
+/* --- SYSTEM 1: ALL TAB CARDS, TRANSLUCENT PANELS, TAB BARS & PAGINATION --- */
+html.theme-luxury .main-content-bg :is(
+  [class*="rounded-2xl"],
+  [class*="rounded-3xl"],
+  [class*="rounded-[1."],
+  [class*="rounded-[2"],
+  [class*="rounded-[3"]
+):is(
+  [class*="bg-white"],
+  [class*="bg-[#fa"],
+  [class*="bg-[#fb"],
+  [class*="bg-[#fc"],
+  [class*="dark:bg-slate-9"],
+  [class*="dark:bg-white/"],
+  [class*="bg-[var(--card-bg)]"],
+  .pos-card,
+  .bg-card
+):not(#pos-root-container):not(#pos-root-container *):not(#dashboard-root-container):not(#dashboard-root-container *):not(#print-template):not(#print-template *):not(#total-amount-bubble):not([data-bubble="total"]):not(.manga-left-sidebar):not(.manga-left-sidebar *):not(.typing-practice-root):not(.typing-practice-root *):not(button):not(a):not(input):not(select):not(textarea):not(span):not(.rounded-full):not(.w-7):not(.w-8):not(.w-9):not(.w-10):not(.w-11):not(.w-12) {
+  border-radius: 10px !important;
+  border-color: rgba(197, 162, 103, 0.26) !important;
+}
+
+html.theme-luxury:not(.dark):not(.has-wallpaper) .main-content-bg :is(
+  [class*="rounded-2xl"],
+  [class*="rounded-3xl"],
+  [class*="rounded-[1."],
+  [class*="rounded-[2"],
+  [class*="rounded-[3"]
+):is(
+  [class*="bg-white"],
+  [class*="bg-[#fa"],
+  [class*="bg-[#fb"],
+  [class*="bg-[#fc"],
+  [class*="bg-[var(--card-bg)]"],
+  .pos-card,
+  .bg-card
+):not(#pos-root-container):not(#pos-root-container *):not(#dashboard-root-container):not(#dashboard-root-container *):not(#print-template):not(#print-template *):not(#total-amount-bubble):not([data-bubble="total"]):not(.manga-left-sidebar):not(.manga-left-sidebar *):not(.typing-practice-root):not(.typing-practice-root *):not(button):not(a):not(input):not(select):not(textarea):not(span):not(.rounded-full):not(.w-7):not(.w-8):not(.w-9):not(.w-10):not(.w-11):not(.w-12) {
+  background-color: rgba(252, 250, 246, 0.96) !important;
+  background-image: none !important;
+  box-shadow: 0 4px 16px -6px rgba(20, 25, 21, 0.06), 0 1px 3px rgba(20, 25, 21, 0.03) !important;
+}
+
+html.theme-luxury.dark:not(.has-wallpaper) .main-content-bg :is(
+  [class*="rounded-2xl"],
+  [class*="rounded-3xl"],
+  [class*="rounded-[1."],
+  [class*="rounded-[2"],
+  [class*="rounded-[3"]
+):is(
+  [class*="bg-white"],
+  [class*="dark:bg-slate-9"],
+  [class*="dark:bg-white/"],
+  [class*="bg-[var(--card-bg)]"],
+  .pos-card,
+  .bg-card
+):not(#pos-root-container):not(#pos-root-container *):not(#dashboard-root-container):not(#dashboard-root-container *):not(#print-template):not(#print-template *):not(#total-amount-bubble):not([data-bubble="total"]):not(.manga-left-sidebar):not(.manga-left-sidebar *):not(.typing-practice-root):not(.typing-practice-root *):not(button):not(a):not(input):not(select):not(textarea):not(span):not(.rounded-full):not(.w-7):not(.w-8):not(.w-9):not(.w-10):not(.w-11):not(.w-12) {
+  background-color: rgba(23, 29, 24, 0.94) !important;
+  background-image: none !important;
+  box-shadow: 0 6px 20px -8px rgba(0, 0, 0, 0.40) !important;
+}
+
+/* Unified Tab Switcher Bars & Pagination Controls across all Tabs */
+html.theme-luxury .main-content-bg :is(.pos-card, [class*="bg-black/[0.04"], [class*="bg-primary/[0.06"], [class*="bg-white/"]):has(> button + button):not(#pos-root-container *):not(.manga-left-sidebar *):not(#print-template *) {
+  border-radius: 8px !important;
+  border-color: rgba(197, 162, 103, 0.26) !important;
+}
+
+html.theme-luxury .main-content-bg :is(.pos-card, [class*="bg-black/[0.04"], [class*="bg-primary/[0.06"]):has(> button + button) > button:not(#pos-root-container *):not(.manga-left-sidebar *) {
+  border-radius: 6px !important;
+}
+
+/* --- SYSTEM 2: UNIFIED MATTE TABLES (All Tabs + Purchase + All Modals) --- */
+html.theme-luxury :is(.main-content-bg, .lyang-portal-root, [role="dialog"], #purchase-root-container) :is(div, section):has(> table:not(#print-template table)):not(#print-template *),
+html.theme-luxury :is(.main-content-bg, .lyang-portal-root, [role="dialog"], #purchase-root-container) :is(div, section):has(> div > table:not(#print-template table)):not(#print-template *):not(.overflow-x-auto):not(main) {
+  border-radius: 10px !important;
+}
+
+html.theme-luxury:not(.dark) :is(.main-content-bg, .lyang-portal-root, [role="dialog"], #purchase-root-container) :is(.pos-card, [class*="border"][class*="rounded-"]):has(table:not(#print-template table)):not(#print-template *) {
+  background-color: #fcfaf6 !important;
+  border: 1px solid rgba(197, 162, 103, 0.28) !important;
+  box-shadow: 0 4px 16px -6px rgba(20, 25, 21, 0.06), 0 1px 3px rgba(20, 25, 21, 0.03) !important;
+}
+
+html.theme-luxury.dark :is(.main-content-bg, .lyang-portal-root, [role="dialog"], #purchase-root-container) :is(.pos-card, [class*="border"][class*="rounded-"]):has(table:not(#print-template table)):not(#print-template *) {
+  background-color: rgba(23, 29, 24, 0.94) !important;
+  border: 1px solid rgba(197, 162, 103, 0.22) !important;
+  box-shadow: 0 6px 20px -8px rgba(0, 0, 0, 0.40) !important;
+}
+
+/* Unified Matte Velvet Noir & Champagne Gold Header across EVERY Table (excl. #print-template) */
+html.theme-luxury :is(.main-content-bg, .lyang-portal-root, [role="dialog"], #purchase-root-container) table:not(#print-template *):not(.typing-practice-root *) thead,
+html.theme-luxury :is(.main-content-bg, .lyang-portal-root, [role="dialog"], #purchase-root-container) table:not(#print-template *):not(.typing-practice-root *) thead tr,
+html.theme-luxury :is(.main-content-bg, .lyang-portal-root, [role="dialog"], #purchase-root-container) table:not(#print-template *):not(.typing-practice-root *) thead th {
+  background-color: #1b221c !important;
+  color: #dec292 !important;
+  border-bottom: 1px solid rgba(197, 162, 103, 0.52) !important;
+  border-right-color: rgba(197, 162, 103, 0.18) !important;
+  letter-spacing: 0em;
+}
+
+html.theme-luxury :is(.main-content-bg, .lyang-portal-root, [role="dialog"], #purchase-root-container) table:not(#print-template *):not(.typing-practice-root *) thead th :is(span, div, svg, button) {
+  color: #dec292 !important;
+}
+
+html.theme-luxury :is(.main-content-bg, .lyang-portal-root, [role="dialog"], #purchase-root-container) table:not(#print-template *):not(.typing-practice-root *) thead th:hover {
+  background-color: #242c25 !important;
+  color: #f3e0b8 !important;
+}
+
+/* Editorial Ledger Body Rows & Zebra Tint */
+html.theme-luxury:not(.dark) :is(.main-content-bg, .lyang-portal-root, [role="dialog"], #purchase-root-container) table:not(#print-template *):not(.typing-practice-root *) tbody tr {
+  border-bottom: 1px solid rgba(197, 162, 103, 0.14) !important;
+}
+
+html.theme-luxury:not(.dark) :is(.main-content-bg, .lyang-portal-root, [role="dialog"], #purchase-root-container) table:not(#print-template *):not(.typing-practice-root *) tbody tr:nth-child(even):not(.pos-working-row) {
+  background-color: rgba(239, 232, 220, 0.28);
+}
+
+html.theme-luxury:not(.dark) :is(.main-content-bg, .lyang-portal-root, [role="dialog"], #purchase-root-container) table:not(#print-template *):not(.typing-practice-root *) tbody tr:not(.pos-working-row):hover {
+  background-color: rgba(197, 162, 103, 0.08) !important;
+}
+
+html.theme-luxury.dark :is(.main-content-bg, .lyang-portal-root, [role="dialog"], #purchase-root-container) table:not(#print-template *):not(.typing-practice-root *) tbody tr {
+  border-bottom: 1px solid rgba(197, 162, 103, 0.12) !important;
+}
+
+html.theme-luxury.dark :is(.main-content-bg, .lyang-portal-root, [role="dialog"], #purchase-root-container) table:not(#print-template *):not(.typing-practice-root *) tbody tr:nth-child(even):not(.pos-working-row) {
+  background-color: rgba(31, 38, 32, 0.36);
+}
+
+html.theme-luxury.dark :is(.main-content-bg, .lyang-portal-root, [role="dialog"], #purchase-root-container) table:not(#print-template *):not(.typing-practice-root *) tbody tr:not(.pos-working-row):hover {
+  background-color: rgba(197, 162, 103, 0.09) !important;
+}
+
+/* Table Footer (Totals / Summary Row) */
+html.theme-luxury:not(.dark) :is(.main-content-bg, .lyang-portal-root, [role="dialog"], #purchase-root-container) table:not(#print-template *) :is(tfoot, tfoot tr, tfoot td, tfoot th) {
+  background-color: #f3ede2 !important;
+  color: #1b221c !important;
+  border-top: 1px solid rgba(197, 162, 103, 0.38) !important;
+}
+
+html.theme-luxury.dark :is(.main-content-bg, .lyang-portal-root, [role="dialog"], #purchase-root-container) table:not(#print-template *) :is(tfoot, tfoot tr, tfoot td, tfoot th) {
+  background-color: #1f2620 !important;
+  color: #dec292 !important;
+  border-top: 1px solid rgba(197, 162, 103, 0.28) !important;
+}
+
+/* --- SYSTEM 3: UNIFIED SOFT-SQUARE MODALS & DIALOGS (All 45+ Portaled Modals) --- */
+html.theme-luxury .lyang-portal-root .fixed.inset-0:is([class*="bg-black/"], [class*="bg-slate-950/"]) {
+  background-color: rgba(16, 20, 17, 0.52) !important;
+  backdrop-filter: blur(6px) !important;
+  -webkit-backdrop-filter: blur(6px) !important;
+}
+
+html.theme-luxury:not(.dark) .lyang-portal-root .fixed.inset-0 > div[class*="rounded-"]:not(.fixed):not(.manga-screensaver):not(.pos-manga-toast):not(.lyang-hot-toast):not(.luxury-atmosphere-layer) {
+  background-color: #fcfaf6 !important;
+  background-image: none !important;
+  border: 1px solid rgba(197, 162, 103, 0.32) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 16px 40px -12px rgba(20, 25, 21, 0.16) !important;
+}
+
+html.theme-luxury.dark .lyang-portal-root .fixed.inset-0 > div[class*="rounded-"]:not(.fixed):not(.manga-screensaver):not(.pos-manga-toast):not(.lyang-hot-toast):not(.luxury-atmosphere-layer) {
+  background-color: #171d18 !important;
+  background-image: none !important;
+  border: 1px solid rgba(197, 162, 103, 0.24) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 20px 48px -14px rgba(0, 0, 0, 0.58) !important;
+}
+
+/* Hide bright neon top strip inside QuickVoucherModal / QuickDebtModal in Luxury theme (card already has gold hairline border) */
+html.theme-luxury .quick-modal-accent-bar {
+  display: none !important;
+}
+
+/* Modal Headers & Footers */
+html.theme-luxury:not(.dark) :is(.lyang-portal-root .fixed.inset-0 > div[class*="rounded-"], [role="dialog"], .botanical-surface) > div[class*="border-b"]:first-child {
+  background-color: #f3ede2 !important;
+  border-bottom: 1px solid rgba(197, 162, 103, 0.26) !important;
+}
+
+html.theme-luxury.dark :is(.lyang-portal-root .fixed.inset-0 > div[class*="rounded-"], [role="dialog"], .botanical-surface) > div[class*="border-b"]:first-child {
+  background-color: #1c231d !important;
+  border-bottom: 1px solid rgba(197, 162, 103, 0.20) !important;
+}
+
+html.theme-luxury:not(.dark) :is(.lyang-portal-root .fixed.inset-0 > div[class*="rounded-"], [role="dialog"], .botanical-surface) > div[class*="border-t"]:last-child {
+  background-color: #f3ede2 !important;
+  border-top: 1px solid rgba(197, 162, 103, 0.26) !important;
+}
+
+html.theme-luxury.dark :is(.lyang-portal-root .fixed.inset-0 > div[class*="rounded-"], [role="dialog"], .botanical-surface) > div[class*="border-t"]:last-child {
+  background-color: #1c231d !important;
+  border-top: 1px solid rgba(197, 162, 103, 0.20) !important;
+}
+
+/* Modal Serif Title & Soft Champagne Header Icon Plaque */
+html.theme-luxury :is(.lyang-portal-root .fixed.inset-0 > div[class*="rounded-"], [role="dialog"]) :is(h2, h3):not(#print-template *) {
+  font-family: var(--lux-font-display) !important;
+  font-weight: 700 !important;
+  text-transform: none !important;
+  letter-spacing: -0.02em !important;
+  color: #1b221c !important;
+}
+
+html.theme-luxury.dark :is(.lyang-portal-root .fixed.inset-0 > div[class*="rounded-"], [role="dialog"]) :is(h2, h3):not(#print-template *) {
+  color: #f5f0e7 !important;
+}
+
+html.theme-luxury :is(.lyang-portal-root .fixed.inset-0 > div[class*="rounded-"], [role="dialog"]) > div[class*="border-b"]:first-child p:not(#print-template *) {
+  text-transform: none !important;
+  letter-spacing: -0.005em !important;
+  color: #6b685e !important;
+}
+
+html.theme-luxury.dark :is(.lyang-portal-root .fixed.inset-0 > div[class*="rounded-"], [role="dialog"]) > div[class*="border-b"]:first-child p:not(#print-template *) {
+  color: #a69f90 !important;
+}
+
+html.theme-luxury :is(.lyang-portal-root .fixed.inset-0 > div[class*="rounded-"], [role="dialog"]) > div[class*="border-b"]:first-child div:is(.w-9, .w-10, .w-11, .w-12):is(.h-9, .h-10, .h-11, .h-12):not(button) {
+  background: rgba(197, 162, 103, 0.14) !important;
+  color: #8c6d3b !important;
+  border: 1px solid rgba(197, 162, 103, 0.30) !important;
+  border-radius: 9px !important;
+  box-shadow: none !important;
+}
+
+html.theme-luxury.dark :is(.lyang-portal-root .fixed.inset-0 > div[class*="rounded-"], [role="dialog"]) > div[class*="border-b"]:first-child div:is(.w-9, .w-10, .w-11, .w-12):is(.h-9, .h-10, .h-11, .h-12):not(button) {
+  background: rgba(207, 169, 108, 0.14) !important;
+  color: #dec292 !important;
+  border-color: rgba(222, 194, 146, 0.26) !important;
+}
+
+html.theme-luxury :is(.lyang-portal-root .fixed.inset-0 > div[class*="rounded-"], [role="dialog"]) > div[class*="border-b"]:first-child div:is(.w-9, .w-10, .w-11, .w-12):is(.h-9, .h-10, .h-11, .h-12):not(button) svg {
+  color: #8c6d3b !important;
+}
+
+html.theme-luxury.dark :is(.lyang-portal-root .fixed.inset-0 > div[class*="rounded-"], [role="dialog"]) > div[class*="border-b"]:first-child div:is(.w-9, .w-10, .w-11, .w-12):is(.h-9, .h-10, .h-11, .h-12):not(button) svg {
+  color: #dec292 !important;
+}
+
+/* Refined ESC / kbd Pill in Search & Modal Headers */
+html.theme-luxury .lyang-portal-root .fixed.inset-0 > div[class*="rounded-"] > div[class*="border-b"]:first-child button:not([title*="Đóng"]):not([aria-label*="Đóng"]):not([title*="Close"]):not([title*="Xóa"]) {
+  border-radius: 7px !important;
+  background-color: #fcfaf6 !important;
+  border: 1px solid rgba(197, 162, 103, 0.30) !important;
+  color: #7a684a !important;
+  letter-spacing: 0.01em !important;
+  box-shadow: none !important;
+}
+
+html.theme-luxury.dark .lyang-portal-root .fixed.inset-0 > div[class*="rounded-"] > div[class*="border-b"]:first-child button:not([title*="Đóng"]):not([aria-label*="Đóng"]):not([title*="Close"]):not([title*="Xóa"]) {
+  background-color: #232b24 !important;
+  border-color: rgba(222, 194, 146, 0.24) !important;
+  color: #d4bf96 !important;
+}
+
+/* Modal Circular Gold-Rimmed Close Button */
+html.theme-luxury :is(.lyang-portal-root .fixed.inset-0 > div[class*="rounded-"], [role="dialog"]) button:is([title*="Đóng"], [aria-label*="Đóng"], [title*="Close"]) {
+  border-radius: 999px !important;
+  border: 1px solid rgba(197, 162, 103, 0.36) !important;
+  transition: transform 0.25s var(--lux-ease), background-color 0.2s var(--lux-ease), color 0.2s var(--lux-ease) !important;
+}
+
+html.theme-luxury :is(.lyang-portal-root .fixed.inset-0 > div[class*="rounded-"], [role="dialog"]) button:is([title*="Đóng"], [aria-label*="Đóng"], [title*="Close"]):hover {
+  background-color: #cfa96c !important;
+  color: #141915 !important;
+  transform: rotate(90deg);
+}
+
+/* Modal Inner Cards, Inputs & Action Buttons */
+html.theme-luxury .lyang-portal-root .fixed.inset-0 > div[class*="rounded-"] :is(.rounded-2xl, .rounded-3xl, [class*="rounded-[1."], [class*="rounded-[2"]):not(button):not(input):not(select):not(textarea):not(.rounded-full):not(.w-7):not(.w-8):not(.w-9):not(.w-10):not(.w-11):not(.w-12) {
+  border-radius: 8px !important;
+  border-color: rgba(197, 162, 103, 0.24);
+}
+
+html.theme-luxury .lyang-portal-root .fixed.inset-0 > div[class*="rounded-"] :is(input[type="text"], input[type="search"], input[type="number"], input[type="date"], select, textarea):not(.bg-transparent) {
+  border-radius: 6px !important;
+  border-color: rgba(197, 162, 103, 0.28);
+}
+
+html.theme-luxury .lyang-portal-root .fixed.inset-0 > div[class*="rounded-"] :is(input[type="text"], input[type="search"], input[type="number"], input[type="date"], select, textarea):not(.bg-transparent):not(.border-none):focus {
+  border-color: #9c7c46 !important;
+  box-shadow: 0 0 0 3px rgba(197, 162, 103, 0.14) !important;
+}
+
+html.theme-luxury .lyang-portal-root .fixed.inset-0 > div[class*="rounded-"] button:is(.rounded-xl, .rounded-2xl):not(.bg-primary):not(.bg-\[\#2d5016\]):not([type="submit"]):not(.rounded-full) {
+  border-radius: 7px !important;
+}
+
+html.theme-luxury:not(.dark) .lyang-portal-root .fixed.inset-0 > div[class*="rounded-"] button:is(.bg-primary, .bg-\[\#2d5016\], [type="submit"]):not(:disabled) {
+  background: #1b221c !important;
+  color: #fcfaf6 !important;
+  border: 1px solid rgba(197, 162, 103, 0.34) !important;
+  border-radius: 8px !important;
+  letter-spacing: -0.005em;
+  box-shadow: 0 2px 8px -3px rgba(20, 25, 21, 0.20) !important;
+}
+
+html.theme-luxury.dark .lyang-portal-root .fixed.inset-0 > div[class*="rounded-"] button:is(.bg-primary, .bg-\[\#2d5016\], [type="submit"]):not(:disabled) {
+  background: #cfa96c !important;
+  color: #141915 !important;
+  border: 1px solid rgba(222, 194, 146, 0.45) !important;
+  border-radius: 8px !important;
+  letter-spacing: -0.005em;
+  box-shadow: 0 2px 10px -4px rgba(0, 0, 0, 0.32) !important;
+}
+
+html.theme-luxury.dark .lyang-portal-root .fixed.inset-0 > div[class*="rounded-"] button:is(.bg-primary, .bg-\[\#2d5016\], [type="submit"]):not(:disabled) svg {
+  color: #141915 !important;
+}
+
+/* --- SYSTEM 4: UNIFIED SOFT-SQUARE POPOVERS, DROPDOWNS, DATEPICKERS & HOVER CARDS --- */
+html.theme-luxury:not(.dark) :is(
+  .luxury-popover-surface,
+  .lyang-portal-root > div[style*="position: fixed"]:not(.fixed.inset-0):not(.pos-manga-toast):not(.lyang-hot-toast):not(.luxury-atmosphere-layer):not([data-toast-type]),
+  .manga-dropdown,
+  .dropdown-frosted-glass,
+  .dropdown-premium,
+  .custom-select-dropdown,
+  .brand-select-dropdown,
+  .unit-select-dropdown,
+  .combo-search-dropdown,
+  .active-ingredient-dropdown,
+  #datepicker-portal-root,
+  #custom-datetime-picker-portal > div
+) {
+  background-color: #fcfaf6 !important;
+  background-image: none !important;
+  border: 1px solid rgba(197, 162, 103, 0.30) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 10px 28px -10px rgba(20, 25, 21, 0.16) !important;
+  color: #1f2420 !important;
+}
+
+html.theme-luxury.dark :is(
+  .luxury-popover-surface,
+  .lyang-portal-root > div[style*="position: fixed"]:not(.fixed.inset-0):not(.pos-manga-toast):not(.lyang-hot-toast):not(.luxury-atmosphere-layer):not([data-toast-type]),
+  .manga-dropdown,
+  .dropdown-frosted-glass,
+  .dropdown-premium,
+  .custom-select-dropdown,
+  .brand-select-dropdown,
+  .unit-select-dropdown,
+  .combo-search-dropdown,
+  .active-ingredient-dropdown,
+  #datepicker-portal-root,
+  #custom-datetime-picker-portal > div
+) {
+  background-color: rgba(23, 29, 24, 0.98) !important;
+  background-image: none !important;
+  border: 1px solid rgba(197, 162, 103, 0.24) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.52) !important;
+  color: #f5f0e7 !important;
+}
+
+/* Crisp opaque theme-luxury styling for POS Revenue & Profit hover tooltip */
+html.theme-luxury .pos-revenue-tooltip {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html.theme-luxury .pos-revenue-tooltip [class*="border-b"],
+html.theme-luxury .pos-revenue-tooltip [class*="border-t"] {
+  border-color: rgba(197, 162, 103, 0.22) !important;
+}
+
+/* Popover Option Rows, Buttons & Search Inputs */
+html.theme-luxury :is(
+  .luxury-popover-surface,
+  .manga-dropdown,
+  .dropdown-frosted-glass,
+  .custom-select-dropdown,
+  .brand-select-dropdown,
+  .unit-select-dropdown,
+  .combo-search-dropdown,
+  .active-ingredient-dropdown
+) button:not(.rounded-full):not([title*="Màu"]) {
+  border-radius: 7px !important;
+}
+
+html.theme-luxury :is(
+  .manga-dropdown,
+  .dropdown-frosted-glass,
+  .custom-select-dropdown,
+  .brand-select-dropdown,
+  .unit-select-dropdown,
+  .combo-search-dropdown,
+  .active-ingredient-dropdown
+) button:not(:disabled):not(.is-selected):not(.is-active):hover {
+  background-color: rgba(197, 162, 103, 0.12) !important;
+}
+
+html.theme-luxury :is(
+  .luxury-popover-surface,
+  .custom-select-dropdown,
+  .brand-select-dropdown,
+  .unit-select-dropdown,
+  .active-ingredient-dropdown
+) input[type="text"]:not(.bg-transparent) {
+  border-radius: 6px !important;
+  border-color: rgba(197, 162, 103, 0.28) !important;
+}
+
+/* Soft-Square DatePicker & DateTimePicker */
+html.theme-luxury #datepicker-portal-root > div:first-child div:is(.uppercase, .font-black),
+html.theme-luxury #custom-datetime-picker-portal > div > div:first-child > div:first-child {
+  font-family: var(--lux-font-display) !important;
+  font-weight: 600 !important;
+  letter-spacing: 0em !important;
+}
+
+html.theme-luxury #datepicker-portal-root button,
+html.theme-luxury #custom-datetime-picker-portal button {
+  border-radius: 7px !important;
+}
+
+html.theme-luxury #datepicker-portal-root button.border-primary,
+html.theme-luxury #custom-datetime-picker-portal button.border-primary {
+  border-color: #c5a267 !important;
+  color: #9c7c46 !important;
+}
+
+html.theme-luxury:not(.dark) #datepicker-portal-root button.bg-primary,
+html.theme-luxury:not(.dark) #custom-datetime-picker-portal button.bg-primary {
+  background-color: #1b221c !important;
+  color: #dec292 !important;
+  border: 1px solid rgba(197, 162, 103, 0.55) !important;
+}
+
+html.theme-luxury.dark #datepicker-portal-root button.bg-primary,
+html.theme-luxury.dark #custom-datetime-picker-portal button.bg-primary {
+  background-color: #cfa96c !important;
+  color: #141915 !important;
+  border: 1px solid #dec292 !important;
+}
+
+/* ============================================================================
+   SYSTEM 5: RESTORED L'AMOUR EDITORIAL COUTURE ARCHITECTURE
+   Sharp 6px Cards · 8px Double-Line Modals · Velvet Noir & Gold Foil Plaques
+   Preserves: Plus Jakarta Sans + Cormorant Garamond · Custom Scrollbar ·
+   Borderless Tab Headers · Fixed Badges, Dropdowns & Purchase Total Bubble
+   ============================================================================ */
+
+/* Light Mode — Sharp 6px Couture Double-Line Cards, Tables & POS Bubbles */
+html.theme-luxury:not(.dark) :is(
+  .pos-card,
+  .bg-card,
+  .pos-manga-cart-frame,
+  .manga-dashboard-surface .manga-split-strip > *,
+  .pos-manga-panel,
+  #partner-card-bubble,
+  #debt-card-bubble,
+  #note-bubble,
+  #ship-bubble,
+  #cash-bubble,
+  #debt-payment-bubble,
+  [data-bubble="payment"],
+  .manga-pos-expanded-panel,
+  .ai-spotlight-box,
+  .ai-cockpit-panel,
+  .ai-model-bubble,
+  .ai-dock-input
+):not(#print-template *) {
+  background-color: rgba(252, 250, 246, 0.95) !important;
+  background-image:
+    radial-gradient(circle at 0% 0%, rgba(255, 255, 255, 0.90) 0%, transparent 52%),
+    radial-gradient(circle at 100% 100%, rgba(197, 162, 103, 0.10) 0%, transparent 54%) !important;
+  border: 1px solid rgba(197, 162, 103, 0.36) !important;
+  border-radius: 6px !important;
+  box-shadow:
+    0 20px 50px -20px rgba(20, 25, 21, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    inset 0 0 0 2.5px rgba(252, 250, 246, 0.85),
+    inset 0 0 0 3.25px rgba(197, 162, 103, 0.16) !important;
+}
+
+html.theme-luxury:not(.dark) .main-content-bg :is(
+  [class*="rounded-2xl"],
+  [class*="rounded-3xl"],
+  [class*="rounded-[1."],
+  [class*="rounded-[2"],
+  [class*="rounded-[3"]
+):is(
+  [class*="bg-white"],
+  [class*="bg-[#fa"],
+  [class*="bg-[#fb"],
+  [class*="bg-[#fc"],
+  [class*="bg-[var(--card-bg)]"]
+):not(#pos-root-container):not(#pos-root-container *):not(#dashboard-root-container):not(#dashboard-root-container *):not(#print-template):not(#print-template *):not(#total-amount-bubble):not([data-bubble="total"]):not(.manga-left-sidebar):not(.manga-left-sidebar *):not(.typing-practice-root):not(.typing-practice-root *):not(button):not(a):not(input):not(select):not(textarea):not(span):not(.rounded-full):not(.w-7):not(.w-8):not(.w-9):not(.w-10):not(.w-11):not(.w-12) {
+  background-color: rgba(252, 250, 246, 0.95) !important;
+  background-image:
+    radial-gradient(circle at 0% 0%, rgba(255, 255, 255, 0.90) 0%, transparent 52%),
+    radial-gradient(circle at 100% 100%, rgba(197, 162, 103, 0.10) 0%, transparent 54%) !important;
+  border: 1px solid rgba(197, 162, 103, 0.36) !important;
+  border-radius: 6px !important;
+  box-shadow:
+    0 20px 50px -20px rgba(20, 25, 21, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    inset 0 0 0 2.5px rgba(252, 250, 246, 0.85),
+    inset 0 0 0 3.25px rgba(197, 162, 103, 0.16) !important;
+}
+
+/* Light Mode — Couture KPI Hover Lift & Gold Rim */
+html.theme-luxury:not(.dark) :is(
+  .pos-card,
+  .manga-dashboard-surface .manga-split-strip > *,
+  #partner-card-bubble,
+  #debt-card-bubble,
+  #note-bubble,
+  #ship-bubble,
+  #cash-bubble,
+  #debt-payment-bubble,
+  [data-bubble="payment"]
+):hover {
+  border-color: rgba(156, 124, 70, 0.58) !important;
+  box-shadow:
+    0 24px 56px -20px rgba(20, 25, 21, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    inset 0 0 0 2.5px rgba(252, 250, 246, 0.85),
+    inset 0 0 0 3.25px rgba(197, 162, 103, 0.24) !important;
+}
+
+/* Light Mode — 8px Double-Line Couture Modals & Welcome Cards */
+html.theme-luxury:not(.dark) :is(
+  .botanical-surface,
+  [role="dialog"],
+  .lyang-portal-root .fixed.inset-0 > div[class*="rounded-"]:not(.fixed):not(.manga-screensaver):not(.pos-manga-toast):not(.lyang-hot-toast):not(.luxury-atmosphere-layer),
+  .manga-quick-search-modal,
+  .manga-order-edit-modal,
+  .manga-ai-modal,
+  .manga-mascot-popover,
+  .manga-audit-popout,
+  .manga-welcome-surface .manga-hero-card,
+  .manga-welcome-surface .manga-auth-card
+) {
+  background-color: #fcfaf6 !important;
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.88), transparent 58%),
+    radial-gradient(circle at 50% 100%, rgba(197, 162, 103, 0.11), transparent 58%) !important;
+  border: 1px solid rgba(197, 162, 103, 0.48) !important;
+  border-radius: 8px !important;
+  box-shadow:
+    0 34px 92px -18px rgba(20, 25, 21, 0.34),
+    inset 0 0 0 3.5px #fcfaf6,
+    inset 0 0 0 4.25px rgba(197, 162, 103, 0.24) !important;
+}
+
+/* Light Mode — 6px Couture Folio Popovers, Dropdowns & Toasts */
+html.theme-luxury:not(.dark) :is(
+  .luxury-popover-surface,
+  .lyang-portal-root > div[style*="position: fixed"]:not(.fixed.inset-0):not(.pos-manga-toast):not(.lyang-hot-toast):not(.luxury-atmosphere-layer):not([data-toast-type]),
+  .manga-dropdown,
+  .dropdown-frosted-glass,
+  .dropdown-premium,
+  #pos-partner-dropdown .manga-dropdown,
+  #pos-product-dropdown .manga-dropdown,
+  #datepicker-portal-root,
+  #custom-datetime-picker-portal > div,
+  .pos-manga-toast,
+  .lyang-hot-toast
+) {
+  border: 1px solid rgba(197, 162, 103, 0.44) !important;
+  border-radius: 6px !important;
+  box-shadow:
+    0 24px 58px -16px rgba(20, 25, 21, 0.24),
+    0 4px 12px -4px rgba(197, 162, 103, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+}
+
+/* Dark Mode — Deep Velvet Noir Double-Line Couture Cards */
+html.theme-luxury.dark :is(
+  .pos-card,
+  .bg-card,
+  .pos-manga-cart-frame,
+  .manga-dashboard-surface .manga-split-strip > *,
+  .pos-manga-panel,
+  #partner-card-bubble,
+  #debt-card-bubble,
+  #note-bubble,
+  #ship-bubble,
+  #cash-bubble,
+  #debt-payment-bubble,
+  [data-bubble="payment"],
+  .manga-pos-expanded-panel,
+  .ai-spotlight-box,
+  .ai-cockpit-panel,
+  .ai-model-bubble,
+  .ai-dock-input
+):not(#print-template *) {
+  background-color: rgba(20, 25, 21, 0.92) !important;
+  background-image:
+    radial-gradient(circle at 0% 0%, rgba(197, 162, 103, 0.11) 0%, transparent 52%),
+    radial-gradient(circle at 100% 100%, rgba(78, 91, 71, 0.10) 0%, transparent 54%) !important;
+  border: 1px solid rgba(197, 162, 103, 0.28) !important;
+  border-radius: 6px !important;
+  box-shadow:
+    0 22px 52px -18px rgba(0, 0, 0, 0.76),
+    inset 0 1px 0 rgba(222, 194, 146, 0.14),
+    inset 0 0 0 2.5px rgba(20, 25, 21, 0.85),
+    inset 0 0 0 3.25px rgba(197, 162, 103, 0.14) !important;
+}
+
+html.theme-luxury.dark .main-content-bg :is(
+  [class*="rounded-2xl"],
+  [class*="rounded-3xl"],
+  [class*="rounded-[1."],
+  [class*="rounded-[2"],
+  [class*="rounded-[3"]
+):is(
+  [class*="bg-white"],
+  [class*="dark:bg-slate-9"],
+  [class*="dark:bg-white/"],
+  [class*="bg-[var(--card-bg)]"]
+):not(#pos-root-container):not(#pos-root-container *):not(#dashboard-root-container):not(#dashboard-root-container *):not(#print-template):not(#print-template *):not(#total-amount-bubble):not([data-bubble="total"]):not(.manga-left-sidebar):not(.manga-left-sidebar *):not(.typing-practice-root):not(.typing-practice-root *):not(button):not(a):not(input):not(select):not(textarea):not(span):not(.rounded-full):not(.w-7):not(.w-8):not(.w-9):not(.w-10):not(.w-11):not(.w-12) {
+  background-color: rgba(20, 25, 21, 0.92) !important;
+  background-image:
+    radial-gradient(circle at 0% 0%, rgba(197, 162, 103, 0.11) 0%, transparent 52%),
+    radial-gradient(circle at 100% 100%, rgba(78, 91, 71, 0.10) 0%, transparent 54%) !important;
+  border: 1px solid rgba(197, 162, 103, 0.28) !important;
+  border-radius: 6px !important;
+  box-shadow:
+    0 22px 52px -18px rgba(0, 0, 0, 0.76),
+    inset 0 1px 0 rgba(222, 194, 146, 0.14),
+    inset 0 0 0 2.5px rgba(20, 25, 21, 0.85),
+    inset 0 0 0 3.25px rgba(197, 162, 103, 0.14) !important;
+}
+
+html.theme-luxury.dark :is(
+  .pos-card,
+  .manga-dashboard-surface .manga-split-strip > *,
+  #partner-card-bubble,
+  #debt-card-bubble,
+  #note-bubble,
+  #ship-bubble,
+  #cash-bubble,
+  #debt-payment-bubble,
+  [data-bubble="payment"]
+):hover {
+  border-color: rgba(222, 194, 146, 0.48) !important;
+  box-shadow:
+    0 26px 58px -18px rgba(0, 0, 0, 0.84),
+    inset 0 1px 0 rgba(222, 194, 146, 0.20),
+    inset 0 0 0 2.5px rgba(20, 25, 21, 0.85),
+    inset 0 0 0 3.25px rgba(222, 194, 146, 0.22) !important;
+}
+
+html.theme-luxury.dark :is(
+  .botanical-surface,
+  [role="dialog"],
+  .lyang-portal-root .fixed.inset-0 > div[class*="rounded-"]:not(.fixed):not(.manga-screensaver):not(.pos-manga-toast):not(.lyang-hot-toast):not(.luxury-atmosphere-layer),
+  .manga-quick-search-modal,
+  .manga-order-edit-modal,
+  .manga-ai-modal,
+  .manga-mascot-popover,
+  .manga-audit-popout,
+  .manga-welcome-surface .manga-hero-card,
+  .manga-welcome-surface .manga-auth-card
+) {
+  background-color: #141915 !important;
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(197, 162, 103, 0.13), transparent 56%),
+    linear-gradient(160deg, #1d241e 0%, #141915 58%, #0f1410 100%) !important;
+  border: 1px solid rgba(197, 162, 103, 0.38) !important;
+  border-radius: 8px !important;
+  box-shadow:
+    0 38px 98px -18px rgba(0, 0, 0, 0.88),
+    0 0 46px -16px rgba(197, 162, 103, 0.20),
+    inset 0 0 0 3.5px #141915,
+    inset 0 0 0 4.25px rgba(197, 162, 103, 0.22) !important;
+}
+
+html.theme-luxury.dark :is(
+  .luxury-popover-surface,
+  .lyang-portal-root > div[style*="position: fixed"]:not(.fixed.inset-0):not(.pos-manga-toast):not(.lyang-hot-toast):not(.luxury-atmosphere-layer):not([data-toast-type]),
+  .manga-dropdown,
+  .dropdown-frosted-glass,
+  .dropdown-premium,
+  #pos-partner-dropdown .manga-dropdown,
+  #pos-product-dropdown .manga-dropdown,
+  #datepicker-portal-root,
+  #custom-datetime-picker-portal > div,
+  .pos-manga-toast,
+  .lyang-hot-toast
+) {
+  border: 1px solid rgba(197, 162, 103, 0.36) !important;
+  border-radius: 6px !important;
+  box-shadow:
+    0 28px 66px -14px rgba(0, 0, 0, 0.84),
+    inset 0 1px 0 rgba(222, 194, 146, 0.15) !important;
+}
+
+/* Signature Cart Ledger Double-Line Overlay (above dark thead & scroll layer) */
+html.theme-luxury :is(.pos-manga-cart-frame, [data-cart-frame="true"]) {
+  position: relative !important;
+  border: 1px solid rgba(197, 162, 103, 0.44) !important;
+  border-radius: 6px !important;
+}
+
+html.theme-luxury:not(.dark) :is(.pos-manga-cart-frame, [data-cart-frame="true"])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 40;
+  box-shadow:
+    inset 0 0 0 2.5px rgba(252, 250, 246, 0.90),
+    inset 0 0 0 3.25px rgba(197, 162, 103, 0.28);
+}
+
+html.theme-luxury.dark :is(.pos-manga-cart-frame, [data-cart-frame="true"]) {
+  border-color: rgba(197, 162, 103, 0.34) !important;
+}
+
+html.theme-luxury.dark :is(.pos-manga-cart-frame, [data-cart-frame="true"])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 40;
+  box-shadow:
+    inset 0 0 0 2.5px rgba(20, 25, 21, 0.88),
+    inset 0 0 0 3.25px rgba(197, 162, 103, 0.22);
+}
+
+/* Signature Velvet Noir & Gold Foil Receipt/Clock/Revenue Plaques */
+html.theme-luxury :is(#total-amount-bubble, [data-bubble="total"], .manga-clock-pill, .manga-partner-input.group\/revenue) {
+  background: linear-gradient(155deg, #1d241e 0%, #141915 60%, #0d110e 100%) !important;
+  background-image:
+    radial-gradient(circle at 85% 15%, rgba(197, 162, 103, 0.20) 0%, transparent 52%),
+    linear-gradient(155deg, #1d241e 0%, #141915 60%, #0d110e 100%) !important;
+  border: 1px solid rgba(197, 162, 103, 0.56) !important;
+  border-radius: 6px !important;
+  box-shadow:
+    0 18px 42px -14px rgba(20, 25, 21, 0.48),
+    inset 0 0 0 2px #141915,
+    inset 0 0 0 2.75px rgba(222, 194, 146, 0.28) !important;
+}
+
+/* Expanded Right Summary Panel — POS & Purchase (Velvet Noir & Couture Gold) */
+html.theme-luxury .manga-pos-expanded-panel :is(
+  div[class*="from-[#2d5016]"],
+  div[class*="from-[#1a3812]"],
+  div[class*="from-[#173812]"]
+) {
+  background: linear-gradient(155deg, #1d241e 0%, #141915 60%, #0d110e 100%) !important;
+  background-image:
+    radial-gradient(circle at 85% 15%, rgba(197, 162, 103, 0.20) 0%, transparent 52%),
+    linear-gradient(155deg, #1d241e 0%, #141915 60%, #0d110e 100%) !important;
+  border: 1px solid rgba(197, 162, 103, 0.52) !important;
+  border-radius: 6px !important;
+  box-shadow:
+    0 14px 32px -14px rgba(20, 25, 21, 0.42),
+    inset 0 0 0 2px #141915,
+    inset 0 0 0 2.75px rgba(222, 194, 146, 0.26) !important;
+  color: #f5f0e7 !important;
+}
+
+html.theme-luxury .manga-pos-expanded-panel :is(
+  div[class*="from-[#2d5016]"],
+  div[class*="from-[#1a3812]"],
+  div[class*="from-[#173812]"]
+) :is(.text-\[28px\], .text-3xl, .text-4xl) {
+  font-family: var(--lux-font-display) !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.015em !important;
+  color: #dec292 !important;
+  text-shadow: none !important;
+}
+
+html.theme-luxury .manga-pos-expanded-panel :is(
+  div[class*="from-[#2d5016]"],
+  div[class*="from-[#1a3812]"],
+  div[class*="from-[#173812]"]
+) [class*="rounded-full"] {
+  background-color: rgba(197, 162, 103, 0.16) !important;
+  border: 1px solid rgba(222, 194, 146, 0.30) !important;
+  color: #dec292 !important;
+}
+
+/* Active Payment Method Pill ("TIỀN MẶT") inside Expanded Panel */
+html.theme-luxury:not(.dark) .manga-pos-expanded-panel button[class*="from-[#2d5016]"]:not([class*="h-12"]):not([class*="h-14"]) {
+  background: linear-gradient(135deg, #1b221c 0%, #242d26 100%) !important;
+  color: #dec292 !important;
+  border: 1px solid rgba(197, 162, 103, 0.44) !important;
+  border-radius: 999px !important;
+  box-shadow: 0 4px 12px -4px rgba(20, 25, 21, 0.28) !important;
+}
+
+html.theme-luxury.dark .manga-pos-expanded-panel button[class*="from-[#2d5016]"]:not([class*="h-12"]):not([class*="h-14"]) {
+  background: linear-gradient(135deg, #b59154 0%, #dec292 52%, #c5a267 100%) !important;
+  color: #141915 !important;
+  border: 1px solid rgba(222, 194, 146, 0.65) !important;
+  border-radius: 999px !important;
+}
+
+/* Primary Print CTA ("IN") inside Expanded Panel (POS & Purchase) */
+html.theme-luxury:not(.dark) .manga-pos-expanded-panel button:is([class*="h-12"], [class*="h-14"])[class*="from-[#2d5016]"] {
+  background: linear-gradient(135deg, #141915 0%, #242d26 60%, #1b221d 100%) !important;
+  color: #dec292 !important;
+  border: 1px solid rgba(197, 162, 103, 0.56) !important;
+  border-radius: 999px !important;
+  box-shadow:
+    0 12px 28px -10px rgba(20, 25, 21, 0.38),
+    inset 0 1px 0 rgba(222, 194, 146, 0.28) !important;
+}
+
+html.theme-luxury.dark .manga-pos-expanded-panel button:is([class*="h-12"], [class*="h-14"])[class*="from-[#2d5016]"] {
+  background: linear-gradient(135deg, #b59154 0%, #dec292 52%, #c5a267 100%) !important;
+  color: #141915 !important;
+  border: 1px solid rgba(222, 194, 146, 0.68) !important;
+  border-radius: 999px !important;
+  box-shadow:
+    0 12px 28px -10px rgba(197, 162, 103, 0.34),
+    inset 0 1px 0 rgba(255, 250, 236, 0.56) !important;
+}
+
+/* Purchase "ĐẶT HÀNG" button paired with "IN" */
+html.theme-luxury .manga-pos-expanded-panel button[class*="from-amber-600"] {
+  background: linear-gradient(135deg, #fcfaf6 0%, #f4ede0 100%) !important;
+  color: #1b221c !important;
+  border: 1px solid rgba(197, 162, 103, 0.52) !important;
+  border-radius: 999px !important;
+  box-shadow: 0 8px 20px -10px rgba(20, 25, 21, 0.16) !important;
+}
+
+html.theme-luxury.dark .manga-pos-expanded-panel button[class*="from-amber-600"] {
+  background: rgba(197, 162, 103, 0.14) !important;
+  color: #dec292 !important;
+  border: 1px solid rgba(197, 162, 103, 0.44) !important;
+  border-radius: 999px !important;
+}
+
+/* Toggle Switches & Inner Cards inside Expanded Panel */
+html.theme-luxury .manga-pos-expanded-panel label > div:is(.bg-primary, .bg-\[\#2d5016\]) {
+  background-color: #1b221c !important;
+  border-color: rgba(197, 162, 103, 0.55) !important;
+}
+
+html.theme-luxury.dark .manga-pos-expanded-panel label > div:is(.bg-primary, .bg-\[\#2d5016\]) {
+  background-color: #cfa96c !important;
+  border-color: rgba(222, 194, 146, 0.65) !important;
+}
+
+html.theme-luxury .manga-pos-expanded-panel :is(.text-primary, .dark\:text-emerald-400, .dark\:text-emerald-300) {
+  color: #1b221c !important;
+}
+
+html.theme-luxury.dark .manga-pos-expanded-panel :is(.text-primary, .dark\:text-emerald-400, .dark\:text-emerald-300) {
+  color: #dec292 !important;
+}
+
+html.theme-luxury .manga-pos-expanded-panel .bg-white\/55,
+html.theme-luxury .manga-pos-expanded-panel .bg-white\/50 {
+  background-color: rgba(255, 253, 249, 0.85) !important;
+  border-color: rgba(197, 162, 103, 0.26) !important;
+  border-radius: 6px !important;
+}
+
+html.theme-luxury.dark .manga-pos-expanded-panel .bg-white\/55,
+html.theme-luxury.dark .manga-pos-expanded-panel .bg-white\/50 {
+  background-color: rgba(255, 255, 255, 0.04) !important;
+  border-color: rgba(197, 162, 103, 0.20) !important;
+}
+
+/* Collapse Chevron Button on Expanded Panel */
+html.theme-luxury .manga-pos-expanded-panel > button[title*="Thu gọn"] {
+  background-color: #fcfaf6 !important;
+  border: 1px solid rgba(197, 162, 103, 0.48) !important;
+  color: #8c6d3b !important;
+  box-shadow: 0 6px 16px -6px rgba(20, 25, 21, 0.22) !important;
+}
+
+html.theme-luxury.dark .manga-pos-expanded-panel > button[title*="Thu gọn"] {
+  background-color: #171d18 !important;
+  border: 1px solid rgba(197, 162, 103, 0.36) !important;
+  color: #dec292 !important;
+}
+
+/* Collapsed Right Action Rail (POS & Purchase) — Couture 6px Velvet Noir & Ivory */
+html.theme-luxury .manga-pos-right-rail button:is(.w-12, .w-14),
+html.theme-luxury .manga-pos-right-rail .partner-popout-trigger {
+  background-color: rgba(252, 250, 246, 0.96) !important;
+  color: #1b221c !important;
+  border: 1px solid rgba(197, 162, 103, 0.38) !important;
+  border-radius: 6px !important;
+  box-shadow:
+    0 6px 16px -6px rgba(20, 25, 21, 0.14),
+    inset 0 0 0 2px rgba(252, 250, 246, 0.85),
+    inset 0 0 0 2.75px rgba(197, 162, 103, 0.16) !important;
+}
+
+html.theme-luxury .manga-pos-right-rail button:is(.w-12, .w-14):hover {
+  border-color: rgba(156, 124, 70, 0.62) !important;
+  color: #8c6d3b !important;
+}
+
+html.theme-luxury .manga-pos-right-rail button:is(.w-12, .w-14) svg {
+  color: #1b221c !important;
+}
+
+html.theme-luxury.dark .manga-pos-right-rail button:is(.w-12, .w-14),
+html.theme-luxury.dark .manga-pos-right-rail .partner-popout-trigger {
+  background-color: rgba(20, 25, 21, 0.94) !important;
+  color: #dec292 !important;
+  border: 1px solid rgba(197, 162, 103, 0.30) !important;
+  box-shadow:
+    0 8px 20px -6px rgba(0, 0, 0, 0.50),
+    inset 0 0 0 2px rgba(20, 25, 21, 0.88),
+    inset 0 0 0 2.75px rgba(197, 162, 103, 0.14) !important;
+}
+
+html.theme-luxury.dark .manga-pos-right-rail button:is(.w-12, .w-14) svg {
+  color: #dec292 !important;
+}
+
+/* Collapsed Rail Primary Print Button ("Lưu & In đơn") — Velvet Noir / Gold Foil */
+html.theme-luxury .manga-pos-right-rail button:is([title*="In đơn"], [class*="from-[#2d5016]"]) {
+  background: linear-gradient(155deg, #1d241e 0%, #141915 100%) !important;
+  color: #dec292 !important;
+  border: 1px solid rgba(197, 162, 103, 0.56) !important;
+  border-radius: 6px !important;
+  box-shadow:
+    0 10px 24px -8px rgba(20, 25, 21, 0.44),
+    inset 0 0 0 2px #141915,
+    inset 0 0 0 2.75px rgba(222, 194, 146, 0.28) !important;
+}
+
+html.theme-luxury .manga-pos-right-rail button:is([title*="In đơn"], [class*="from-[#2d5016]"]) svg {
+  color: #dec292 !important;
+}
+
+html.theme-luxury.dark .manga-pos-right-rail button:is([title*="In đơn"], [class*="from-[#2d5016]"]) {
+  background: linear-gradient(135deg, #b59154 0%, #dec292 52%, #c5a267 100%) !important;
+  color: #141915 !important;
+  border: 1px solid rgba(222, 194, 146, 0.68) !important;
+  box-shadow:
+    0 10px 24px -8px rgba(197, 162, 103, 0.34),
+    inset 0 1px 0 rgba(255, 250, 236, 0.56) !important;
+}
+
+html.theme-luxury.dark .manga-pos-right-rail button:is([title*="In đơn"], [class*="from-[#2d5016]"]) svg {
+  color: #141915 !important;
+}
+
+/* Left Sidebar Couture Double-Line Refinement */
+html.theme-luxury .manga-left-sidebar :is(.sidebar-nav-dock, .manga-sidebar-cluster) {
+  background: linear-gradient(180deg, #1b221c 0%, #141915 100%) !important;
+  border: 1px solid rgba(197, 162, 103, 0.36) !important;
+  border-radius: 8px !important;
+  box-shadow:
+    0 16px 36px -12px rgba(20, 25, 21, 0.38),
+    inset 0 0 0 2px #141915,
+    inset 0 0 0 2.75px rgba(222, 194, 146, 0.16) !important;
+}
+
+html.theme-luxury .manga-left-sidebar .sidebar-nav-dock :is(a, button),
+html.theme-luxury .manga-left-sidebar .manga-sidebar-cluster :is(a, button) {
+  border-radius: 6px !important;
+}
+
+html.theme-luxury .manga-left-sidebar [data-nav-active="true"] {
+  background: linear-gradient(135deg, #b59154 0%, #dec292 52%, #c5a267 100%) !important;
+  border: 1px solid rgba(255, 250, 236, 0.55) !important;
+  border-radius: 6px !important;
+  box-shadow:
+    0 4px 12px -4px rgba(197, 162, 103, 0.42),
+    inset 0 1px 0 rgba(255, 250, 236, 0.52) !important;
+}
+
+/* Refine orange notification dot on left sidebar to Champagne Gold / Antique Noir */
+html.theme-luxury .manga-left-sidebar :is(.bg-orange-500, .bg-amber-500, .bg-red-500, .bg-rose-500) {
+  background: linear-gradient(135deg, #b59154 0%, #dec292 100%) !important;
+  color: #141915 !important;
+  border: 1px solid #141915 !important;
+}
+
+/* Cost Price Tooltip ("Vốn TB / Nhập cuối") — Couture Ivory & Champagne */
+html.theme-luxury .luxury-price-cost-tooltip {
+  background-color: #fcfaf6 !important;
+  border: 1px solid rgba(197, 162, 103, 0.46) !important;
+  border-radius: 6px !important;
+  box-shadow:
+    0 18px 42px -12px rgba(20, 25, 21, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96) !important;
+}
+
+html.theme-luxury.dark .luxury-price-cost-tooltip {
+  background-color: #171d18 !important;
+  border-color: rgba(197, 162, 103, 0.34) !important;
+  box-shadow: 0 20px 44px -12px rgba(0, 0, 0, 0.65) !important;
+}
+
+html.theme-luxury .luxury-price-cost-tooltip > div:nth-child(1) {
+  background-color: rgba(244, 237, 224, 0.62) !important;
+  border: 1px solid rgba(197, 162, 103, 0.26) !important;
+  border-radius: 4px !important;
+}
+
+html.theme-luxury .luxury-price-cost-tooltip > div:nth-child(2) {
+  background-color: rgba(197, 162, 103, 0.14) !important;
+  border: 1px solid rgba(197, 162, 103, 0.40) !important;
+  border-radius: 4px !important;
+}
+
+html.theme-luxury .luxury-price-cost-tooltip > div:nth-child(2) span {
+  color: #1b221c !important;
+}
+
+html.theme-luxury.dark .luxury-price-cost-tooltip > div:nth-child(1) {
+  background-color: rgba(255, 255, 255, 0.04) !important;
+  border-color: rgba(197, 162, 103, 0.18) !important;
+}
+
+html.theme-luxury.dark .luxury-price-cost-tooltip > div:nth-child(2) {
+  background-color: rgba(197, 162, 103, 0.16) !important;
+  border-color: rgba(197, 162, 103, 0.36) !important;
+}
+
+html.theme-luxury.dark .luxury-price-cost-tooltip > div:nth-child(2) span {
+  color: #dec292 !important;
+}
+
+html.theme-luxury .luxury-price-cost-tooltip > div.rotate-45 {
+  background-color: #fcfaf6 !important;
+  border-color: rgba(197, 162, 103, 0.46) !important;
+}
+
+html.theme-luxury.dark .luxury-price-cost-tooltip > div.rotate-45 {
+  background-color: #171d18 !important;
+  border-color: rgba(197, 162, 103, 0.34) !important;
+}
+
+/* Active Ingredient Tooltip ("HOẠT CHẤT / THÀNH PHẦN") — Antique Gold & Champagne */
+html.theme-luxury .luxury-ingredient-tooltip-body > div:first-child {
+  border-bottom-color: rgba(197, 162, 103, 0.28) !important;
+}
+
+html.theme-luxury .luxury-ingredient-tooltip-body > div:first-child :is(svg, span) {
+  color: #8c6d3b !important;
+}
+
+html.theme-luxury.dark .luxury-ingredient-tooltip-body > div:first-child :is(svg, span) {
+  color: #dec292 !important;
+}
+
+html.theme-luxury .luxury-ingredient-tooltip-body > div:last-child > span {
+  background-color: rgba(197, 162, 103, 0.12) !important;
+  border-color: rgba(197, 162, 103, 0.38) !important;
+  color: #1b221c !important;
+  border-radius: 4px !important;
+}
+
+html.theme-luxury.dark .luxury-ingredient-tooltip-body > div:last-child > span {
+  background-color: rgba(197, 162, 103, 0.16) !important;
+  border-color: rgba(222, 194, 146, 0.34) !important;
+  color: #dec292 !important;
+}
+
+/* Parent container border & arrow for ingredient tooltip */
+html.theme-luxury div:has(> .luxury-ingredient-tooltip-body) {
+  background-color: #fcfaf6 !important;
+  border: 1px solid rgba(197, 162, 103, 0.44) !important;
+  border-radius: 6px !important;
+  box-shadow: 0 18px 42px -12px rgba(20, 25, 21, 0.22) !important;
+}
+
+html.theme-luxury.dark div:has(> .luxury-ingredient-tooltip-body) {
+  background-color: #171d18 !important;
+  border-color: rgba(197, 162, 103, 0.34) !important;
+}
+
+html.theme-luxury div:has(> .luxury-ingredient-tooltip-body) > div.rotate-45 {
+  background-color: #fcfaf6 !important;
+  border-color: rgba(197, 162, 103, 0.44) !important;
+}
+
+html.theme-luxury.dark div:has(> .luxury-ingredient-tooltip-body) > div.rotate-45 {
+  background-color: #171d18 !important;
+  border-color: rgba(197, 162, 103, 0.34) !important;
+}
+
+/* Restored Primary Couture Pill CTAs (999px glossy Velvet Noir / Gold) */
+html.theme-luxury:not(.dark) .main-content-bg button:is(.bg-primary, .bg-\[\#2d5016\], [type="submit"]):not(:disabled),
+html.theme-luxury:not(.dark) :is(.lyang-portal-root, [role="dialog"]) button:is(.bg-primary, .bg-\[\#2d5016\], [type="submit"]):not(:disabled) {
+  background: linear-gradient(135deg, #141915 0%, #242d26 60%, #1b221d 100%) !important;
+  color: #fcfaf6 !important;
+  border: 1px solid rgba(197, 162, 103, 0.46) !important;
+  border-radius: 999px !important;
+  box-shadow: inset 0 1px 0 rgba(222, 194, 146, 0.24), 0 12px 28px -10px rgba(20, 25, 21, 0.34) !important;
+}
+
+html.theme-luxury.dark .main-content-bg button:is(.bg-primary, .bg-\[\#2d5016\], [type="submit"]):not(:disabled),
+html.theme-luxury.dark :is(.lyang-portal-root, [role="dialog"]) button:is(.bg-primary, .bg-\[\#2d5016\], [type="submit"]):not(:disabled) {
+  background: linear-gradient(135deg, #b59154 0%, #dec292 52%, #c5a267 100%) !important;
+  color: #141915 !important;
+  border: 1px solid rgba(222, 194, 146, 0.68) !important;
+  border-radius: 999px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 250, 236, 0.56), 0 12px 28px -10px rgba(197, 162, 103, 0.34) !important;
+}
+
+/* Crisp 3-4px Architectural Controls */
+html.theme-luxury .main-content-bg :is(input[type="text"], input[type="search"], input[type="number"], input[type="date"], select, textarea):not(#print-template *):not(.bg-transparent):not(.border-none),
+html.theme-luxury .lyang-portal-root .fixed.inset-0 > div[class*="rounded-"] :is(input[type="text"], input[type="search"], input[type="number"], input[type="date"], select, textarea):not(.bg-transparent):not(.border-none) {
+  border-radius: 3px !important;
+}
+
+html.theme-luxury .main-content-bg button:is(.rounded-xl, .rounded-2xl):not(.bg-primary):not(.bg-\[\#2d5016\]):not([type="submit"]):not(.rounded-full):not(.manga-left-sidebar *):not([data-bubble] *):not(.pos-manga-right-rail *) {
+  border-radius: 4px !important;
+}
+
+html.theme-luxury .manga-dashboard-surface .manga-split-strip > *:hover,
+html.theme-luxury #total-amount-bubble:hover,
+html.theme-luxury #partner-card-bubble:hover,
+html.theme-luxury #debt-card-bubble:hover {
+  transform: translateY(-2px);
+}
+
+/* --- H. Reduced Motion, Eco/GPU-Disabled & Clean Print Overrides --- */
+html.theme-luxury.gpu-disabled-mode .main-content-bg::before,
+html.theme-luxury.lite-eco-mode .main-content-bg::before,
+html.theme-luxury.gpu-disabled-mode .luxury-atmosphere-layer,
+html.theme-luxury.lite-eco-mode .luxury-atmosphere-layer {
+  display: none !important;
+}
+
+html.theme-luxury.gpu-disabled-mode .manga-dashboard-surface .manga-split-strip > *:hover,
+html.theme-luxury.gpu-disabled-mode #total-amount-bubble:hover,
+html.theme-luxury.gpu-disabled-mode #partner-card-bubble:hover,
+html.theme-luxury.gpu-disabled-mode #debt-card-bubble:hover {
+  transform: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.theme-luxury .page-transition-sweep::after {
+    animation: none !important;
+  }
+  html.theme-luxury .manga-dashboard-surface .manga-split-strip > *:hover,
+  html.theme-luxury #total-amount-bubble:hover,
+  html.theme-luxury #partner-card-bubble:hover {
+    transform: none !important;
+  }
+}
+
+@media print {
+  .luxury-atmosphere-layer,
+  .luxury-custom-scroll-rail,
+  .luxury-cursor-ring,
+  .luxury-cursor-dot,
+  .cursor-follower,
+  .page-mascot,
+  [data-mascot] {
+    display: none !important;
+  }
+
+  html.theme-luxury,
+  html.theme-luxury body,
+  html.theme-luxury #root,
+  html.theme-luxury main,
+  html.theme-luxury .main-content-bg,
+  html.theme-luxury .pos-manga-surface,
+  html.theme-luxury .manga-dashboard-surface {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+  }
+
+  html.theme-luxury .main-content-bg::before {
+    display: none !important;
+  }
+
+  html.theme-luxury #print-template,
+  html.theme-luxury #print-template * {
+    font-family: "Be Vietnam Pro", ui-sans-serif, system-ui, sans-serif !important;
+    border-color: #e5e7eb !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    background-image: none !important;
+  }
 }

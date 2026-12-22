@@ -9,6 +9,7 @@ import {
     Camera, Check, Loader2
 } from 'lucide-react';
 import Portal from '../widgets/Portal';
+import OrderDetailViewModal from './OrderDetailViewModal';
 import CustomDatePicker from '../forms/CustomDatePicker';
 import CustomSelect from '../forms/CustomSelect';
 import { formatCurrency, formatNumber, formatDate, getLocalDateString, cn, removeAccents } from '../../lib/utils';
@@ -22,8 +23,8 @@ const ActionTooltip = ({ text, children, position = "top", className = "" }) => 
     <div className={cn("relative group/tip flex items-center justify-center", className)}>
         {children}
         <div className={cn(
-            "absolute pointer-events-none px-2.5 py-1 rounded-xl text-[10px] font-black uppercase tracking-wider whitespace-nowrap shadow-xl border transition-all duration-150 opacity-0 group-hover/tip:opacity-100 z-[999999] backdrop-blur-xl",
-            "bg-[#fbf9f4]/95 text-[#2d5016] border-[#8b6f47]/30 shadow-[#8b6f47]/10 dark:bg-[#1c1916]/95 dark:text-[#d4a574] dark:border-white/20 dark:shadow-black/60 ring-1 ring-black/5 dark:ring-white/5",
+            "absolute pointer-events-none invisible group-hover/tip:visible px-2.5 py-1 rounded-xl text-[10px] font-extrabold tracking-wide whitespace-nowrap shadow-lg border transition-[opacity,transform,visibility] duration-150 opacity-0 group-hover/tip:opacity-100 z-[999999]",
+            "bg-slate-900/95 text-white border-white/10 dark:bg-white/95 dark:text-slate-900 dark:border-black/10",
             position === "top" && "bottom-full mb-2 left-1/2 -translate-x-1/2 translate-y-1 group-hover/tip:translate-y-0",
             position === "bottom" && "top-full mt-2 left-1/2 -translate-x-1/2 -translate-y-1 group-hover/tip:translate-y-0",
             position === "bottom-left" && "top-full mt-2 right-0 -translate-y-1 group-hover/tip:translate-y-0",
@@ -63,16 +64,17 @@ export default function DailyOrderHistoryModal({
 }) {
     const isGlassTheme = useGlassTheme();
     const rawModalGlassStyle = useCardGlassStyle({ opacityScale: 1.55, includeGlow: false });
-    const modalGlassStyle = isGlassTheme
+    const isDarkDoc = typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
+    const modalBackdropLayerStyle = isGlassTheme
         ? {
-            ...rawModalGlassStyle,
-            backgroundColor: rawModalGlassStyle.backdropFilter
-                ? rawModalGlassStyle.backgroundColor
-                : (document.documentElement.classList.contains('dark')
-                    ? 'rgba(14, 22, 16, 0.80)'
-                    : 'rgba(255, 255, 255, 0.78)'),
-            backdropFilter: rawModalGlassStyle.backdropFilter || 'blur(20px)',
-            WebkitBackdropFilter: rawModalGlassStyle.WebkitBackdropFilter || 'blur(20px)',
+            backgroundColor: isDarkDoc ? 'rgba(14, 20, 17, 0.96)' : 'rgba(255, 255, 255, 0.96)',
+            ...(rawModalGlassStyle.backgroundImage ? { backgroundImage: rawModalGlassStyle.backgroundImage } : {}),
+            contain: 'strict',
+        }
+        : null;
+    const modalBorderStyle = isGlassTheme
+        ? {
+            borderColor: rawModalGlassStyle.borderColor || (isDarkDoc ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)'),
         }
         : {};
 
@@ -116,16 +118,17 @@ export default function DailyOrderHistoryModal({
         }
     }, []);
 
-    // Reset selectedDate to current local date and auto-focus/select search input whenever modal opens
+    // Reset selectedDate to current local date and auto-focus search AFTER open animation finishes (prevents mid-animation layout jank)
     useEffect(() => {
         if (isOpen) {
-            setSelectedDate(getLocalDateString());
+            const today = getLocalDateString();
+            setSelectedDate(prev => (prev !== today ? today : prev));
             const timer = setTimeout(() => {
                 if (searchInputRef.current) {
-                    searchInputRef.current.focus();
+                    searchInputRef.current.focus({ preventScroll: true });
                     searchInputRef.current.select();
                 }
-            }, 80);
+            }, 220);
             return () => clearTimeout(timer);
         }
     }, [isOpen]);
@@ -179,9 +182,15 @@ export default function DailyOrderHistoryModal({
     };
 
     useEffect(() => {
-        if (isOpen) {
-            fetchDailyOrders();
+        if (!isOpen) return;
+        // Defer background refresh until open animation settles when we already have cached orders
+        if (orders.length > 0) {
+            const timer = setTimeout(() => {
+                fetchDailyOrders();
+            }, 210);
+            return () => clearTimeout(timer);
         }
+        fetchDailyOrders();
     }, [isOpen, selectedDate]);
 
     // Live Sync via BroadcastChannel
@@ -386,6 +395,10 @@ export default function DailyOrderHistoryModal({
         return pages;
     }, [currentPage, totalPages]);
 
+    const cashPct = stats.totalAmount > 0 ? Math.round((stats.cashAmount / stats.totalAmount) * 100) : 0;
+    const transferPct = stats.totalAmount > 0 ? Math.round((stats.transferAmount / stats.totalAmount) * 100) : 0;
+    const debtPct = stats.totalAmount > 0 ? Math.round((stats.debtAmount / stats.totalAmount) * 100) : 0;
+
     return (
         <Portal>
             <AnimatePresence>
@@ -394,10 +407,10 @@ export default function DailyOrderHistoryModal({
                         className="fixed inset-0 z-[500000] flex items-center justify-center p-2 sm:p-4 md:p-6 overflow-hidden font-sans no-print"
                         style={{ contain: 'layout style' }}
                     >
-                        {/* Smooth Animated Backdrop */}
+                        {/* Smooth Animated Backdrop (no fullscreen backdrop-blur during opacity fade = 0% GPU drop) */}
                         <m.div
                             {...BACKDROP_MOTION}
-                            className="fixed inset-0 bg-black/50 backdrop-blur-[3px] transform-gpu"
+                            className="fixed inset-0 bg-slate-950/38 dark:bg-black/62 transform-gpu"
                             style={BACKDROP_STYLE}
                             onClick={onClose}
                         />
@@ -406,70 +419,79 @@ export default function DailyOrderHistoryModal({
                         <m.div
                             {...MODAL_CARD_MOTION}
                             className={cn(
-                                "rounded-[2rem] border flex flex-col relative z-10 overflow-hidden shadow-[0_24px_70px_-16px_rgba(0,0,0,0.45)] text-slate-900 dark:text-slate-100 transition-[width,max-width,height,max-height] duration-200 ease-out transform-gpu",
-                                !isGlassTheme && "bg-[#fbf9f4] dark:bg-[#1a1c1e] border-[#8b6f47]/30 dark:border-white/10",
+                                "rounded-[30px] border flex flex-col relative z-10 overflow-hidden shadow-[0_28px_80px_-18px_rgba(0,0,0,0.34)] text-slate-900 dark:text-slate-100 transition-[width,max-width,height,max-height] duration-200 ease-out transform-gpu",
+                                !isGlassTheme && "bg-[#fbf9f4] dark:bg-[#141816] border-black/10 dark:border-white/10",
                                 isMaximized
                                     ? "w-[98vw] max-w-[98vw] h-[95vh] max-h-[95vh]"
-                                    : "w-full max-w-4xl max-h-[92vh]"
+                                    : "w-full max-w-[980px] h-[90vh] max-h-[92vh]"
                             )}
-                            style={{ ...MODAL_CARD_STYLE, ...modalGlassStyle }}
+                            style={{ ...MODAL_CARD_STYLE, ...modalBorderStyle }}
                         >
+                            {/* Isolated Static Glass Backdrop Layer — zero blur recompute on scroll */}
+                            {modalBackdropLayerStyle && (
+                                <div
+                                    aria-hidden="true"
+                                    className="absolute inset-0 pointer-events-none z-0 rounded-[inherit]"
+                                    style={modalBackdropLayerStyle}
+                                />
+                            )}
+
                             {/* Header */}
-                            <div className="p-5 flex items-center justify-between border-b border-[#8b6f47]/15 dark:border-white/10 bg-transparent shrink-0">
-                                <div className="flex items-center gap-3">
-                                    <div className="w-10 h-10 bg-[#8b6f47]/10 dark:bg-[#d4a574]/15 rounded-2xl flex items-center justify-center border border-[#8b6f47]/20 dark:border-white/10 text-[#8b6f47] dark:text-[#d4a574] shrink-0">
-                                        <History size={20} strokeWidth={2.5} />
+                            <div className="relative z-10 px-5 py-4 flex items-center justify-between gap-3 border-b border-black/[0.06] dark:border-white/[0.08] shrink-0">
+                                <div className="flex items-center gap-3 min-w-0">
+                                    <div className="w-10 h-10 bg-primary/12 dark:bg-primary/20 rounded-2xl flex items-center justify-center text-primary shrink-0">
+                                        <History size={20} strokeWidth={2.4} />
                                     </div>
-                                    <div>
-                                        <h3 className="text-base font-black text-[#2d5016] dark:text-[#d4a574] uppercase tracking-wide leading-tight flex items-center gap-2">
-                                            {type === 'Purchase' ? "Lịch sử nhập hàng trong ngày" : "Lịch sử hóa đơn trong ngày"}
-                                            <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-[#8b6f47]/10 text-[#8b6f47] dark:text-[#d4a574] border border-[#8b6f47]/20 font-black">
+                                    <div className="min-w-0">
+                                        <div className="flex items-center gap-2 flex-wrap">
+                                            <h3 className="text-[15px] font-black text-slate-900 dark:text-white uppercase tracking-tight leading-tight">
+                                                {type === 'Purchase' ? "Lịch sử nhập hàng trong ngày" : "Lịch sử hóa đơn trong ngày"}
+                                            </h3>
+                                            <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-primary/12 dark:bg-primary/20 text-primary font-extrabold tabular-nums">
                                                 {stats.count} đơn
                                             </span>
-                                        </h3>
-                                        <p className="text-[#8b6f47]/70 dark:text-[#d4a574]/60 text-[10px] font-bold uppercase tracking-widest mt-0.5">
-                                            {type === 'Purchase' ? "Toàn bộ danh sách đơn nhập hàng & Phân trang tiện lợi" : "Toàn bộ danh sách đơn hàng & Phân trang tiện lợi"}
+                                        </div>
+                                        <p className="text-slate-500 dark:text-slate-400 text-[11px] font-semibold mt-0.5 truncate">
+                                            {type === 'Purchase' ? "Theo dõi toàn bộ phiếu nhập & công nợ nhà cung cấp" : "Tổng quan doanh thu, lợi nhuận & danh sách hóa đơn"}
                                         </p>
                                     </div>
                                 </div>
 
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-1.5 shrink-0">
                                     {/* Custom Date Picker */}
                                     <CustomDatePicker
                                         value={selectedDate}
                                         onChange={(e) => setSelectedDate(e.target.value)}
                                         className="manga-date-pill w-auto"
-                                        inputClassName="!bg-black/[0.04] dark:!bg-white/[0.05] hover:!bg-[#8b6f47]/15 border-[#8b6f47]/20 dark:border-white/10 text-[#2d5016] dark:text-[#d4a574] shadow-none h-8 px-3 rounded-xl transition-all"
+                                        inputClassName="!bg-white/75 dark:!bg-white/[0.06] hover:!bg-white dark:hover:!bg-white/[0.1] border border-black/[0.08] dark:border-white/[0.1] text-slate-800 dark:text-white shadow-none h-9 px-3 rounded-xl font-bold text-xs transition-all"
                                     />
 
-                                    {/* Resize / Fullscreen Button */}
-                                    <ActionTooltip text={isMaximized ? "Thu nhỏ (Mặc định)" : "Phóng to toàn màn hình"} position="bottom">
+                                    <ActionTooltip text={isMaximized ? "Thu nhỏ" : "Phóng to"} position="bottom">
                                         <button
+                                            type="button"
                                             onClick={() => setIsMaximized(!isMaximized)}
-                                            className="w-8 h-8 flex items-center justify-center rounded-xl bg-black/[0.04] dark:bg-white/[0.05] hover:bg-[#8b6f47]/15 text-[#8b6f47] dark:text-[#d4a574] border border-[#8b6f47]/20 dark:border-white/10 transition-colors active:scale-95"
+                                            className="w-9 h-9 flex items-center justify-center rounded-xl bg-black/[0.04] dark:bg-white/[0.06] hover:bg-primary/12 text-slate-600 dark:text-slate-300 hover:text-primary transition-colors active:scale-95 cursor-pointer"
                                         >
-                                            {isMaximized ? (
-                                                <Minimize2 size={15} strokeWidth={2.2} />
-                                            ) : (
-                                                <Maximize2 size={15} strokeWidth={2.2} />
-                                            )}
+                                            {isMaximized ? <Minimize2 size={15} strokeWidth={2.3} /> : <Maximize2 size={15} strokeWidth={2.3} />}
                                         </button>
                                     </ActionTooltip>
 
-                                    <ActionTooltip text="Tải lại danh sách" position="bottom">
+                                    <ActionTooltip text="Tải lại" position="bottom">
                                         <button
+                                            type="button"
                                             onClick={fetchDailyOrders}
                                             disabled={loading}
-                                            className="w-8 h-8 flex items-center justify-center rounded-xl bg-black/[0.04] dark:bg-white/[0.05] hover:bg-[#8b6f47]/15 text-[#8b6f47] dark:text-[#d4a574] border border-[#8b6f47]/20 dark:border-white/10 transition-colors active:scale-95"
+                                            className="w-9 h-9 flex items-center justify-center rounded-xl bg-black/[0.04] dark:bg-white/[0.06] hover:bg-primary/12 text-slate-600 dark:text-slate-300 hover:text-primary transition-colors active:scale-95 cursor-pointer"
                                         >
-                                            <RefreshCcw size={15} className={cn(loading && "animate-spin text-primary")} />
+                                            <RefreshCcw size={15} strokeWidth={2.3} className={cn(loading && "animate-spin text-primary")} />
                                         </button>
                                     </ActionTooltip>
 
                                     <ActionTooltip text="Đóng (ESC)" position="bottom-left">
                                         <button
+                                            type="button"
                                             onClick={onClose}
-                                            className="w-8 h-8 flex items-center justify-center rounded-xl bg-black/[0.04] dark:bg-white/[0.05] hover:bg-rose-500/15 text-slate-400 hover:text-rose-500 border border-[#8b6f47]/20 dark:border-white/10 transition-colors active:scale-95"
+                                            className="w-9 h-9 flex items-center justify-center rounded-xl bg-black/[0.04] dark:bg-white/[0.06] hover:bg-rose-500/15 text-slate-500 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 transition-colors active:scale-95 cursor-pointer"
                                         >
                                             <X size={16} strokeWidth={2.5} />
                                         </button>
@@ -477,51 +499,42 @@ export default function DailyOrderHistoryModal({
                                 </div>
                             </div>
 
-                            {/* Executive Financial HUD Strip - Seamless & Card-Free */}
-                            <div className="p-3.5 px-5 bg-gradient-to-r from-[#8b6f47]/[0.05] via-emerald-500/[0.03] to-teal-500/[0.05] dark:from-white/[0.03] dark:via-emerald-500/[0.04] dark:to-teal-500/[0.04] border-b border-[#8b6f47]/15 dark:border-white/10 shrink-0 relative overflow-hidden">
-                                {/* Ambient decorative glow */}
-                                <div className="absolute -top-10 -left-10 w-28 h-28 bg-emerald-500/10 dark:bg-emerald-400/10 rounded-full blur-2xl pointer-events-none" />
-                                <div className="absolute -bottom-10 right-1/4 w-32 h-32 bg-amber-500/10 dark:bg-amber-400/10 rounded-full blur-2xl pointer-events-none" />
-
-                                <div className="relative z-1 flex items-stretch divide-x divide-[#8b6f47]/15 dark:divide-white/10 overflow-x-auto no-scrollbar py-0.5">
-                                    {/* Metric 1: Revenue / Total */}
-                                    <div className="flex-1 min-w-[130px] sm:min-w-[150px] pr-4 first:pl-0 flex flex-col justify-between">
-                                        <div className="flex items-center gap-1.5 mb-1">
-                                            <div className="w-5 h-5 rounded-lg bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center text-[#8b6f47] dark:text-[#d4a574]">
-                                                <Coins size={12} strokeWidth={2.5} />
-                                            </div>
-                                            <span className="text-[9.5px] font-black uppercase tracking-wider text-[#8b6f47]/80 dark:text-[#d4a574]/80 truncate">
+                            {/* Bento Executive KPI Strip */}
+                            <div className="relative z-10 px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08] shrink-0">
+                                <div className={cn(
+                                    "grid gap-2.5",
+                                    type === 'Sale' && isAdmin ? "grid-cols-2 sm:grid-cols-3 lg:grid-cols-5" : "grid-cols-2 lg:grid-cols-4"
+                                )}>
+                                    {/* Metric 1: Total Revenue (Hero Primary Soft Gradient) */}
+                                    <div className="rounded-[20px] px-3.5 py-2.5 bg-gradient-to-br from-primary/[0.11] via-white/80 to-white/65 dark:from-primary/[0.18] dark:via-white/[0.06] dark:to-white/[0.03] border border-primary/18 flex flex-col justify-between min-w-0 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)]">
+                                        <div className="flex items-center justify-between gap-1.5">
+                                            <span className="text-[10px] font-extrabold uppercase tracking-wider text-primary truncate">
                                                 {type === 'Purchase' ? "Tổng tiền nhập" : "Doanh thu"}
                                             </span>
+                                            <Coins size={13} strokeWidth={2.4} className="text-primary shrink-0" />
                                         </div>
-                                        <div className="flex items-baseline gap-1.5">
-                                            <span className="text-base sm:text-lg font-black text-slate-900 dark:text-slate-100 tabular-nums tracking-tight">
-                                                {formatCurrency(stats.totalAmount)}
-                                            </span>
+                                        <div className="text-[17px] font-black text-slate-900 dark:text-white tabular-nums tracking-tight mt-1 truncate">
+                                            {formatCurrency(stats.totalAmount)}
                                         </div>
-                                        <div className="text-[10px] font-bold text-slate-500/80 dark:text-slate-400 mt-0.5">
+                                        <div className="text-[10.5px] font-bold text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
                                             {stats.count} đơn hàng
                                         </div>
                                     </div>
 
-                                    {/* Metric 2: Profit (Only for Sale) */}
+                                    {/* Metric 2: Profit (Admin Sale) */}
                                     {type === 'Sale' && isAdmin && (
-                                        <div className="flex-1 min-w-[140px] sm:min-w-[160px] px-4 flex flex-col justify-between relative group">
-                                            <div className="flex items-center gap-1.5 mb-1">
-                                                <div className="w-5 h-5 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shadow-xs">
-                                                    <TrendingUp size={12} strokeWidth={2.5} />
-                                                </div>
-                                                <span className="text-[9.5px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300 truncate">
+                                        <div className="rounded-2xl px-3.5 py-2.5 bg-white/70 dark:bg-white/[0.05] border border-black/[0.06] dark:border-white/[0.08] flex flex-col justify-between min-w-0">
+                                            <div className="flex items-center justify-between gap-1.5">
+                                                <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 truncate">
                                                     Lợi nhuận ước tính
                                                 </span>
+                                                <TrendingUp size={13} strokeWidth={2.4} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
                                             </div>
-                                            <div className="flex items-baseline gap-1.5">
-                                                <span className="text-base sm:text-lg font-black text-emerald-600 dark:text-emerald-400 tabular-nums tracking-tight">
-                                                    {formatCurrency(stats.totalProfit)}
-                                                </span>
+                                            <div className="text-[17px] font-black text-emerald-600 dark:text-emerald-400 tabular-nums tracking-tight mt-1 truncate">
+                                                {formatCurrency(stats.totalProfit)}
                                             </div>
-                                            <div className="mt-0.5">
-                                                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-black bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 tabular-nums">
+                                            <div className="mt-1">
+                                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9.5px] font-extrabold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 tabular-nums">
                                                     Tỷ suất {stats.profitMargin.toFixed(1)}%
                                                 </span>
                                             </div>
@@ -529,68 +542,76 @@ export default function DailyOrderHistoryModal({
                                     )}
 
                                     {/* Metric 3: Cash */}
-                                    <div className="flex-1 min-w-[120px] sm:min-w-[140px] px-4 flex flex-col justify-between">
-                                        <div className="flex items-center gap-1.5 mb-1">
-                                            <div className="w-5 h-5 rounded-lg bg-teal-500/10 text-teal-600 dark:text-teal-400 flex items-center justify-center">
-                                                <Banknote size={12} strokeWidth={2.5} />
+                                    <div className="rounded-2xl px-3.5 py-2.5 bg-white/70 dark:bg-white/[0.05] border border-black/[0.06] dark:border-white/[0.08] flex flex-col justify-between min-w-0">
+                                        <div className="flex items-center justify-between gap-1.5">
+                                            <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
+                                                {type === 'Purchase' ? "Trả tiền mặt" : "Tiền mặt"}
+                                            </span>
+                                            <Banknote size={13} strokeWidth={2.4} className="text-teal-600 dark:text-teal-400 shrink-0" />
+                                        </div>
+                                        <div className="text-[17px] font-black text-slate-900 dark:text-white tabular-nums tracking-tight mt-1 truncate">
+                                            {formatCurrency(stats.cashAmount)}
+                                        </div>
+                                        <div className="flex items-center gap-2 mt-1.5">
+                                            <div className="flex-1 h-1 rounded-full bg-black/[0.06] dark:bg-white/10 overflow-hidden">
+                                                <div className="h-full rounded-full bg-teal-500" style={{ width: `${Math.min(100, cashPct)}%` }} />
                                             </div>
-                                            <span className="text-[9.5px] font-black uppercase tracking-wider text-teal-700/80 dark:text-teal-300/80 truncate">
-                                                {type === 'Purchase' ? "Đã trả tiền mặt" : "Tiền mặt"}
-                                            </span>
-                                        </div>
-                                        <div className="flex items-baseline gap-1.5">
-                                            <span className="text-base sm:text-lg font-black text-teal-700 dark:text-teal-300 tabular-nums tracking-tight">
-                                                {formatCurrency(stats.cashAmount)}
-                                            </span>
-                                        </div>
-                                        <div className="text-[10px] font-bold text-slate-400 dark:text-slate-500 mt-0.5 tabular-nums">
-                                            {stats.totalAmount > 0 ? Math.round((stats.cashAmount / stats.totalAmount) * 100) : 0}% tổng
+                                            <span className="text-[10px] font-extrabold text-slate-500 dark:text-slate-400 tabular-nums shrink-0">{cashPct}%</span>
                                         </div>
                                     </div>
 
                                     {/* Metric 4: Transfer */}
-                                    <div className="flex-1 min-w-[120px] sm:min-w-[140px] px-4 flex flex-col justify-between">
-                                        <div className="flex items-center gap-1.5 mb-1">
-                                            <div className="w-5 h-5 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center">
-                                                <CreditCard size={12} strokeWidth={2.5} />
-                                            </div>
-                                            <span className="text-[9.5px] font-black uppercase tracking-wider text-blue-700/80 dark:text-blue-300/80 truncate">
+                                    <div className="rounded-2xl px-3.5 py-2.5 bg-white/70 dark:bg-white/[0.05] border border-black/[0.06] dark:border-white/[0.08] flex flex-col justify-between min-w-0">
+                                        <div className="flex items-center justify-between gap-1.5">
+                                            <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
                                                 Chuyển khoản
                                             </span>
+                                            <CreditCard size={13} strokeWidth={2.4} className="text-blue-600 dark:text-blue-400 shrink-0" />
                                         </div>
-                                        <div className="flex items-baseline gap-1.5">
-                                            <span className="text-base sm:text-lg font-black text-blue-600 dark:text-blue-400 tabular-nums tracking-tight">
-                                                {formatCurrency(stats.transferAmount)}
-                                            </span>
+                                        <div className="text-[17px] font-black text-slate-900 dark:text-white tabular-nums tracking-tight mt-1 truncate">
+                                            {formatCurrency(stats.transferAmount)}
                                         </div>
-                                        <div className="text-[10px] font-bold text-slate-400 dark:text-slate-500 mt-0.5 tabular-nums">
-                                            {stats.totalAmount > 0 ? Math.round((stats.transferAmount / stats.totalAmount) * 100) : 0}% tổng
+                                        <div className="flex items-center gap-2 mt-1.5">
+                                            <div className="flex-1 h-1 rounded-full bg-black/[0.06] dark:bg-white/10 overflow-hidden">
+                                                <div className="h-full rounded-full bg-blue-500" style={{ width: `${Math.min(100, transferPct)}%` }} />
+                                            </div>
+                                            <span className="text-[10px] font-extrabold text-slate-500 dark:text-slate-400 tabular-nums shrink-0">{transferPct}%</span>
                                         </div>
                                     </div>
 
                                     {/* Metric 5: Debt */}
-                                    <div className="flex-1 min-w-[120px] sm:min-w-[140px] pl-4 flex flex-col justify-between">
-                                        <div className="flex items-center gap-1.5 mb-1">
-                                            <div className="w-5 h-5 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center">
-                                                <AlertCircle size={12} strokeWidth={2.5} />
-                                            </div>
-                                            <span className="text-[9.5px] font-black uppercase tracking-wider text-rose-700/80 dark:text-rose-300/80 truncate">
-                                                {type === 'Purchase' ? "Nợ NCC phát sinh" : "Nợ phát sinh"}
+                                    <div className={cn(
+                                        "rounded-[20px] px-3.5 py-2.5 border flex flex-col justify-between min-w-0 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)]",
+                                        stats.debtAmount > 0
+                                            ? "bg-gradient-to-br from-rose-500/[0.09] via-white/75 to-white/65 dark:from-rose-500/[0.14] dark:via-white/[0.05] dark:to-white/[0.03] border-rose-500/20"
+                                            : "bg-white/75 dark:bg-white/[0.05] border-white/70 dark:border-white/[0.08]"
+                                    )}>
+                                        <div className="flex items-center justify-between gap-1.5">
+                                            <span className={cn(
+                                                "text-[10px] font-extrabold uppercase tracking-wider truncate",
+                                                stats.debtAmount > 0 ? "text-rose-600 dark:text-rose-400" : "text-slate-500 dark:text-slate-400"
+                                            )}>
+                                                {type === 'Purchase' ? "Nợ NCC" : "Nợ phát sinh"}
                                             </span>
+                                            <AlertCircle size={13} strokeWidth={2.4} className={stats.debtAmount > 0 ? "text-rose-500 shrink-0" : "text-slate-400 shrink-0"} />
                                         </div>
-                                        <div className="flex items-baseline gap-1.5">
-                                            <span className="text-base sm:text-lg font-black text-rose-600 dark:text-rose-400 tabular-nums tracking-tight">
-                                                {formatCurrency(stats.debtAmount)}
-                                            </span>
+                                        <div className={cn(
+                                            "text-[17px] font-black tabular-nums tracking-tight mt-1 truncate",
+                                            stats.debtAmount > 0 ? "text-rose-600 dark:text-rose-400" : "text-slate-900 dark:text-white"
+                                        )}>
+                                            {formatCurrency(stats.debtAmount)}
                                         </div>
-                                        <div className="mt-0.5">
+                                        <div className="flex items-center gap-2 mt-1.5">
                                             {stats.debtAmount > 0 ? (
-                                                <span className="text-[9px] font-black text-rose-600 dark:text-rose-400 bg-rose-500/15 dark:bg-rose-500/20 px-1.5 py-0.5 rounded border border-rose-500/25">
-                                                    Chưa thu đủ
-                                                </span>
+                                                <>
+                                                    <div className="flex-1 h-1 rounded-full bg-rose-500/15 overflow-hidden">
+                                                        <div className="h-full rounded-full bg-rose-500" style={{ width: `${Math.min(100, debtPct)}%` }} />
+                                                    </div>
+                                                    <span className="text-[10px] font-extrabold text-rose-600 dark:text-rose-400 tabular-nums shrink-0">{debtPct}%</span>
+                                                </>
                                             ) : (
                                                 <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500">
-                                                    0 đ đọng
+                                                    Không có nợ đọng
                                                 </span>
                                             )}
                                         </div>
@@ -598,10 +619,10 @@ export default function DailyOrderHistoryModal({
                                 </div>
                             </div>
 
-                            {/* Filters & Search */}
-                            <div className="p-4 px-5 flex flex-col sm:flex-row items-center justify-between gap-3 border-b border-[#8b6f47]/15 dark:border-white/10 bg-transparent shrink-0">
-                                {/* Payment Filter Pills */}
-                                <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0 no-scrollbar">
+                            {/* Unified Segmented Filters & Search Toolbar */}
+                            <div className="relative z-10 px-5 py-3 flex flex-col sm:flex-row items-center justify-between gap-3 border-b border-black/[0.06] dark:border-white/[0.08] shrink-0">
+                                {/* Segmented Control */}
+                                <div className="flex items-center p-1 rounded-2xl bg-black/[0.045] dark:bg-white/[0.06] border border-black/[0.05] dark:border-white/[0.08] overflow-x-auto w-full sm:w-auto no-scrollbar gap-0.5">
                                     {[
                                         { key: 'ALL', label: 'Tất cả' },
                                         { key: 'Cash', label: 'Tiền mặt' },
@@ -610,12 +631,13 @@ export default function DailyOrderHistoryModal({
                                     ].map(filter => (
                                         <button
                                             key={filter.key}
+                                            type="button"
                                             onClick={() => setSelectedPaymentMethod(filter.key)}
                                             className={cn(
-                                                "px-3 py-1 rounded-xl text-xs font-black transition-all shrink-0 tracking-wider",
+                                                "px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-all shrink-0 cursor-pointer",
                                                 selectedPaymentMethod === filter.key
-                                                    ? "bg-gradient-to-r from-emerald-600 to-teal-700 text-white shadow-sm"
-                                                    : "bg-black/[0.04] dark:bg-white/[0.04] hover:bg-[#8b6f47]/15 text-[#8b6f47] dark:text-[#d4a574] border border-[#8b6f47]/20 dark:border-white/10"
+                                                    ? "bg-primary text-white shadow-sm"
+                                                    : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
                                             )}
                                         >
                                             {filter.label}
@@ -626,7 +648,7 @@ export default function DailyOrderHistoryModal({
                                 {/* Search Input & Page Size */}
                                 <div className="flex items-center gap-2 w-full sm:w-auto">
                                     <div className="relative flex-1 sm:w-72">
-                                        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                                        <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                                         <input
                                             ref={searchInputRef}
                                             type="text"
@@ -634,20 +656,21 @@ export default function DailyOrderHistoryModal({
                                             value={searchTerm}
                                             onChange={(e) => setSearchTerm(e.target.value)}
                                             onFocus={(e) => e.target.select()}
-                                            className="w-full pl-8 pr-7 py-1.5 bg-black/[0.03] dark:bg-white/[0.04] border border-[#8b6f47]/25 dark:border-white/10 rounded-xl text-xs font-semibold focus:outline-none focus:border-emerald-500 text-foreground placeholder:text-slate-400 shadow-xs"
+                                            className="w-full h-9 pl-9 pr-8 bg-white/80 dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.1] rounded-2xl text-xs font-semibold outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/15 text-slate-800 dark:text-white placeholder:text-slate-400 transition-all"
                                         />
                                         {searchTerm && (
                                             <button
+                                                type="button"
                                                 onClick={() => setSearchTerm('')}
-                                                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                                                className="absolute right-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-black/[0.06] dark:bg-white/10 text-slate-500 hover:text-slate-900 dark:hover:text-white flex items-center justify-center cursor-pointer"
                                             >
-                                                <X size={12} />
+                                                <X size={11} strokeWidth={2.5} />
                                             </button>
                                         )}
                                     </div>
 
-                                    <div className="flex items-center gap-1.5">
-                                        <span className="text-xs font-black uppercase text-[#8b6f47]/80 dark:text-[#d4a574]/80 whitespace-nowrap">Hiển thị:</span>
+                                    <div className="flex items-center gap-1.5 shrink-0">
+                                        <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 whitespace-nowrap hidden md:inline">Hiển thị</span>
                                         <CustomSelect
                                             value={pageSize}
                                             onChange={(val) => {
@@ -660,22 +683,26 @@ export default function DailyOrderHistoryModal({
                                                 { value: 50, label: '50' },
                                                 { value: 100, label: '100' }
                                             ]}
-                                            className="h-8 min-w-[76px] bg-black/[0.03] dark:bg-white/[0.04] border border-[#8b6f47]/25 dark:border-white/10 rounded-xl px-2.5 text-xs font-black text-[#8b6f47] dark:text-[#d4a574]"
+                                            className="min-w-[68px]"
+                                            buttonClassName="h-9 bg-white/80 dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.1] rounded-2xl px-3 text-xs font-extrabold text-slate-700 dark:text-slate-200 hover:border-primary/40"
                                         />
                                     </div>
                                 </div>
                             </div>
 
-                            {/* Orders List Content */}
-                            <div className="flex-1 overflow-y-auto p-4 px-5 space-y-2.5 bg-transparent">
-                                {loading ? (
-                                    <div className="py-20 flex flex-col items-center justify-center gap-3 text-muted-foreground">
-                                        <RefreshCcw size={28} className="animate-spin text-primary" />
+                            {/* Orders List Content — own GPU scroll layer */}
+                            <div
+                                className="relative z-10 flex-1 overflow-y-auto overscroll-contain px-5 py-3.5 space-y-2.5 custom-scrollbar"
+                                style={{ willChange: 'scroll-position', transform: 'translateZ(0)', contain: 'layout paint style' }}
+                            >
+                                {loading && orders.length === 0 ? (
+                                    <div className="h-full min-h-[260px] flex flex-col items-center justify-center gap-3 text-slate-400">
+                                        <RefreshCcw size={26} className="animate-spin text-primary" />
                                         <p className="text-xs font-bold uppercase tracking-wider">{type === 'Purchase' ? "Đang tải danh sách đơn nhập..." : "Đang tải danh sách hóa đơn..."}</p>
                                     </div>
                                 ) : filteredOrders.length === 0 ? (
-                                    <div className="py-20 flex flex-col items-center justify-center gap-3 text-muted-foreground/60">
-                                        <ShoppingBag size={44} strokeWidth={1.5} />
+                                    <div className="h-full min-h-[260px] flex flex-col items-center justify-center gap-3 text-slate-400/70">
+                                        <ShoppingBag size={42} strokeWidth={1.5} />
                                         <p className="text-xs font-bold uppercase tracking-widest">{type === 'Purchase' ? "Không có đơn nhập nào phù hợp" : "Không có hóa đơn nào phù hợp"}</p>
                                     </div>
                                 ) : (
@@ -683,129 +710,144 @@ export default function DailyOrderHistoryModal({
                                         const orderTime = order.date
                                             ? new Date(order.date).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
                                             : '--:--';
-                                        const defaultPartnerName = type === 'Purchase' ? 'NCC vãng lai' : 'Khách bán lẻ';
+                                        const defaultPartnerName = type === 'Purchase' ? 'NCC vãng lai' : 'Khách lẻ';
                                         const partnerName = order.partner_name || order.partner?.name || defaultPartnerName;
                                         const partnerPhone = order.partner_phone || order.partner?.phone;
+                                        const isReturn = (order.total_amount || 0) < 0;
+                                        const isDebt = order.payment_method === 'Debt';
+                                        const isTransfer = order.payment_method === 'Transfer';
+                                        const statusAccentBar = isReturn
+                                            ? "bg-purple-500"
+                                            : isDebt
+                                                ? "bg-rose-500"
+                                                : isTransfer
+                                                    ? "bg-blue-500"
+                                                    : "bg-primary";
 
                                         return (
                                             <div
                                                 key={order.id}
-                                                className="p-3.5 px-4 bg-black/[0.02] dark:bg-white/[0.03] hover:bg-[#8b6f47]/5 dark:hover:bg-white/[0.06] rounded-2xl border border-[#8b6f47]/20 dark:border-white/10 transition-all flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-xs group"
+                                                className="p-3.5 px-4 bg-white/78 dark:bg-white/[0.045] hover:bg-white/95 dark:hover:bg-white/[0.08] rounded-[20px] border border-white/70 dark:border-white/[0.07] hover:border-primary/25 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)] transition-[background-color,border-color,box-shadow] duration-150 flex flex-col md:flex-row md:items-center justify-between gap-3 hover:shadow-md group"
                                             >
-                                                {/* Left: Info */}
-                                                <div className="flex-1 min-w-0">
-                                                    <div className="flex items-center gap-2 mb-1">
-                                                        <span className="font-mono font-black text-xs text-[#8b6f47] dark:text-[#d4a574] bg-[#8b6f47]/10 px-2 py-0.5 rounded-lg border border-[#8b6f47]/20">
-                                                            #{order.display_id || order.id}
-                                                        </span>
-                                                        <span className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
-                                                            <Clock size={12} /> {orderTime}
-                                                        </span>
-                                                        <span className={cn(
-                                                            "text-[9px] font-bold uppercase px-2 py-0.5 rounded-md border",
-                                                            (order.total_amount || 0) < 0
-                                                                ? "bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20"
-                                                                : order.payment_method === 'Debt'
-                                                                    ? "bg-rose-500/10 text-rose-500 border-rose-500/20"
-                                                                    : order.payment_method === 'Transfer'
-                                                                        ? "bg-indigo-500/10 text-indigo-500 border-indigo-500/20"
-                                                                        : "bg-primary/10 text-primary border-primary/20"
-                                                        )}>
-                                                            {(order.total_amount || 0) < 0 ? (type === 'Purchase' ? 'Trả NCC' : 'Trả hàng') : (order.payment_method === 'Debt' ? 'Ghi nợ' : (order.payment_method === 'Transfer' ? 'Chuyển khoản' : 'Tiền mặt'))}
-                                                        </span>
-                                                    </div>
-
-                                                    <div className="flex items-center gap-2 py-0.5">
-                                                        <span className="font-black text-xs uppercase tracking-tight text-slate-900 dark:text-slate-100 truncate max-w-[260px] inline-block py-0.5 leading-normal">
-                                                            {partnerName}
-                                                        </span>
-                                                        {partnerPhone && (
-                                                            <span className="text-[11px] font-medium text-muted-foreground">
-                                                                - {partnerPhone}
+                                                {/* Left: Status Bar + Order Info */}
+                                                <div className="flex items-stretch gap-3 flex-1 min-w-0">
+                                                    <div className={cn("w-1 rounded-full shrink-0 opacity-80", statusAccentBar)} />
+                                                    <div className="flex-1 min-w-0">
+                                                        <div className="flex items-center gap-2 flex-wrap">
+                                                            <span className="font-mono font-extrabold text-[11px] text-slate-600 dark:text-slate-300 bg-black/[0.045] dark:bg-white/[0.08] px-2 py-0.5 rounded-lg">
+                                                                #{order.display_id || order.id}
                                                             </span>
-                                                        )}
-                                                    </div>
+                                                            <span className="flex items-center gap-1 text-[11px] font-semibold text-slate-400 dark:text-slate-500 tabular-nums">
+                                                                <Clock size={11} /> {orderTime}
+                                                            </span>
+                                                            <span className={cn(
+                                                                "text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full",
+                                                                isReturn
+                                                                    ? "bg-purple-500/12 text-purple-600 dark:text-purple-400"
+                                                                    : isDebt
+                                                                        ? "bg-rose-500/12 text-rose-600 dark:text-rose-400"
+                                                                        : isTransfer
+                                                                            ? "bg-blue-500/12 text-blue-600 dark:text-blue-400"
+                                                                            : "bg-primary/12 text-primary"
+                                                            )}>
+                                                                {isReturn ? (type === 'Purchase' ? 'Trả NCC' : 'Trả hàng') : (isDebt ? 'Ghi nợ' : (isTransfer ? 'Chuyển khoản' : 'Tiền mặt'))}
+                                                            </span>
+                                                        </div>
 
-                                                    {/* Products Preview */}
-                                                    {order.details && order.details.length > 0 && (
-                                                        <div className="mt-1.5 flex flex-wrap items-center gap-1">
-                                                            {order.details.slice(0, 3).map((d, i) => (
-                                                                <span
-                                                                    key={i}
-                                                                    className="text-[10px] font-bold bg-black/[0.03] dark:bg-white/[0.05] border border-[#8b6f47]/15 dark:border-white/10 px-2 py-0.5 rounded-lg text-slate-700 dark:text-slate-300 truncate max-w-[170px]"
-                                                                >
-                                                                    {d.product_name} <span className="font-bold text-primary">x{d.quantity}</span>
-                                                                </span>
-                                                            ))}
-                                                            {order.details.length > 3 && (
-                                                                <span className="text-[9px] font-black text-[#8b6f47] dark:text-[#d4a574]">
-                                                                    +{order.details.length - 3} món khác
+                                                        <div className="flex items-center gap-2 mt-1">
+                                                            <span className="font-black text-[13.5px] uppercase tracking-tight text-slate-900 dark:text-white truncate max-w-[280px]">
+                                                                {partnerName}
+                                                            </span>
+                                                            {partnerPhone && (
+                                                                <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 tabular-nums">
+                                                                    • {partnerPhone}
                                                                 </span>
                                                             )}
                                                         </div>
-                                                    )}
 
-                                                    {order.note && (
-                                                        <div className="text-[10px] font-medium text-amber-600 dark:text-amber-400 mt-1 italic truncate">
-                                                            Ghi chú: {order.note}
-                                                        </div>
-                                                    )}
+                                                        {/* Products Preview Chips */}
+                                                        {order.details && order.details.length > 0 && (
+                                                            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                                                {order.details.slice(0, 3).map((d, i) => (
+                                                                    <span
+                                                                        key={i}
+                                                                        className="text-[10.5px] font-semibold bg-black/[0.035] dark:bg-white/[0.06] px-2 py-0.5 rounded-lg text-slate-700 dark:text-slate-300 truncate max-w-[190px]"
+                                                                    >
+                                                                        {d.product_name} <span className="font-black text-primary ml-0.5">×{d.quantity}</span>
+                                                                    </span>
+                                                                ))}
+                                                                {order.details.length > 3 && (
+                                                                    <span className="text-[10px] font-extrabold text-primary/80 px-1.5">
+                                                                        +{order.details.length - 3} món
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        )}
+
+                                                        {order.note && (
+                                                            <div className="text-[11px] font-semibold text-amber-600 dark:text-amber-400 mt-1 italic truncate">
+                                                                Ghi chú: {order.note}
+                                                            </div>
+                                                        )}
+                                                    </div>
                                                 </div>
 
-                                                {/* Right: Total & Action Buttons */}
-                                                <div className="flex items-center justify-between md:justify-end gap-3 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-border/30">
+                                                {/* Right: Total + Cohesive Action Dock */}
+                                                <div className="flex items-center justify-between md:justify-end gap-4 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-black/[0.05] dark:border-white/[0.06]">
                                                     <div className="text-right">
-                                                        <span className="text-[9px] font-black uppercase text-[#8b6f47]/70 dark:text-[#d4a574]/70 block leading-none">Tổng tiền</span>
-                                                        <span className="text-base font-black text-[#2d5016] dark:text-emerald-400 tabular-nums leading-tight">
+                                                        <div className="text-[17px] font-black text-slate-900 dark:text-white tabular-nums leading-tight">
                                                             {formatCurrency(order.total_amount)}
-                                                        </span>
+                                                        </div>
                                                         {type === 'Sale' && isAdmin && (
-                                                            <div className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 tabular-nums flex items-center justify-end gap-1 mt-0.5">
-                                                                <span className="text-[8.5px] uppercase font-black tracking-wider text-emerald-700/70 dark:text-emerald-300/70">Lãi</span>
+                                                            <div className="text-[10.5px] font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums flex items-center justify-end gap-1 mt-0.5">
+                                                                <span className="text-[9px] uppercase tracking-wider opacity-75">Lãi</span>
                                                                 <span>+{formatCurrency(calculateOrderProfit(order))}</span>
                                                             </div>
                                                         )}
                                                     </div>
 
-                                                    <div className="flex items-center gap-1.5">
-                                                        {/* View Details Button */}
-                                                        {/* View Detail Button */}
-                                                        <ActionTooltip text="Xem chi tiết đơn hàng">
+                                                    <div className="flex items-center gap-1">
+                                                        {/* View Detail */}
+                                                        <ActionTooltip text="Xem chi tiết">
                                                             <button
+                                                                type="button"
                                                                 onClick={() => setSelectedDetailOrder(order)}
-                                                                className="w-8 h-8 bg-blue-500/10 hover:bg-blue-600 text-blue-600 hover:text-white rounded-xl border border-blue-500/20 transition-all active:scale-95 flex items-center justify-center shrink-0"
+                                                                className="w-8 h-8 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] hover:bg-sky-500/15 text-slate-500 dark:text-slate-300 hover:text-sky-600 dark:hover:text-sky-400 transition-colors active:scale-95 flex items-center justify-center shrink-0 cursor-pointer"
                                                             >
-                                                                <Eye size={15} />
+                                                                <Eye size={15} strokeWidth={2.2} />
                                                             </button>
                                                         </ActionTooltip>
 
-                                                        {/* Print Invoice Button */}
+                                                        {/* Print Invoice */}
                                                         {onPrintOrder && (
-                                                            <ActionTooltip text={type === 'Purchase' ? "In Phiếu Nhập Hàng" : "In Hóa Đơn Bán Hàng"}>
+                                                            <ActionTooltip text={type === 'Purchase' ? "In phiếu nhập" : "In hóa đơn"}>
                                                                 <button
+                                                                    type="button"
                                                                     onClick={() => onPrintOrder(order, type === 'Purchase' ? 'Purchase' : 'Sale')}
-                                                                    className="w-8 h-8 bg-emerald-500/10 hover:bg-emerald-500 text-emerald-600 hover:text-white rounded-xl border border-emerald-500/20 transition-all active:scale-95 cursor-pointer flex items-center justify-center shrink-0"
+                                                                    className="w-8 h-8 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] hover:bg-primary/15 text-slate-500 dark:text-slate-300 hover:text-primary transition-colors active:scale-95 cursor-pointer flex items-center justify-center shrink-0"
                                                                 >
-                                                                    <Printer size={15} />
+                                                                    <Printer size={15} strokeWidth={2.2} />
                                                                 </button>
                                                             </ActionTooltip>
                                                         )}
 
-                                                        {/* Print Delivery Slip Button */}
+                                                        {/* Print Delivery Slip */}
                                                         {onPrintOrder && type === 'Sale' && (
-                                                            <ActionTooltip text="In Phiếu Xuất Kho">
+                                                            <ActionTooltip text="In phiếu xuất kho">
                                                                 <button
+                                                                    type="button"
                                                                     onClick={() => onPrintOrder(order, 'Delivery')}
-                                                                    className="w-8 h-8 bg-amber-500/10 hover:bg-amber-500 text-amber-600 hover:text-white rounded-xl border border-amber-500/20 transition-all active:scale-95 flex items-center justify-center shrink-0"
+                                                                    className="w-8 h-8 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] hover:bg-amber-500/15 text-slate-500 dark:text-slate-300 hover:text-amber-600 dark:hover:text-amber-400 transition-colors active:scale-95 flex items-center justify-center shrink-0 cursor-pointer"
                                                                 >
-                                                                    <Package size={15} />
+                                                                    <Package size={15} strokeWidth={2.2} />
                                                                 </button>
                                                             </ActionTooltip>
                                                         )}
 
-                                                        {/* Primary Edit / Load Order Button */}
+                                                        {/* Primary Edit / Load Order */}
                                                         <ActionTooltip text="Sửa / Nạp ra giỏ">
                                                             <button
+                                                                type="button"
                                                                 onClick={() => {
                                                                     const enrichedOrder = {
                                                                         ...order,
@@ -819,16 +861,17 @@ export default function DailyOrderHistoryModal({
                                                                     onEditOrder(enrichedOrder);
                                                                     onClose();
                                                                 }}
-                                                                className="w-8 h-8 bg-gradient-to-br from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white rounded-xl shadow-md shadow-emerald-700/20 flex items-center justify-center transition-all active:scale-95 shrink-0"
+                                                                className="w-8 h-8 bg-primary hover:brightness-110 text-white rounded-xl shadow-xs flex items-center justify-center transition-all active:scale-95 shrink-0 cursor-pointer"
                                                             >
-                                                                <SquarePen size={15} strokeWidth={2.5} />
+                                                                <SquarePen size={14} strokeWidth={2.5} />
                                                             </button>
                                                         </ActionTooltip>
 
-                                                        {/* Delete Button */}
+                                                        {/* Delete */}
                                                         {onDeleteOrder && (
                                                             <ActionTooltip text="Hủy đơn hàng">
                                                                 <button
+                                                                    type="button"
                                                                     onClick={async () => {
                                                                         try {
                                                                             await onDeleteOrder(order);
@@ -836,9 +879,9 @@ export default function DailyOrderHistoryModal({
                                                                             console.error(err);
                                                                         }
                                                                     }}
-                                                                    className="w-8 h-8 bg-rose-500/10 hover:bg-rose-500 text-rose-500 hover:text-white rounded-xl border border-rose-500/20 transition-all active:scale-95 flex items-center justify-center shrink-0"
+                                                                    className="w-8 h-8 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] hover:bg-rose-500/15 text-slate-400 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors active:scale-95 flex items-center justify-center shrink-0 cursor-pointer"
                                                                 >
-                                                                    <Trash2 size={15} />
+                                                                    <Trash2 size={15} strokeWidth={2.2} />
                                                                 </button>
                                                             </ActionTooltip>
                                                         )}
@@ -851,28 +894,27 @@ export default function DailyOrderHistoryModal({
                             </div>
 
                             {/* Pagination Bar & Footer */}
-                            <div className="p-3.5 px-5 bg-transparent border-t border-[#8b6f47]/15 dark:border-white/10 flex flex-wrap items-center justify-between gap-3 text-[11px] font-bold text-[#8b6f47]/80 dark:text-[#d4a574]/80 shrink-0">
-                                <div className="flex items-center gap-2">
-                                    <span>
-                                        Hiển thị <strong className="text-foreground">{filteredOrders.length > 0 ? (currentPage - 1) * pageSize + 1 : 0}</strong> - <strong className="text-foreground">{Math.min(currentPage * pageSize, filteredOrders.length)}</strong> trên tổng <strong className="text-primary font-bold">{filteredOrders.length}</strong> đơn
-                                    </span>
-                                </div>
+                            <div className="relative z-10 px-5 py-3 border-t border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3 text-xs font-semibold text-slate-500 dark:text-slate-400 shrink-0">
+                                <span className="tabular-nums">
+                                    Hiển thị <strong className="text-slate-900 dark:text-white">{filteredOrders.length > 0 ? (currentPage - 1) * pageSize + 1 : 0}</strong>–<strong className="text-slate-900 dark:text-white">{Math.min(currentPage * pageSize, filteredOrders.length)}</strong> / <strong className="text-primary font-extrabold">{filteredOrders.length}</strong> đơn
+                                </span>
 
-                                {/* Pagination Navigation Buttons */}
                                 {totalPages > 1 && (
                                     <div className="flex items-center gap-1">
                                         <button
+                                            type="button"
                                             onClick={() => setCurrentPage(1)}
                                             disabled={currentPage === 1}
-                                            className="p-1.5 rounded-lg bg-black/[0.04] dark:bg-white/[0.04] hover:bg-[#8b6f47]/15 border border-[#8b6f47]/20 dark:border-white/10 disabled:opacity-30 disabled:pointer-events-none text-[#8b6f47] dark:text-[#d4a574] transition-all"
+                                            className="w-8 h-8 flex items-center justify-center rounded-xl bg-black/[0.04] dark:bg-white/[0.06] hover:bg-primary/12 hover:text-primary disabled:opacity-30 disabled:pointer-events-none text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
                                             title="Trang đầu"
                                         >
                                             <ChevronsLeft size={14} />
                                         </button>
                                         <button
+                                            type="button"
                                             onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
                                             disabled={currentPage === 1}
-                                            className="p-1.5 rounded-lg bg-black/[0.04] dark:bg-white/[0.04] hover:bg-[#8b6f47]/15 border border-[#8b6f47]/20 dark:border-white/10 disabled:opacity-30 disabled:pointer-events-none text-[#8b6f47] dark:text-[#d4a574] transition-all"
+                                            className="w-8 h-8 flex items-center justify-center rounded-xl bg-black/[0.04] dark:bg-white/[0.06] hover:bg-primary/12 hover:text-primary disabled:opacity-30 disabled:pointer-events-none text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
                                             title="Trang trước"
                                         >
                                             <ChevronLeft size={14} />
@@ -881,12 +923,13 @@ export default function DailyOrderHistoryModal({
                                         {pageNumbers.map(page => (
                                             <button
                                                 key={page}
+                                                type="button"
                                                 onClick={() => setCurrentPage(page)}
                                                 className={cn(
-                                                    "min-w-[28px] h-7 px-2 rounded-lg text-xs font-black transition-all",
+                                                    "min-w-[32px] h-8 px-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer tabular-nums",
                                                     currentPage === page
-                                                        ? "bg-gradient-to-r from-emerald-600 to-teal-700 text-white shadow-sm"
-                                                        : "bg-black/[0.04] dark:bg-white/[0.04] hover:bg-[#8b6f47]/15 border border-[#8b6f47]/20 dark:border-white/10 text-[#8b6f47] dark:text-[#d4a574]"
+                                                        ? "bg-primary text-white shadow-sm"
+                                                        : "bg-black/[0.04] dark:bg-white/[0.06] hover:bg-primary/12 text-slate-600 dark:text-slate-300 hover:text-primary"
                                                 )}
                                             >
                                                 {page}
@@ -894,17 +937,19 @@ export default function DailyOrderHistoryModal({
                                         ))}
 
                                         <button
+                                            type="button"
                                             onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
                                             disabled={currentPage === totalPages}
-                                            className="p-1.5 rounded-lg bg-black/[0.04] dark:bg-white/[0.04] hover:bg-[#8b6f47]/15 border border-[#8b6f47]/20 dark:border-white/10 disabled:opacity-30 disabled:pointer-events-none text-[#8b6f47] dark:text-[#d4a574] transition-all"
+                                            className="w-8 h-8 flex items-center justify-center rounded-xl bg-black/[0.04] dark:bg-white/[0.06] hover:bg-primary/12 hover:text-primary disabled:opacity-30 disabled:pointer-events-none text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
                                             title="Trang sau"
                                         >
                                             <ChevronRight size={14} />
                                         </button>
                                         <button
+                                            type="button"
                                             onClick={() => setCurrentPage(totalPages)}
                                             disabled={currentPage === totalPages}
-                                            className="p-1.5 rounded-lg bg-black/[0.04] dark:bg-white/[0.04] hover:bg-[#8b6f47]/15 border border-[#8b6f47]/20 dark:border-white/10 disabled:opacity-30 disabled:pointer-events-none text-[#8b6f47] dark:text-[#d4a574] transition-all"
+                                            className="w-8 h-8 flex items-center justify-center rounded-xl bg-black/[0.04] dark:bg-white/[0.06] hover:bg-primary/12 hover:text-primary disabled:opacity-30 disabled:pointer-events-none text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
                                             title="Trang cuối"
                                         >
                                             <ChevronsRight size={14} />
@@ -913,8 +958,9 @@ export default function DailyOrderHistoryModal({
                                 )}
 
                                 <button
+                                    type="button"
                                     onClick={onClose}
-                                    className="px-4 py-1.5 bg-black/[0.04] dark:bg-white/[0.06] hover:bg-[#8b6f47]/15 rounded-xl border border-[#8b6f47]/25 dark:border-white/10 font-black text-xs uppercase tracking-wider text-[#8b6f47] dark:text-[#d4a574] transition-all active:scale-95"
+                                    className="px-4 h-8 bg-black/[0.05] dark:bg-white/[0.07] hover:bg-black/[0.09] dark:hover:bg-white/[0.14] rounded-xl font-extrabold text-xs uppercase tracking-wider text-slate-600 dark:text-slate-200 transition-colors active:scale-95 cursor-pointer"
                                 >
                                     Đóng
                                 </button>
@@ -924,343 +970,20 @@ export default function DailyOrderHistoryModal({
                 )}
             </AnimatePresence>
 
-            {/* Order Detail Modal */}
-            <AnimatePresence mode="wait">
-                {selectedDetailOrder && (
-                    <div
-                        className="fixed inset-0 z-[600000] flex items-center justify-center p-3 md:p-6 overflow-y-auto no-print"
-                        style={{ contain: 'layout style' }}
-                    >
-                        <m.div
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                            onClick={() => setSelectedDetailOrder(null)}
-                            className="fixed inset-0 bg-black/50 backdrop-blur-[3px] transform-gpu"
-                            style={{ willChange: 'opacity' }}
-                        />
-                        <m.div
-                            initial={{ opacity: 0, scale: 0.94, y: 18 }}
-                            animate={{ opacity: 1, scale: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.96, y: 10, transition: { duration: 0.14, ease: [0.4, 0, 1, 1] } }}
-                            transition={{
-                                type: 'spring',
-                                stiffness: 460,
-                                damping: 34,
-                                mass: 0.72,
-                                opacity: { duration: 0.18, ease: [0.22, 1, 0.36, 1] }
-                            }}
-                            className={cn(
-                                "manga-modal w-full max-w-3xl rounded-[2rem] border flex flex-col relative z-10 overflow-hidden shadow-[0_24px_70px_-16px_rgba(0,0,0,0.45)] text-slate-900 dark:text-slate-100 my-auto transform-gpu",
-                                !isGlassTheme && "bg-[#fbf9f4] dark:bg-[#1a1c1e] border-[#8b6f47]/30 dark:border-white/10"
-                            )}
-                            style={{ willChange: 'transform, opacity', contain: 'layout paint style', ...modalGlassStyle }}
-                        >
-                            {/* Modal Header */}
-                            <div className="p-4 px-6 flex items-center justify-between border-b border-[#8b6f47]/15 dark:border-white/10 bg-transparent shrink-0">
-                                <div className="flex items-center gap-3">
-                                    <div className="w-10 h-10 bg-[#8b6f47]/10 dark:bg-[#d4a574]/15 rounded-2xl flex items-center justify-center border border-[#8b6f47]/20 dark:border-white/10 text-[#8b6f47] dark:text-[#d4a574] shrink-0">
-                                        <FileText size={20} strokeWidth={2.5} />
-                                    </div>
-                                    <div>
-                                        <h3 className="text-base font-black text-[#2d5016] dark:text-[#d4a574] uppercase tracking-wide leading-tight flex items-center gap-2">
-                                            {type === 'Purchase' ? 'Chi tiết đơn nhập hàng' : 'Chi tiết hóa đơn'} #{selectedDetailOrder.display_id || selectedDetailOrder.id}
-                                            <span className="text-[9px] font-black px-2 py-0.5 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 rounded-full border border-emerald-500/20 uppercase tracking-wider">
-                                                ĐANG XEM
-                                            </span>
-                                        </h3>
-                                        <p className="text-[#8b6f47]/70 dark:text-[#d4a574]/60 text-[10px] font-bold uppercase tracking-widest mt-0.5">
-                                            {selectedDetailOrder.date ? formatDate(selectedDetailOrder.date) : 'Hôm nay'}
-                                        </p>
-                                    </div>
-                                </div>
-
-                                <ActionTooltip text="Đóng (ESC)" position="bottom-left">
-                                    <button
-                                        onClick={() => setSelectedDetailOrder(null)}
-                                        className="w-8 h-8 flex items-center justify-center rounded-xl bg-black/[0.04] dark:bg-white/[0.05] hover:bg-rose-500/15 text-slate-400 hover:text-rose-500 border border-[#8b6f47]/20 dark:border-white/10 transition-colors active:scale-95"
-                                    >
-                                        <X size={16} strokeWidth={2.5} />
-                                    </button>
-                                </ActionTooltip>
-                            </div>
-
-                            {/* Modal Body */}
-                            <m.div
-                                initial={{ opacity: 0, y: 8 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ duration: 0.22, delay: 0.04, ease: [0.16, 1, 0.3, 1] }}
-                                className="p-5 md:p-6 overflow-y-auto max-h-[75vh] space-y-4 custom-scrollbar transform-gpu"
-                                style={{ willChange: 'transform, opacity' }}
-                            >
-                                {/* Info Cards Grid */}
-                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                                    <div className="p-3 bg-black/[0.02] dark:bg-white/[0.03] rounded-2xl border border-[#8b6f47]/15 dark:border-white/10">
-                                        <span className="text-[9px] font-black text-[#8b6f47]/70 dark:text-[#d4a574]/70 uppercase tracking-widest block">
-                                            {type === 'Purchase' ? 'Nhà cung cấp' : 'Khách hàng'}
-                                        </span>
-                                        <span className="text-xs font-black text-slate-900 dark:text-slate-100 uppercase truncate block mt-1">
-                                            {selectedDetailOrder.partner_name || selectedDetailOrder.partner?.name || (type === 'Purchase' ? 'NCC vãng lai' : 'Khách lẻ')}
-                                        </span>
-                                        {selectedDetailOrder.partner_phone && (
-                                            <span className="text-[10px] font-bold text-slate-400 block mt-0.5">
-                                                {selectedDetailOrder.partner_phone}
-                                            </span>
-                                        )}
-                                    </div>
-
-                                    <div className="p-3 bg-black/[0.02] dark:bg-white/[0.03] rounded-2xl border border-[#8b6f47]/15 dark:border-white/10">
-                                        <span className="text-[9px] font-black text-[#8b6f47]/70 dark:text-[#d4a574]/70 uppercase tracking-widest block">
-                                            Thời gian lập
-                                        </span>
-                                        <span className="text-xs font-black text-slate-900 dark:text-slate-100 tabular-nums block mt-1">
-                                            {selectedDetailOrder.date ? new Date(selectedDetailOrder.date).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '--:--'}
-                                        </span>
-                                        <span className="text-[10px] font-bold text-slate-400 block mt-0.5">
-                                            {selectedDetailOrder.date ? new Date(selectedDetailOrder.date).toLocaleDateString('vi-VN') : ''}
-                                        </span>
-                                    </div>
-
-                                    <div className="p-3 bg-black/[0.02] dark:bg-white/[0.03] rounded-2xl border border-[#8b6f47]/15 dark:border-white/10">
-                                        <span className="text-[9px] font-black text-[#8b6f47]/70 dark:text-[#d4a574]/70 uppercase tracking-widest block">
-                                            Phương thức
-                                        </span>
-                                        <span className={cn(
-                                            "inline-block mt-1 px-2 py-0.5 text-[10px] font-black uppercase rounded-lg border",
-                                            selectedDetailOrder.payment_method === 'Debt'
-                                                ? "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/25"
-                                                : selectedDetailOrder.payment_method === 'Transfer'
-                                                    ? "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/25"
-                                                    : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25"
-                                        )}>
-                                            {selectedDetailOrder.payment_method === 'Debt' ? 'Ghi nợ' : (selectedDetailOrder.payment_method === 'Transfer' ? 'Chuyển khoản' : 'Tiền mặt')}
-                                        </span>
-                                    </div>
-
-                                    <div className="p-3 bg-black/[0.02] dark:bg-white/[0.03] rounded-2xl border border-[#8b6f47]/15 dark:border-white/10">
-                                        <span className="text-[9px] font-black text-[#8b6f47]/70 dark:text-[#d4a574]/70 uppercase tracking-widest block">
-                                            Người tạo
-                                        </span>
-                                        <span className="text-xs font-black text-emerald-600 dark:text-emerald-400 uppercase truncate block mt-1 flex items-center gap-1">
-                                            <User size={12} />
-                                            {selectedDetailOrder.created_by || 'Admin'}
-                                        </span>
-                                    </div>
-                                </div>
-
-                                {/* Items Table */}
-                                <div className="rounded-2xl border border-[#8b6f47]/20 dark:border-white/10 overflow-hidden shadow-xs">
-                                    <table className="w-full text-left border-collapse">
-                                        <thead>
-                                            <tr className="bg-black/[0.03] dark:bg-white/[0.04] border-b border-[#8b6f47]/15 dark:border-white/10 text-[9px] font-black uppercase text-[#8b6f47] dark:text-[#d4a574] tracking-wider">
-                                                <th className="py-2.5 px-3.5">#</th>
-                                                <th className="py-2.5 px-3.5">Sản phẩm</th>
-                                                <th className="py-2.5 px-2.5 text-center">ĐVT</th>
-                                                <th className="py-2.5 px-3 text-right">SL</th>
-                                                <th className="py-2.5 px-3 text-right">Đơn giá</th>
-                                                <th className="py-2.5 px-3.5 text-right">Thành tiền</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody className="divide-y divide-[#8b6f47]/10 dark:divide-white/5 text-xs">
-                                            {(selectedDetailOrder.details || []).map((item, idx) => {
-                                                const qty = item.quantity || 1;
-                                                const unitPrice = item.price !== undefined ? item.price : (item.unit_price || 0);
-                                                const lineTotal = qty * unitPrice;
-                                                return (
-                                                    <tr key={idx} className="hover:bg-black/[0.01] dark:hover:bg-white/[0.02] transition-colors">
-                                                        <td className="py-2.5 px-3.5 font-bold text-slate-400 text-[10px] tabular-nums">
-                                                            {idx + 1}
-                                                        </td>
-                                                        <td className="py-2.5 px-3.5 font-black text-slate-900 dark:text-slate-100">
-                                                            {item.product_name || item.product?.name || 'Sản phẩm'}
-                                                        </td>
-                                                        <td className="py-2.5 px-2.5 text-center font-bold text-slate-600 dark:text-slate-400 text-[11px]">
-                                                            {item.unit || item.product?.unit || 'Cái'}
-                                                        </td>
-                                                        <td className="py-2.5 px-3 text-right font-black text-[#2d5016] dark:text-emerald-400 tabular-nums">
-                                                            {qty}
-                                                        </td>
-                                                        <td className="py-2.5 px-3 text-right font-bold text-slate-700 dark:text-slate-300 tabular-nums">
-                                                            {formatCurrency(unitPrice)}
-                                                        </td>
-                                                        <td className="py-2.5 px-3.5 text-right font-black text-slate-900 dark:text-slate-100 tabular-nums">
-                                                            {formatCurrency(lineTotal)}
-                                                        </td>
-                                                    </tr>
-                                                );
-                                            })}
-                                        </tbody>
-                                    </table>
-                                </div>
-
-                                {/* Order Note if available */}
-                                {selectedDetailOrder.note && (
-                                    <div className="p-3 bg-amber-500/10 rounded-2xl border border-amber-500/20 text-amber-700 dark:text-amber-300 text-xs font-semibold italic">
-                                        <strong className="font-black not-italic uppercase tracking-wide mr-1.5">Ghi chú:</strong>
-                                        {selectedDetailOrder.note}
-                                    </div>
-                                )}
-
-                                {/* Total Summary (Clean for customer screenshots) */}
-                                <div className="p-4 bg-black/[0.02] dark:bg-white/[0.03] rounded-2xl border border-[#8b6f47]/20 dark:border-white/10 flex items-center justify-between gap-3">
-                                    <div>
-                                        <span className="text-[10px] font-black uppercase tracking-wider text-[#8b6f47] dark:text-[#d4a574] block">
-                                            {type === 'Purchase' ? 'Tổng tiền nhập hàng' : 'Tổng tiền thanh toán'}
-                                        </span>
-                                        <span className="text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-100 tabular-nums">
-                                            {formatCurrency(selectedDetailOrder.total_amount)}
-                                        </span>
-                                    </div>
-                                    <div className="text-right">
-                                        <span className="text-[10px] font-black uppercase tracking-wider text-[#8b6f47]/70 dark:text-[#d4a574]/70 block">
-                                            Tổng số lượng
-                                        </span>
-                                        <div className="text-xs sm:text-sm font-black text-slate-700 dark:text-slate-300 mt-0.5">
-                                            <span>{(selectedDetailOrder.details || []).length} mặt hàng</span>
-                                            <span className="text-slate-400 dark:text-slate-500 font-bold ml-1.5">
-                                                ({(selectedDetailOrder.details || []).reduce((sum, item) => sum + (Number(item.quantity) || 1), 0)} món)
-                                            </span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </m.div>
-
-                            {/* Modal Footer Actions */}
-                            <div className="p-4 px-6 border-t border-[#8b6f47]/15 dark:border-white/10 bg-transparent flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
-                                <div className="flex items-center gap-2">
-                                    {onPrintOrder && (
-                                        <ActionTooltip text={type === 'Purchase' ? 'In phiếu nhập' : 'In hóa đơn'}>
-                                            <button
-                                                onClick={() => {
-                                                    onPrintOrder(selectedDetailOrder, type === 'Purchase' ? 'Purchase' : 'Sale');
-                                                }}
-                                                className="w-9 h-9 bg-emerald-500/10 hover:bg-emerald-600 text-emerald-600 hover:text-white rounded-xl border border-emerald-500/25 transition-all active:scale-95 flex items-center justify-center cursor-pointer"
-                                            >
-                                                <Printer size={16} strokeWidth={2.2} />
-                                            </button>
-                                        </ActionTooltip>
-                                    )}
-
-                                    {onPrintOrder && type === 'Sale' && (
-                                        <ActionTooltip text="In phiếu xuất">
-                                            <button
-                                                onClick={() => {
-                                                    onPrintOrder(selectedDetailOrder, 'Delivery');
-                                                }}
-                                                className="w-9 h-9 bg-amber-500/10 hover:bg-amber-600 text-amber-600 hover:text-white rounded-xl border border-amber-500/25 transition-all active:scale-95 flex items-center justify-center cursor-pointer"
-                                            >
-                                                <Package size={16} strokeWidth={2.2} />
-                                            </button>
-                                        </ActionTooltip>
-                                    )}
-
-                                    <ActionTooltip text={
-                                        copyState === 'copied'
-                                            ? 'Đã copy ảnh! Dán (Ctrl+V) gửi khách'
-                                            : copyState === 'downloaded'
-                                                ? 'Đã tải ảnh toa hàng'
-                                                : copyState === 'error'
-                                                    ? 'Lỗi chụp ảnh toa'
-                                                    : 'Copy ảnh toa hàng'
-                                    }>
-                                        <button
-                                            type="button"
-                                            onClick={handleCopyDetailImage}
-                                            disabled={copyState === 'copying'}
-                                            className={cn(
-                                                "h-9 px-3 rounded-xl border transition-all active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer font-black text-[11px] uppercase tracking-wider whitespace-nowrap",
-                                                copyState === 'copied' || copyState === 'downloaded'
-                                                    ? "bg-emerald-600 text-white border-emerald-500 shadow-sm shadow-emerald-600/25"
-                                                    : "bg-sky-500/10 hover:bg-sky-600 text-sky-700 dark:text-sky-300 hover:text-white border-sky-500/25"
-                                            )}
-                                        >
-                                            {copyState === 'copying' ? (
-                                                <Loader2 size={15} className="animate-spin shrink-0" />
-                                            ) : copyState === 'copied' || copyState === 'downloaded' ? (
-                                                <Check size={15} strokeWidth={2.8} className="shrink-0" />
-                                            ) : (
-                                                <Camera size={15} strokeWidth={2.2} className="shrink-0" />
-                                            )}
-                                            <span className="hidden sm:inline">
-                                                {copyState === 'copied' ? 'Đã copy' : copyState === 'downloaded' ? 'Đã tải' : 'Copy ảnh'}
-                                            </span>
-                                        </button>
-                                    </ActionTooltip>
-
-                                    <ActionTooltip text="Nạp ra giỏ (Sửa đơn)">
-                                        <button
-                                            onClick={() => {
-                                                const enrichedOrder = {
-                                                    ...selectedDetailOrder,
-                                                    partner: selectedDetailOrder.partner || (selectedDetailOrder.partner_id ? {
-                                                        id: selectedDetailOrder.partner_id,
-                                                        name: selectedDetailOrder.partner_name,
-                                                        phone: selectedDetailOrder.partner_phone,
-                                                        address: selectedDetailOrder.partner_address
-                                                    } : null)
-                                                };
-                                                onEditOrder(enrichedOrder);
-                                                setSelectedDetailOrder(null);
-                                                onClose();
-                                            }}
-                                            className="w-9 h-9 bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white rounded-xl shadow-sm shadow-emerald-700/20 transition-all active:scale-95 flex items-center justify-center cursor-pointer"
-                                        >
-                                            <SquarePen size={16} strokeWidth={2.4} />
-                                        </button>
-                                    </ActionTooltip>
-                                </div>
-
-                                <div className="flex items-center gap-2 shrink-0">
-                                    {type === 'Sale' && isAdmin && (() => {
-                                        const detailProfit = calculateOrderProfit(selectedDetailOrder);
-                                        const margin = selectedDetailOrder.total_amount > 0 ? (detailProfit / selectedDetailOrder.total_amount) * 100 : 0;
-                                        return (
-                                            <button
-                                                type="button"
-                                                onClick={() => setShowDetailProfit(prev => !prev)}
-                                                className="h-9 px-3 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 text-emerald-700 dark:text-emerald-300 transition-all flex items-center gap-2 cursor-pointer select-none active:scale-95 whitespace-nowrap"
-                                                title="Bấm để ẩn/hiện số tiền lợi nhuận"
-                                            >
-                                                <TrendingUp size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0" strokeWidth={2.5} />
-                                                <span className="text-[10px] font-black uppercase tracking-wider text-[#8b6f47] dark:text-[#d4a574]">
-                                                    Lãi:
-                                                </span>
-                                                {showDetailProfit ? (
-                                                    <div className="flex items-center gap-1.5">
-                                                        <span className="text-xs font-black text-emerald-600 dark:text-emerald-400 tabular-nums">
-                                                            +{formatCurrency(detailProfit)}
-                                                        </span>
-                                                        <span className="text-[9px] font-black px-1.5 py-0.2 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
-                                                            {margin.toFixed(1)}%
-                                                        </span>
-                                                    </div>
-                                                ) : (
-                                                    <span className="text-xs font-black text-slate-400 tracking-wider">
-                                                        ••••••••
-                                                    </span>
-                                                )}
-                                                {showDetailProfit ? (
-                                                    <Eye size={13} className="text-emerald-600/70 ml-0.5 shrink-0" />
-                                                ) : (
-                                                    <EyeOff size={13} className="text-slate-400 ml-0.5 shrink-0" />
-                                                )}
-                                            </button>
-                                        );
-                                    })()}
-
-                                    <button
-                                        onClick={() => setSelectedDetailOrder(null)}
-                                        className="h-9 px-4 bg-black/[0.04] dark:bg-white/[0.06] hover:bg-[#8b6f47]/15 rounded-xl border border-[#8b6f47]/25 dark:border-white/10 font-black text-xs uppercase tracking-wider text-[#8b6f47] dark:text-[#d4a574] transition-all active:scale-95 whitespace-nowrap"
-                                    >
-                                        Đóng
-                                    </button>
-                                </div>
-                            </div>
-                        </m.div>
-                    </div>
-                )}
-            </AnimatePresence>
+            {/* Unified Order Detail View Modal (synced with POSHistoryPanel, History & PartnerHistoryModal) */}
+            <OrderDetailViewModal
+                isOpen={Boolean(selectedDetailOrder)}
+                order={selectedDetailOrder}
+                partner={selectedDetailOrder?.partner}
+                type={type}
+                onClose={() => setSelectedDetailOrder(null)}
+                onPrintOrder={onPrintOrder}
+                onEditOrder={(enrichedOrder) => {
+                    onEditOrder?.(enrichedOrder);
+                    setSelectedDetailOrder(null);
+                    onClose?.();
+                }}
+            />
         </Portal>
     );
 }

@@ -455,7 +455,7 @@ export function ActiveIngredientTooltipBody({ activeIngredient }) {
     }
 
     return (
-        <div className="flex flex-col gap-2 p-1 min-w-[200px] text-xs font-sans antialiased select-text">
+        <div className="luxury-ingredient-tooltip-body flex flex-col gap-2 p-1 min-w-[200px] text-xs font-sans antialiased select-text">
             {/* Header: Icon Sparkles + HOẠT CHẤT / THÀNH PHẦN */}
             <div className="flex items-center gap-1.5 pb-1 border-b border-[#2d5016]/15 dark:border-emerald-500/20">
                 <Sparkles className="w-3.5 h-3.5 text-[#2d5016] dark:text-emerald-400 shrink-0" />

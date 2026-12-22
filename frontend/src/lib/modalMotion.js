@@ -12,20 +12,17 @@ export const BACKDROP_MOTION = {
 };
 
 export const MODAL_CARD_MOTION = {
-    initial: { opacity: 0, scale: 0.94, y: 18 },
+    initial: { opacity: 0, scale: 0.965, y: 10 },
     animate: { opacity: 1, scale: 1, y: 0 },
     exit: {
         opacity: 0,
-        scale: 0.96,
-        y: 10,
-        transition: { duration: 0.14, ease: [0.4, 0, 1, 1] }
+        scale: 0.97,
+        y: 6,
+        transition: { duration: 0.13, ease: [0.4, 0, 1, 1] }
     },
     transition: {
-        type: 'spring',
-        stiffness: 460,
-        damping: 34,
-        mass: 0.72,
-        opacity: { duration: 0.18, ease: [0.22, 1, 0.36, 1] }
+        duration: 0.2,
+        ease: [0.16, 1, 0.3, 1]
     }
 };
 

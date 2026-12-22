@@ -54,121 +54,55 @@ export const ICON_PACKS = [
         previewIcons: ['flat-color-icons:shop', 'flat-color-icons:package', 'flat-color-icons:paid', 'flat-color-icons:sales-performance', 'flat-color-icons:settings'],
     },
     {
-        id: 'manga-anime',
-        name: 'Manga Anime Cel',
-        badge: 'Manga 1',
-        animeOnly: true,
-        desc: 'Đúng chuẩn Anime/Manga Nhật — viền mực sắc, màu cel-shaded full 100% icon',
-        previewIcons: [
-            'withicons-anime:shopping-cart',
-            'withicons-anime:store',
-            'withicons-anime:package',
-            'withicons-anime:wallet',
-            'withicons-anime:sparkles',
-        ],
+        id: 'solar-bold',
+        name: 'Solar Bold Solid',
+        badge: 'Mới • Đậm',
+        desc: 'Khối đặc sắc nét kiểu iOS hiện đại, siêu nổi trên nền tối & sáng',
+        previewIcons: ['solar:cart-large-4-bold', 'solar:shop-2-bold', 'solar:box-bold', 'solar:wallet-money-bold', 'solar:settings-bold'],
     },
     {
-        id: 'manga-brutal',
-        name: 'Brutal Comic Ink',
-        badge: 'Manga 2',
-        animeOnly: true,
-        desc: 'Truyện tranh Neo-Brutalist: viền mực đen dày + bóng cứng + màu pop cực hợp Manga',
-        previewIcons: [
-            'withicons-brutal:shopping-cart',
-            'withicons-brutal:store',
-            'withicons-brutal:package',
-            'withicons-brutal:wallet',
-            'withicons-brutal:sparkles',
-        ],
+        id: 'ph-fill',
+        name: 'Phosphor Bold Fill',
+        badge: 'Mới • Studio',
+        desc: 'Phong cách studio tối giản, nét đầy đặn cực hợp theme VXSTUDIO',
+        previewIcons: ['ph:shopping-cart-fill', 'ph:storefront-fill', 'ph:package-fill', 'ph:wallet-fill', 'ph:gear-six-fill'],
     },
     {
-        id: 'manga-sticker',
-        name: 'Manga Sticker',
-        badge: 'Manga 3',
-        animeOnly: true,
-        desc: 'Nhãn dán truyện tranh viền cắt trắng + nét mực đậm, rõ nét khi bán hàng nhanh',
-        previewIcons: [
-            'withicons-sticker:shopping-cart',
-            'withicons-sticker:store',
-            'withicons-sticker:package',
-            'withicons-sticker:wallet',
-            'withicons-sticker:sparkles',
-        ],
+        id: 'mingcute-fill',
+        name: 'MingCute Fill',
+        badge: 'Mới • Xịn mịn',
+        desc: 'Bo tròn mềm mại, khối đầy hiện đại chuẩn app POS cao cấp',
+        previewIcons: ['mingcute:shopping-cart-2-fill', 'mingcute:store-2-fill', 'mingcute:box-3-fill', 'mingcute:wallet-4-fill', 'mingcute:settings-3-fill'],
     },
     {
-        id: 'manga-retro',
-        name: '90s Retro Manga',
-        badge: 'Manga 4',
-        animeOnly: true,
-        desc: 'Manga / City Pop Nhật thập niên 90 — nét mực cổ điển hợp tông giấy kem',
-        previewIcons: [
-            'withicons-retro:shopping-cart',
-            'withicons-retro:store',
-            'withicons-retro:package',
-            'withicons-retro:wallet',
-            'withicons-retro:sparkles',
-        ],
+        id: 'mingcute-line',
+        name: 'MingCute Line',
+        badge: 'Mới • Thanh mảnh',
+        desc: 'Nét bo tròn tinh gọn, thoáng mắt khi bán hàng cả ngày',
+        previewIcons: ['mingcute:shopping-cart-2-line', 'mingcute:store-2-line', 'mingcute:box-3-line', 'mingcute:wallet-4-line', 'mingcute:settings-3-line'],
     },
     {
-        id: 'manga-stickies',
-        name: 'Manga Stickies',
-        badge: 'Anime 1',
-        animeOnly: true,
-        desc: 'Sticker truyện tranh viền mực đen + màu phẳng cel-shaded',
-        previewIcons: [
-            'streamline-stickies-color:shop-store',
-            'streamline-stickies-color:checking-order',
-            'streamline-stickies-color:pile-of-money',
-            'streamline-stickies-color:reciept-1',
-            'streamline-stickies-color:wand',
-        ],
-    },
-    {
-        id: 'manga-kawaii',
-        name: 'Anime Kawaii Chibi',
-        badge: 'Anime 2',
-        animeOnly: true,
-        desc: 'Nét vẽ Nhật Bản dễ thương, đồng bộ với bé Mascot nón rơm',
-        previewIcons: [
-            'withicons-kawaii:shopping-cart',
-            'withicons-kawaii:store',
-            'withicons-kawaii:package',
-            'withicons-kawaii:wallet',
-            'withicons-kawaii:sparkles',
-        ],
-    },
-    {
-        id: 'manga-plump',
-        name: 'Anime Plump 2D',
-        badge: 'Anime 3',
-        animeOnly: true,
-        desc: 'Hoạt hình 2D mũm mĩm nhiều màu, siêu rõ nét cho POS',
-        previewIcons: [
-            'streamline-plump-color:shopping-cart-add',
-            'streamline-plump-color:store-2',
-            'streamline-plump-color:shipping-box-1',
-            'streamline-plump-color:money-cash-bill-1',
-            'streamline-plump-color:cog',
-        ],
-    },
-    {
-        id: 'manga-iconpark',
-        name: 'Cel-Shaded Ink',
-        badge: 'Anime 4',
-        animeOnly: true,
-        desc: 'IconPark viền mực đen sắc nét + mảng màu cel-shaded hiện đại',
-        previewIcons: [
-            'icon-park:shopping-cart-one',
-            'icon-park:delivery',
-            'icon-park:box',
-            'icon-park:wallet',
-            'icon-park:printer',
-        ],
+        id: 'remix-fill',
+        name: 'Remix Icon Studio',
+        badge: 'Mới • Sắc nét',
+        desc: 'Hình học sắc sảo, đồng bộ tuyệt đối cho giao diện chuyên nghiệp',
+        previewIcons: ['ri:shopping-cart-2-fill', 'ri:store-2-fill', 'ri:archive-2-fill', 'ri:wallet-3-fill', 'ri:settings-3-fill'],
     },
 ];
 
+const REMOVED_ANIME_PACKS = new Set([
+    'manga-anime',
+    'manga-brutal',
+    'manga-sticker',
+    'manga-retro',
+    'manga-stickies',
+    'manga-kawaii',
+    'manga-plump',
+    'manga-iconpark',
+]);
+
 export function isAnimeIconPack(packId) {
-    return ICON_PACKS.some((p) => p.id === packId && p.animeOnly);
+    return REMOVED_ANIME_PACKS.has(packId);
 }
 
 // Solar base name map (shared by solar-duotone & solar-linear)
@@ -1323,41 +1257,260 @@ const WITHICONS_ALIAS = {
     XSquare: 'x-circle',
 };
 
+// MingCute base name map (shared by mingcute-fill & mingcute-line)
+const MINGCUTE_MAP = {
+    Home: 'home-4',
+    House: 'home-4',
+    LayoutDashboard: 'grid-2',
+    ShoppingCart: 'shopping-cart-2',
+    ShoppingBag: 'shopping-bag-2',
+    Store: 'store-2',
+    Truck: 'truck',
+    Package: 'box-3',
+    PackagePlus: 'package-2',
+    PackageSearch: 'box-3',
+    PackageX: 'box-3',
+    Warehouse: 'building-2',
+    Boxes: 'layers',
+    History: 'history',
+    Calendar: 'calendar',
+    Receipt: 'bill',
+    ReceiptText: 'bill',
+    FileText: 'file-text',
+    FilePlus: 'file-new',
+    TrendingUp: 'trending-up',
+    TrendingDown: 'trending-down',
+    BarChart2: 'chart-bar-2',
+    BarChart3: 'chart-bar',
+    PieChart: 'chart-pie',
+    Activity: 'heartbeat',
+    Users: 'group',
+    User: 'user-3',
+    UserCheck: 'user-follow',
+    UserPlus: 'user-add',
+    Coins: 'copper-coin',
+    Banknote: 'cash',
+    HandCoins: 'coin',
+    Landmark: 'bank',
+    Wallet: 'wallet-4',
+    CreditCard: 'bank-card',
+    Scale: 'scale',
+    ArrowLeftRight: 'transfer-3',
+    Shield: 'shield',
+    ShieldCheck: 'safety-certificate',
+    Settings: 'settings-3',
+    Sliders: 'settings-6',
+    SlidersHorizontal: 'settings-6',
+    LayoutTemplate: 'layout-3',
+    Calculator: 'calculator',
+    Keyboard: 'keyboard',
+    Gamepad2: 'game-2',
+    QrCode: 'qrcode',
+    Barcode: 'barcode',
+    Sparkles: 'sparkles',
+    Bot: 'ai',
+    Zap: 'flash',
+    Tag: 'tag',
+    Tags: 'tag-2',
+    Percent: 'sale',
+    BadgePercent: 'sale',
+    Gift: 'gift',
+    Heart: 'heart',
+    HeartHandshake: 'hand-heart',
+    Printer: 'print',
+    Save: 'save-2',
+    Plus: 'add-circle',
+    Minus: 'minimize',
+    Trash2: 'delete-2',
+    Edit: 'edit-2',
+    Edit3: 'edit-2',
+    Pencil: 'pencil',
+    RefreshCw: 'refresh-2',
+    RefreshCcw: 'refresh-1',
+    RotateCcw: 'back-2',
+    RotateCw: 'refresh-2',
+    Search: 'search-2',
+    Filter: 'filter-2',
+    Download: 'download-2',
+    Upload: 'upload-2',
+    Copy: 'copy-2',
+    Check: 'check',
+    CheckCircle: 'check-circle',
+    CheckCircle2: 'check-circle',
+    X: 'close',
+    XCircle: 'close-circle',
+    AlertCircle: 'alert',
+    AlertTriangle: 'warning',
+    Bell: 'notification',
+    Eye: 'eye-2',
+    EyeOff: 'eye-close',
+    Sun: 'sun',
+    Moon: 'moon',
+    Clock: 'time',
+    Phone: 'phone',
+    MapPin: 'location',
+    LogOut: 'exit',
+    Lock: 'lock',
+    Unlock: 'unlock',
+    Maximize2: 'fullscreen-2',
+    Minimize2: 'fullscreen-exit-2',
+    ChevronLeft: 'left',
+    ChevronRight: 'right',
+    ChevronDown: 'down',
+    ChevronUp: 'up',
+    ArrowRight: 'arrow-right',
+    ArrowLeft: 'arrow-left',
+    ArrowUp: 'arrow-up',
+    ArrowDown: 'arrow-down',
+    Palette: 'palette',
+    Layers: 'layers',
+    Image: 'pic',
+    Camera: 'camera',
+    Wheat: 'leaf-3',
+    Leaf: 'leaf',
+    Sprout: 'grass',
+    Target: 'target',
+    DollarSign: 'currency-dollar',
+    BookOpen: 'book-2',
+    ClipboardList: 'clipboard',
+};
+
+// Remix Icon base name map (remix-fill)
+const REMIX_MAP = {
+    Home: 'home-5',
+    House: 'home-5',
+    LayoutDashboard: 'dashboard',
+    ShoppingCart: 'shopping-cart-2',
+    ShoppingBag: 'shopping-bag-3',
+    Store: 'store-2',
+    Truck: 'truck',
+    Package: 'archive-2',
+    PackagePlus: 'inbox-archive',
+    PackageSearch: 'archive-2',
+    PackageX: 'archive-2',
+    Warehouse: 'building-2',
+    Boxes: 'stack',
+    History: 'history',
+    Calendar: 'calendar-2',
+    Receipt: 'bill',
+    ReceiptText: 'bill',
+    FileText: 'file-text',
+    FilePlus: 'file-add',
+    TrendingUp: 'line-chart',
+    TrendingDown: 'bar-chart-grouped',
+    BarChart2: 'bar-chart-2',
+    BarChart3: 'bar-chart-box',
+    PieChart: 'pie-chart-2',
+    Activity: 'pulse',
+    Users: 'group',
+    User: 'user-3',
+    UserCheck: 'user-follow',
+    UserPlus: 'user-add',
+    Coins: 'coins',
+    Banknote: 'money-dollar-box',
+    HandCoins: 'hand-coin',
+    Landmark: 'bank',
+    Wallet: 'wallet-3',
+    CreditCard: 'bank-card-2',
+    Scale: 'scales-3',
+    ArrowLeftRight: 'arrow-left-right',
+    Shield: 'shield',
+    ShieldCheck: 'shield-check',
+    Settings: 'settings-3',
+    Sliders: 'equalizer',
+    SlidersHorizontal: 'equalizer',
+    LayoutTemplate: 'layout-4',
+    Calculator: 'calculator',
+    Keyboard: 'keyboard-box',
+    Gamepad2: 'gamepad',
+    QrCode: 'qr-code',
+    Barcode: 'barcode-box',
+    Sparkles: 'sparkling-2',
+    Bot: 'robot-2',
+    Zap: 'flashlight',
+    Tag: 'price-tag-3',
+    Tags: 'price-tag-3',
+    Percent: 'percent',
+    BadgePercent: 'discount-percent',
+    Gift: 'gift-2',
+    Heart: 'heart-3',
+    HeartHandshake: 'hand-heart',
+    Printer: 'printer',
+    Save: 'save-3',
+    Plus: 'add-circle',
+    Minus: 'indeterminate-circle',
+    Trash2: 'delete-bin-6',
+    Edit: 'edit-2',
+    Edit3: 'edit-2',
+    Pencil: 'pencil',
+    RefreshCw: 'refresh',
+    RefreshCcw: 'restart',
+    RotateCcw: 'arrow-go-back',
+    RotateCw: 'restart',
+    Search: 'search-2',
+    Filter: 'filter-3',
+    Download: 'download-2',
+    Upload: 'upload-2',
+    Copy: 'file-copy-2',
+    Check: 'check',
+    CheckCircle: 'checkbox-circle',
+    CheckCircle2: 'checkbox-circle',
+    X: 'close',
+    XCircle: 'close-circle',
+    AlertCircle: 'error-warning',
+    AlertTriangle: 'alert',
+    Bell: 'notification-3',
+    Eye: 'eye',
+    EyeOff: 'eye-off',
+    Sun: 'sun',
+    Moon: 'moon',
+    Clock: 'time',
+    Phone: 'phone',
+    MapPin: 'map-pin-2',
+    LogOut: 'logout-box-r',
+    Lock: 'lock-2',
+    Unlock: 'lock-unlock',
+    Maximize2: 'fullscreen',
+    Minimize2: 'fullscreen-exit',
+    ChevronLeft: 'arrow-left-s',
+    ChevronRight: 'arrow-right-s',
+    ChevronDown: 'arrow-down-s',
+    ChevronUp: 'arrow-up-s',
+    ArrowRight: 'arrow-right',
+    ArrowLeft: 'arrow-left',
+    ArrowUp: 'arrow-up',
+    ArrowDown: 'arrow-down',
+    Palette: 'palette',
+    Layers: 'stack',
+    Image: 'image-2',
+    Camera: 'camera-3',
+    Wheat: 'seedling',
+    Leaf: 'leaf',
+    Sprout: 'plant',
+    Target: 'focus-3',
+    DollarSign: 'money-dollar-circle',
+    BookOpen: 'book-open',
+    ClipboardList: 'file-list-3',
+};
+
 export function resolvePackIcon(packId, baseName) {
     if (!packId || packId === 'lucide' || !baseName) return null;
+    if (REMOVED_ANIME_PACKS.has(packId)) {
+        const mapped = SOLAR_MAP[baseName] || (LUCIDE_CANONICAL_ALIAS[baseName] ? SOLAR_MAP[LUCIDE_CANONICAL_ALIAS[baseName]] : null);
+        return mapped ? `solar:${mapped}-bold-duotone` : null;
+    }
+
     const altName = LUCIDE_CANONICAL_ALIAS[baseName] || null;
     const lookup = (map) => map[baseName] || (altName ? map[altName] : null);
-
-    const withIconsPrefix = WITHICONS_PREFIX_MAP[packId];
-    if (withIconsPrefix) {
-        const mapped = WITHICONS_ALIAS[baseName] || toKebabCase(baseName);
-        return `${withIconsPrefix}:${mapped}`;
-    }
-
-    if (packId === 'manga-stickies') {
-        const direct = lookup(MANGA_STICKIES_MAP);
-        if (direct) return direct;
-        const solarFallback = lookup(SOLAR_MAP);
-        return solarFallback ? `solar:${solarFallback}-bold-duotone` : null;
-    }
-
-    if (packId === 'manga-plump') {
-        const direct = lookup(MANGA_PLUMP_MAP) || lookup(MANGA_STICKIES_MAP);
-        if (direct) return direct;
-        const solarFallback = lookup(SOLAR_MAP);
-        return solarFallback ? `solar:${solarFallback}-bold-duotone` : null;
-    }
-
-    if (packId === 'manga-iconpark') {
-        const direct = lookup(MANGA_ICONPARK_MAP) || lookup(MANGA_STICKIES_MAP);
-        if (direct) return direct;
-        const solarFallback = lookup(SOLAR_MAP);
-        return solarFallback ? `solar:${solarFallback}-bold-duotone` : null;
-    }
 
     if (packId === 'solar-duotone') {
         const mapped = lookup(SOLAR_MAP);
         return mapped ? `solar:${mapped}-bold-duotone` : null;
+    }
+
+    if (packId === 'solar-bold') {
+        const mapped = lookup(SOLAR_MAP);
+        return mapped ? `solar:${mapped}-bold` : null;
     }
 
     if (packId === 'solar-line-duotone') {
@@ -1373,6 +1526,32 @@ export function resolvePackIcon(packId, baseName) {
     if (packId === 'ph-duotone') {
         const mapped = lookup(PH_MAP);
         return mapped ? `ph:${mapped}-duotone` : null;
+    }
+
+    if (packId === 'ph-fill') {
+        const mapped = lookup(PH_MAP);
+        return mapped ? `ph:${mapped}-fill` : null;
+    }
+
+    if (packId === 'mingcute-fill') {
+        const mapped = lookup(MINGCUTE_MAP);
+        if (mapped) return `mingcute:${mapped}-fill`;
+        const solarFallback = lookup(SOLAR_MAP);
+        return solarFallback ? `solar:${solarFallback}-bold` : null;
+    }
+
+    if (packId === 'mingcute-line') {
+        const mapped = lookup(MINGCUTE_MAP);
+        if (mapped) return `mingcute:${mapped}-line`;
+        const solarFallback = lookup(SOLAR_MAP);
+        return solarFallback ? `solar:${solarFallback}-linear` : null;
+    }
+
+    if (packId === 'remix-fill') {
+        const mapped = lookup(REMIX_MAP);
+        if (mapped) return `ri:${mapped}-fill`;
+        const phFallback = lookup(PH_MAP);
+        return phFallback ? `ph:${phFallback}-fill` : null;
     }
 
     if (packId === 'tabler') {
@@ -1393,7 +1572,12 @@ export function resolvePackIcon(packId, baseName) {
 export function getStoredGlobalIconPack() {
     if (typeof window === 'undefined') return 'lucide';
     try {
-        return localStorage.getItem(PACK_STORAGE_KEY) || 'lucide';
+        const saved = localStorage.getItem(PACK_STORAGE_KEY) || 'lucide';
+        if (REMOVED_ANIME_PACKS.has(saved)) {
+            localStorage.setItem(PACK_STORAGE_KEY, 'solar-duotone');
+            return 'solar-duotone';
+        }
+        return saved;
     } catch {
         return 'lucide';
     }

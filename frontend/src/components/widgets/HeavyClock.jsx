@@ -683,7 +683,7 @@ const CalendarModal = ({ isOpen, onClose, initialDate, cartColorConfig: propConf
                           "manga-cal-cell relative overflow-hidden flex flex-col justify-between p-1.5 rounded-2xl transition-all duration-150 cursor-pointer select-none border text-left box-border h-full active:scale-95",
                           isSelected && "manga-cal-selected",
                           !isSelected && isToday && "manga-cal-today",
-                          isCurrent && !isSelected && !isToday && "bg-[#f6f7f5]/85 dark:bg-slate-800/55 border-slate-200/55 dark:border-slate-800 hover:bg-white dark:hover:bg-slate-800 hover:border-[#2d5016]/25 hover:shadow-xs",
+                          isCurrent && !isSelected && !isToday && "bg-[#f6f7f5]/85 dark:bg-slate-800/55 border-slate-200/55 dark:border-slate-800 hover:bg-white dark:hover:bg-slate-800 hover:border-primary/25 hover:shadow-xs",
                           !isCurrent && !isSelected && "bg-transparent border-transparent text-slate-400/45 dark:text-slate-600/60 opacity-45 hover:opacity-80",
                           isToday && !isSelected && "shadow-xs",
                           isSelected && "text-white scale-[1.02] z-10"
@@ -788,7 +788,7 @@ const CalendarModal = ({ isOpen, onClose, initialDate, cartColorConfig: propConf
 };
 
 // Main Clock Component
-const HeavyClock = ({ variant = 'posnew', gpuDisabled = false, className = '' }) => {
+const HeavyClock = ({ variant = 'posnew', gpuDisabled = false, className = '', embedded = false }) => {
   const [currentTime, setCurrentTime] = useState(new Date());
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [cartColorConfig, setCartColorConfig] = useState(() => {
@@ -872,47 +872,67 @@ const HeavyClock = ({ variant = 'posnew', gpuDisabled = false, className = '' })
         <div
           onClick={handleOpenCalendar}
           title={fullDateStr}
-          style={hasCustomAccent ? {
+          style={!embedded && hasCustomAccent ? {
             background: `linear-gradient(to right, ${customAccent}, ${customAccent}dd)`,
             borderColor: `${customAccent}80`,
             boxShadow: `0 2px 10px ${customAccent}35`
           } : undefined}
           className={cn(
-            "group/clock relative overflow-hidden flex items-center justify-between gap-1.5 h-[26px]",
-            "manga-clock-pill bg-gradient-to-r from-[#2d5016] via-[#38631e] to-[#2d5016] dark:from-[#0b261b] dark:via-[#113828] dark:to-[#0b261b]",
-            "hover:brightness-110 active:scale-98",
-            "border border-[#2d5016]/50 dark:border-emerald-500/40",
-            "rounded-lg px-2.5 shadow-sm shadow-[#2d5016]/20",
-            "select-none cursor-pointer transition-all duration-300 shrink-0 box-border hover:scale-[1.02]",
+            "group/clock relative overflow-hidden flex items-center justify-between gap-2 select-none cursor-pointer transition-all duration-200 shrink-0 box-border",
+            embedded
+              ? "h-full px-3 hover:opacity-85"
+              : cn(
+                  "h-[26px] manga-clock-pill bg-gradient-to-r from-[#2d5016] via-[#38631e] to-[#2d5016] dark:from-[#0b261b] dark:via-[#113828] dark:to-[#0b261b]",
+                  "hover:brightness-110 active:scale-98",
+                  "border border-[#2d5016]/50 dark:border-emerald-500/40",
+                  "rounded-lg px-2.5 shadow-sm shadow-[#2d5016]/20 hover:scale-[1.02]"
+                ),
             className
           )}
         >
           {/* Watermark Icon */}
-          <div className="absolute -right-1 -bottom-1 text-white/10 dark:text-emerald-400/10 pointer-events-none transition-transform duration-300 group-hover/clock:scale-110">
-            <Clock size={18} strokeWidth={2.3} />
-          </div>
+          {!embedded && (
+            <div className="absolute -right-1 -bottom-1 text-white/10 dark:text-emerald-400/10 pointer-events-none transition-transform duration-300 group-hover/clock:scale-110">
+              <Clock size={18} strokeWidth={2.3} />
+            </div>
+          )}
 
           {/* Left: Lịch Dương & Lịch Âm */}
           <div className="flex flex-col items-start justify-center leading-none min-w-0 relative z-10">
-            <div className="flex items-center gap-0.5 text-[9.5px] font-black text-white tracking-tight tabular-nums">
-              <span className="uppercase text-[8px] text-amber-300 dark:text-amber-400 font-extrabold mr-0.5">{weekday}</span>
+            <div className={cn(
+              "flex items-center gap-0.5 text-[10px] font-black tracking-tight tabular-nums",
+              embedded ? "text-primary dark:text-emerald-200" : "text-white"
+            )}>
+              <span className={cn(
+                "uppercase text-[8.5px] font-extrabold mr-0.5",
+                embedded ? "text-amber-600 dark:text-amber-400" : "text-amber-300 dark:text-amber-400"
+              )}>{weekday}</span>
               <span>{solarDate}</span>
             </div>
-            <div className="flex items-center gap-0.5 text-[6.5px] font-black tracking-wider uppercase mt-0.5">
-              <span className="text-emerald-200/90 dark:text-emerald-300">ÂM</span>
-              <span className="text-amber-200 dark:text-amber-300 tabular-nums font-black">
+            <div className="flex items-center gap-0.5 text-[7.5px] font-black tracking-wider uppercase mt-0.5">
+              <span className={embedded ? "text-primary/70 dark:text-emerald-300/80" : "text-emerald-200/90 dark:text-emerald-300"}>ÂM</span>
+              <span className={cn(
+                "tabular-nums font-black",
+                embedded ? "text-amber-600 dark:text-amber-300" : "text-amber-200 dark:text-amber-300"
+              )}>
                 {lunarDay}/{lunarMonth}
               </span>
             </div>
           </div>
 
           {/* Divider */}
-          <div className="w-px h-3.5 bg-white/25 dark:bg-white/20 shrink-0 mx-0.5 relative z-10" />
+          <div className={cn(
+            "w-px h-4 shrink-0 relative z-10",
+            embedded ? "bg-primary/15 dark:bg-white/15" : "bg-white/25 dark:bg-white/20 mx-0.5"
+          )} />
 
           {/* Right: Time */}
-          <div className="flex items-baseline font-black text-[12px] text-white dark:text-emerald-200 tabular-nums tracking-tight leading-none drop-shadow-xs relative z-10">
+          <div className={cn(
+            "flex items-baseline font-black text-[13px] tabular-nums tracking-tight leading-none relative z-10",
+            embedded ? "text-primary dark:text-emerald-200" : "text-white dark:text-emerald-200 drop-shadow-xs"
+          )}>
             <span>{hours}</span>
-            <span className="text-amber-300 dark:text-amber-400 px-px font-black">:</span>
+            <span className={cn("px-px font-black", embedded ? "text-amber-600 dark:text-amber-400" : "text-amber-300 dark:text-amber-400")}>:</span>
             <span>{minutes}</span>
           </div>
         </div>
@@ -939,7 +959,7 @@ const HeavyClock = ({ variant = 'posnew', gpuDisabled = false, className = '' })
           onClick={handleOpenCalendar}
           title="Bấm để xem lịch vạn niên & âm lịch chi tiết"
           className={cn(
-            "manga-clock-pill flex items-center gap-2.5 bg-white/90 dark:bg-slate-900/90 rounded-2xl px-3 py-1.5 border border-[#2d5016]/15 dark:border-emerald-500/20 hover:border-[#2d5016]/40 dark:hover:border-emerald-400/40 shadow-xs relative overflow-hidden group/clock transition-colors cursor-pointer active:scale-98",
+            "manga-clock-pill flex items-center gap-2.5 bg-white/90 dark:bg-slate-900/90 rounded-2xl px-3 py-1.5 border border-[#2d5016]/15 dark:border-emerald-500/20 hover:border-primary/40 dark:hover:border-emerald-400/40 shadow-xs relative overflow-hidden group/clock transition-colors cursor-pointer active:scale-98",
             className
           )}
         >
@@ -974,7 +994,7 @@ const HeavyClock = ({ variant = 'posnew', gpuDisabled = false, className = '' })
           onClick={handleOpenCalendar}
           title="Bấm để xem lịch vạn niên & âm lịch"
           className={cn(
-            "manga-clock-pill group/clock flex items-center gap-2.5 bg-[#8b6f47]/5 hover:bg-[#8b6f47]/10 dark:bg-slate-900/40 dark:hover:bg-slate-900/60 backdrop-blur-xl rounded-full px-3 py-1 border border-[#8b6f47]/20 dark:border-white/10 hover:border-[#2d5016]/40 dark:hover:border-emerald-400/40 shadow-xs select-none cursor-pointer transition-all hover:scale-[1.02] active:scale-98",
+            "manga-clock-pill group/clock flex items-center gap-2.5 bg-[#8b6f47]/5 hover:bg-primary/10 dark:bg-slate-900/40 dark:hover:bg-slate-900/60 backdrop-blur-xl rounded-full px-3 py-1 border border-[#8b6f47]/20 dark:border-white/10 hover:border-primary/40 dark:hover:border-emerald-400/40 shadow-xs select-none cursor-pointer transition-all hover:scale-[1.02] active:scale-98",
             className
           )}
         >

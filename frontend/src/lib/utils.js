@@ -1171,7 +1171,39 @@ export const cleanNumberToViText = (numIn) => {
 };
 
 export const numberToViText = (numIn) => {
-  return cleanNumberToViText(numIn);
+  const num = Number(numIn);
+  if (!Number.isFinite(num)) return "không";
+
+  // Round to at most 3 decimal places to avoid JS floating-point noise (e.g. 0.30000000000000004)
+  const rounded = Math.round(num * 1000) / 1000;
+  if (Number.isInteger(rounded)) {
+    return cleanNumberToViText(rounded);
+  }
+
+  const isNeg = rounded < 0;
+  const absStr = Math.abs(rounded).toString();
+  const [intStr, fracStrRaw = ""] = absStr.split(".");
+  const fracStr = fracStrRaw.replace(/0+$/, "");
+
+  const intVal = parseInt(intStr, 10) || 0;
+  const intText = cleanNumberToViText(intVal);
+
+  if (!fracStr) {
+    return isNeg && intVal > 0 ? `âm ${intText}` : intText;
+  }
+
+  const digits = ["không", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín"];
+  let fracText = "";
+  if (fracStr.length === 1) {
+    fracText = digits[parseInt(fracStr, 10)];
+  } else if (fracStr.length === 2 && !fracStr.startsWith("0")) {
+    fracText = cleanNumberToViText(parseInt(fracStr, 10));
+  } else {
+    fracText = fracStr.split("").map((d) => digits[parseInt(d, 10)]).join(" ");
+  }
+
+  const result = `${intText} phẩy ${fracText}`;
+  return isNeg ? `âm ${result}` : result;
 };
 
 let activePrecacheSessionId = 0;
@@ -1277,17 +1309,21 @@ export const decomposeCurrencyToCachedTokens = (numIn, template = "dạ {amount}
   const suffix = replacePartner(parts[1]);
 
   const seq = [];
-  if (prefix) seq.push({ text: prefix, gap: 0.03 });
+  if (prefix) seq.push({ text: prefix, gap: 0.03, category: prefix.toLowerCase() === 'dạ' ? 'so_luong' : 'he_thong' });
   numTokens.forEach((tok) => {
-    seq.push({ text: tok, gap: 0.025 });
+    seq.push({ text: tok, gap: 0.025, category: 'so_luong' });
   });
-  if (suffix) seq.push({ text: suffix, gap: 0.025 });
+  if (suffix) seq.push({ text: suffix, gap: 0.025, category: suffix === 'đồng' ? 'so_luong' : 'he_thong' });
   return seq;
 };
 
 export const precacheCommonTTS = (products = [], options = {}) => {
   try {
     if (localStorage.getItem('pos_tts_mode') === 'off') return;
+    // Never let background auto-init (e.g. switching back to POS page) cancel an active precache session
+    if (!options.force && typeof window !== 'undefined' && window.ttsPrecacheProgress?.active) {
+      return;
+    }
     const { voiceParam: activeVoice, isCit, citVoiceId, citTemp, activeRate: rate } = getActiveTtsVoiceConfig();
 
     // When CIT Voice Studio is selected, do not automatically fire hundreds of local AI requests
@@ -1316,6 +1352,13 @@ export const precacheCommonTTS = (products = [], options = {}) => {
     for (let i = 1; i <= maxNumbers; i++) {
       qtyTexts.push(numberToViText(i));
     }
+    // Common decimal quantities (0.5, 1.5, 2.5, 0.25, 0.75, ...)
+    [0.25, 0.5, 0.75, 1.5, 2.5, 3.5, 4.5, 5.5].forEach(dec => {
+      const decText = numberToViText(dec);
+      if (!qtyTexts.includes(decText)) {
+        qtyTexts.push(decText);
+      }
+    });
 
     // Add currency & number building blocks so total invoice amounts can be spliced 100% offline even when CIT Voice Studio is closed
     const currencyBuildingBlocks = [
@@ -1332,6 +1375,8 @@ export const precacheCommonTTS = (products = [], options = {}) => {
     // Common system phrases for POS & Packing
     const systemTexts = [];
     const curTpl = (localStorage.getItem("pos_tts_currency_template") || "dạ {amount} đồng").split("{amount}");
+    const changeTpl = (localStorage.getItem("pos_tts_change_template") || "Dạ thối lại {amount} đồng").split("{amount}");
+    const exactChangePhrase = (localStorage.getItem("pos_tts_exact_change_template") ?? "Khách đưa vừa đủ").trim();
     const commonPhrases = [
       localStorage.getItem("pos_tts_thankyou_template") || "Cảm ơn quý khách",
       "Cảm ơn quý khách",
@@ -1341,8 +1386,13 @@ export const precacheCommonTTS = (products = [], options = {}) => {
       "Đã soạn xong",
       "Trả hàng",
       "số tiền của quý khách là",
+      "Dạ thối lại",
+      exactChangePhrase,
       (curTpl[0] || "").replace(/{partner}|{customer}/gi, "quý khách").trim(),
-      (curTpl[1] || "").replace(/{partner}|{customer}/gi, "quý khách").trim()
+      (curTpl[1] || "").replace(/{partner}|{customer}/gi, "quý khách").trim(),
+      (changeTpl[0] || "").replace(/{partner}|{customer}/gi, "quý khách").trim(),
+      (changeTpl[1] || "").replace(/{partner}|{customer}/gi, "quý khách").trim(),
+      ...getQuickVoicePhrases().map((p) => (typeof p === 'string' ? p : p?.text)).filter(Boolean)
     ];
     commonPhrases.forEach(phrase => {
       if (phrase && !systemTexts.includes(phrase) && !qtyTexts.includes(phrase)) {
@@ -1409,15 +1459,53 @@ export const precacheCommonTTS = (products = [], options = {}) => {
     let consecutiveErrors = 0;
     const totalCount = queueItems.length;
     if (totalCount === 0) return;
-    const maxConcurrency = isCit ? 1 : 4;
 
     dispatchProgress(0, totalCount, true);
 
-    const loadNext = async () => {
-      if (currentSessionId !== activePrecacheSessionId) {
-        return; // Session was cancelled or replaced
-      }
-      if (index >= totalCount) {
+    const runWorker = async () => {
+      while (currentSessionId === activePrecacheSessionId && index < totalCount) {
+        const item = queueItems[index++];
+        const { voiceParam, text, category } = item;
+        const cacheKey = `${voiceParam}_${rate}_${pitch}_${text}`;
+        const audioUrl = buildTtsAudioUrl({ baseUrl, text, voiceParam, rate, pitch, category });
+
+        try {
+          await loadAndCacheAudio(audioUrl, cacheKey, 'low');
+          consecutiveErrors = 0;
+        } catch (err) {
+          if (!isCit) {
+            // 1 quick retry for transient Edge-TTS WebSocket hiccups
+            try {
+              await new Promise(r => setTimeout(r, 250));
+              if (currentSessionId !== activePrecacheSessionId) return;
+              await loadAndCacheAudio(audioUrl, cacheKey, 'low');
+              consecutiveErrors = 0;
+            } catch (retryErr) {
+              consecutiveErrors++;
+              console.error("Failed to load/decode audio for precaching:", text, retryErr);
+            }
+          } else {
+            consecutiveErrors++;
+            console.error("Failed to load/decode audio for precaching:", text, err);
+            if (consecutiveErrors >= 3) {
+              activePrecacheSessionId++;
+              const errMsg = "Không kết nối được CIT Voice Studio (127.0.0.1:8001). Vui lòng mở CIT Voice Studio trước khi tải Cache!";
+              dispatchProgress(completedCount, totalCount, false, "", errMsg);
+              if (typeof window !== 'undefined') {
+                window.dispatchEvent(new CustomEvent('pos-notify', {
+                  detail: { message: errMsg, type: 'error' }
+                }));
+              }
+              return;
+            }
+          }
+        }
+
+        if (currentSessionId !== activePrecacheSessionId) return;
+
+        completedCount++;
+        dispatchProgress(completedCount, totalCount, true, text);
+
         if (completedCount >= totalCount) {
           dispatchProgress(completedCount, totalCount, false);
           if (typeof window !== 'undefined') {
@@ -1426,56 +1514,79 @@ export const precacheCommonTTS = (products = [], options = {}) => {
               detail: { message: `Đã tải xong ${totalCount} file âm thanh Offline cho ${voiceLabel}!`, type: 'success' }
             }));
           }
-        }
-        return;
-      }
-
-      const item = queueItems[index++];
-      const { voiceParam, text, category } = item;
-      const cacheKey = `${voiceParam}_${rate}_${pitch}_${text}`;
-      const audioUrl = buildTtsAudioUrl({ baseUrl, text, voiceParam, rate, pitch, category });
-
-      try {
-        await loadAndCacheAudio(audioUrl, cacheKey, 'low');
-        consecutiveErrors = 0;
-      } catch (err) {
-        consecutiveErrors++;
-        console.error("Failed to load/decode audio for precaching:", text, err);
-        if (isCit && consecutiveErrors >= 3) {
-          activePrecacheSessionId++;
-          const errMsg = "Không kết nối được CIT Voice Studio (127.0.0.1:8001). Vui lòng mở CIT Voice Studio trước khi tải Cache!";
-          dispatchProgress(completedCount, totalCount, false, "", errMsg);
-          if (typeof window !== 'undefined') {
-            window.dispatchEvent(new CustomEvent('pos-notify', {
-              detail: { message: errMsg, type: 'error' }
-            }));
-          }
           return;
         }
       }
-
-      if (currentSessionId !== activePrecacheSessionId) return;
-
-      completedCount++;
-      dispatchProgress(completedCount, totalCount, true, text);
-
-      if (completedCount >= totalCount) {
-        dispatchProgress(completedCount, totalCount, false);
-        if (typeof window !== 'undefined') {
-          const voiceLabel = isCit ? `CIT Voice (${citVoiceId})` : 'Edge Neural AI';
-          window.dispatchEvent(new CustomEvent('pos-notify', {
-            detail: { message: `Đã tải xong ${totalCount} file âm thanh Offline cho ${voiceLabel}!`, type: 'success' }
-          }));
-        }
-      } else {
-        setTimeout(loadNext, isCit ? 5 : 15);
-      }
     };
 
-    // Run initial batch
-    for (let i = 0; i < Math.min(maxConcurrency, totalCount); i++) {
-      loadNext();
+    // Fast path for Edge-TTS: send 48-item batches to Rust backend (24 parallel WebSockets directly in Rust)
+    if (!isCit) {
+      (async () => {
+        const cleanBase = (baseUrl || getDynamicBaseUrl()).replace(/\/+$/, '');
+        const BATCH_SIZE = 48;
+        let batchEndpointFailed = false;
+
+        // Group queueItems by voiceParam while preserving order
+        let cursor = 0;
+        while (cursor < totalCount && currentSessionId === activePrecacheSessionId) {
+          const voiceForChunk = queueItems[cursor].voiceParam;
+          const chunk = [];
+          while (
+            cursor < totalCount &&
+            chunk.length < BATCH_SIZE &&
+            queueItems[cursor].voiceParam === voiceForChunk
+          ) {
+            chunk.push(queueItems[cursor++]);
+          }
+
+          try {
+            await axios.post(
+              `${cleanBase}/api/tts/precache-batch`,
+              {
+                items: chunk.map(({ text, category }) => ({ text, category })),
+                voice: voiceForChunk,
+                rate: String(rate),
+                pitch: String(pitch),
+                concurrency: 16,
+              },
+              { timeout: 60000 }
+            );
+          } catch (err) {
+            if (err?.response?.status === 404 || err?.response?.status === 405) {
+              batchEndpointFailed = true;
+              index = cursor - chunk.length;
+              break;
+            }
+            console.warn("Edge-TTS batch chunk error, continuing:", err);
+          }
+
+          if (currentSessionId !== activePrecacheSessionId) return;
+          completedCount += chunk.length;
+          const lastText = chunk[chunk.length - 1]?.text || "";
+          dispatchProgress(completedCount, totalCount, completedCount < totalCount, lastText);
+        }
+
+        if (!batchEndpointFailed) {
+          if (currentSessionId === activePrecacheSessionId && completedCount >= totalCount) {
+            dispatchProgress(completedCount, totalCount, false);
+            if (typeof window !== 'undefined') {
+              window.dispatchEvent(new CustomEvent('pos-notify', {
+                detail: { message: `Đã tải xong ${totalCount} file âm thanh Offline cho Edge Neural AI!`, type: 'success' }
+              }));
+            }
+          }
+          return;
+        }
+
+        // Fallback to 6-worker browser loop if backend binary hasn't been restarted yet
+        for (let i = 0; i < Math.min(6, totalCount - index); i++) {
+          runWorker();
+        }
+      })();
+      return;
     }
+
+    runWorker();
   } catch (e) {
     console.error("Precache TTS failed", e);
   }
@@ -1485,15 +1596,205 @@ export const checkMissingTTSCache = (products = []) => {
   return { missingCount: 0, totalNeeded: 0, details: [] };
 };
 
+/**
+ * Precache full VND currency amounts into `so_tien` cache (shared by both total amount and change):
+ *   - 1.000đ -> 10.000.000đ (step 1.000đ: 10,000 files)
+ */
+export const precacheCommonAmounts = (options = {}) => {
+  try {
+    if (localStorage.getItem('pos_tts_mode') === 'off') return;
+    const { voiceParam: activeVoice, isCit, citVoiceId, citTemp, activeRate: rate } = getActiveTtsVoiceConfig();
+
+    const currentSessionId = ++activePrecacheSessionId;
+    const pitch = isCit ? `t_${citTemp}` : (localStorage.getItem("pos_speech_pitch") || "0");
+    const baseUrl = getDynamicBaseUrl();
+    const voiceParam = options.voice || activeVoice;
+
+    // Determine suffix from currency template (default "đồng")
+    const curTpl = (localStorage.getItem("pos_tts_currency_template") || "dạ {amount} đồng").split("{amount}");
+    const suffix = (curTpl[1] || "đồng").replace(/{partner}|{customer}/gi, "quý khách").trim();
+
+    const amounts = [];
+    for (let v = 1000; v <= 10000000; v += 1000) amounts.push(v);
+
+    const queueItems = amounts.map((val) => ({
+      voiceParam,
+      text: `${cleanNumberToViText(val)}${suffix ? ` ${suffix}` : ""}`.trim(),
+      category: 'so_tien',
+    }));
+
+    const dispatchProgress = (completed, total, active, currentText = "", error = "") => {
+      if (typeof window !== 'undefined') {
+        window.ttsPrecacheProgress = { completed, total, active, currentText, error };
+        window.dispatchEvent(new CustomEvent('tts-precache-progress', {
+          detail: { completed, total, active, currentText, error }
+        }));
+      }
+    };
+
+    let index = 0;
+    let completedCount = 0;
+    let consecutiveErrors = 0;
+    const totalCount = queueItems.length;
+    if (totalCount === 0) return;
+
+    dispatchProgress(0, totalCount, true, queueItems[0]?.text || "");
+
+    const runWorker = async () => {
+      while (currentSessionId === activePrecacheSessionId && index < totalCount) {
+        const item = queueItems[index++];
+        const { text, category } = item;
+        const cacheKey = `${voiceParam}_${rate}_${pitch}_${text}`;
+        const audioUrl = buildTtsAudioUrl({ baseUrl, text, voiceParam, rate, pitch, temp: citTemp, category });
+
+        try {
+          await loadAndCacheAudio(audioUrl, cacheKey, 'low');
+          consecutiveErrors = 0;
+        } catch (err) {
+          if (!isCit) {
+            // 1 quick retry for transient Edge-TTS WebSocket hiccups
+            try {
+              await new Promise(r => setTimeout(r, 250));
+              if (currentSessionId !== activePrecacheSessionId) return;
+              await loadAndCacheAudio(audioUrl, cacheKey, 'low');
+              consecutiveErrors = 0;
+            } catch (retryErr) {
+              consecutiveErrors++;
+              console.error("Failed to precache amount:", text, retryErr);
+            }
+          } else {
+            consecutiveErrors++;
+            console.error("Failed to precache amount:", text, err);
+            if (consecutiveErrors >= 3) {
+              activePrecacheSessionId++;
+              const errMsg = "Không kết nối được CIT Voice Studio (127.0.0.1:8001). Vui lòng mở CIT Voice Studio trước khi tải Cache số tiền!";
+              dispatchProgress(completedCount, totalCount, false, "", errMsg);
+              if (typeof window !== 'undefined') {
+                window.dispatchEvent(new CustomEvent('pos-notify', {
+                  detail: { message: errMsg, type: 'error' }
+                }));
+              }
+              return;
+            }
+          }
+        }
+
+        if (currentSessionId !== activePrecacheSessionId) return;
+
+        completedCount++;
+        dispatchProgress(completedCount, totalCount, true, text);
+
+        if (completedCount >= totalCount) {
+          dispatchProgress(completedCount, totalCount, false);
+          if (typeof window !== 'undefined') {
+            const voiceLabel = isCit ? `CIT Voice (${citVoiceId})` : 'Edge Neural AI';
+            window.dispatchEvent(new CustomEvent('pos-notify', {
+              detail: { message: `Đã tải xong ${totalCount} mệnh giá số tiền Offline cho ${voiceLabel}!`, type: 'success' }
+            }));
+          }
+          return;
+        }
+      }
+    };
+
+    // Fast path for Edge-TTS: send 64-item batches to Rust backend (16 parallel WebSockets with 3x retry/backoff)
+    if (!isCit) {
+      (async () => {
+        const cleanBase = (baseUrl || getDynamicBaseUrl()).replace(/\/+$/, '');
+        const BATCH_SIZE = 64;
+        let batchEndpointFailed = false;
+        let totalSkipped = 0;
+        let totalDownloaded = 0;
+        let totalFailed = 0;
+
+        for (let cursor = 0; cursor < totalCount; cursor += BATCH_SIZE) {
+          if (currentSessionId !== activePrecacheSessionId) return;
+          const chunk = queueItems.slice(cursor, cursor + BATCH_SIZE);
+          let chunkCached = 0;
+          let chunkDownloaded = 0;
+          let chunkFailed = 0;
+          try {
+            const payload = {
+              items: chunk.map(({ text, category }) => ({ text, category })),
+              voice: voiceParam,
+              rate: String(rate),
+              pitch: String(pitch),
+              concurrency: 16,
+            };
+            let res = await axios.post(`${cleanBase}/api/tts/precache-batch`, payload, { timeout: 120000 });
+            chunkCached = Number(res?.data?.cached) || 0;
+            chunkDownloaded = Number(res?.data?.downloaded) || 0;
+            chunkFailed = Number(res?.data?.failed) || 0;
+
+            // If any item failed due to temporary Microsoft Edge throttling, re-run the chunk once
+            // (already-downloaded files in this chunk are skipped in 0ms on disk)
+            if (chunkFailed > 0 && currentSessionId === activePrecacheSessionId) {
+              await new Promise(r => setTimeout(r, 800));
+              if (currentSessionId !== activePrecacheSessionId) return;
+              const retryRes = await axios.post(`${cleanBase}/api/tts/precache-batch`, payload, { timeout: 120000 });
+              chunkDownloaded += Number(retryRes?.data?.downloaded) || 0;
+              chunkFailed = Number(retryRes?.data?.failed) || 0;
+            }
+
+            totalSkipped += chunkCached;
+            totalDownloaded += chunkDownloaded;
+            totalFailed += chunkFailed;
+          } catch (err) {
+            if (err?.response?.status === 404 || err?.response?.status === 405) {
+              batchEndpointFailed = true;
+              index = cursor;
+              break;
+            }
+            console.warn("Edge-TTS amount batch chunk error, continuing:", err);
+          }
+
+          if (currentSessionId !== activePrecacheSessionId) return;
+          completedCount += chunk.length;
+          const lastText = chunk[chunk.length - 1]?.text || "";
+          const statusLabel = chunkDownloaded === 0 && chunkCached > 0
+            ? `Bỏ qua đã có (${totalSkipped}): ${lastText}`
+            : `${lastText}${totalSkipped > 0 ? ` (bỏ qua ${totalSkipped} đã có)` : ''}${totalFailed > 0 ? ` • lỗi ${totalFailed}` : ''}`;
+          dispatchProgress(completedCount, totalCount, completedCount < totalCount, statusLabel);
+        }
+
+        if (!batchEndpointFailed) {
+          if (currentSessionId === activePrecacheSessionId && completedCount >= totalCount) {
+            dispatchProgress(completedCount, totalCount, false);
+            if (typeof window !== 'undefined') {
+              const failNote = totalFailed > 0 ? `, lỗi ${totalFailed} (bấm tải lại để bù)` : '';
+              window.dispatchEvent(new CustomEvent('pos-notify', {
+                detail: {
+                  message: `Hoàn tất ${totalCount} mệnh giá (tải mới ${totalDownloaded}, bỏ qua ${totalSkipped} đã có${failNote})!`,
+                  type: totalFailed > 0 ? 'warning' : 'success'
+                }
+              }));
+            }
+          }
+          return;
+        }
+
+        for (let i = 0; i < Math.min(6, totalCount - index); i++) {
+          runWorker();
+        }
+      })();
+      return;
+    }
+
+    runWorker();
+  } catch (e) {
+    console.error("Precache common amounts failed", e);
+  }
+};
+
 export const precacheAmounts = (totalAmount, partnerName = "") => {
   try {
     const { voiceParam, isCit, citTemp, activeRate: rate } = getActiveTtsVoiceConfig();
     const pitch = isCit ? `t_${citTemp}` : (localStorage.getItem("pos_speech_pitch") || "0");
     const baseUrl = getDynamicBaseUrl();
 
-    // Clean up old dynamic entries in ttsAudioCache to prevent memory leak (RAM overflow)
+    // Clean up old dynamic partner entries in ttsAudioCache to prevent memory leak (RAM overflow)
     Object.keys(ttsAudioCache).forEach(key => {
-      if (key.includes("số tiền của") || key.includes("dạ ")) {
+      if (key.includes("số tiền của")) {
         delete ttsAudioCache[key];
       }
     });
@@ -1505,26 +1806,40 @@ export const precacheAmounts = (totalAmount, partnerName = "") => {
       cleanPartner.toLowerCase() !== "ncc vãng lai";
     const partnerDisplay = isRealPartner ? cleanPartner : "";
 
-    const textsToCache = [];
     const finalAmount = Math.round(Number(totalAmount) || 0);
     if (finalAmount <= 0) return;
 
-    // Total Amount Text
+    // Split template into prefix ("dạ") + pure amount ("một trăm năm mươi nghìn đồng")
+    // so total amount and change amount share the exact same so_tien cache.
     const disablePartnerTemplate = localStorage.getItem("pos_tts_disable_partner_template") === "true";
     const finalPartnerDisplay = disablePartnerTemplate ? "" : partnerDisplay;
     const totalTemplate = finalPartnerDisplay
       ? (localStorage.getItem("pos_tts_currency_partner_template") || "dạ {amount} đồng")
       : (localStorage.getItem("pos_tts_currency_template") || "dạ {amount} đồng");
-    const totalViText = totalTemplate
-      .replace("{amount}", cleanNumberToViText(finalAmount))
-      .replace(/{partner}/gi, finalPartnerDisplay || "quý khách")
-      .replace(/{customer}/gi, finalPartnerDisplay || "quý khách");
-    textsToCache.push(totalViText);
 
-    textsToCache.forEach(text => {
+    const parts = totalTemplate.split("{amount}");
+    const replacePartner = (s) =>
+      (s || "")
+        .replace(/{partner}/gi, finalPartnerDisplay || "quý khách")
+        .replace(/{customer}/gi, finalPartnerDisplay || "quý khách")
+        .trim();
+
+    const prefix = replacePartner(parts[0]);
+    const suffix = replacePartner(parts[1]);
+    const pureAmountText = `${cleanNumberToViText(finalAmount)}${suffix ? ` ${suffix}` : ""}`.trim();
+
+    const itemsToCache = [];
+    if (prefix) {
+      itemsToCache.push({ text: prefix, category: prefix.toLowerCase() === 'dạ' ? 'so_luong' : 'he_thong' });
+    }
+    if (pureAmountText) {
+      itemsToCache.push({ text: pureAmountText, category: 'so_tien' });
+    }
+
+    itemsToCache.forEach(({ text, category }) => {
       const cacheKey = `${voiceParam}_${rate}_${pitch}_${text}`;
       if (!ttsAudioCache[cacheKey]) {
-        const audioUrl = buildTtsAudioUrl({ baseUrl, text, voiceParam, rate, pitch, category: 'so_tien' });
+        const audioUrl = buildTtsAudioUrl({ baseUrl, text, voiceParam, rate, pitch, temp: citTemp, category });
         loadAndCacheAudio(audioUrl, cacheKey, 'high');
       }
     });
@@ -1611,6 +1926,12 @@ export const speakNumber = (num, isCurrency = false, partnerName = "", customTem
     lastSpokenText = viText;
     lastSpokenTime = now;
 
+    // For currency amounts, splice prefix (e.g. "dạ") + pure amount ("một trăm năm mươi nghìn đồng")
+    // so total amount and change amount share the exact same so_tien cache, with offline token fallback.
+    if (isCurrency && !(typeof num === "string" && isNaN(Number(num))) && Math.round(Number(num) || 0) > 0) {
+      return speakCurrencySpliced(num, usedCurrencyTemplate, finalPartnerDisplayForCurrency);
+    }
+
     const { voiceParam, isCit, citTemp, activeRate: rate } = getActiveTtsVoiceConfig();
     const pitch = isCit ? `t_${citTemp}` : (localStorage.getItem("pos_speech_pitch") || "0");
     const baseUrl = getDynamicBaseUrl();
@@ -1618,17 +1939,6 @@ export const speakNumber = (num, isCurrency = false, partnerName = "", customTem
     const cacheKey = `${voiceParam}_${rate}_${pitch}_${viText}`;
     const cat = isCurrency ? 'so_tien' : (typeof num === 'number' || !isNaN(Number(num)) ? 'so_luong' : 'he_thong');
     const audioUrl = buildTtsAudioUrl({ baseUrl, text: viText, voiceParam, rate, pitch, temp: citTemp, category: cat });
-
-    const tryOfflineCitCurrencyFallback = () => {
-      if (isCit && isCurrency && !isNaN(Number(num)) && Number(num) > 0) {
-        const tokens = decomposeCurrencyToCachedTokens(num, usedCurrencyTemplate, finalPartnerDisplayForCurrency);
-        if (tokens.length > 0) {
-          speakAudioSequence(tokens);
-          return true;
-        }
-      }
-      return false;
-    };
 
     const playWithTraditionalAudio = async () => {
       try {
@@ -1655,9 +1965,7 @@ export const speakNumber = (num, isCurrency = false, partnerName = "", customTem
           URL.revokeObjectURL(blobUrl);
         });
       } catch (err) {
-        if (!tryOfflineCitCurrencyFallback()) {
-          console.error("Traditional Audio playback failed:", err);
-        }
+        console.error("Traditional Audio playback failed:", err);
       }
     };
 
@@ -1717,25 +2025,27 @@ export const speakAudioSequence = async (items = []) => {
     let text = "";
     let customGap = undefined;
     let isNumeric = false;
+    let customCategory = undefined;
 
     if (typeof item === "object" && item !== null && "text" in item) {
       text = typeof item.text === "number" || !isNaN(Number(item.text)) ? numberToViText(item.text) : item.text.toString().trim();
       customGap = item.gap;
       isNumeric = typeof item.text === "number" || !isNaN(Number(item.text));
+      customCategory = item.category;
     } else if (typeof item === "number" || !isNaN(Number(item))) {
       text = numberToViText(item);
       isNumeric = true;
     } else {
       text = item.toString().trim();
     }
-    return { text, customGap, isNumeric };
+    return { text, customGap, isNumeric, customCategory };
   }).filter(it => Boolean(it.text));
 
   if (parsedItems.length === 0) return;
 
   const resolveSingleItem = async (item) => {
-    const { text, customGap, isNumeric } = item;
-    const cat = isNumeric ? 'so_luong' : 'alias';
+    const { text, customGap, isNumeric, customCategory } = item;
+    const cat = customCategory || (isNumeric ? 'so_luong' : 'alias');
     const cacheKey = `${voiceParam}_${rate}_${pitch}_${text}`;
     const audioUrl = buildTtsAudioUrl({ baseUrl, text, voiceParam, rate, pitch, category: cat });
 
@@ -1858,6 +2168,155 @@ export const speakAudioSequence = async (items = []) => {
 export const speakVi = (text) => speakNumber(text);
 
 /**
+ * Speak any currency phrase by splicing 2 natural clips:
+ *   1) Prefix ("dạ", "Dạ thối lại", ...)
+ *   2) Pure amount phrase ("một trăm năm mươi nghìn đồng") cached in `so_tien`
+ * Shared by both total amount (`speakNumber(..., true)`) and cash change (`speakChangeSpliced`).
+ * Never falls back to choppy word-by-word token splicing.
+ */
+export const speakCurrencySpliced = async (amount, template = "dạ {amount} đồng", partnerDisplay = "") => {
+  if (localStorage.getItem('pos_tts_mode') === 'off') return;
+  if (localStorage.getItem('pos_lite_sounds_muted') === 'true') return;
+  if (localStorage.getItem('pos_notifications_muted') === 'true') return;
+
+  const roundedAmount = Math.round(Number(amount) || 0);
+  if (roundedAmount <= 0) return;
+
+  const tpl = template || "dạ {amount} đồng";
+  const parts = tpl.split("{amount}");
+  const replacePartner = (s) =>
+    (s || "")
+      .replace(/{partner}/gi, partnerDisplay || "quý khách")
+      .replace(/{customer}/gi, partnerDisplay || "quý khách")
+      .trim();
+
+  const prefix = replacePartner(parts[0]);
+  const suffix = replacePartner(parts[1]);
+  const pureAmountText = `${cleanNumberToViText(roundedAmount)}${suffix ? ` ${suffix}` : ""}`.trim();
+  if (!pureAmountText) return;
+
+  stopAllTTS();
+  const mySeqId = currentSequenceId;
+
+  const { voiceParam, isCit, citTemp, activeRate: rate } = getActiveTtsVoiceConfig();
+  const pitch = isCit ? `t_${citTemp}` : (localStorage.getItem("pos_speech_pitch") || "0");
+  const baseUrl = getDynamicBaseUrl();
+
+  const resolveClip = (text, category) => {
+    if (!text) return Promise.resolve(null);
+    const key = `${voiceParam}_${rate}_${pitch}_${text}`;
+    const cached = ttsAudioCache[key];
+    if (cached && !(cached instanceof Promise)) {
+      return cached; // synchronous AudioBuffer hit (0ms)
+    }
+    if (cached instanceof Promise) {
+      return cached.catch(() => null);
+    }
+    const url = buildTtsAudioUrl({ baseUrl, text, voiceParam, rate, pitch, temp: citTemp, category });
+    return loadAndCacheAudio(url, key, 'high').catch(() => null);
+  };
+
+  const prefixCategory = prefix.toLowerCase() === 'dạ' ? 'so_luong' : 'he_thong';
+  const prefixRes = prefix ? resolveClip(prefix, prefixCategory) : null;
+  const amountRes = resolveClip(pureAmountText, 'so_tien');
+
+  let prefixBuffer = null;
+  let pureAmountBuffer = null;
+
+  // Zero-await fast path when both AudioBuffers are already in RAM
+  const prefixReady = !prefix || (prefixRes && !(prefixRes instanceof Promise));
+  const amountReady = amountRes && !(amountRes instanceof Promise);
+
+  if (prefixReady && amountReady) {
+    prefixBuffer = prefix ? prefixRes : null;
+    pureAmountBuffer = amountRes;
+  } else {
+    // Load prefix & pure amount in PARALLEL (no waterfall)
+    [prefixBuffer, pureAmountBuffer] = await Promise.all([
+      prefix ? Promise.resolve(prefixRes) : Promise.resolve(null),
+      Promise.resolve(amountRes),
+    ]);
+  }
+
+  if (mySeqId !== currentSequenceId) return;
+  if (!pureAmountBuffer) return;
+
+  const ctx = getAudioContext();
+  if (ctx.state === 'suspended') {
+    ctx.resume().catch(() => {});
+  }
+
+  const clips = [];
+  if (prefixBuffer) clips.push(prefixBuffer);
+  clips.push(pureAmountBuffer);
+
+  // trimAudioBuffer keeps 80ms tail + 40ms head (120ms silence total),
+  // so overlap slightly (-70ms for "dạ", -45ms for longer prefixes like "Dạ thối lại")
+  // for a tight, natural flow without robotic pause.
+  const spliceOverlap = prefix && prefix.toLowerCase() === 'dạ' ? -0.07 : -0.045;
+
+  return new Promise((resolve) => {
+    let startTime = ctx.currentTime;
+    let completed = 0;
+
+    for (let i = 0; i < clips.length; i++) {
+      if (mySeqId !== currentSequenceId) {
+        resolve();
+        return;
+      }
+      const buf = clips[i];
+      const source = ctx.createBufferSource();
+      source.buffer = buf;
+      source.playbackRate.value = 1.0;
+      source.connect(ctx.destination);
+      activeBufferSources.add(source);
+      source.onended = () => {
+        activeBufferSources.delete(source);
+        completed++;
+        if (completed >= clips.length) resolve();
+      };
+      source.start(startTime);
+
+      const nextStep = i === 0 && clips.length > 1
+        ? Math.max(0.05, buf.duration + spliceOverlap)
+        : buf.duration;
+      startTime += nextStep;
+    }
+  });
+};
+
+/**
+ * Speak cash change amount by splicing:
+ *   1) Precached prefix ("Dạ thối lại")
+ *   2) Shared pure amount phrase ("một trăm năm mươi nghìn đồng") from `so_tien` cache.
+ */
+export const speakChangeSpliced = async (changeAmount, partnerName = "", customTemplate = "") => {
+  if (localStorage.getItem('pos_tts_mode') === 'off') return;
+  if (localStorage.getItem('pos_lite_sounds_muted') === 'true') return;
+  if (localStorage.getItem('pos_notifications_muted') === 'true') return;
+
+  const roundedChange = Math.round(Number(changeAmount) || 0);
+  const cleanPartner = (partnerName || "").trim();
+  const isRealPartner = cleanPartner &&
+    cleanPartner.toLowerCase() !== "khách lẻ" &&
+    cleanPartner.toLowerCase() !== "khách bán lẻ" &&
+    cleanPartner.toLowerCase() !== "khách vãng lai" &&
+    cleanPartner.toLowerCase() !== "ncc vãng lai";
+  const partnerDisplay = isRealPartner ? cleanPartner : "";
+
+  if (roundedChange > 0) {
+    const tpl = customTemplate || localStorage.getItem("pos_tts_change_template") || "Dạ thối lại {amount} đồng";
+    return speakCurrencySpliced(roundedChange, tpl, partnerDisplay);
+  } else if (roundedChange === 0) {
+    const exactTpl = (localStorage.getItem("pos_tts_exact_change_template") ?? "Khách đưa vừa đủ").trim();
+    if (exactTpl) {
+      stopAllTTS();
+      return speakAudioSequence([{ text: exactTpl, gap: 0.02, category: 'he_thong' }]);
+    }
+  }
+};
+
+/**
  * Checks if a product or cart item is a fertilizer (phân bón, NPK, đạm, lân, kali, hữu cơ, etc.)
  */
 export const isFertilizerProduct = (product) => {
@@ -1885,6 +2344,149 @@ export const getFertilizerItemsInCart = (cart = [], products = []) => {
     return isFertilizerProduct(prod) || isFertilizerProduct(item);
   });
 };
+
+// ==========================================
+// Quick Voice Phrases (Loa đọc câu mẫu nhanh - Alt+L)
+// ==========================================
+export const QUICK_VOICE_PHRASES_KEY = 'pos_quick_voice_phrases';
+
+export const DEFAULT_QUICK_VOICE_PHRASES = [
+  { id: 'qp_1', label: 'Cảm ơn khách', text: 'Dạ cảm ơn quý khách, hẹn gặp lại ạ' },
+  { id: 'qp_2', label: 'Mời chờ chút', text: 'Quý khách vui lòng chờ em một chút ạ' },
+  { id: 'qp_3', label: 'Kiểm tra hàng', text: 'Quý khách vui lòng kiểm tra lại hàng trước khi ra về ạ' },
+  { id: 'qp_4', label: 'Quét mã chuyển khoản', text: 'Mời quý khách quét mã chuyển khoản ạ' },
+  { id: 'qp_5', label: 'Nhờ kho lấy hàng', text: 'Báo kho lấy hàng giúp em đơn này với ạ' },
+  { id: 'qp_6', label: 'Đã nhận chuyển khoản', text: 'Dạ em đã nhận đủ tiền chuyển khoản rồi ạ' }
+];
+
+export const getQuickVoicePhrases = () => {
+  try {
+    const raw = localStorage.getItem(QUICK_VOICE_PHRASES_KEY);
+    if (!raw) return DEFAULT_QUICK_VOICE_PHRASES;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return DEFAULT_QUICK_VOICE_PHRASES;
+    return parsed
+      .filter((item) => item && typeof item.text === 'string' && item.text.trim())
+      .map((item, idx) => ({
+        id: item.id || `qp_${idx}_${Date.now()}`,
+        label: (item.label || '').trim(),
+        text: item.text.trim()
+      }));
+  } catch {
+    return DEFAULT_QUICK_VOICE_PHRASES;
+  }
+};
+
+export const saveQuickVoicePhrases = (phrases = []) => {
+  const sanitized = (Array.isArray(phrases) ? phrases : [])
+    .filter((item) => item && typeof item.text === 'string' && item.text.trim())
+    .map((item, idx) => ({
+      id: item.id || `qp_${Date.now()}_${idx}`,
+      label: (item.label || '').trim(),
+      text: item.text.trim()
+    }));
+  try {
+    localStorage.setItem(QUICK_VOICE_PHRASES_KEY, JSON.stringify(sanitized));
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('pos-quick-phrases-updated', { detail: sanitized }));
+    }
+    try {
+      const ch = new BroadcastChannel('pos_data_sync');
+      ch.postMessage({ type: 'setting_changed', key: QUICK_VOICE_PHRASES_KEY, value: JSON.stringify(sanitized) });
+      ch.close();
+    } catch { }
+  } catch (e) {
+    console.error('saveQuickVoicePhrases error:', e);
+  }
+  return sanitized;
+};
+
+export const precacheQuickPhrase = async (text) => {
+  const cleanText = String(text || '').trim();
+  if (!cleanText) return false;
+  try {
+    const { voiceParam, isCit, citTemp, activeRate: rate } = getActiveTtsVoiceConfig();
+    const effectiveVoice = voiceParam || 'edge-vi-female';
+    const pitch = isCit ? `t_${citTemp}` : (localStorage.getItem('pos_speech_pitch') || '0');
+    const baseUrl = getDynamicBaseUrl();
+    const cacheKey = `${effectiveVoice}_${rate}_${pitch}_${cleanText}`;
+    const audioUrl = buildTtsAudioUrl({
+      baseUrl,
+      text: cleanText,
+      voiceParam: effectiveVoice,
+      rate,
+      pitch,
+      temp: citTemp,
+      category: 'he_thong'
+    });
+    await loadAndCacheAudio(audioUrl, cacheKey, 'low');
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+export const speakQuickPhrase = async (text) => {
+  const cleanText = String(text || '').trim();
+  if (!cleanText) return false;
+  try {
+    stopAllTTS();
+    const { voiceParam, isCit, citTemp, activeRate: rate } = getActiveTtsVoiceConfig();
+    const effectiveVoice = voiceParam || 'edge-vi-female';
+    const pitch = isCit ? `t_${citTemp}` : (localStorage.getItem('pos_speech_pitch') || '0');
+    const baseUrl = getDynamicBaseUrl();
+    const cacheKey = `${effectiveVoice}_${rate}_${pitch}_${cleanText}`;
+    const audioUrl = buildTtsAudioUrl({
+      baseUrl,
+      text: cleanText,
+      voiceParam: effectiveVoice,
+      rate,
+      pitch,
+      temp: citTemp,
+      category: 'he_thong'
+    });
+
+    const playFallback = async () => {
+      try {
+        const resBlob = await axios.get(audioUrl, { responseType: 'blob' });
+        const blobUrl = URL.createObjectURL(resBlob.data);
+        const audio = new Audio(blobUrl);
+        activeTraditionalAudio = audio;
+        audio.playbackRate = 1.0;
+        audio.onended = () => {
+          if (activeTraditionalAudio === audio) activeTraditionalAudio = null;
+          URL.revokeObjectURL(blobUrl);
+        };
+        await audio.play();
+        return true;
+      } catch (err) {
+        console.error('speakQuickPhrase fallback failed:', err);
+        return false;
+      }
+    };
+
+    const cached = ttsAudioCache[cacheKey];
+    if (cached) {
+      const buffer = cached instanceof Promise ? await cached : cached;
+      if (buffer) {
+        playAudioBuffer(buffer, 1.0);
+        return true;
+      }
+      return await playFallback();
+    }
+
+    const buffer = await loadAndCacheAudio(audioUrl, cacheKey, 'high');
+    if (buffer) {
+      playAudioBuffer(buffer, 1.0);
+      return true;
+    }
+    return await playFallback();
+  } catch (e) {
+    console.error('speakQuickPhrase failed:', e);
+    return false;
+  }
+};
+
 
 
 

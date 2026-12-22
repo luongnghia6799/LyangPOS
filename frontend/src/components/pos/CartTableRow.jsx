@@ -26,6 +26,7 @@ import { useGlassTheme } from '@/utils/cardGlassStyle';
 import { cn, formatNumber, formatCurrency, normalizeUOM, speakAudioSequence, formatRelativePurchaseDate } from '@/lib/utils';
 import MarqueeText from '@/components/widgets/MarqueeText';
 import ActiveIngredientTooltip from '@/components/widgets/ActiveIngredientTooltipContent';
+import PriceCostTooltip from '@/components/widgets/PriceCostTooltip';
 import {
   getCartTextPillStyle,
   getCartTextShadowStyle,
@@ -217,7 +218,7 @@ const CartTableRow = React.memo(function CartTableRow({
         "relative transition-[background-color,border-color] duration-150 group cursor-pointer last:border-b-0",
         cartColorConfig?.enableBorder !== false ? "border-b border-[var(--border-color)] dark:border-white/[0.06]" : "border-b-0",
         item.isPacked && "line-through decoration-emerald-500/30 opacity-60",
-        isSearchFocused ? "z-[3500] bg-primary/[0.08] dark:bg-emerald-500/[0.12]" : "z-[10] hover:z-[9999] group-hover:z-[9999] focus-within:z-[3000] bg-transparent hover:bg-primary/[0.045] dark:hover:bg-white/[0.04]"
+        isSearchFocused ? "z-[3500] bg-primary/[0.08] dark:bg-primary/[0.14]" : "z-[10] hover:z-[9999] group-hover:z-[9999] focus-within:z-[9999] bg-transparent hover:bg-primary/[0.045] dark:hover:bg-white/[0.04]"
       )}
       style={{
         '--cascade-delay': `${cascadeDelayMs}ms`,
@@ -447,42 +448,42 @@ const CartTableRow = React.memo(function CartTableRow({
                   {item.ai_scanned && (
                     <m.div
                       initial={{ height: 0, opacity: 0, marginTop: 0 }}
-                      animate={{ height: "auto", opacity: 1, marginTop: 4 }}
+                      animate={{ height: "auto", opacity: 1, marginTop: 6 }}
                       exit={{ height: 0, opacity: 0, marginTop: 0 }}
                       transition={{ duration: 0.22, ease: [0.4, 0, 0.2, 1] }}
                       className="overflow-hidden"
                     >
                       <div className="flex items-center gap-1.5 z-10">
                         {item.ai_matched_status === "matched" ? (
-                          <span className="px-2.5 py-0.5 rounded-full bg-[#2d5016]/20 text-[#1b340d] dark:bg-emerald-500/25 dark:text-emerald-200 text-[9.5px] font-black flex items-center gap-1.5 border-2 border-[#2d5016]/45 dark:border-emerald-400/50 shadow-xs w-fit">
-                            <Sparkles size={11} className="text-[#2d5016] dark:text-emerald-400 shrink-0" />
-                            <span className="truncate max-w-[320px]">{`AI Tự khớp: "${item.ai_original_name}"`}</span>
+                          <span className="px-3 py-1 rounded-full bg-primary/12 dark:bg-primary/20 text-primary text-xs font-extrabold flex items-center gap-2 border border-primary/25 dark:border-primary/35 shadow-xs w-fit">
+                            <Sparkles size={13} className="text-primary shrink-0" />
+                            <span className="truncate max-w-[380px]">{`AI Tự khớp: "${item.ai_original_name}"`}</span>
                             <button
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 onUpdateField?.(index, "ai_scanned", undefined);
                               }}
-                              className="hover:bg-[#2d5016]/30 dark:hover:bg-emerald-500/30 rounded-full p-0.5 text-[#1b340d] dark:text-emerald-200 transition-all inline-flex items-center justify-center ml-0.5"
+                              className="w-5 h-5 rounded-full bg-primary/15 hover:bg-primary text-primary hover:text-white transition-all inline-flex items-center justify-center ml-0.5 cursor-pointer shrink-0"
                               title="Xác nhận khớp đúng"
                             >
-                              <Check size={10} strokeWidth={3} />
+                              <Check size={12} strokeWidth={3} />
                             </button>
                           </span>
                         ) : (
-                          <span className="px-2.5 py-0.5 rounded-full bg-amber-500/25 text-amber-950 dark:text-amber-200 text-[9.5px] font-black flex items-center gap-1.5 border-2 border-amber-500/50 dark:border-amber-400/60 shadow-xs w-fit">
-                            <TriangleAlert size={11} className="text-amber-700 dark:text-amber-400 shrink-0" />
-                            <span className="truncate max-w-[320px]">{`AI không khớp được: "${item.ai_original_name}"`}</span>
+                          <span className="px-3 py-1 rounded-full bg-amber-500/15 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 text-xs font-extrabold flex items-center gap-2 border border-amber-500/35 dark:border-amber-400/40 shadow-xs w-fit">
+                            <TriangleAlert size={13} className="text-amber-600 dark:text-amber-400 shrink-0" />
+                            <span className="truncate max-w-[380px]">{`AI không khớp được: "${item.ai_original_name}"`}</span>
                             <button
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 onUpdateField?.(index, "ai_scanned", undefined);
                               }}
-                              className="hover:bg-amber-500/35 rounded-full p-0.5 text-amber-950 dark:text-amber-200 transition-all inline-flex items-center justify-center ml-0.5"
+                              className="w-5 h-5 rounded-full bg-amber-500/20 hover:bg-amber-600 text-amber-800 dark:text-amber-200 hover:text-white transition-all inline-flex items-center justify-center ml-0.5 cursor-pointer shrink-0"
                               title="Bỏ qua cảnh báo"
                             >
-                              <XIcon size={10} strokeWidth={3} />
+                              <XIcon size={12} strokeWidth={3} />
                             </button>
                           </span>
                         )}
@@ -549,7 +550,7 @@ const CartTableRow = React.memo(function CartTableRow({
                               ? "bg-rose-500/25 text-rose-950 dark:text-rose-200 border-rose-500/50 hover:bg-rose-500/35"
                               : (product?.stock !== undefined ? product.stock : item.stock) < 10
                                 ? "bg-amber-500/25 text-amber-950 dark:text-amber-200 border-amber-500/50 hover:bg-amber-500/35"
-                                : "bg-[#2d5016]/20 text-[#1b340d] dark:bg-emerald-500/25 dark:text-emerald-200 border-[#2d5016]/45 hover:bg-[#2d5016]/30"
+                                : "bg-[#2d5016]/20 text-[#1b340d] dark:bg-emerald-500/25 dark:text-emerald-200 border-[#2d5016]/45 hover:bg-primary/30"
                           )
                     )}
                     title="Kiểm tồn nhanh"
@@ -750,7 +751,7 @@ const CartTableRow = React.memo(function CartTableRow({
                 tabIndex={-1}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => onUpdateField?.(index, "quantity", (Number(item.quantity) || 0) + 1)}
-                className="w-5 h-[15px] rounded-md flex items-center justify-center bg-[#2d5016]/10 dark:bg-emerald-500/15 text-[#2d5016] dark:text-emerald-300 hover:bg-[#2d5016] hover:text-white dark:hover:bg-emerald-500 dark:hover:text-slate-950 active:scale-90 transition-all cursor-pointer"
+                className="w-5 h-[15px] rounded-md flex items-center justify-center bg-[#2d5016]/10 dark:bg-emerald-500/15 text-[#2d5016] dark:text-emerald-300 hover:bg-primary hover:text-white dark:hover:bg-emerald-500 dark:hover:text-slate-950 active:scale-90 transition-all cursor-pointer"
                 title="Tăng số lượng (+1)"
               >
                 <ChevronUp size={11} strokeWidth={3} />
@@ -760,7 +761,7 @@ const CartTableRow = React.memo(function CartTableRow({
                 tabIndex={-1}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => onUpdateField?.(index, "quantity", (Number(item.quantity) || 0) - 1)}
-                className="w-5 h-[15px] rounded-md flex items-center justify-center bg-[#2d5016]/10 dark:bg-emerald-500/15 text-[#2d5016] dark:text-emerald-300 hover:bg-[#2d5016] hover:text-white dark:hover:bg-emerald-500 dark:hover:text-slate-950 active:scale-90 transition-all cursor-pointer"
+                className="w-5 h-[15px] rounded-md flex items-center justify-center bg-[#2d5016]/10 dark:bg-emerald-500/15 text-[#2d5016] dark:text-emerald-300 hover:bg-primary hover:text-white dark:hover:bg-emerald-500 dark:hover:text-slate-950 active:scale-90 transition-all cursor-pointer"
                 title="Giảm số lượng (-1)"
               >
                 <ChevronDown size={11} strokeWidth={3} />
@@ -771,43 +772,26 @@ const CartTableRow = React.memo(function CartTableRow({
             <button
               type="button"
               tabIndex={-1}
-              className="absolute -top-2.5 -right-2.5 w-6 h-6 flex items-center justify-center bg-white/40 dark:bg-black/20 text-[#8b6f47] dark:text-[#d4a574] rounded-full border border-white/50 dark:border-white/10 hover:bg-white/60 active:scale-90 z-[70] transition-all hover:scale-110 opacity-0 group-hover/qty:opacity-100 cursor-pointer"
+              onMouseDown={(e) => e.preventDefault()}
+              className="absolute top-1/2 -translate-y-1/2 left-full ml-1.5 w-6 h-6 flex items-center justify-center bg-white/90 dark:bg-slate-800/90 text-[#8b6f47] dark:text-[#d4a574] rounded-full border border-[#8b6f47]/25 dark:border-white/15 shadow-sm hover:bg-rose-500 hover:text-white hover:border-rose-500 active:scale-90 z-[70] transition-all hover:scale-110 opacity-0 group-hover/qty:opacity-100 group-focus-within/qty:opacity-100 cursor-pointer before:content-[''] before:absolute before:-left-2.5 before:inset-y-[-4px] before:w-3"
               onClick={() => onUpdateField?.(index, "quantity", item.quantity * -1)}
               title="Đổi thành Trả Hàng (Âm)"
             >
-              <Minus size={10} strokeWidth={3} />
+              <Minus size={11} strokeWidth={3} />
             </button>
           )}
         </div>
       </td>
 
       {/* 7. Đơn giá (Price) */}
-      <td className="py-2 px-2 text-right relative hover:z-[4000] focus-within:z-[4000]">
-        <div className="flex flex-col items-center gap-1 group/price relative z-[10] group-hover/price:z-[4000] group-focus-within/price:z-[4000]">
-          {/* Price Hover Tooltip */}
-          <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 p-1 bg-[#fbf9f4]/98 dark:bg-slate-900/98 rounded-2xl border border-[#8b6f47]/30 dark:border-white/15 shadow-2xl shadow-[#8b6f47]/10 dark:shadow-black/50 flex items-stretch whitespace-nowrap z-[9999] opacity-0 group-hover/price:opacity-100 group-focus-within/price:opacity-100 transition-[opacity,transform] duration-200 pointer-events-none translate-y-2 group-hover/price:translate-y-0 group-focus-within/price:translate-y-0 ring-1 ring-black/5 dark:ring-white/5">
-            <div className="flex flex-col items-center px-4 py-2 hover:bg-black/5 dark:hover:bg-white/5 rounded-xl transition-colors">
-              <span className="text-[9px] uppercase font-black text-slate-500/80 dark:text-slate-400 leading-none mb-1.5 tracking-[0.1em]">
-                Vốn TB
-              </span>
-              <span className="text-sm font-black text-amber-700 dark:text-amber-300 tabular-nums">
-                {formatNumber(item.cost_price)}
-                <span className="text-[10px] ml-1 opacity-60">đ</span>
-              </span>
-            </div>
-            <div className="w-px my-2 bg-gradient-to-b from-transparent via-[#8b6f47]/20 dark:via-white/15 to-transparent" />
-            <div className="flex flex-col items-center px-4 py-2 hover:bg-black/5 dark:hover:bg-white/5 rounded-xl transition-colors">
-              <span className="text-[9px] uppercase font-black text-[#8b6f47] dark:text-[#d4a574] leading-none mb-1.5 tracking-[0.1em]">
-                Nhập cuối
-              </span>
-              <span className="text-sm font-black text-emerald-600 dark:text-emerald-400 tabular-nums">
-                {formatNumber(item.latest_cost_price || 0)}
-                <span className="text-[10px] ml-1 opacity-60">đ</span>
-              </span>
-            </div>
-            <div className="absolute top-full left-1/2 -translate-x-1/2 border-[6px] border-transparent border-t-[#fbf9f4]/95 dark:border-t-slate-900/95 drop-shadow-xs" />
-          </div>
-
+      <td className="py-2 px-2 text-right relative">
+        <div className="flex flex-col items-center gap-1 group/price relative">
+          <PriceCostTooltip
+            costPrice={item.cost_price}
+            latestCostPrice={item.latest_cost_price || 0}
+            placement="top"
+            className="w-full"
+          >
           <div
             className={cn(
               "relative w-full transition-all",
@@ -871,6 +855,7 @@ const CartTableRow = React.memo(function CartTableRow({
               </div>
             )}
           </div>
+          </PriceCostTooltip>
 
           {/* Price condition badges */}
           {isLoss && (
@@ -1179,7 +1164,7 @@ const ComboBreakdownPopout = React.memo(function ComboBreakdownPopout({
                           ? "bg-rose-50/60 dark:bg-rose-950/25 border-rose-300/60 dark:border-rose-900 text-rose-800 dark:text-rose-300"
                           : comp.isLowStock
                             ? "bg-amber-50/75 dark:bg-amber-950/30 border-amber-300/60 dark:border-amber-800 text-amber-900 dark:text-amber-300"
-                            : "bg-white/90 dark:bg-slate-900/85 border-[#2d5016]/12 dark:border-emerald-500/15 hover:border-[#2d5016]/30"
+                            : "bg-white/90 dark:bg-slate-900/85 border-[#2d5016]/12 dark:border-emerald-500/15 hover:border-primary/30"
                     )}
                   >
                     {/* Line 1: Index + Name + Status Badges + Stock Pill */}

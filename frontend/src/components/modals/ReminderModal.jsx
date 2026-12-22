@@ -669,7 +669,7 @@ export default function ReminderModal({ isOpen, onClose, initialData = null }) {
                   {!showAddForm && (
                     <button
                       onClick={() => setShowAddForm(true)}
-                      className="px-4 py-1.5 bg-[#2d5016]/10 dark:bg-emerald-500/20 text-[#2d5016] dark:text-emerald-400 rounded-xl text-xs font-black uppercase tracking-wider hover:bg-[#2d5016]/20 transition-all"
+                      className="px-4 py-1.5 bg-[#2d5016]/10 dark:bg-emerald-500/20 text-[#2d5016] dark:text-emerald-400 rounded-xl text-xs font-black uppercase tracking-wider hover:bg-primary/20 transition-all"
                     >
                       + Tạo Nhắc Nhở Đầu Tiên
                     </button>
@@ -698,7 +698,7 @@ export default function ReminderModal({ isOpen, onClose, initialData = null }) {
                           ? 'bg-rose-50/50 dark:bg-rose-950/20 border-rose-500/30 shadow-xs'
                           : isGlassTheme
                             ? 'bg-white/60 dark:bg-slate-900/50 border-primary/15 dark:border-emerald-400/15 shadow-xs hover:border-primary/35 dark:hover:border-emerald-400/35'
-                            : 'bg-white/90 dark:bg-slate-900/80 border-[#8b6f47]/20 dark:border-slate-800 shadow-xs hover:border-[#2d5016]/40 dark:hover:border-emerald-500/40'
+                            : 'bg-white/90 dark:bg-slate-900/80 border-[#8b6f47]/20 dark:border-slate-800 shadow-xs hover:border-primary/40 dark:hover:border-emerald-500/40'
                       )}
                     >
                       {/* Left Status Checkbox */}

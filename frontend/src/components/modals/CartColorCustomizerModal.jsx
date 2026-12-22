@@ -222,6 +222,20 @@ export const CART_COLOR_PRESETS = [
         previewHeaderBg: '#0f172a',
         previewBorder: '#475569',
         previewAccent: '#334155'
+    },
+    {
+        id: 'luxury_couture',
+        name: "L'Amour Hoàng Kim",
+        desc: 'Sang trọng, Ivory & Vàng Champagne',
+        headerBg: '#141915',
+        headerText: '#dec292',
+        borderColor: '#c5a267',
+        borderWidth: '1',
+        accentColor: '#9c7c46',
+        productTextColor: 'default',
+        previewHeaderBg: '#141915',
+        previewBorder: '#c5a267',
+        previewAccent: '#9c7c46'
     }
 ];
 
@@ -552,7 +566,7 @@ export const applyCartThemeToDom = (config) => {
         }
     } else if (!hasCustomPalette) {
         root.style.removeProperty('--custom-page-bg');
-        if (!isDark) {
+        if (!isDark || root.classList.contains('theme-luxury')) {
             root.style.removeProperty('--bg-color');
             root.style.removeProperty('--color-app-bg');
             root.style.removeProperty('--color-background');

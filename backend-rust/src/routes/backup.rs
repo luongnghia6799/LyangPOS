@@ -64,7 +64,7 @@ pub fn start_auto_backup_task(db: AppDb) {
         }
     });
 
-    // 2. Tiến trình tự động sao lưu định kỳ mỗi 10 phút (chỉ giữ đúng 2 bản mới nhất)
+    // 2. Tiến trình tự động sao lưu định kỳ mỗi 5 phút (chỉ giữ đúng 1 bản mới nhất)
     tokio::spawn(async move {
         let backup_dir = resolve_backup_dir();
         let db_path = resolve_db_path_from_url(&db.database_url);
@@ -74,10 +74,10 @@ pub fn start_auto_backup_task(db: AppDb) {
             last_mtime = meta.modified().ok();
         }
 
-        tracing::info!("Auto-backup background service started (10min interval, keep 2 latest). Backup dir: {:?}", backup_dir);
+        tracing::info!("Auto-backup background service started (5min interval, keep 1 latest). Backup dir: {:?}", backup_dir);
 
         loop {
-            tokio::time::sleep(tokio::time::Duration::from_secs(600)).await; // Mỗi 10 phút
+            tokio::time::sleep(tokio::time::Duration::from_secs(300)).await; // Mỗi 5 phút
 
             if db_path.exists() {
                 let current_mtime = std::fs::metadata(&db_path)
@@ -115,7 +115,7 @@ pub fn start_auto_backup_task(db: AppDb) {
                             tracing::info!("Auto-backup created: {:?}", backup_file.file_name());
                             last_mtime = Some(curr);
 
-                            // 3. Chỉ giữ lại đúng 2 bản sao lưu mới nhất, xóa các bản cũ hơn
+                            // 3. Chỉ giữ lại đúng 1 bản sao lưu mới nhất, xóa các bản cũ hơn
                             if let Ok(mut entries) = tokio::fs::read_dir(&backup_dir).await {
                                 let mut files = Vec::new();
                                 while let Ok(Some(entry)) = entries.next_entry().await {
@@ -134,8 +134,8 @@ pub fn start_auto_backup_task(db: AppDb) {
                                 }
 
                                 files.sort_by_key(|k| k.1);
-                                if files.len() > 2 {
-                                    let count_to_delete = files.len() - 2;
+                                if files.len() > 1 {
+                                    let count_to_delete = files.len() - 1;
                                     for (old_file, _) in files.into_iter().take(count_to_delete) {
                                         let _ = tokio::fs::remove_file(&old_file).await;
                                         tracing::info!("Removed old auto-backup: {:?}", old_file.file_name());

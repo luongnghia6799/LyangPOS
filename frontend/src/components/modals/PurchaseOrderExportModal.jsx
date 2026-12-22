@@ -1,10 +1,11 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { m } from 'framer-motion';
-import { X, Image as ImageIcon, FileText, Copy, Check, Printer, Loader2, Sparkles, Truck, Package } from 'lucide-react';
+import { X, Image as ImageIcon, FileText, Copy, Check, Printer, Sparkles, Package } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import { cn, normalizeUOM, formatDate, formatNumber } from '../../lib/utils';
 import { saveOrOpenFile } from '../../utils/downloadHelper';
 import { renderPurchaseOrderCanvas, openZaloDesktop } from '../../lib/copyOrderImage';
+import { useCardGlassStyle, useGlassTheme } from '../../utils/cardGlassStyle';
 import Portal from '../widgets/Portal';
 import { BACKDROP_MOTION, MODAL_CARD_MOTION, BACKDROP_STYLE, MODAL_CARD_STYLE } from '../../lib/modalMotion';
 
@@ -21,21 +22,54 @@ export default function PurchaseOrderExportModal({
     const [exportStatus, setExportStatus] = useState('');
     const [copied, setCopied] = useState(false);
 
+    const isGlassTheme = useGlassTheme();
+    const rawModalGlassStyle = useCardGlassStyle({ opacityScale: 1.55, includeGlow: false });
+    const isDarkDoc = typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
+    const modalBackdropLayerStyle = isGlassTheme
+        ? {
+            backgroundColor: isDarkDoc ? 'rgba(14, 20, 17, 0.96)' : 'rgba(255, 255, 255, 0.96)',
+            ...(rawModalGlassStyle.backgroundImage ? { backgroundImage: rawModalGlassStyle.backgroundImage } : {}),
+            contain: 'strict',
+        }
+        : null;
+    const modalBorderStyle = isGlassTheme
+        ? {
+            borderColor: rawModalGlassStyle.borderColor || (isDarkDoc ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)'),
+        }
+        : {};
+
+    useEffect(() => {
+        if (!isOpen) return;
+        const handleEsc = (e) => {
+            if (e.key === 'Escape') {
+                e.stopPropagation();
+                onClose?.();
+            }
+        };
+        window.addEventListener('keydown', handleEsc);
+        return () => window.removeEventListener('keydown', handleEsc);
+    }, [isOpen, onClose]);
+
     if (!isOpen) return null;
 
     const shopName = settings.shop_name || 'CỬA HÀNG VẬT TƯ';
     const shopAddress = settings.shop_address || '';
     const shopPhone = settings.shop_phone || '';
+    const shopSubText = [shopAddress, shopPhone ? `Hotline: ${shopPhone}` : ''].filter(Boolean).join('  •  ');
 
     const currentDateStr = formatDate(new Date(), 'DD/MM/YYYY HH:mm');
     const partnerName = partner ? partner.name : 'Nhà cung cấp';
     const partnerPhone = partner ? partner.phone : '';
     const partnerAddress = partner ? partner.address : '';
+    const partnerContactText = [
+        partnerPhone ? `SĐT: ${partnerPhone}` : '',
+        partnerAddress ? `ĐC: ${partnerAddress}` : ''
+    ].filter(Boolean).join('  •  ');
 
     const totalQty = cart.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
     const totalLines = cart.length;
 
-    // Helper to generate crisp HiDPI Canvas 2D using the app's exact active font
+    // Helper to generate crisp HiDPI Canvas 2D using the app's exact active font & palette
     const generateCanvas = async () => {
         return await renderPurchaseOrderCanvas({
             cart,
@@ -56,13 +90,11 @@ export default function PurchaseOrderExportModal({
 
             const fileName = `phieu_dat_hang_${(partner?.name || 'NCC').replace(/\s+/g, '_')}_${new Date().getTime()}.png`;
 
-            // Try direct blob conversion first
             canvas.toBlob(async (blob) => {
                 try {
                     if (blob) {
                         await saveOrOpenFile(blob, fileName);
                     } else {
-                        // Fallback to dataURL
                         const dataUrl = canvas.toDataURL('image/png');
                         await saveOrOpenFile(dataUrl, fileName);
                     }
@@ -70,7 +102,6 @@ export default function PurchaseOrderExportModal({
                     setTimeout(() => setExportStatus(''), 3000);
                 } catch (e) {
                     console.error('Save file error:', e);
-                    // Standard browser anchor fallback
                     const dataUrl = canvas.toDataURL('image/png');
                     const link = document.createElement('a');
                     link.href = dataUrl;
@@ -110,7 +141,6 @@ export default function PurchaseOrderExportModal({
                         setTimeout(() => setCopied(false), 3000);
                         setTimeout(() => setExportStatus(''), 4000);
                     } else {
-                        // If ClipboardItem API not supported, trigger download as fallback
                         setExportStatus('Không hỗ trợ copy trực tiếp, đang tải ảnh...');
                         await handleDownloadImage();
                     }
@@ -173,73 +203,79 @@ export default function PurchaseOrderExportModal({
         }
     };
 
-    // 4. Quick Print
-    const handleQuickPrint = () => {
-        const printContent = slipRef.current;
-        if (!printContent) return;
+    // 4. Quick Print (prints the exact HiDPI rendered slip for 1:1 visual fidelity)
+    const handleQuickPrint = async () => {
+        try {
+            setIsExporting(true);
+            const canvas = await generateCanvas();
+            if (!canvas) return;
+            const imgData = canvas.toDataURL('image/png');
+            const printWindow = window.open('', '_blank');
+            if (!printWindow) return;
 
-        const printWindow = window.open('', '_blank');
-        if (!printWindow) return;
-
-        printWindow.document.write(`
-            <html>
-                <head>
-                    <title>Phiếu Đặt Hàng</title>
-                    <style>
-                        @page { size: auto; margin: 10mm; }
-                        body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; padding: 0; background: #fff; color: #000; }
-                        table { width: 100%; border-collapse: collapse; margin-top: 10px; text-align: center; }
-                        th, td { border: 1px solid #333; padding: 6px 8px; text-align: center; font-size: 13px; }
-                        th { background-color: #f2f2f2; text-transform: uppercase; font-weight: bold; }
-                        .text-center { text-align: center; }
-                        .text-right { text-align: right; }
-                        .title { text-align: center; font-size: 20px; font-weight: bold; text-transform: uppercase; margin: 10px 0 5px; color: #1e3a8a; }
-                        .header { display: flex; justify-content: space-between; border-bottom: 2px solid #333; padding-bottom: 8px; margin-bottom: 12px; }
-                        .info-row { display: flex; margin-bottom: 4px; font-size: 13px; }
-                        .info-label { font-weight: bold; width: 130px; }
-                    </style>
-                </head>
-                <body>
-                    ${printContent.outerHTML}
-                </body>
-            </html>
-        `);
-        printWindow.document.close();
-        printWindow.focus();
-        setTimeout(() => {
-            printWindow.print();
-            printWindow.close();
-        }, 300);
+            printWindow.document.write(`
+                <html>
+                    <head>
+                        <title>Phiếu Đặt Hàng</title>
+                        <style>
+                            @page { size: A4 portrait; margin: 8mm; }
+                            body { margin: 0; padding: 0; background: #fff; display: flex; justify-content: center; }
+                            img { width: 100%; max-width: 194mm; height: auto; display: block; }
+                        </style>
+                    </head>
+                    <body>
+                        <img src="${imgData}" onload="window.print(); setTimeout(() => window.close(), 300);" />
+                    </body>
+                </html>
+            `);
+            printWindow.document.close();
+            printWindow.focus();
+        } catch (err) {
+            console.error('Quick print error:', err);
+        } finally {
+            setIsExporting(false);
+        }
     };
 
     return (
-        <Portal>
-            <div className="fixed inset-0 z-[99999] flex items-center justify-center p-3 md:p-6 select-none" style={{ contain: 'layout style' }}>
+        <Portal zIndex={600000}>
+            <div className="fixed inset-0 z-[600000] flex items-center justify-center p-3 md:p-6 select-none" style={{ contain: 'layout style' }}>
                 <m.div
                     {...BACKDROP_MOTION}
                     onClick={onClose}
-                    className="fixed inset-0 bg-black/50 backdrop-blur-[3px] transform-gpu"
+                    className="fixed inset-0 bg-slate-950/40 dark:bg-black/62 transform-gpu"
                     style={BACKDROP_STYLE}
                 />
                 <m.div
                     {...MODAL_CARD_MOTION}
-                    className="relative z-10 w-full max-w-4xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-[0_24px_70px_-16px_rgba(0,0,0,0.45)] overflow-hidden flex flex-col max-h-[92vh] transform-gpu"
-                    style={MODAL_CARD_STYLE}
+                    className={cn(
+                        "relative z-10 w-full max-w-4xl rounded-[28px] border shadow-[0_28px_80px_-18px_rgba(0,0,0,0.45)] overflow-hidden flex flex-col max-h-[92vh] text-slate-900 dark:text-slate-100 transform-gpu",
+                        !isGlassTheme && "bg-[#fbf9f4] dark:bg-[#141816] border-black/10 dark:border-white/10"
+                    )}
+                    style={{ ...MODAL_CARD_STYLE, ...modalBorderStyle }}
                 >
+                    {modalBackdropLayerStyle && (
+                        <div
+                            aria-hidden="true"
+                            className="absolute inset-0 pointer-events-none z-0 rounded-[inherit]"
+                            style={modalBackdropLayerStyle}
+                        />
+                    )}
+
                     {/* Header */}
-                    <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/50">
+                    <div className="relative z-10 flex items-center justify-between px-6 py-4 border-b border-black/[0.06] dark:border-white/[0.08] shrink-0">
                         <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shadow-xs">
-                                <FileText size={20} strokeWidth={2.5} />
+                            <div className="w-10 h-10 rounded-2xl bg-primary/12 dark:bg-primary/20 text-primary flex items-center justify-center shrink-0">
+                                <Package size={20} strokeWidth={2.4} />
                             </div>
                             <div>
-                                <h3 className="text-base font-black text-slate-800 dark:text-white uppercase tracking-tight flex items-center gap-2">
+                                <h3 className="text-[15px] font-black text-slate-900 dark:text-white uppercase tracking-tight flex items-center gap-2">
                                     Xuất Phiếu Đặt Hàng NCC
-                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/20 uppercase tracking-widest">
+                                    <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-400 uppercase tracking-wider">
                                         Không lưu đơn
                                     </span>
                                 </h3>
-                                <p className="text-[11px] font-bold text-slate-400 dark:text-slate-500">
+                                <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5">
                                     Chỉ bao gồm Tên sản phẩm, Số lượng & Quy cách (Ẩn giá tiền và công nợ)
                                 </p>
                             </div>
@@ -247,183 +283,191 @@ export default function PurchaseOrderExportModal({
 
                         <button
                             onClick={onClose}
-                            className="w-9 h-9 flex items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
+                            className="w-8 h-8 flex items-center justify-center rounded-xl bg-black/[0.04] dark:bg-white/[0.06] text-slate-500 dark:text-slate-300 hover:text-rose-500 hover:bg-rose-500/15 transition-colors active:scale-95 cursor-pointer"
                         >
-                            <X size={18} strokeWidth={2.5} />
+                            <X size={16} strokeWidth={2.5} />
                         </button>
                     </div>
 
-                    {/* Body: Preview Area */}
-                    <div className="flex-1 overflow-y-auto p-4 md:p-6 bg-slate-100/70 dark:bg-slate-950/60 flex justify-center items-start">
-                        {/* Printable Order Sheet (Rendered White Paper) */}
+                    {/* Body: Live Preview Area (1:1 visual match with Canvas PNG) */}
+                    <div className="relative z-10 flex-1 overflow-y-auto p-4 md:p-6 bg-black/[0.03] dark:bg-black/30 flex justify-center items-start custom-scrollbar">
                         <div
                             ref={slipRef}
                             data-po-slip="true"
-                            className="po-slip-container w-full max-w-[650px] bg-white text-slate-900 p-6 md:p-8 rounded-2xl shadow-lg border border-slate-200 font-sans"
-                            style={{ minHeight: '400px', backgroundColor: '#ffffff', color: '#0f172a' }}
+                            className="w-full max-w-[700px] rounded-2xl shadow-xl border border-black/[0.08] overflow-hidden text-slate-900"
+                            style={{ backgroundColor: 'var(--bg-color, #faf8f3)' }}
                         >
-                            {/* Shop Header */}
-                            <div className="po-header flex justify-between items-center border-b-2 border-slate-800 pb-3 mb-4">
-                                <div>
-                                    <h4 className="po-shop-name text-lg font-black uppercase text-slate-900 tracking-tight">{shopName}</h4>
-                                    {shopAddress && <p className="po-shop-sub text-xs text-slate-600 font-medium">{shopAddress}</p>}
-                                    {shopPhone && <p className="po-shop-sub text-xs text-slate-600 font-semibold">Hotline: {shopPhone}</p>}
-                                </div>
-                                <div className="text-right">
-                                    <p className="text-[11px] font-bold text-slate-600">Ngày: {currentDateStr}</p>
-                                </div>
-                            </div>
+                            {/* Top Accent Gradient Bar */}
+                            <div
+                                className="h-[5px] w-full"
+                                style={{ background: 'linear-gradient(90deg, var(--primary-color, #2d5016), var(--leaf-green, #4a7c59))' }}
+                            />
 
-                            {/* Title */}
-                            <div className="po-title-box text-center my-3">
-                                <h2 className="po-title text-xl md:text-2xl font-black uppercase tracking-wider text-emerald-800">
-                                    PHIẾU ĐẶT HÀNG NHÀ CUNG CẤP
-                                </h2>
-                                <p className="po-subtitle text-xs font-bold text-slate-500 italic mt-0.5">
-                                    (Gửi đơn đặt sản phẩm theo số lượng và quy cách)
-                                </p>
-                            </div>
-
-                            {/* Partner & Note Info */}
-                            <div className="po-info-box bg-slate-50 p-4 rounded-xl border border-slate-200 my-4 space-y-1.5 text-xs">
-                                <div className="po-info-row flex items-center gap-2">
-                                    <span className="po-info-label font-extrabold text-slate-700 w-28 shrink-0 flex items-center">Kính gửi NCC:</span>
-                                    <span className="po-partner-name font-black text-emerald-900 uppercase text-sm flex items-center">{partnerName}</span>
+                            <div className="p-5 md:p-6 space-y-3.5">
+                                {/* Shop Header Card */}
+                                <div className="bg-white rounded-2xl border border-slate-900/[0.08] shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)] p-4 flex items-center justify-between gap-3">
+                                    <div className="flex items-center gap-3 min-w-0">
+                                        <div className="w-10 h-10 rounded-2xl bg-primary/12 text-primary flex items-center justify-center shrink-0">
+                                            <Package size={20} strokeWidth={2.3} />
+                                        </div>
+                                        <div className="min-w-0">
+                                            <h4 className="text-[15px] font-black uppercase text-slate-900 tracking-tight truncate">
+                                                {shopName}
+                                            </h4>
+                                            {shopSubText && (
+                                                <p className="text-[11px] font-semibold text-slate-500 mt-0.5 leading-snug">
+                                                    {shopSubText}
+                                                </p>
+                                            )}
+                                        </div>
+                                    </div>
+                                    <div className="text-right shrink-0">
+                                        <span className="inline-block px-2.5 py-1 rounded-full bg-primary/12 text-primary text-[10px] font-extrabold uppercase tracking-wider">
+                                            PHIẾU ĐẶT HÀNG NCC
+                                        </span>
+                                        <p className="text-[11px] font-semibold text-slate-500 mt-1 tabular-nums">
+                                            Ngày: {currentDateStr}
+                                        </p>
+                                    </div>
                                 </div>
-                                {partnerPhone && (
-                                    <div className="po-info-row flex items-center gap-2">
-                                        <span className="po-info-label font-bold text-slate-600 w-28 shrink-0 flex items-center">Số điện thoại:</span>
-                                        <span className="font-semibold text-slate-800 flex items-center">{partnerPhone}</span>
+
+                                {/* Partner Info Card */}
+                                <div className="bg-white rounded-2xl border border-slate-900/[0.08] shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)] p-4 flex items-stretch gap-3.5">
+                                    <div className="w-1 rounded-full bg-primary shrink-0 my-0.5" />
+                                    <div className="flex-1 min-w-0">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="text-[9.5px] font-extrabold uppercase tracking-wider text-slate-400">
+                                                Kính gửi nhà cung cấp
+                                            </span>
+                                            <span className="text-[10.5px] font-semibold italic text-slate-400">
+                                                Đặt theo số lượng & quy cách
+                                            </span>
+                                        </div>
+                                        <div className="text-[15px] font-black uppercase text-primary mt-1 leading-tight">
+                                            {partnerName}
+                                        </div>
+                                        {partnerContactText && (
+                                            <p className="text-[11.5px] font-semibold text-slate-600 mt-1 leading-snug">
+                                                {partnerContactText}
+                                            </p>
+                                        )}
+                                    </div>
+                                </div>
+
+                                {/* Optional Note */}
+                                {note && String(note).trim() && (
+                                    <div className="px-4 py-2.5 bg-amber-500/10 rounded-2xl border border-amber-500/25 text-amber-900 text-xs font-semibold italic">
+                                        <strong className="font-black not-italic uppercase tracking-wide mr-1.5">Ghi chú đặt hàng:</strong>
+                                        {note}
                                     </div>
                                 )}
-                                {partnerAddress && (
-                                    <div className="po-info-row flex items-center gap-2">
-                                        <span className="po-info-label font-bold text-slate-600 w-28 shrink-0 flex items-center">Địa chỉ:</span>
-                                        <span className="font-medium text-slate-800 flex items-center">{partnerAddress}</span>
+
+                                {/* Products Table */}
+                                <div className="bg-white rounded-2xl border border-slate-900/[0.08] shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)] overflow-hidden">
+                                    <table className="w-full border-collapse text-xs">
+                                        <thead>
+                                            <tr className="bg-primary/[0.06] border-b border-slate-900/[0.07] text-[9.5px] font-extrabold uppercase text-slate-500 tracking-wider">
+                                                <th className="py-2.5 px-2.5 text-center w-10">#</th>
+                                                <th className="py-2.5 px-3 text-left">Tên sản phẩm / Hoạt chất</th>
+                                                <th className="py-2.5 px-2.5 text-center w-32">Quy cách</th>
+                                                <th className="py-2.5 px-2 text-center w-16">ĐVT</th>
+                                                <th className="py-2.5 px-3 text-center w-24">Số lượng</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-slate-900/[0.055]">
+                                            {cart.length === 0 ? (
+                                                <tr>
+                                                    <td colSpan={5} className="py-8 text-center text-slate-400 italic">
+                                                        Chưa có sản phẩm nào trong giỏ hàng
+                                                    </td>
+                                                </tr>
+                                            ) : (
+                                                cart.map((item, idx) => {
+                                                    const prodName = item.product_name || item.name || 'Sản phẩm';
+                                                    const unit = normalizeUOM(item.unit || 'Cái');
+                                                    const secUnit = item.secondary_unit;
+                                                    const mult = item.multiplier || 1;
+                                                    const secQty = item.secondary_qty;
+
+                                                    let specText = '—';
+                                                    if (secUnit && mult > 1) {
+                                                        specText = `${formatNumber(secQty || (item.quantity / mult))} ${normalizeUOM(secUnit)} (x${mult})`;
+                                                    }
+
+                                                    return (
+                                                        <tr key={idx} className={idx % 2 === 1 ? 'bg-slate-900/[0.012]' : 'bg-white'}>
+                                                            <td className="py-2.5 px-2.5 text-center font-bold text-slate-400 text-[11px] tabular-nums">
+                                                                {idx + 1}
+                                                            </td>
+                                                            <td className="py-2.5 px-3 text-left">
+                                                                <div className="font-extrabold text-slate-900 leading-snug">
+                                                                    {prodName}
+                                                                </div>
+                                                                {item.active_ingredient && (
+                                                                    <div className="text-[11px] text-slate-500 font-medium italic mt-0.5">
+                                                                        {item.active_ingredient}
+                                                                    </div>
+                                                                )}
+                                                            </td>
+                                                            <td className="py-2.5 px-2.5 text-center font-semibold text-slate-600 text-[11.5px] whitespace-nowrap">
+                                                                {specText === '—' ? <span className="text-slate-300">—</span> : specText}
+                                                            </td>
+                                                            <td className="py-2.5 px-2 text-center">
+                                                                <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-lg bg-slate-900/[0.045] text-slate-700 font-extrabold text-[10.5px] uppercase">
+                                                                    {unit}
+                                                                </span>
+                                                            </td>
+                                                            <td className="py-2.5 px-3 text-center">
+                                                                <span className="inline-flex items-center justify-center min-w-[38px] px-2.5 py-0.5 rounded-lg bg-primary/12 text-primary font-black text-[13.5px] tabular-nums">
+                                                                    {formatNumber(item.quantity)}
+                                                                </span>
+                                                            </td>
+                                                        </tr>
+                                                    );
+                                                })
+                                            )}
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                {/* Executive Summary Hero Card */}
+                                <div className="p-4 px-5 rounded-[20px] bg-gradient-to-br from-primary/[0.13] via-white to-white border border-primary/25 shadow-[0_8px_24px_-12px_rgba(var(--primary-rgb,45,80,22),0.2)] flex items-center justify-between gap-4">
+                                    <div className="flex items-center gap-3.5 min-w-0">
+                                        <div className="w-10 h-10 rounded-2xl bg-primary text-white flex items-center justify-center shrink-0">
+                                            <Package size={19} strokeWidth={2.3} />
+                                        </div>
+                                        <div className="min-w-0">
+                                            <span className="text-[10px] font-extrabold uppercase tracking-wider text-primary block leading-none">
+                                                Tổng cộng số lượng đặt hàng
+                                            </span>
+                                            <span className="text-[13px] font-extrabold text-slate-700 block mt-1">
+                                                {totalLines} mặt hàng trong đơn đặt
+                                            </span>
+                                        </div>
                                     </div>
-                                )}
-                                {note && (
-                                    <div className="po-info-row flex items-start gap-2 pt-1 border-t border-slate-200/80">
-                                        <span className="po-info-label font-bold text-slate-600 w-28 shrink-0">Ghi chú đặt hàng:</span>
-                                        <span className="font-bold text-amber-900 italic">{note}</span>
+                                    <div className="flex items-center gap-2.5 shrink-0">
+                                        <span className="text-2xl font-black text-slate-900 tabular-nums leading-none">
+                                            {formatNumber(totalQty)}
+                                        </span>
+                                        <span className="px-2.5 py-1 rounded-full bg-primary/12 text-primary text-[10px] font-extrabold uppercase tracking-wider">
+                                            Số lượng
+                                        </span>
                                     </div>
-                                )}
-                            </div>
+                                </div>
 
-                            {/* Products Table */}
-                            <div className="po-table-wrap border border-slate-300 rounded-xl overflow-hidden mt-4">
-                                 <table className="po-table w-full border-collapse text-xs">
-                                     <colgroup>
-                                         <col style={{ width: '42px' }} />
-                                         <col style={{ width: 'auto' }} />
-                                         <col style={{ width: '115px' }} />
-                                         <col style={{ width: '60px' }} />
-                                         <col style={{ width: '80px' }} />
-                                     </colgroup>
-                                     <thead>
-                                         <tr className="bg-slate-100 border-b border-slate-800 text-slate-900">
-                                             <th className="font-black">
-                                                 <div className="po-th-inner">STT</div>
-                                             </th>
-                                             <th className="po-th-name font-black">
-                                                 <div className="po-th-inner po-th-name">TÊN SẢN PHẨM / HOẠT CHẤT</div>
-                                             </th>
-                                             <th className="font-black">
-                                                 <div className="po-th-inner">QUY CÁCH</div>
-                                             </th>
-                                             <th className="font-black">
-                                                 <div className="po-th-inner">ĐVT</div>
-                                             </th>
-                                             <th className="font-black">
-                                                 <div className="po-th-inner">SỐ LƯỢNG</div>
-                                             </th>
-                                         </tr>
-                                     </thead>
-                                     <tbody>
-                                         {cart.length === 0 ? (
-                                             <tr>
-                                                 <td colSpan={5} className="py-8 text-center text-slate-400 italic">
-                                                     Chưa có sản phẩm nào trong giỏ hàng
-                                                 </td>
-                                             </tr>
-                                         ) : (
-                                             cart.map((item, idx) => {
-                                                 const prodName = item.product_name || item.name || 'Sản phẩm';
-                                                 const unit = item.unit || 'Cái';
-                                                 const secUnit = item.secondary_unit;
-                                                 const mult = item.multiplier || 1;
-                                                 const secQty = item.secondary_qty;
-
-                                                 let specText = '—';
-                                                 if (secUnit && mult > 1) {
-                                                     specText = `${formatNumber(secQty || (item.quantity / mult))} ${normalizeUOM(secUnit)} (x${mult})`;
-                                                 }
-
-                                                 return (
-                                                     <tr key={idx} className="bg-white border-b border-slate-100 last:border-b-0">
-                                                         <td>
-                                                             <div className="po-td-inner font-bold text-slate-600">
-                                                                 {idx + 1}
-                                                             </div>
-                                                         </td>
-                                                         <td className="po-td-name">
-                                                             <div className="po-td-inner po-td-name">
-                                                                 <div className="po-prod-col">
-                                                                     <div className="po-prod-name font-black text-slate-900 tracking-tight" style={{ fontWeight: 800 }}>
-                                                                         {prodName}
-                                                                     </div>
-                                                                     {item.active_ingredient && (
-                                                                         <div className="po-prod-ai text-[11px] text-slate-500 font-normal italic mt-0.5" style={{ fontWeight: 400 }}>
-                                                                             {item.active_ingredient}
-                                                                         </div>
-                                                                     )}
-                                                                 </div>
-                                                             </div>
-                                                         </td>
-                                                         <td>
-                                                             <div className="po-td-inner">
-                                                                 <span className="po-spec-text whitespace-nowrap">{specText}</span>
-                                                             </div>
-                                                         </td>
-                                                         <td>
-                                                             <div className="po-td-inner font-extrabold text-slate-800 uppercase">
-                                                                 {normalizeUOM(unit)}
-                                                             </div>
-                                                         </td>
-                                                         <td className="po-qty-cell">
-                                                             <div className="po-td-inner font-black text-emerald-700">
-                                                                 {formatNumber(item.quantity)}
-                                                             </div>
-                                                         </td>
-                                                     </tr>
-                                                 );
-                                             })
-                                         )}
-                                     </tbody>
-                                     <tfoot>
-                                         <tr className="po-table-tfoot bg-slate-100 font-black text-slate-900 border-t-[1.5px] border-slate-900">
-                                             <td colSpan={4}>
-                                                 <div className="po-tfoot-inner-label">
-                                                     TỔNG CỘNG SỐ LƯỢNG ({totalLines} mặt hàng):
-                                                 </div>
-                                             </td>
-                                             <td className="po-total-qty">
-                                                 <div className="po-tfoot-inner-qty">
-                                                     {formatNumber(totalQty)}
-                                                 </div>
-                                             </td>
-                                         </tr>
-                                     </tfoot>
-                                </table>
+                                {/* Subtle Footer */}
+                                <div className="text-center text-[10px] font-semibold text-slate-400 pt-0.5">
+                                    LyangPOS • Phiếu đặt hàng nhà cung cấp • {currentDateStr}
+                                </div>
                             </div>
                         </div>
                     </div>
 
                     {/* Footer Actions */}
-                    <div className="p-4 px-6 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-wrap items-center justify-between gap-3">
+                    <div className="relative z-10 p-4 px-6 border-t border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3 shrink-0">
                         <div className="flex items-center gap-2">
                             {exportStatus && (
-                                <span className="text-xs font-black text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5 animate-pulse">
+                                <span className="text-xs font-extrabold text-primary flex items-center gap-1.5 animate-pulse">
                                     <Sparkles size={14} />
                                     {exportStatus}
                                 </span>
@@ -437,7 +481,7 @@ export default function PurchaseOrderExportModal({
                                 whileTap={{ scale: 0.98 }}
                                 disabled={cart.length === 0 || isExporting}
                                 onClick={handleCopyImage}
-                                className="px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs uppercase tracking-wider flex items-center gap-2 shadow-md shadow-amber-500/20 disabled:opacity-40 transition-all cursor-pointer"
+                                className="px-4 py-2.5 rounded-2xl bg-primary hover:opacity-95 text-white font-black text-xs uppercase tracking-wider flex items-center gap-2 shadow-md disabled:opacity-40 transition-all cursor-pointer"
                                 title="Copy ảnh để dán (Ctrl+V) trực tiếp vào Zalo / Messenger"
                             >
                                 {copied ? <Check size={16} strokeWidth={3} /> : <Copy size={16} strokeWidth={2.5} />}
@@ -474,7 +518,7 @@ export default function PurchaseOrderExportModal({
                                 whileTap={{ scale: 0.98 }}
                                 disabled={cart.length === 0 || isExporting}
                                 onClick={handleQuickPrint}
-                                className="px-3.5 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer"
+                                className="px-3.5 py-2.5 rounded-2xl bg-black/[0.05] hover:bg-black/[0.09] dark:bg-white/[0.07] dark:hover:bg-white/[0.12] text-slate-700 dark:text-slate-200 font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer"
                                 title="In nhanh phiếu đặt hàng"
                             >
                                 <Printer size={16} strokeWidth={2} />

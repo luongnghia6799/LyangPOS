@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { m, AnimatePresence } from 'framer-motion';
 import { ChevronDown, Check, Search, X, Plus, Building2, Tags, Sparkles } from 'lucide-react';
@@ -22,7 +22,7 @@ export default function BrandSelect({
     const [searchTerm, setSearchTerm] = useState('');
     const [filterTab, setFilterTab] = useState('all'); // 'all' | 'popular'
     const [highlightedIndex, setHighlightedIndex] = useState(0);
-    const [coords, setCoords] = useState({ top: 0, left: 0, width: 0, bottom: 0 });
+    const [coords, setCoords] = useState(null);
     const [fetchedBrands, setFetchedBrands] = useState([]);
 
     const containerRef = useRef(null);
@@ -151,14 +151,17 @@ export default function BrandSelect({
         });
     };
 
+    useLayoutEffect(() => {
+        if (isOpen) updateCoords();
+    }, [isOpen]);
+
     useEffect(() => {
         if (isOpen) {
-            updateCoords();
             setSearchTerm('');
             isUsingKeyboardRef.current = false;
-            setTimeout(() => {
+            requestAnimationFrame(() => {
                 searchInputRef.current?.focus();
-            }, 60);
+            });
         }
     }, [isOpen]);
 
@@ -360,7 +363,7 @@ export default function BrandSelect({
             {/* PORTAL DROPDOWN */}
             {typeof document !== 'undefined' && createPortal(
                 <AnimatePresence>
-                    {isOpen && (
+                    {isOpen && coords && (
                         <m.div
                             ref={dropdownRef}
                             tabIndex={-1}
@@ -368,23 +371,22 @@ export default function BrandSelect({
                                 if (e.target === searchInputRef.current) return;
                                 handleKeyDown(e);
                             }}
-                            initial={{ opacity: 0, y: dropUp ? 4 : -4, scale: 0.97 }}
-                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                            exit={{ opacity: 0, y: dropUp ? 4 : -4, scale: 0.97 }}
-                            transition={{ duration: 0.15, ease: 'easeOut' }}
+                            initial={{ opacity: 0, y: dropUp ? 4 : -4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: dropUp ? 3 : -3 }}
+                            transition={{ duration: 0.12, ease: [0.22, 1, 0.36, 1] }}
                             style={{
                                 position: 'fixed',
-                                top: dropUp ? 'auto' : coords.top + 4,
-                                bottom: dropUp ? coords.bottom + 4 : 'auto',
+                                top: dropUp ? 'auto' : coords.top + 6,
+                                bottom: dropUp ? coords.bottom + 6 : 'auto',
                                 left: coords.left,
                                 width: coords.width,
                                 minWidth: '240px',
                                 zIndex: 99999999,
                             }}
                             className={cn(
-                                "brand-select-dropdown rounded-2xl p-2 border shadow-2xl backdrop-blur-xl overflow-hidden flex flex-col",
-                                "bg-[#faf8f5]/98 dark:bg-[#142018]/98",
-                                "border-emerald-600/25 dark:border-white/10 shadow-emerald-950/20 outline-none"
+                                "brand-select-dropdown rounded-2xl p-2 border shadow-2xl frosted-glass dropdown-frosted-glass overflow-hidden flex flex-col",
+                                "border-black/[0.08] dark:border-white/[0.1] outline-none"
                             )}
                         >
                             {/* SEARCH & INPUT TRỰC TIẾP */}

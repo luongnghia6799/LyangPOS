@@ -26,6 +26,7 @@ import { IconProvider } from './context/IconContext';
 import GlobalIconPickerContainer from './components/widgets/GlobalIconPickerContainer';
 import GlobalScreensaver from './components/widgets/GlobalScreensaver';
 import SakugaVFXLayer from './components/widgets/SakugaVFXLayer';
+import LuxuryAtmosphere from './components/layout/LuxuryAtmosphere';
 
 const DEFAULT_PORT = import.meta.env.VITE_BACKEND_PORT || '3579';
 
@@ -871,6 +872,7 @@ function App() {
             <AppWallpaper />
             <GlobalScreensaver />
             <SakugaVFXLayer />
+            <LuxuryAtmosphere />
             <NativePrintModal />
             <AppUpdateModal />
 

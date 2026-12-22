@@ -43,7 +43,7 @@ async fn main() -> anyhow::Result<()> {
     let pool = db::create_pool(&config.database_url).await?;
     let app_db = db::AppDb::new(pool.clone(), config.database_url.clone());
 
-    // Start auto-backup background service (Rolling 2 latest backups)
+    // Start auto-backup background service (Rolling 1 latest backup every 5min)
     routes::backup::start_auto_backup_task(app_db.clone());
 
     // Start reminder scheduler background service (Every 5s check and real-time alert)
@@ -89,6 +89,7 @@ async fn main() -> anyhow::Result<()> {
     let app = Router::new()
         // TTS Text-to-Speech Endpoint
         .route("/api/tts", get(routes::tts::get_tts))
+        .route("/api/tts/precache-batch", post(routes::tts::precache_tts_batch))
         .route("/api/tts/clear", post(routes::tts::clear_tts_cache).delete(routes::tts::clear_tts_cache))
         .route("/api/tts/cit/health", get(routes::tts::get_cit_health))
         .route("/api/tts/cit/voices", get(routes::tts::get_cit_voices))

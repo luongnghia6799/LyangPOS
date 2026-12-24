@@ -566,7 +566,7 @@ export const applyCartThemeToDom = (config) => {
         }
     } else if (!hasCustomPalette) {
         root.style.removeProperty('--custom-page-bg');
-        if (!isDark || root.classList.contains('theme-luxury')) {
+        if (!isDark) {
             root.style.removeProperty('--bg-color');
             root.style.removeProperty('--color-app-bg');
             root.style.removeProperty('--color-background');

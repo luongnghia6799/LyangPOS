@@ -76,11 +76,17 @@ const PartnerSearchItem = React.memo(function PartnerSearchItem({
             </span>
 
             <div className="min-w-0 flex-1 overflow-hidden">
-              <MarqueeText
-                text={partner.name}
-                isActive={isActive}
-                className="pos-search-title font-black tracking-tight text-[14.5px] leading-snug text-slate-800 dark:text-slate-100"
-              />
+              {isActive ? (
+                <MarqueeText
+                  text={partner.name}
+                  isActive={isActive}
+                  className="pos-search-title font-black tracking-tight text-[14.5px] leading-snug text-slate-800 dark:text-slate-100"
+                />
+              ) : (
+                <span className="pos-search-title block truncate font-black tracking-tight text-[14.5px] leading-snug text-slate-800 dark:text-slate-100">
+                  {partner.name}
+                </span>
+              )}
             </div>
           </div>
 

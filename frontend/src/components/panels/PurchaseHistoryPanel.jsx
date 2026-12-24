@@ -4,9 +4,10 @@ import { m, AnimatePresence } from 'framer-motion';
 import { History, ShoppingBag, Clock, X, ChevronRight, Package, Calendar, Eye, Edit, Trash2, ChevronDown, ChevronUp } from 'lucide-react';
 import { formatCurrency, formatDate, formatNumber } from '../../lib/utils';
 import { cn } from '../../lib/utils';
-import { BACKDROP_MOTION, DRAWER_RIGHT_MOTION, BACKDROP_STYLE, DRAWER_STYLE } from '../../lib/modalMotion';
+import { useDrawerMotion } from '../../lib/modalMotion';
 
 export default function PurchaseHistoryPanel({ partner, isOpen, onClose, onAddToCart, onViewOrder, onEditOrder, onDeleteOrder }) {
+    const { backdropMotion, drawerMotion, backdropStyle, drawerStyle } = useDrawerMotion();
     const [orders, setOrders] = useState([]);
     const [boughtProducts, setBoughtProducts] = useState([]);
     const [loading, setLoading] = useState(false);
@@ -97,15 +98,15 @@ export default function PurchaseHistoryPanel({ partner, isOpen, onClose, onAddTo
             {isOpen && (
                 <div className="fixed inset-0 z-[5000] flex justify-end items-stretch p-2.5 sm:p-3.5 font-sans" style={{ contain: 'layout style' }}>
                     <m.div
-                        {...BACKDROP_MOTION}
+                        {...backdropMotion}
                         onClick={onClose}
                         className="fixed inset-0 bg-slate-950/40 dark:bg-black/65 transform-gpu"
-                        style={BACKDROP_STYLE}
+                        style={backdropStyle}
                     />
                     <m.div
-                        {...DRAWER_RIGHT_MOTION}
+                        {...drawerMotion}
                         className="relative w-full max-w-[420px] h-full bg-white dark:bg-slate-950 rounded-[26px] shadow-[0_24px_64px_-16px_rgba(0,0,0,0.32)] flex flex-col border border-[#d4a574]/30 overflow-hidden transform-gpu"
-                        style={DRAWER_STYLE}
+                        style={drawerStyle}
                     >
                         {/* Header */}
                         <div className="p-6 border-b dark:border-slate-800 bg-gradient-to-r from-[#d4a574]/10 to-transparent flex justify-between items-center">

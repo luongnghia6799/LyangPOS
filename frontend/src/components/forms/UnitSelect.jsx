@@ -328,7 +328,7 @@ export default function UnitSelect({
                                 zIndex: 99999999,
                             }}
                             className={cn(
-                                "unit-select-dropdown rounded-2xl p-2 border shadow-2xl backdrop-blur-xl overflow-hidden flex flex-col",
+                                "unit-select-dropdown rounded-2xl p-2 border shadow-2xl overflow-hidden flex flex-col",
                                 "bg-[#faf8f5]/98 dark:bg-[#142018]/98",
                                 "border-emerald-600/20 dark:border-white/10 shadow-emerald-950/20 outline-none"
                             )}

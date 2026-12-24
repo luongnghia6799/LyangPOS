@@ -50,9 +50,7 @@ function getExportThemePalette() {
         }
     } catch {}
 
-    const resolvedId = (paletteId === 'default' && typeof document !== 'undefined' && document.documentElement.classList.contains('theme-luxury'))
-        ? 'luxury'
-        : paletteId;
+    const resolvedId = paletteId;
     const palette = getAppPaletteById(resolvedId);
     const light = palette?.light || {};
     const primary = (resolvedId === 'default' && rootPrimary) ? rootPrimary : (light.primary || '#2d5016');

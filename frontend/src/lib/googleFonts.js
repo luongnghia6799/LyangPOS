@@ -400,21 +400,7 @@ export const applyGlobalAppFont = async (fontName, options = {}) => {
         document.head.appendChild(style);
     }
 
-    const displayFontRule = cleanDisplay
-        ? `
-        html.theme-luxury h1:not(#print-template *):not(.font-preview-sample):not(.font-preview-sample *):not(.typing-practice-root):not(.typing-practice-root *),
-        html.theme-luxury h2:not(#print-template *):not(.font-preview-sample):not(.font-preview-sample *):not(.typing-practice-root):not(.typing-practice-root *),
-        html.theme-luxury h3:not(#print-template *):not(.font-preview-sample):not(.font-preview-sample *):not(.typing-practice-root):not(.typing-practice-root *),
-        html.theme-luxury .manga-clock-pill .tabular-nums,
-        html.theme-luxury #total-amount-bubble .text-2xl,
-        html.theme-luxury #total-amount-bubble .text-2xl > span,
-        html.theme-luxury .manga-partner-input.group\\/revenue p:last-child,
-        html.theme-luxury .manga-dashboard-surface .manga-split-strip .tabular-nums:is(.text-xl, .text-2xl, .text-3xl, .text-4xl),
-        html.theme-luxury .manga-welcome-surface .manga-brand-wordmark,
-        html.theme-luxury #datepicker-portal-root > div:first-child div:is(.uppercase, .font-black) {
-            font-family: "${cleanDisplay}", "Playfair Display", Georgia, serif !important;
-        }`
-        : '';
+    const displayFontRule = '';
 
     style.innerHTML = `
         :root {

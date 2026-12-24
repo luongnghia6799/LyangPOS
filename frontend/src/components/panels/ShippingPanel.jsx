@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import Portal from '../widgets/Portal';
-import { BACKDROP_MOTION, DRAWER_RIGHT_MOTION, BACKDROP_STYLE, DRAWER_STYLE } from '../../lib/modalMotion';
+import { useDrawerMotion } from '../../lib/modalMotion';
 import axios from 'axios';
 import { m, AnimatePresence } from 'framer-motion';
 import {
@@ -14,19 +14,20 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCardGlassStyle, useGlassTheme } from '../../utils/cardGlassStyle';
 
 export default function ShippingPanel({ isOpen, onClose, onViewOrder }) {
+    const { backdropMotion, drawerMotion, backdropStyle, drawerStyle } = useDrawerMotion();
     const isGlassTheme = useGlassTheme();
     const rawGlassStyle = useCardGlassStyle({ opacityScale: 1.5, includeGlow: false });
     const isDarkDoc = typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
     const drawerGlassStyle = isGlassTheme
         ? {
-            ...DRAWER_STYLE,
+            ...drawerStyle,
             backgroundColor: rawGlassStyle.backgroundColor || (isDarkDoc ? 'rgba(14, 20, 17, 0.90)' : 'rgba(255, 255, 255, 0.90)'),
             ...(rawGlassStyle.backgroundImage ? { backgroundImage: rawGlassStyle.backgroundImage } : {}),
             borderColor: rawGlassStyle.borderColor || (isDarkDoc ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)'),
             ...(rawGlassStyle.boxShadow ? { boxShadow: rawGlassStyle.boxShadow } : {}),
             ...(rawGlassStyle.backdropFilter ? { backdropFilter: rawGlassStyle.backdropFilter, WebkitBackdropFilter: rawGlassStyle.WebkitBackdropFilter } : {}),
         }
-        : DRAWER_STYLE;
+        : drawerStyle;
     const subModalGlassStyle = isGlassTheme
         ? {
             backgroundColor: rawGlassStyle.backgroundColor || (isDarkDoc ? 'rgba(14, 20, 17, 0.92)' : 'rgba(255, 255, 255, 0.92)'),
@@ -177,15 +178,15 @@ export default function ShippingPanel({ isOpen, onClose, onViewOrder }) {
                     <div className="fixed inset-0 z-[500000] flex justify-end items-stretch p-2.5 sm:p-3.5 font-sans" style={{ contain: 'layout style' }}>
                         {/* Backdrop */}
                         <m.div
-                            {...BACKDROP_MOTION}
+                            {...backdropMotion}
                             onClick={onClose}
                             className="fixed inset-0 bg-slate-950/45 dark:bg-black/65 transform-gpu"
-                            style={BACKDROP_STYLE}
+                            style={backdropStyle}
                         />
 
                         {/* Floating Shipping Sheet */}
                         <m.div
-                            {...DRAWER_RIGHT_MOTION}
+                            {...drawerMotion}
                             className={cn(
                                 "manga-drawer relative w-full max-w-[620px] h-full rounded-[26px] flex flex-col border shadow-[0_24px_64px_-16px_rgba(0,0,0,0.32)] overflow-hidden text-slate-800 dark:text-slate-100 select-none transform-gpu",
                                 !isGlassTheme && "bg-[#fbfbf9] dark:bg-[#151914] border-black/10 dark:border-white/10"

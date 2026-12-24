@@ -9,6 +9,7 @@ import {
     Play, Square, CheckCircle, Clock, Cpu
 } from 'lucide-react';
 import { cn, removeAccents } from '../../lib/utils';
+import { useDrawerMotion } from '../../lib/modalMotion';
 import { 
     POPULAR_ACTIVE_INGREDIENTS, 
     CATEGORY_LABELS, 
@@ -22,6 +23,7 @@ import {
 import CatalogPagination from './CatalogPagination';
 
 export default function IngredientCatalogTab({ products = [], onUpdate, onToast, onOpenEditProduct }) {
+    const { backdropMotion, drawerMotion, backdropStyle, drawerStyle } = useDrawerMotion();
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('all');
     const [customIngredients, setCustomIngredients] = useState(() => getCustomActiveIngredients());
@@ -774,11 +776,9 @@ export default function IngredientCatalogTab({ products = [], onUpdate, onToast,
                     {selectedIngDetail && (
                         <div className="fixed inset-0 z-[999999] isolate flex justify-end items-stretch p-2.5 sm:p-3.5" style={{ contain: 'layout style' }}>
                             <m.div
-                                initial={{ opacity: 0 }}
-                                animate={{ opacity: 1, transition: { duration: 0.2, ease: [0.16, 1, 0.3, 1] } }}
-                                exit={{ opacity: 0, transition: { duration: 0.16, ease: [0.4, 0, 1, 1] } }}
+                                {...backdropMotion}
                                 className="fixed inset-0 bg-stone-900/50 dark:bg-black/70 transform-gpu"
-                                style={{ willChange: 'opacity' }}
+                                style={backdropStyle}
                                 onClick={() => {
                                     setSelectedIngDetail(null);
                                     setDrawerSearch('');
@@ -786,27 +786,8 @@ export default function IngredientCatalogTab({ products = [], onUpdate, onToast,
                             />
 
                             <m.div
-                                initial={{ opacity: 0, x: 44, y: -10, scale: 0.94 }}
-                                animate={{
-                                    opacity: 1,
-                                    x: 0,
-                                    y: 0,
-                                    scale: 1,
-                                    transition: { type: 'spring', stiffness: 420, damping: 32, mass: 0.85 }
-                                }}
-                                exit={{
-                                    opacity: 0,
-                                    x: 32,
-                                    y: -6,
-                                    scale: 0.955,
-                                    transition: { duration: 0.16, ease: [0.4, 0, 1, 1] }
-                                }}
-                                style={{
-                                    transformOrigin: 'top right',
-                                    willChange: 'transform, opacity',
-                                    backfaceVisibility: 'hidden',
-                                    contain: 'layout paint style'
-                                }}
+                                {...drawerMotion}
+                                style={drawerStyle}
                                 className="relative w-full max-w-md h-full bg-[#faf8f5] dark:bg-[#142018] rounded-[26px] shadow-[0_24px_64px_-16px_rgba(0,0,0,0.32)] flex flex-col border border-emerald-600/20 dark:border-white/10 overflow-hidden z-10 transform-gpu"
                                 onClick={(e) => e.stopPropagation()}
                             >

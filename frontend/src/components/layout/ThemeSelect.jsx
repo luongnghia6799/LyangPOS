@@ -229,7 +229,7 @@ export default function ThemeSelect({
                                 zIndex: 99999,
                             }}
                             className={cn(
-                                "luxury-popover-surface rounded-2xl p-1.5 border shadow-2xl backdrop-blur-md overflow-hidden",
+                                "luxury-popover-surface rounded-2xl p-1.5 border shadow-2xl overflow-hidden",
                                 "bg-[#faf8f5]/95 dark:bg-[#152118]/95",
                                 "border-emerald-600/20 dark:border-emerald-500/20 shadow-emerald-950/10",
                                 menuClassName

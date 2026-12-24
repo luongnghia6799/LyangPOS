@@ -1,9 +1,11 @@
-import React, { memo, useRef, useCallback } from 'react';
+import React, { memo, useRef, useCallback, useMemo } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { User, Plus, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import ResizableDropdownContainer from '@/components/widgets/ResizableDropdownContainer';
 import PartnerSearchItem from './PartnerSearchItem';
+
+const MAX_VISIBLE_PARTNERS = 50;
 
 /**
  * POSPartnerDropdown - Isolated partner search dropdown component
@@ -36,6 +38,14 @@ const POSPartnerDropdown = memo(function POSPartnerDropdown({
   const hasSearch = Boolean(searchQuery);
   const showRetail = showRetailOption && !hasSearch;
   const itemCount = filteredPartners.length + (hasSearch ? 1 : (showRetail ? 1 : 0));
+
+  // Cap DOM nodes to keep dropdown open/typing instant even with 1,000+ partners
+  const visibleLimit = Math.max(MAX_VISIBLE_PARTNERS, activeIndex + 10);
+  const visiblePartners = useMemo(
+    () => (filteredPartners.length > visibleLimit ? filteredPartners.slice(0, visibleLimit) : filteredPartners),
+    [filteredPartners, visibleLimit]
+  );
+  const hiddenCount = filteredPartners.length - visiblePartners.length;
 
   return (
     <AnimatePresence>
@@ -94,8 +104,8 @@ const POSPartnerDropdown = memo(function POSPartnerDropdown({
             </div>
           )}
 
-          {/* List of matched partners */}
-          {filteredPartners.map((partner, idx) => {
+          {/* List of matched partners (capped for 0-lag rendering) */}
+          {visiblePartners.map((partner, idx) => {
             const targetIndex = showRetail ? idx + 1 : idx;
             const isItemActive = activeIndex === targetIndex;
             return (
@@ -111,6 +121,12 @@ const POSPartnerDropdown = memo(function POSPartnerDropdown({
               />
             );
           })}
+
+          {hiddenCount > 0 && (
+            <div className="px-3 py-1.5 text-center text-[10px] font-bold opacity-60 select-none">
+              Còn {hiddenCount} đối tác khác — gõ tên hoặc SĐT để lọc nhanh
+            </div>
+          )}
 
           {/* Option: Quick create new partner */}
           {hasSearch && (

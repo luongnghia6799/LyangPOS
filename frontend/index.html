@@ -30,18 +30,20 @@
         } else {
           document.documentElement.classList.remove('dark');
         }
-        var isLuxuryInit = localStorage.getItem('lyang_luxury_theme') === 'true';
-        if (isLuxuryInit) {
-          document.documentElement.classList.add('theme-luxury');
-          document.documentElement.style.setProperty('--app-global-font', '"Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif');
+        localStorage.removeItem('lyang_luxury_theme');
+        localStorage.removeItem('lyang_studio_theme');
+        document.documentElement.classList.remove('theme-luxury', 'theme-studio');
+        if (localStorage.getItem('lyang_flat_theme') === 'true') {
+          document.documentElement.classList.add('theme-flat');
+          document.documentElement.classList.remove('theme-glass');
+          document.documentElement.style.setProperty('--glass-blur', '0px');
+          document.documentElement.style.setProperty('--bg-transparent-blur', '0px');
         }
         var themeMeta = document.getElementById('theme-color-meta');
         if (themeMeta) {
           themeMeta.setAttribute(
             'content',
-            isLuxuryInit
-              ? (isDarkInit ? '#141915' : '#f7f3ec')
-              : (isDarkInit ? '#000000' : '#f6f7f5')
+            isDarkInit ? '#000000' : '#f6f7f5'
           );
         }
         var appTheme = localStorage.getItem('app_theme');

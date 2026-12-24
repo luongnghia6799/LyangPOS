@@ -52,7 +52,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import ActiveIngredientTooltip, { ActiveIngredientTooltipBody as ActiveIngredientTooltipContent } from '../../components/widgets/ActiveIngredientTooltipContent';
 import PriceCostTooltip from '../../components/widgets/PriceCostTooltip';
 import DynamicIcon from '../../components/widgets/DynamicIcon';
-import { useCardGlassStyle, useGlassTheme } from '../../utils/cardGlassStyle';
+import { useCardGlassStyle, useGlassTheme, useFlatTheme } from '../../utils/cardGlassStyle';
 
 
 
@@ -944,6 +944,7 @@ export default function Purchase() {
     };
 
     const isGlassTheme = useGlassTheme();
+    const isFlatTheme = useFlatTheme();
     const dashboardGlassStyle = useCardGlassStyle();
     const buttonGlassStyle = useCardGlassStyle({ opacityScale: 1.15, includeGlow: false });
     const [heldPurchases, setHeldPurchases] = useState(() => {
@@ -2233,7 +2234,13 @@ export default function Purchase() {
     return (
         <MotionConfig
             reducedMotion={gpuDisabled ? "always" : "no-preference"}
-            transition={gpuDisabled ? { type: "just" } : undefined}
+            transition={
+                gpuDisabled
+                    ? { type: "just" }
+                    : isFlatTheme
+                        ? { type: "tween", ease: [0.22, 1, 0.36, 1], duration: 0.14 }
+                        : undefined
+            }
         >
             <div id="purchase-root-container" className={cn("flex flex-col h-screen bg-transparent font-sans overflow-hidden transition-colors relative pos-manga-surface", gpuDisabled && "gpu-disabled-mode")}>
                 <div className="flex-1 flex flex-col overflow-hidden no-print">
@@ -2241,7 +2248,7 @@ export default function Purchase() {
                     <div className="pos-manga-toolbar p-3.5 px-4 flex gap-3 items-center justify-between print:hidden transition-colors relative z-[2500] bg-transparent">
 
                         {/* Background Decoration Layer */}
-                        {!gpuDisabled && (
+                        {!gpuDisabled && !isFlatTheme && (
                             <div className="absolute inset-0 overflow-hidden pointer-events-none">
                                 <div className="absolute right-[-40px] top-[-40px] opacity-[0.03] dark:opacity-[0.06] -rotate-12 transition-all duration-1000">
                                     <Wheat size={240} className="text-primary" />
@@ -5399,34 +5406,46 @@ export default function Purchase() {
                                 <div className="fixed inset-0 z-[3000] flex justify-end items-stretch p-2.5 sm:p-3.5 font-sans" style={{ contain: 'layout style' }}>
                                     <m.div
                                         initial={{ opacity: 0 }}
-                                        animate={{ opacity: 1, transition: { duration: 0.2, ease: [0.16, 1, 0.3, 1] } }}
-                                        exit={{ opacity: 0, transition: { duration: 0.16, ease: [0.4, 0, 1, 1] } }}
+                                        animate={isFlatTheme ? { opacity: 1, transition: { duration: 0.12, ease: [0.22, 1, 0.36, 1] } } : { opacity: 1, transition: { duration: 0.2, ease: [0.16, 1, 0.3, 1] } }}
+                                        exit={isFlatTheme ? { opacity: 0, transition: { duration: 0.09, ease: [0.4, 0, 1, 1] } } : { opacity: 0, transition: { duration: 0.16, ease: [0.4, 0, 1, 1] } }}
                                         className="fixed inset-0 bg-slate-950/45 dark:bg-black/70 transform-gpu"
-                                        style={{ willChange: 'opacity' }}
+                                        style={isFlatTheme ? undefined : { willChange: 'opacity' }}
                                         onClick={() => setIsHeldSidebarOpen(false)}
                                     />
                                     <m.div
-                                        initial={{ opacity: 0, x: 44, y: -10, scale: 0.94 }}
-                                        animate={{
-                                            opacity: 1,
-                                            x: 0,
-                                            y: 0,
-                                            scale: 1,
-                                            transition: { type: "spring", stiffness: 420, damping: 32, mass: 0.85 }
-                                        }}
-                                        exit={{
-                                            opacity: 0,
-                                            x: 32,
-                                            y: -6,
-                                            scale: 0.955,
-                                            transition: { duration: 0.16, ease: [0.4, 0, 1, 1] }
-                                        }}
-                                        style={{
-                                            transformOrigin: 'top right',
-                                            willChange: 'transform, opacity',
-                                            backfaceVisibility: 'hidden',
-                                            contain: 'layout paint style'
-                                        }}
+                                        initial={isFlatTheme ? { opacity: 0 } : { opacity: 0, x: 44, y: -10, scale: 0.94 }}
+                                        animate={
+                                            isFlatTheme
+                                                ? { opacity: 1, transition: { duration: 0.12, ease: [0.22, 1, 0.36, 1] } }
+                                                : {
+                                                      opacity: 1,
+                                                      x: 0,
+                                                      y: 0,
+                                                      scale: 1,
+                                                      transition: { type: "spring", stiffness: 420, damping: 32, mass: 0.85 }
+                                                  }
+                                        }
+                                        exit={
+                                            isFlatTheme
+                                                ? { opacity: 0, transition: { duration: 0.09, ease: [0.4, 0, 1, 1] } }
+                                                : {
+                                                      opacity: 0,
+                                                      x: 32,
+                                                      y: -6,
+                                                      scale: 0.955,
+                                                      transition: { duration: 0.16, ease: [0.4, 0, 1, 1] }
+                                                  }
+                                        }
+                                        style={
+                                            isFlatTheme
+                                                ? { contain: 'layout paint style' }
+                                                : {
+                                                      transformOrigin: 'top right',
+                                                      willChange: 'transform, opacity',
+                                                      backfaceVisibility: 'hidden',
+                                                      contain: 'layout paint style'
+                                                  }
+                                        }
                                         className="relative w-full max-w-[440px] bg-[#f8f4e8] dark:bg-[#1a1714] rounded-[26px] border border-[#8b6f47]/30 dark:border-white/10 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.32)] h-full flex flex-col p-6 z-10 overflow-hidden transform-gpu"
                                     >
                                         <div className="flex justify-between items-center mb-6 pb-4 border-b border-[#8b6f47]/20">

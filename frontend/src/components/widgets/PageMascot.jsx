@@ -232,15 +232,25 @@ const PageMascot = ({ onOpenSettings, onPosChange, onOpenAiConsultant }) => {
     const dy = py - centerY;
     const distSq = dx * dx + dy * dy;
 
-    // Smooth micro 2.5D perspective tilt towards mouse cursor
-    const maxDist = Math.max(window.innerWidth || 1200, window.innerHeight || 800);
-    const dist = Math.sqrt(distSq);
-    const factor = Math.min(1, dist / (maxDist * 0.35));
-    const tiltX = dist > 0 ? (dx / dist) * factor * 3.2 : 0;
-    const tiltY = dist > 0 ? (dy / dist) * factor * 3.2 : 0;
-    const tiltRotate = dist > 0 ? (dx / dist) * factor * 4.2 : 0;
+    // Smooth micro 2.5D perspective tilt towards mouse cursor (skipped in Theme Flat)
+    const isFlatMode = typeof document !== 'undefined' && document.documentElement.classList.contains('theme-flat');
+    if (isFlatMode) {
+      if (spriteRef.current.style.transform !== '') {
+        spriteRef.current.style.transform = '';
+      }
+    } else {
+      const maxDist = Math.max(window.innerWidth || 1200, window.innerHeight || 800);
+      const dist = Math.sqrt(distSq);
+      const factor = Math.min(1, dist / (maxDist * 0.35));
+      const tiltX = dist > 0 ? (dx / dist) * factor * 3.2 : 0;
+      const tiltY = dist > 0 ? (dy / dist) * factor * 3.2 : 0;
+      const tiltRotate = dist > 0 ? (dx / dist) * factor * 4.2 : 0;
 
-    spriteRef.current.style.transform = `translate3d(${tiltX.toFixed(2)}px, ${tiltY.toFixed(2)}px, 0px) rotate(${tiltRotate.toFixed(2)}deg)`;
+      const nextTransform = `translate3d(${tiltX.toFixed(2)}px, ${tiltY.toFixed(2)}px, 0px) rotate(${tiltRotate.toFixed(2)}deg)`;
+      if (spriteRef.current.style.transform !== nextTransform) {
+        spriteRef.current.style.transform = nextTransform;
+      }
+    }
 
     // Deadzone check: looking directly at user when mouse is on mascot
     const deadzoneRadius = Math.max(38, size * 0.35);
@@ -284,6 +294,19 @@ const PageMascot = ({ onOpenSettings, onPosChange, onOpenAiConsultant }) => {
 
   useEffect(() => {
     if (!config.enabled) return;
+    if (config.motionEnabled === false) {
+      if (rafRef.current) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      sectorRef.current = -1;
+      currentBgPosRef.current = '50% 50%';
+      if (spriteRef.current) {
+        spriteRef.current.style.transform = 'none';
+        spriteRef.current.style.backgroundPosition = '50% 50%';
+      }
+      return;
+    }
     const currentRoute = typeof window !== 'undefined' ? `${window.location.pathname}${window.location.hash}` : '';
     if (/\/(pos|purchase)(-lite)?(\/|$|\?)/i.test(currentRoute)) return;
 
@@ -310,7 +333,7 @@ const PageMascot = ({ onOpenSettings, onPosChange, onOpenAiConsultant }) => {
       window.removeEventListener('pointermove', handlePointerMove);
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
-  }, [config.enabled, updateHead]);
+  }, [config.enabled, config.motionEnabled, updateHead]);
 
 
 
@@ -577,7 +600,7 @@ const PageMascot = ({ onOpenSettings, onPosChange, onOpenAiConsultant }) => {
           cursor: config.locked ? 'pointer' : isDragging ? 'grabbing' : 'grab',
           opacity: config.opacity ?? 1
         }}
-        className="pointer-events-auto select-none transition-transform duration-100 ease-out"
+        className="pointer-events-auto select-none"
       />
     </div>
   );

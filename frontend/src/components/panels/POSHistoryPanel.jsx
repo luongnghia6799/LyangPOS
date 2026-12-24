@@ -8,21 +8,22 @@ import OrderEditPopup from '../modals/OrderEditPopup';
 import OrderDetailViewModal from '../modals/OrderDetailViewModal';
 import QuickVoucherModal from '../modals/QuickVoucherModal';
 import QuickDebtModal from '../modals/QuickDebtModal';
-import { BACKDROP_MOTION, DRAWER_RIGHT_MOTION, BACKDROP_STYLE, DRAWER_STYLE } from '../../lib/modalMotion';
+import { useDrawerMotion } from '../../lib/modalMotion';
 import { useCardGlassStyle, useGlassTheme } from '../../utils/cardGlassStyle';
 
 export default function POSHistoryPanel({ partner, isOpen, onClose, onAddToCart, onViewOrder, onEditOrder, onDeleteOrder, onPrintOrder, onEditVoucher, onDeleteVoucher, context = 'POS', defaultType = 'Sale' }) {
+    const { isFlatTheme, backdropMotion, drawerMotion, backdropStyle, drawerStyle } = useDrawerMotion();
     const isGlassTheme = useGlassTheme();
     const rawGlassStyle = useCardGlassStyle({ opacityScale: 1.5, includeGlow: false });
     const isDarkDoc = typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
     const drawerGlassStyle = isGlassTheme
         ? {
-            ...DRAWER_STYLE,
+            ...drawerStyle,
             backgroundColor: rawGlassStyle.backgroundColor || (isDarkDoc ? 'rgba(14, 20, 17, 0.92)' : 'rgba(255, 255, 255, 0.92)'),
             ...(rawGlassStyle.backgroundImage ? { backgroundImage: rawGlassStyle.backgroundImage } : {}),
             borderColor: rawGlassStyle.borderColor || (isDarkDoc ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)'),
         }
-        : DRAWER_STYLE;
+        : drawerStyle;
     const [orders, setOrders] = useState([]);
     const [boughtProducts, setBoughtProducts] = useState([]);
     const [productSearch, setProductSearch] = useState('');
@@ -346,18 +347,18 @@ export default function POSHistoryPanel({ partner, isOpen, onClose, onAddToCart,
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        transition={{ duration: 0.16 }}
+                        transition={{ duration: isFlatTheme ? 0.12 : 0.16 }}
                         className="fixed inset-0 z-[99999] flex justify-end items-stretch p-2.5 sm:p-3.5 font-sans"
                         style={{ contain: 'layout style' }}
                     >
                         <m.div
-                            {...BACKDROP_MOTION}
+                            {...backdropMotion}
                             onClick={onClose}
                             className="fixed inset-0 bg-slate-950/45 dark:bg-black/65 backdrop-blur-[2px] transform-gpu"
-                            style={BACKDROP_STYLE}
+                            style={backdropStyle}
                         />
                         <m.div
-                            {...DRAWER_RIGHT_MOTION}
+                            {...drawerMotion}
                             className={cn(
                                 "manga-drawer relative w-full max-w-[460px] h-full rounded-[26px] shadow-[0_24px_64px_-16px_rgba(0,0,0,0.35)] dark:shadow-[0_24px_64px_-16px_rgba(0,0,0,0.75)] flex flex-col border overflow-hidden text-slate-900 dark:text-white transform-gpu",
                                 !isGlassTheme && "bg-[#fbfaf7] dark:bg-[#141917] border-black/[0.08] dark:border-white/[0.1]"

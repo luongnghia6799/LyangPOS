@@ -2,6 +2,7 @@ import React from 'react';
 import { motion as m, AnimatePresence } from 'framer-motion';
 import { Pause, X, Trash2 } from 'lucide-react';
 import { cn, formatNumber } from '@/lib/utils';
+import { useDrawerMotion } from '@/lib/modalMotion';
 import Portal from '@/components/widgets/Portal';
 
 /**
@@ -14,6 +15,7 @@ export default function HeldOrdersDrawer({
   onRestoreOrder,
   onDeleteHeldOrder
 }) {
+  const { backdropMotion, drawerMotion, backdropStyle, drawerStyle } = useDrawerMotion();
   return (
     <Portal>
       <AnimatePresence>
@@ -21,37 +23,16 @@ export default function HeldOrdersDrawer({
           <div className="fixed inset-0 z-[2000] flex justify-end items-stretch p-2.5 sm:p-3.5 font-sans no-print select-none" style={{ contain: 'layout style' }}>
             {/* Pure-opacity Backdrop (zero blur frame drops) */}
             <m.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1, transition: { duration: 0.2, ease: [0.16, 1, 0.3, 1] } }}
-              exit={{ opacity: 0, transition: { duration: 0.16, ease: [0.4, 0, 1, 1] } }}
+              {...backdropMotion}
               className="fixed inset-0 bg-slate-950/45 dark:bg-black/70 transform-gpu"
-              style={{ willChange: 'opacity' }}
+              style={backdropStyle}
               onClick={onClose}
             />
 
             {/* Floating Held Orders Sheet */}
             <m.div
-              initial={{ opacity: 0, x: 44, y: -10, scale: 0.94 }}
-              animate={{
-                opacity: 1,
-                x: 0,
-                y: 0,
-                scale: 1,
-                transition: { type: "spring", stiffness: 420, damping: 32, mass: 0.85 }
-              }}
-              exit={{
-                opacity: 0,
-                x: 32,
-                y: -6,
-                scale: 0.955,
-                transition: { duration: 0.16, ease: [0.4, 0, 1, 1] }
-              }}
-              style={{
-                transformOrigin: 'top right',
-                willChange: 'transform, opacity',
-                backfaceVisibility: 'hidden',
-                contain: 'layout paint style'
-              }}
+              {...drawerMotion}
+              style={drawerStyle}
               className="manga-drawer relative w-full max-w-[440px] h-full bg-[#f8f6f0] dark:bg-[#05241c] rounded-[26px] flex flex-col border border-[#8b6f47]/20 dark:border-white/10 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.32)] overflow-hidden transform-gpu"
               onClick={(e) => e.stopPropagation()}
             >

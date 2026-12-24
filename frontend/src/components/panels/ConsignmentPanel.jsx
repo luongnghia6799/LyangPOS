@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import Portal from '../widgets/Portal';
-import { BACKDROP_MOTION, DRAWER_RIGHT_MOTION, BACKDROP_STYLE, DRAWER_STYLE } from '../../lib/modalMotion';
+import { useDrawerMotion } from '../../lib/modalMotion';
 import axios from 'axios';
 import { m, AnimatePresence } from 'framer-motion';
 import { Warehouse, X, Calendar, ChevronRight, Package, Check, ArrowDownToLine, RefreshCw, Plus, Minus, CheckCircle, ChevronDown, ChevronUp, Search, Eye, Layers } from 'lucide-react';
@@ -8,6 +8,7 @@ import { formatDate, formatNumber, removeAccents } from '../../lib/utils';
 import { cn } from '../../lib/utils';
 
 export default function ConsignmentPanel({ isOpen, onClose, onImportSuccess, partnerId }) {
+    const { backdropMotion, drawerMotion, backdropStyle, drawerStyle } = useDrawerMotion();
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(false);
     const [submitting, setSubmitting] = useState(false);
@@ -310,16 +311,16 @@ export default function ConsignmentPanel({ isOpen, onClose, onImportSuccess, par
             {isOpen && (
                 <div className="fixed inset-0 z-[500000] flex justify-end items-stretch p-2.5 sm:p-3.5 font-sans" style={{ contain: 'layout style' }}>
                     <m.div
-                        {...BACKDROP_MOTION}
+                        {...backdropMotion}
                         onClick={onClose}
                         className="fixed inset-0 bg-slate-950/45 dark:bg-black/65 transform-gpu"
-                        style={BACKDROP_STYLE}
+                        style={backdropStyle}
                     />
                     
                     <m.div
-                        {...DRAWER_RIGHT_MOTION}
+                        {...drawerMotion}
                         className="relative w-full max-w-[520px] h-full bg-card rounded-[26px] shadow-[0_24px_64px_-16px_rgba(0,0,0,0.32)] flex flex-col border border-border overflow-hidden transform-gpu"
-                        style={DRAWER_STYLE}
+                        style={drawerStyle}
                     >
                         {/* Header */}
                         <div className="p-5 border-b border-border bg-card flex justify-between items-center shrink-0">

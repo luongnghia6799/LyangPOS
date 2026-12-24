@@ -36,6 +36,7 @@ export const DEFAULT_MASCOT_CONFIG = {
   showQuotes: true,
   soundEnabled: true,
   locked: false,
+  motionEnabled: true,
   position: null
 };
 

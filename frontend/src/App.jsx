@@ -26,7 +26,7 @@ import { IconProvider } from './context/IconContext';
 import GlobalIconPickerContainer from './components/widgets/GlobalIconPickerContainer';
 import GlobalScreensaver from './components/widgets/GlobalScreensaver';
 import SakugaVFXLayer from './components/widgets/SakugaVFXLayer';
-import LuxuryAtmosphere from './components/layout/LuxuryAtmosphere';
+import { useFlatTheme } from './utils/cardGlassStyle';
 
 const DEFAULT_PORT = import.meta.env.VITE_BACKEND_PORT || '3579';
 
@@ -655,6 +655,7 @@ const TitleBarColorSync = () => {
 
 function App() {
   const [gpuDisabled, setGpuDisabled] = useState(() => localStorage.getItem("pos_gpu_disabled") === "true");
+  const isFlatTheme = useFlatTheme();
 
   useEffect(() => {
     // Force focus when app starts & listen for close request to checkpoint WAL
@@ -796,12 +797,16 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <LazyMotion features={domMax}>
         <MotionConfig
-          reducedMotion={gpuDisabled ? "always" : "no-preference"}
-          transition={gpuDisabled ? { type: "just" } : { type: "tween", ease: [0.22, 1, 0.36, 1], duration: 0.25 }}
+          reducedMotion={(gpuDisabled || isFlatTheme) ? "always" : "no-preference"}
+          transition={
+            gpuDisabled || isFlatTheme
+              ? { type: "just" }
+              : { type: "tween", ease: [0.22, 1, 0.36, 1], duration: 0.25 }
+          }
         >
           <IconProvider>
             <GlobalIconPickerContainer />
-            <CustomCursor />
+            {!isFlatTheme && <CustomCursor />}
           <PageMascot
             onOpenAiConsultant={handleMascotOpenAi}
             onOpenSettings={handleMascotOpenSettings}
@@ -871,8 +876,7 @@ function App() {
             <FontLoader />
             <AppWallpaper />
             <GlobalScreensaver />
-            <SakugaVFXLayer />
-            <LuxuryAtmosphere />
+            {!isFlatTheme && <SakugaVFXLayer />}
             <NativePrintModal />
             <AppUpdateModal />
 

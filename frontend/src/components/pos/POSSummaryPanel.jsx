@@ -132,7 +132,7 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
   const isBottom = mode === 'bottom';
   const isGlassTheme = useGlassTheme();
   const panelGlassStyle = useCardGlassStyle();
-  const buttonGlassStyle = useCardGlassStyle({ opacityScale: 1.15, includeGlow: false });
+  const buttonGlassStyle = useCardGlassStyle({ opacityScale: 1.15, includeGlow: false, disableBlur: true });
 
   // Derived variables for display
   const effectiveTotal = isRemoteInspect
@@ -539,7 +539,7 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
               onTouchStart={isAdmin ? onMouseDownProfit : undefined}
               onTouchEnd={onMouseUpProfit}
               onClick={() => effectivePartner ? onOpenPartnerHistory?.(effectivePartner) : null}
-              className="flex-1 h-full p-1.5 px-3.5 rounded-2xl bg-gradient-to-br from-[#2d5016] via-[#3a681d] to-[#1a350c] text-white flex flex-col justify-between relative overflow-hidden select-none active:scale-[0.98] transition-all cursor-pointer min-h-0 border border-[#5a8f36]/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_10px_24px_-6px_rgba(45,80,22,0.45)] hover:brightness-105 group/total-main"
+              className="flex-1 h-full p-1.5 px-3.5 rounded-2xl bg-gradient-to-br from-[#2d5016] via-[#3a681d] to-[#1a350c] text-white flex flex-col justify-between relative overflow-hidden select-none active:scale-[0.98] transition-all cursor-pointer min-h-0 border border-[#5a8f36]/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_10px_24px_-6px_rgba(45,80,22,0.45)] hover:opacity-95 group/total-main"
               style={{
                 ...getBubbleComputedStyle(cartColorConfig, 'total'),
                 ...(cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default'
@@ -806,7 +806,7 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                     } : {}),
                     boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.22)'
                   }}
-                  className="shrink-0 bg-gradient-to-br from-[#2d5016] via-[#3c6c1e] to-[#1a350c] text-white py-3 px-4 rounded-2xl border border-[#5a8f36]/45 relative overflow-hidden flex flex-col gap-1 cursor-pointer hover:brightness-105 transition-all select-none"
+                  className="shrink-0 bg-gradient-to-br from-[#2d5016] via-[#3c6c1e] to-[#1a350c] text-white py-3 px-4 rounded-2xl border border-[#5a8f36]/45 relative overflow-hidden flex flex-col gap-1 cursor-pointer hover:opacity-95 transition-all select-none"
                   title={isAdmin ? "Bấm để xem lịch sử, bấm giữ để xem lợi nhuận đơn" : "Xem lịch sử đơn hàng"}
                 >
                   <div className="flex items-center justify-between">
@@ -1189,7 +1189,7 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                       transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
                       onClick={onOpenQuickDebt}
                       style={{ ...buttonGlassStyle, ...getButtonComputedStyle(cartColorConfig, 'quick_debt') }}
-                      className={cn("w-12 h-12 text-primary dark:text-foreground rounded-2xl flex items-center justify-center border hover:border-primary/40 hover:brightness-105 transition-all group/qd relative overflow-hidden cursor-pointer", !isGlassTheme && "bg-white/45 dark:bg-slate-900/45 backdrop-blur-sm border-[#8b6f47]/25 dark:border-white/15 shadow-xs")}
+                      className={cn("w-12 h-12 text-primary dark:text-foreground rounded-2xl flex items-center justify-center border hover:border-primary/40 hover:bg-primary/5 transition-all group/qd relative overflow-hidden cursor-pointer", !isGlassTheme && "bg-white/45 dark:bg-slate-900/45 backdrop-blur-sm border-[#8b6f47]/25 dark:border-white/15 shadow-xs")}
                       title="Ghi nợ nhanh"
                     >
                       <BookOpen size={20} strokeWidth={2.5} className="relative z-20" />
@@ -1207,7 +1207,7 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                       transition={{ duration: 0.22, delay: 0.04, ease: [0.22, 1, 0.36, 1] }}
                       onClick={onOpenQuickVoucher}
                       style={{ ...buttonGlassStyle, ...getButtonComputedStyle(cartColorConfig, 'quick_voucher') }}
-                      className={cn("w-12 h-12 text-primary dark:text-foreground rounded-2xl flex items-center justify-center border hover:border-primary/40 hover:brightness-105 transition-all group/qv relative overflow-hidden cursor-pointer", !isGlassTheme && "bg-white/45 dark:bg-slate-900/45 backdrop-blur-sm border-[#8b6f47]/25 dark:border-white/15 shadow-xs")}
+                      className={cn("w-12 h-12 text-primary dark:text-foreground rounded-2xl flex items-center justify-center border hover:border-primary/40 hover:bg-primary/5 transition-all group/qv relative overflow-hidden cursor-pointer", !isGlassTheme && "bg-white/45 dark:bg-slate-900/45 backdrop-blur-sm border-[#8b6f47]/25 dark:border-white/15 shadow-xs")}
                       title="Lập phiếu nhanh"
                     >
                       <ReceiptText size={20} strokeWidth={2.5} className="relative z-20" />
@@ -1222,7 +1222,7 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                     transition={{ type: "spring", stiffness: 480, damping: 25 }}
                     onClick={onOpenShippingPanel}
                     style={{ ...buttonGlassStyle, ...getButtonComputedStyle(cartColorConfig, 'shipping') }}
-                    className={cn("w-12 h-12 text-primary dark:text-emerald-400 rounded-2xl flex items-center justify-center border hover:border-primary/40 hover:brightness-105 transition-all group/ship relative overflow-hidden cursor-pointer", !isGlassTheme && "bg-white/45 dark:bg-slate-900/45 backdrop-blur-sm border-[#8b6f47]/25 dark:border-white/15 shadow-xs")}
+                    className={cn("w-12 h-12 text-primary dark:text-emerald-400 rounded-2xl flex items-center justify-center border hover:border-primary/40 hover:bg-primary/5 transition-all group/ship relative overflow-hidden cursor-pointer", !isGlassTheme && "bg-white/45 dark:bg-slate-900/45 backdrop-blur-sm border-[#8b6f47]/25 dark:border-white/15 shadow-xs")}
                     title="Quản lý giao hàng"
                   >
                     <Truck size={20} strokeWidth={2.5} className="relative z-20" />
@@ -1246,7 +1246,7 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                   transition={{ type: "spring", stiffness: 480, damping: 25 }}
                   onClick={() => onToggleSidebar(true)}
                   style={{ ...buttonGlassStyle, ...getButtonComputedStyle(cartColorConfig, 'toggle') }}
-                  className={cn("w-12 h-12 text-primary dark:text-foreground border hover:border-primary/40 hover:brightness-105 rounded-2xl flex items-center justify-center transition-all cursor-pointer", !isGlassTheme && "bg-white/45 dark:bg-slate-900/45 backdrop-blur-sm border-[#8b6f47]/25 dark:border-white/15 shadow-xs")}
+                  className={cn("w-12 h-12 text-primary dark:text-foreground border hover:border-primary/40 hover:bg-primary/5 rounded-2xl flex items-center justify-center transition-all cursor-pointer", !isGlassTheme && "bg-white/45 dark:bg-slate-900/45 backdrop-blur-sm border-[#8b6f47]/25 dark:border-white/15 shadow-xs")}
                   title="Mở rộng bảng thanh toán"
                 >
                   <ChevronLeft size={24} strokeWidth={3.5} />
@@ -1262,7 +1262,7 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                   onClick={onHoldOrder}
                   disabled={cart.length === 0}
                   style={{ ...buttonGlassStyle, ...getButtonComputedStyle(cartColorConfig, 'hold') }}
-                  className={cn("w-12 h-12 text-foreground rounded-2xl flex items-center justify-center border hover:border-primary/40 hover:text-primary hover:brightness-105 transition-all disabled:opacity-40 cursor-pointer", !isGlassTheme && "bg-white/45 dark:bg-slate-900/45 backdrop-blur-sm border-[#8b6f47]/25 dark:border-white/15 shadow-xs")}
+                  className={cn("w-12 h-12 text-foreground rounded-2xl flex items-center justify-center border hover:border-primary/40 hover:text-primary hover:bg-primary/5 transition-all disabled:opacity-40 cursor-pointer", !isGlassTheme && "bg-white/45 dark:bg-slate-900/45 backdrop-blur-sm border-[#8b6f47]/25 dark:border-white/15 shadow-xs")}
                   title="Treo đơn"
                 >
                   <Pause size={18} strokeWidth={2.5} />
@@ -1275,7 +1275,7 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                   onClick={() => onSaveOrder(false)}
                   disabled={cart.length === 0 || isSaving}
                   style={{ ...buttonGlassStyle, ...getButtonComputedStyle(cartColorConfig, 'save') }}
-                  className={cn("w-12 h-12 text-primary dark:text-emerald-400 rounded-2xl flex items-center justify-center border hover:border-primary/40 hover:brightness-105 transition-all disabled:opacity-40 cursor-pointer", !isGlassTheme && "bg-white/45 dark:bg-slate-900/45 backdrop-blur-sm border-[#8b6f47]/25 dark:border-white/15 shadow-xs")}
+                  className={cn("w-12 h-12 text-primary dark:text-emerald-400 rounded-2xl flex items-center justify-center border hover:border-primary/40 hover:bg-primary/5 transition-all disabled:opacity-40 cursor-pointer", !isGlassTheme && "bg-white/45 dark:bg-slate-900/45 backdrop-blur-sm border-[#8b6f47]/25 dark:border-white/15 shadow-xs")}
                   title="Lưu đơn"
                 >
                   {isSaving ? (
@@ -1309,7 +1309,7 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                     transition={{ type: "spring", stiffness: 480, damping: 25 }}
                     onClick={onToggleTheme}
                     style={{ ...buttonGlassStyle, ...getButtonComputedStyle(cartColorConfig, 'theme') }}
-                    className={cn("w-12 h-12 text-primary dark:text-foreground border hover:border-primary/40 hover:brightness-105 transition-all cursor-pointer rounded-2xl flex items-center justify-center", !isGlassTheme && "bg-white/45 dark:bg-slate-900/45 backdrop-blur-sm border-[#8b6f47]/25 dark:border-white/15 shadow-xs")}
+                    className={cn("w-12 h-12 text-primary dark:text-foreground border hover:border-primary/40 hover:bg-primary/5 transition-all cursor-pointer rounded-2xl flex items-center justify-center", !isGlassTheme && "bg-white/45 dark:bg-slate-900/45 backdrop-blur-sm border-[#8b6f47]/25 dark:border-white/15 shadow-xs")}
                     title="Chuyển đổi giao diện Sáng / Tối"
                   >
                     <ArrowLeftRight size={18} strokeWidth={2.5} />

@@ -58,7 +58,7 @@ import {
     Eye,
     EyeOff,
     Check,
-    Crown
+    Layers
 } from 'lucide-react';
 import { useState, useEffect, useRef, useMemo, useCallback, memo, useSyncExternalStore } from 'react';
 
@@ -78,7 +78,7 @@ import { MASCOT_LIST, playPopSound } from '../../lib/mascots';
 import SidebarLogoCustomizerModal, { getDashboardAvatar } from '../modals/SidebarLogoCustomizerModal';
 import GlobalSearchPopover from './GlobalSearchPopover';
 import QuickVoicePhrasesModal from '../modals/QuickVoicePhrasesModal';
-import { setGlassTheme, setLuxuryTheme, useGlassTheme, useLuxuryTheme } from '../../utils/cardGlassStyle';
+import { setGlassTheme, useGlassTheme, setFlatTheme, useFlatTheme, runThemeTransition } from '../../utils/cardGlassStyle';
 import { setMangaTheme } from '../../lib/sakugaVfx';
 
 const Portal = ({ children }) => {
@@ -504,6 +504,18 @@ export const SidebarMascotLogo = memo(({ onClick, className, showPulseDot = fals
         } catch (e) { }
         return 'lyang';
     });
+    const [motionEnabled, setMotionEnabled] = useState(() => {
+        try {
+            const saved = localStorage.getItem('lyang_mascot_config');
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                if (typeof parsed.motionEnabled === 'boolean') return parsed.motionEnabled;
+            }
+        } catch (e) { }
+        return true;
+    });
+
+    const isFlatTheme = useFlatTheme();
 
     const currentChar = useMemo(() => {
         return MASCOT_LIST.find((c) => c.id === charId) || MASCOT_LIST[0];
@@ -534,6 +546,7 @@ export const SidebarMascotLogo = memo(({ onClick, className, showPulseDot = fals
                     if (parsed.characterId && parsed.characterId !== charId) {
                         setCharId(parsed.characterId);
                     }
+                    setMotionEnabled(parsed.motionEnabled !== false);
                 }
             } catch (e) { }
         };
@@ -588,15 +601,25 @@ export const SidebarMascotLogo = memo(({ onClick, className, showPulseDot = fals
         const dy = py - centerRef.current.y;
         const distSq = dx * dx + dy * dy;
 
-        // Smooth micro 2.5D perspective tilt towards mouse cursor
-        const maxDist = Math.max(window.innerWidth || 1200, window.innerHeight || 800);
-        const dist = Math.sqrt(distSq);
-        const factor = Math.min(1, dist / (maxDist * 0.35));
-        const tiltX = dist > 0 ? (dx / dist) * factor * 2.8 : 0;
-        const tiltY = dist > 0 ? (dy / dist) * factor * 2.8 : 0;
-        const tiltRotate = dist > 0 ? (dx / dist) * factor * 3.8 : 0;
+        // Smooth micro 2.5D perspective tilt towards mouse cursor (skipped in Theme Flat)
+        const isFlatMode = typeof document !== 'undefined' && document.documentElement.classList.contains('theme-flat');
+        if (isFlatMode) {
+            if (spriteRef.current.style.transform !== 'scale(1.22)') {
+                spriteRef.current.style.transform = 'scale(1.22)';
+            }
+        } else {
+            const maxDist = Math.max(window.innerWidth || 1200, window.innerHeight || 800);
+            const dist = Math.sqrt(distSq);
+            const factor = Math.min(1, dist / (maxDist * 0.35));
+            const tiltX = dist > 0 ? (dx / dist) * factor * 2.8 : 0;
+            const tiltY = dist > 0 ? (dy / dist) * factor * 2.8 : 0;
+            const tiltRotate = dist > 0 ? (dx / dist) * factor * 3.8 : 0;
 
-        spriteRef.current.style.transform = `scale(1.22) translate3d(${tiltX.toFixed(2)}px, ${tiltY.toFixed(2)}px, 0px) rotate(${tiltRotate.toFixed(2)}deg)`;
+            const nextTransform = `scale(1.22) translate3d(${tiltX.toFixed(2)}px, ${tiltY.toFixed(2)}px, 0px) rotate(${tiltRotate.toFixed(2)}deg)`;
+            if (spriteRef.current.style.transform !== nextTransform) {
+                spriteRef.current.style.transform = nextTransform;
+            }
+        }
 
         // Deadzone: when mouse is directly over or very close to mascot (< 32px), look directly forward (center)
         if (distSq < 32 * 32) {
@@ -638,7 +661,19 @@ export const SidebarMascotLogo = memo(({ onClick, className, showPulseDot = fals
     }, [updateHead]);
 
     useEffect(() => {
-        if (logoType !== 'mascot') return;
+        if (logoType !== 'mascot' || !motionEnabled || isFlatTheme) {
+            if (rafRef.current) {
+                cancelAnimationFrame(rafRef.current);
+                rafRef.current = null;
+            }
+            sectorRef.current = -1;
+            currentBgPosRef.current = '50% 50%';
+            if (logoType === 'mascot' && spriteRef.current) {
+                spriteRef.current.style.transform = 'scale(1.22)';
+                spriteRef.current.style.backgroundPosition = '50% 50%';
+            }
+            return;
+        }
 
         const handlePointerMove = (e) => {
             lastPointerRef.current.x = e.clientX;
@@ -663,7 +698,7 @@ export const SidebarMascotLogo = memo(({ onClick, className, showPulseDot = fals
             window.removeEventListener('pointermove', handlePointerMove);
             if (rafRef.current) cancelAnimationFrame(rafRef.current);
         };
-    }, [logoType, updateHead]);
+    }, [logoType, motionEnabled, isFlatTheme, updateHead]);
 
 
 
@@ -784,7 +819,7 @@ export const SidebarMascotLogo = memo(({ onClick, className, showPulseDot = fals
                                 transform: 'scale(1.22)',
                                 transformOrigin: 'center center'
                             }}
-                            className="pointer-events-none select-none transition-transform duration-100 ease-out"
+                            className="pointer-events-none select-none"
                         />
                     ) : (
                         /* Static Avatar Image */
@@ -1574,7 +1609,7 @@ export default function Layout({ children }) {
 
     const cartColorConfig = useCartColorConfig();
     const isGlassTheme = useGlassTheme();
-    const isLuxuryTheme = useLuxuryTheme();
+    const isFlatTheme = useFlatTheme();
     const hasCustomAccent = !isLiteMode && cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default';
     const accentCol = hasCustomAccent ? cartColorConfig.accentColor : undefined;
     const [showCartColorCustomizer, setShowCartColorCustomizer] = useState(false);
@@ -1620,33 +1655,24 @@ export default function Layout({ children }) {
     };
 
     const handleSelectVisualTheme = (mode) => {
-        if (mode === 'luxury') {
-            setMangaTheme(false);
-            setGlassTheme(false);
-            setLuxuryTheme(true);
-            const curPalId = cartColorConfig?.appPaletteId;
-            if (curPalId && !['default', 'luxury', 'velvet'].includes(curPalId)) {
-                const nextCfg = {
-                    ...(cartColorConfig || {}),
-                    appPaletteId: 'default',
-                    pageBgColor: 'default',
-                };
-                handleCartColorConfigChange(nextCfg);
-                applyCartThemeToDom(nextCfg);
+        runThemeTransition(() => {
+            if (mode === 'flat') {
+                setMangaTheme(false);
+                setGlassTheme(false);
+                setFlatTheme(true);
+                applyCartThemeToDom(cartColorConfig);
+            } else if (mode === 'glass') {
+                setFlatTheme(false);
+                setMangaTheme(false);
+                setGlassTheme(true);
+                applyCartThemeToDom(cartColorConfig);
             } else {
+                setFlatTheme(false);
+                setMangaTheme(false);
+                setGlassTheme(false);
                 applyCartThemeToDom(cartColorConfig);
             }
-        } else if (mode === 'glass') {
-            setMangaTheme(false);
-            setLuxuryTheme(false);
-            setGlassTheme(true);
-            applyCartThemeToDom(cartColorConfig);
-        } else {
-            setMangaTheme(false);
-            setLuxuryTheme(false);
-            setGlassTheme(false);
-            applyCartThemeToDom(cartColorConfig);
-        }
+        });
         try {
             playPopSound();
         } catch (e) {}
@@ -1832,6 +1858,8 @@ export default function Layout({ children }) {
     });
     const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(localStorage.getItem('sidebar_collapsed') === 'true');
     const [isSidebarHidden, setIsSidebarHidden] = useState(localStorage.getItem('sidebar_hidden') === 'true');
+    const isSwissDashboardFullscreen = isFlatTheme && location.pathname === '/';
+    const effectiveSidebarHidden = isSidebarHidden || isSwissDashboardFullscreen;
     const [accountingEnabled, setAccountingEnabled] = useState(() => {
         if (import.meta.env.VITE_FEATURE_ACCOUNTING_ENABLED === 'false') return false;
         return localStorage.getItem('feature_accounting_enabled') !== 'false';
@@ -2554,11 +2582,9 @@ export default function Layout({ children }) {
 
     useEffect(() => {
         const handleVisualThemeSync = () => applyCartThemeToDom();
-        window.addEventListener('luxury_theme_changed', handleVisualThemeSync);
         window.addEventListener('glass_theme_changed', handleVisualThemeSync);
         window.addEventListener('manga_theme_changed', handleVisualThemeSync);
         return () => {
-            window.removeEventListener('luxury_theme_changed', handleVisualThemeSync);
             window.removeEventListener('glass_theme_changed', handleVisualThemeSync);
             window.removeEventListener('manga_theme_changed', handleVisualThemeSync);
         };
@@ -2710,7 +2736,7 @@ export default function Layout({ children }) {
 
             {/* Overlay Backdrop for expanded Sidebar */}
             <AnimatePresence>
-                {!isLiteMode && !isSidebarHidden && !isSidebarCollapsed && (
+                {!isLiteMode && !effectiveSidebarHidden && !isSidebarCollapsed && (
                     <m.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
@@ -2726,9 +2752,9 @@ export default function Layout({ children }) {
                 <m.aside
                     initial={false}
                     animate={{
-                        width: isSidebarHidden ? 0 : (isSidebarCollapsed ? 70 : 280),
-                        x: isSidebarHidden ? -280 : 0,
-                        opacity: isSidebarHidden ? 0 : 1
+                        width: effectiveSidebarHidden ? 0 : (isSidebarCollapsed ? 70 : 280),
+                        x: effectiveSidebarHidden ? -280 : 0,
+                        opacity: effectiveSidebarHidden ? 0 : 1
                     }}
                     transition={{ type: "spring", stiffness: 300, damping: 30, mass: 0.8 }}
                     style={customSidebarStyle?.enabled ? {
@@ -2904,7 +2930,7 @@ export default function Layout({ children }) {
                     <div className="flex-1 min-h-0 flex flex-col pt-2 pb-3 relative z-10">
                         <div
                             className={cn(
-                                "sidebar-nav-dock max-h-full overflow-y-auto no-scrollbar space-y-1 transition-all duration-200 border",
+                                "sidebar-nav-dock max-h-full overflow-y-auto no-scrollbar space-y-1 transition-[background-color,border-color] duration-200 border",
                                 isSidebarCollapsed
                                     ? "w-[44px] mx-auto rounded-[22px] py-1.5 px-1"
                                     : "mx-2.5 rounded-3xl py-2 px-0.5",
@@ -3333,13 +3359,13 @@ export default function Layout({ children }) {
 
             {/* Content Area - Fixed Flex for Sidebar */}
             <div
-                style={isLiteMode ? {} : { paddingLeft: isSidebarHidden ? 0 : 70 }}
+                style={isLiteMode ? {} : { paddingLeft: effectiveSidebarHidden ? 0 : 70 }}
                 className="flex-1 flex flex-col min-h-0 overflow-hidden relative transition-[padding-left] duration-300"
             >
                 {/* Grab Handle for Hidden Sidebar */}
                 {!isLiteMode && (
                     <AnimatePresence>
-                        {isSidebarHidden && (
+                        {isSidebarHidden && !isSwissDashboardFullscreen && (
                             <m.div
                                 initial={{ x: -40, opacity: 0 }}
                                 animate={{ x: 0, opacity: 1 }}
@@ -3479,20 +3505,20 @@ export default function Layout({ children }) {
                                                 </div>
                                             </div>
 
-                                            {/* 3-Way Visual Theme Style Switcher: Gốc · Glass · Luxury */}
+                                            {/* 3-Way Visual Theme Style Switcher: Gốc · Glass · Flat */}
                                             <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-black/[0.045] dark:bg-white/[0.06] border border-[var(--border-color)]">
                                                 {[
                                                     { id: 'blur', label: 'Gốc', icon: Leaf },
                                                     { id: 'glass', label: 'Glass', icon: Droplets },
-                                                    { id: 'luxury', label: 'Luxury', icon: Crown },
+                                                    { id: 'flat', label: 'Flat', icon: Layers },
                                                 ].map((item) => {
                                                     const ItemIcon = item.icon;
                                                     const isModeActive =
-                                                        item.id === 'luxury'
-                                                            ? isLuxuryTheme
+                                                        item.id === 'flat'
+                                                            ? isFlatTheme
                                                             : item.id === 'glass'
-                                                                ? isGlassTheme
-                                                                : (!isGlassTheme && !isLuxuryTheme);
+                                                                ? isGlassTheme && !isFlatTheme
+                                                                : !isGlassTheme && !isFlatTheme;
                                                     return (
                                                         <button
                                                             key={item.id}
@@ -3501,9 +3527,7 @@ export default function Layout({ children }) {
                                                             className={cn(
                                                                 "py-1.5 px-1.5 rounded-[10px] text-[10px] font-black flex items-center justify-center gap-1 transition-all cursor-pointer select-none",
                                                                 isModeActive
-                                                                    ? item.id === 'luxury'
-                                                                        ? "bg-gradient-to-br from-[#141915] via-[#262e27] to-[#9c7c46] text-[#f3dfb5] shadow-sm ring-1 ring-[#c5a267]/50"
-                                                                        : "bg-primary text-white shadow-xs"
+                                                                    ? "bg-primary text-white shadow-xs"
                                                                     : "text-slate-600 dark:text-slate-300 hover:text-primary"
                                                             )}
                                                         >

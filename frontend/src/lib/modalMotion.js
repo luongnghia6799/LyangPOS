@@ -2,7 +2,17 @@
  * Shared GPU-composited motion presets for modals and side panels.
  * Animates only compositor properties (transform, opacity) with lightweight backdrop blur
  * to prevent WebView2/Chromium GPU readback frame drops.
+ * In Theme Flat (Swiss 2D mode), all drawer transitions are bypassed for instant 0ms response.
  */
+import { useFlatTheme } from '../utils/cardGlassStyle';
+
+export const FLAT_FADE_MOTION = {
+    initial: { opacity: 0 },
+    animate: { opacity: 1, transition: { duration: 0.12, ease: [0.22, 1, 0.36, 1] } },
+    exit: { opacity: 0, transition: { duration: 0.09, ease: [0.4, 0, 1, 1] } }
+};
+
+export const INSTANT_MOTION = FLAT_FADE_MOTION;
 
 export const BACKDROP_MOTION = {
     initial: { opacity: 0 },
@@ -51,4 +61,24 @@ export const DRAWER_STYLE = {
     willChange: 'transform, opacity',
     backfaceVisibility: 'hidden',
     contain: 'layout paint style'
+};
+
+export const useDrawerMotion = () => {
+    const isFlatTheme = useFlatTheme();
+    if (isFlatTheme) {
+        return {
+            isFlatTheme: true,
+            backdropMotion: FLAT_FADE_MOTION,
+            drawerMotion: FLAT_FADE_MOTION,
+            backdropStyle: undefined,
+            drawerStyle: { contain: 'layout paint style' }
+        };
+    }
+    return {
+        isFlatTheme: false,
+        backdropMotion: BACKDROP_MOTION,
+        drawerMotion: DRAWER_RIGHT_MOTION,
+        backdropStyle: BACKDROP_STYLE,
+        drawerStyle: DRAWER_STYLE
+    };
 };

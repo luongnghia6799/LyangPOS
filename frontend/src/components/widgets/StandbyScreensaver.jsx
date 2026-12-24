@@ -3,7 +3,9 @@ import { m, AnimatePresence } from 'framer-motion';
 import { Palette, X, Timer, ChevronDown, Check, Moon, Sun, Leaf } from 'lucide-react';
 import { Lunar } from 'lunar-javascript';
 import { cn } from '../../lib/utils';
+import { useFlatTheme } from '../../utils/cardGlassStyle';
 import Portal from './Portal';
+import SwissClockScreensaver from './SwissClockScreensaver';
 
 // Vietnamese translations for GanZhi (Can Chi)
 const CAN_MAP = {
@@ -59,6 +61,7 @@ export default function StandbyScreensaver({
     shopName = 'Lyang POS',
     onThemeSelect
 }) {
+    const isFlatTheme = useFlatTheme();
     const [currentTime, setCurrentTime] = useState(new Date());
 
     // Configurable Screensaver Theme Color
@@ -241,6 +244,39 @@ export default function StandbyScreensaver({
     const capsuleCardBg = isLightSurface
         ? `radial-gradient(circle at 0% 0%, ${hexToRgba(accentMain, 0.1)} 0%, transparent 60%), radial-gradient(circle at 100% 100%, ${hexToRgba(accentSec, 0.14)} 0%, transparent 60%)`
         : `radial-gradient(circle at 0% 0%, ${hexToRgba(accentMain, 0.14)} 0%, transparent 60%), radial-gradient(circle at 100% 100%, ${hexToRgba(accentSec, 0.12)} 0%, transparent 60%)`;
+
+    if (isFlatTheme) {
+        if (!isOpen) return null;
+        return (
+            <Portal>
+                <SwissClockScreensaver
+                    currentTime={currentTime}
+                    hours={hours}
+                    minutes={minutes}
+                    seconds={seconds}
+                    isPm={isPm}
+                    lunarData={lunarData}
+                    formattedDate={formatFullDateVN(currentTime)}
+                    shopName={shopName}
+                    burnInOffset={burnInOffset}
+                    isLightSurface={isLightSurface}
+                    activeTheme={activeTheme}
+                    accentMain={accentMain}
+                    colorThemes={SCREENSAVER_COLOR_THEMES}
+                    activeTimeout={activeTimeout}
+                    activeTimeoutLabel={activeTimeoutLabel}
+                    timeoutOptions={TIMEOUT_OPTIONS}
+                    showTimeoutMenu={showTimeoutMenu}
+                    setShowTimeoutMenu={setShowTimeoutMenu}
+                    onThemeChange={handleThemeChange}
+                    onToggleSurface={toggleSurfaceMode}
+                    onTimeoutSelect={handleTimeoutSelect}
+                    onScreenClick={handleScreenClick}
+                    onClose={onClose}
+                />
+            </Portal>
+        );
+    }
 
     return (
         <Portal>

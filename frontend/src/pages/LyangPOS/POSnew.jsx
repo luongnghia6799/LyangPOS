@@ -72,7 +72,7 @@ import OrderSwitchOverlay from "../../components/pos/OrderSwitchOverlay";
 import LossConfirmModal from "../../components/modals/LossConfirmModal";
 import { checkIsAdmin } from "../../lib/auth";
 import { sakugaVfx, getMangaTheme, setMangaTheme } from "../../lib/sakugaVfx";
-import { useCardGlassStyle, useGlassTheme } from "../../utils/cardGlassStyle";
+import { useCardGlassStyle, useGlassTheme, useFlatTheme } from "../../utils/cardGlassStyle";
 
 
 // Lucide icon & UI component aliases used across POS
@@ -522,8 +522,9 @@ function POSPage({
   currentTheme: N
 }) {
   const isGlassTheme = useGlassTheme();
+  const isFlatTheme = useFlatTheme();
   const dashboardGlassStyle = useCardGlassStyle();
-  const headerPillGlassStyle = useCardGlassStyle({ opacityScale: 1.25, includeGlow: false });
+  const headerPillGlassStyle = useCardGlassStyle({ opacityScale: 1.25, includeGlow: false, disableBlur: true });
   const popoverGlassStyle = useCardGlassStyle({ opacityScale: 1.55, includeGlow: false });
   const lastYearlyRevRef = i.useRef(null);
   const [C, X] = i.useState(!1),
@@ -4465,12 +4466,18 @@ function POSPage({
     };
   }, [Ze, ka, cartColorConfig?.splitFrameAboveBubbles, cartColorConfig?.bubbleLayoutStyle, hasFertilizer, p?.id, g]);
 
-  return <Comp_fd reducedMotion={Ya ? "always" : "no-preference"} transition={Ya ? {
+  const isMotionOff = Ya;
+
+  return <Comp_fd reducedMotion={isMotionOff ? "always" : "no-preference"} transition={isMotionOff ? {
     type: "just"
+  } : isFlatTheme ? {
+    type: "tween",
+    ease: [0.22, 1, 0.36, 1],
+    duration: 0.14
   } : void 0}><><div id="pos-root-container" style={{
     '--pos-accent': Je.accent,
     '--radius-pos': `${Je.radius}rem`,
-    '--bg-transparent-blur': `${Je.blur}px`
+    '--bg-transparent-blur': isFlatTheme ? '0px' : `${Je.blur}px`
   }} className={c("flex flex-col h-screen bg-transparent font-sans overflow-hidden transition-colors relative pos-manga-surface", Ya && "gpu-disabled-mode")}><div className="flex-1 flex flex-col overflow-hidden no-print"><div className="pos-manga-toolbar p-3.5 px-4 flex gap-3 items-center justify-between print:hidden transition-colors relative z-[3000] bg-transparent"><div className="flex items-center gap-2.5 min-w-0 flex-1"><div className="flex items-center gap-2.5 group cursor-default relative shrink-0"><div className="manga-page-brand flex flex-col"><h1 className="text-2xl font-black text-[#2d5016] dark:text-[#d4a574] uppercase tracking-tighter flex items-center gap-2 leading-none" style={{ color: cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default' ? cartColorConfig.accentColor : undefined }}>BÁN HÀNG</h1><span className="text-[10px] font-bold text-[#8b6f47]/70 dark:text-[#d4a574]/60 tracking-wider">by LyangNghia</span></div>{Ze === "sidebar" && (
                     <div className="flex items-center gap-1 shrink-0 select-none">
                       <button
@@ -5331,7 +5338,7 @@ function POSPage({
                       })()}
                     </button>
                     <div className="w-px h-5 bg-primary/15 dark:bg-white/15 shrink-0" />
-                    <HeavyClock variant="purchase" embedded gpuDisabled={Ya} />
+                    <HeavyClock variant="purchase" embedded gpuDisabled={isMotionOff} />
                   </div>
                 </div>
               </div>
@@ -5356,97 +5363,79 @@ function POSPage({
                 backgroundImage: cartSurfaceBgImg,
                 ...cartFrameNonBackdropStyle
               } = rawCartSurface || {};
-              const staticBackdropStyle = {
-                ...(cartSurfaceBg ? { background: cartSurfaceBg } : {}),
-                ...(cartSurfaceBgColor ? { backgroundColor: cartSurfaceBgColor } : {}),
-                ...(cartSurfaceBgImg ? { backgroundImage: cartSurfaceBgImg } : {}),
-                ...(cartBackdropFilter ? { backdropFilter: cartBackdropFilter } : {}),
-                ...(cartWebkitBackdropFilter ? { WebkitBackdropFilter: cartWebkitBackdropFilter } : {}),
-                transform: 'translateZ(0)',
-                contain: 'strict',
-              };
+              const staticBackdropStyle = isFlatTheme
+                ? {
+                    ...(cartSurfaceBg ? { background: cartSurfaceBg } : {}),
+                    ...(cartSurfaceBgColor ? { backgroundColor: cartSurfaceBgColor } : {}),
+                    backdropFilter: 'none',
+                    WebkitBackdropFilter: 'none',
+                  }
+                : {
+                    ...(cartSurfaceBg ? { background: cartSurfaceBg } : {}),
+                    ...(cartSurfaceBgColor ? { backgroundColor: cartSurfaceBgColor } : {}),
+                    ...(cartSurfaceBgImg ? { backgroundImage: cartSurfaceBgImg } : {}),
+                    ...(cartBackdropFilter ? { backdropFilter: cartBackdropFilter } : {}),
+                    ...(cartWebkitBackdropFilter ? { WebkitBackdropFilter: cartWebkitBackdropFilter } : {}),
+                    transform: 'translateZ(0)',
+                    contain: 'strict',
+                  };
+                  const cartColGroup = (
+                    <colgroup>
+                      <col style={{ width: "3.5%" }} />
+                      <col style={{ width: "3.5%" }} />
+                      <col style={{ width: "38%" }} />
+                      <col style={{ width: "7%" }} />
+                      <col style={{ width: "9%" }} />
+                      <col style={{ width: "8%" }} />
+                      <col style={{ width: "12%" }} />
+                      <col style={{ width: "14%" }} />
+                      <col style={{ width: "5%" }} />
+                    </colgroup>
+                  );
+                  const sharedCartFrameStyle = {
+                    ...cartFrameNonBackdropStyle,
+                    border: cartColorConfig.enableBorder === false ? 'none' : undefined,
+                    borderColor: cartColorConfig.enableBorder === false ? 'transparent' : (cartColorConfig.borderColor !== 'default' ? cartColorConfig.borderColor : (isGlassTheme ? dashboardGlassStyle.borderColor : undefined)),
+                    borderWidth: cartColorConfig.enableBorder === false ? 0 : (cartColorConfig.borderWidth ? `${cartColorConfig.borderWidth}px` : undefined),
+                    boxShadow: getCartBoxShadow(cartColorConfig) || (isGlassTheme ? dashboardGlassStyle.boxShadow : undefined)
+                  };
+                  const sharedCartFrameSurfaceClass = c(
+                    cartColorConfig.enableBorder !== false ? "border" : "border-0",
+                    !isGlassTheme && (transparentCartTable && (!cartColorConfig?.overlayColor || cartColorConfig.overlayColor === 'default')
+                      ? "bg-transparent border-[#8b6f47]/20 dark:border-white/15"
+                      : "bg-[var(--card-bg)] border-[#8b6f47]/20 dark:border-white/15 shadow-sm")
+                  );
               return (<div
-              className={c(
-                "pos-manga-cart-frame flex-1 overflow-hidden relative transition-[border-color,box-shadow] duration-200 rounded-[2rem]",
-                cartColorConfig.enableBorder !== false ? "border" : "border-0",
-                !isGlassTheme && (transparentCartTable && (!cartColorConfig?.overlayColor || cartColorConfig.overlayColor === 'default')
-                  ? "bg-transparent border-[#8b6f47]/20 dark:border-white/15"
-                  : "bg-[var(--card-bg)] border-[#8b6f47]/20 dark:border-white/15 shadow-sm")
-              )}
-              style={{
-                ...cartFrameNonBackdropStyle,
-                marginBottom: (Ze === "sidebar" && !ka && cartColorConfig?.splitFrameAboveBubbles)
-                  ? `${measuredBubbleHeight}px`
-                  : 0,
-                border: cartColorConfig.enableBorder === false ? 'none' : undefined,
-                borderColor: cartColorConfig.enableBorder === false ? 'transparent' : (cartColorConfig.borderColor !== 'default' ? cartColorConfig.borderColor : (isGlassTheme ? dashboardGlassStyle.borderColor : undefined)),
-                borderWidth: cartColorConfig.enableBorder === false ? 0 : (cartColorConfig.borderWidth ? `${cartColorConfig.borderWidth}px` : undefined),
-                boxShadow: getCartBoxShadow(cartColorConfig) || (isGlassTheme ? dashboardGlassStyle.boxShadow : undefined)
-              }}
-            >
-              {/* Static Glass Backdrop Layer (isolated sibling so scrolling NEVER re-blurs the frame!) */}
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 pointer-events-none z-0 rounded-[inherit]"
-                style={staticBackdropStyle}
-              />
-              <OrderSwitchOverlay
-                isVisible={fn}
-                style={posOrderSwitchAnim}
-                direction={navDirection}
-                logo={kl}
-                message={navDirection === 'current' ? 'Quay lại đơn hiện tại...' : navDirection === 'prev' ? 'Đang nạp đơn trước...' : 'Đang chuyển đơn kế tiếp...'}
-              />{mascotWatermarkVisible && (
-              <div 
-                className={c(
-                  "absolute pointer-events-none select-none z-0 overflow-hidden flex",
-                  mascotWatermarkPos === "bottom-right" ? "right-0 bottom-0 items-end justify-end" :
-                  mascotWatermarkPos === "bottom-left" ? "left-0 bottom-0 items-end justify-start" :
-                  mascotWatermarkPos === "top-right" ? "right-0 top-0 items-start justify-end" :
-                  mascotWatermarkPos === "top-left" ? "left-0 top-0 items-start justify-start" :
-                  "inset-0 items-center justify-center"
-                )}
-                style={{ opacity: (mascotWatermarkOpacity || 15) / 100, isolation: "isolate", transform: "translateZ(0)", contain: "layout paint style" }}
+                className="flex-1 min-h-0 flex flex-col gap-2.5 relative"
+                style={{
+                  marginBottom: (Ze === "sidebar" && !ka && cartColorConfig?.splitFrameAboveBubbles)
+                    ? `${measuredBubbleHeight}px`
+                    : 0,
+                }}
               >
-                <img
-                  src={mascotWatermarkCustomImage || "/mascots/avatar-lyang.webp"}
-                  alt="Lyang Mascot"
-                  onError={(e) => {
-                    if (e.currentTarget.src !== window.location.origin + '/mascots/avatar-lyang.webp') {
-                      e.currentTarget.src = '/mascots/avatar-lyang.webp';
-                    }
-                  }}
-                  style={{
-                    width: `${Math.round(360 * ((mascotWatermarkScale || 100) / 100))}px`,
-                    height: `${Math.round(360 * ((mascotWatermarkScale || 100) / 100))}px`,
-                    transform: `translate(${mascotWatermarkOffsetX || 0}px, ${mascotWatermarkOffsetY || 0}px) rotate(${mascotWatermarkRotate || 0}deg)`,
-                  }}
-                  className="object-contain pointer-events-none select-none filter grayscale contrast-[300%] brightness-[90%] sepia-[0.35] hue-rotate-[30deg] dark:invert dark:grayscale dark:contrast-[250%] dark:brightness-[130%] mix-blend-multiply dark:mix-blend-screen"
-                  draggable="false"
-                />
-              </div>
-            )}<div className="w-full h-full relative bg-transparent"><div ref={cartScrollContainerRef} className={c("absolute top-0 left-0 right-0 overflow-y-scroll overscroll-contain no-scrollbar-on-empty z-10 [scrollbar-gutter:stable] transition-[bottom,opacity] duration-150 ease-out", fn && posOrderSwitchAnim !== "none" ? "opacity-35" : "opacity-100")} style={{ bottom: (Ze === "sidebar" && !ka && !cartColorConfig?.splitFrameAboveBubbles) ? (cartColorConfig?.bubbleLayoutStyle === 'classic' ? "128px" : "98px") : 0, willChange: "scroll-position", transform: "translateZ(0)", contain: "layout paint style" }}><div className={c("w-full transition-colors relative", (Ze === "sidebar" && !ka) ? "pb-4" : "pb-6")}><table className="w-full text-left border-collapse table-fixed pos-manga-cart-table"><colgroup><col style={{
-                            width: "3.5%"
-                          }} /><col style={{
-                            width: "3.5%"
-                          }} /><col style={{
-                            width: "38%"
-                          }} /><col style={{
-                            width: "7%"
-                          }} /><col style={{
-                            width: "9%"
-                          }} /><col style={{
-                            width: "8%"
-                          }} /><col style={{
-                            width: "12%"
-                          }} /><col style={{
-                            width: "14%"
-                          }} /><col style={{
-                            width: "5%"
-                          }} /></colgroup><thead 
-                            className="sticky top-0 z-[160] print:hidden border-none transition-colors duration-150"
+                {/* PHẦN 1: Header + Working Row (Cố định phía trên) */}
+                <div
+                  className={c(
+                    "pos-manga-cart-frame pos-cart-header-frame shrink-0 overflow-hidden relative z-[160] transition-[border-color,box-shadow] duration-200 rounded-[2rem]",
+                    sharedCartFrameSurfaceClass
+                  )}
+                  style={sharedCartFrameStyle}
+                >
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0 pointer-events-none z-0 rounded-[inherit] overflow-hidden"
+                    style={staticBackdropStyle}
+                  />
+                  <div className="w-full relative z-10 bg-transparent">
+                    <table className="w-full text-left border-collapse table-fixed pos-manga-cart-table">{cartColGroup}<thead 
+                            className={c(
+                              "pos-cart-thead print:hidden transition-colors duration-150 border-b",
+                              cartColorConfig.headerBg === 'default'
+                                ? "bg-black/[0.025] dark:bg-white/[0.03] border-[#8b6f47]/15 dark:border-white/10"
+                                : "border-[#8b6f47]/15 dark:border-white/10"
+                            )}
                             style={{
-                              backgroundColor: cartColorConfig.headerBg !== 'default' ? cartColorConfig.headerBg : 'transparent'
+                              backgroundColor: cartColorConfig.headerBg !== 'default' ? cartColorConfig.headerBg : undefined
                             }}
                           ><tr className="border-none"><th className="py-2.5 px-2 text-center align-middle font-black uppercase text-[10px] tracking-wider whitespace-nowrap" style={{ color: cartColorConfig.headerText !== 'default' ? cartColorConfig.headerText : undefined, ...(cartColorConfig.headerText === 'default' ? {} : {}) }}><span className={cartColorConfig.headerText === 'default' ? "text-[#8b6f47] dark:text-[#d4a574]" : ""}>Stt</span></th><th 
   onMouseDown={startPackingLongPress}
@@ -5603,7 +5592,7 @@ function POSPage({
                                         className="w-2.5 h-2.5 rounded-full bg-white shadow-sm ring-1 ring-black/10"
                                       />
                                     </div>
-                                  </x.button></div></th><th className="py-2.5 px-3 text-center align-middle font-black uppercase text-[10px] tracking-wider whitespace-nowrap" style={{ color: cartColorConfig.headerText !== 'default' ? cartColorConfig.headerText : undefined }}><span className={cartColorConfig.headerText === 'default' ? "text-[#8b6f47] dark:text-[#d4a574]" : ""}>Đơn vị</span></th><th className="py-2 px-2 text-center align-middle font-black uppercase text-[10px] tracking-wider whitespace-nowrap" style={{ color: cartColorConfig.headerText !== 'default' ? cartColorConfig.headerText : undefined }}><div className="flex flex-col items-center justify-center leading-tight"><span className={cartColorConfig.headerText === 'default' ? "text-[#8b6f47] dark:text-[#d4a574]" : ""}>Quy đổi</span><span className={c("text-[10px] font-mono tabular-nums transition-colors mt-0.5", dl > 0 ? (cartColorConfig.headerText !== 'default' ? "" : "text-[#8b6f47] dark:text-[#d4a574]") + " font-black" : "opacity-40 font-normal")}>{dl > 0 ? z(dl) : "—"}</span></div></th><th className="py-2 px-2 text-center align-middle font-black uppercase text-[10px] tracking-wider whitespace-nowrap" style={{ color: cartColorConfig.headerText !== 'default' ? cartColorConfig.headerText : undefined }}><div className="flex flex-col items-center justify-center leading-tight"><span className={cartColorConfig.headerText === 'default' ? "text-[#8b6f47] dark:text-[#d4a574]" : ""}>Số lượng</span><span className={c("text-[10px] font-mono tabular-nums transition-colors mt-0.5", ol > 0 ? "text-primary dark:text-emerald-400 font-black" : "opacity-40 font-normal")}>{ol > 0 ? z(ol) : "—"}</span></div></th><th className="py-2.5 px-3 text-center align-middle font-black uppercase text-[10px] tracking-wider whitespace-nowrap" style={{ color: cartColorConfig.headerText !== 'default' ? cartColorConfig.headerText : undefined }}><div className="inline-flex items-center justify-center gap-1.5"><span className={cartColorConfig.headerText === 'default' ? "text-[#8b6f47] dark:text-[#d4a574]" : ""}>Đơn giá</span>{g !== "remote_inspect" && p && p.id && customPriceCount > 0 && (<button type="button" disabled={isSyncingCustomPrices} onClick={handleSyncCustomerPricesToCurrent} className="w-5 h-5 rounded-full inline-flex items-center justify-center bg-amber-500/15 hover:bg-amber-500 text-amber-700 dark:text-amber-300 hover:text-white border border-amber-500/40 hover:border-amber-500 transition-all duration-150 hover:scale-110 active:scale-95 cursor-pointer" title={`Khách "${p.name}" có ${customPriceCount} sản phẩm giá riêng — Bấm để áp giá bán hiện tại cho các món trong đơn`}><Comp_oa size={11} strokeWidth={2.8} className={isSyncingCustomPrices ? "animate-spin" : ""} /></button>)}</div></th><th className="py-2.5 px-3 text-center align-middle font-black uppercase text-[10px] tracking-wider whitespace-nowrap" style={{ color: cartColorConfig.headerText !== 'default' ? cartColorConfig.headerText : undefined }}><span className={cartColorConfig.headerText === 'default' ? "text-[#8b6f47] dark:text-[#d4a574]" : ""}>Thành tiền</span></th><th className="py-2.5 px-2 text-center align-middle" /></tr></thead><tbody className="divide-none"><tr className={c("pos-working-row sticky top-[44px] z-[150] hover:z-[1000] focus-within:z-[2001] transition-all duration-200 group/working-row bg-transparent border-b-0")} style={{ backgroundColor: cartColorConfig.rowBg && cartColorConfig.rowBg !== 'default' ? cartColorConfig.rowBg : 'transparent', borderBottom: 'none' }} onContextMenu={e => {
+                                  </x.button></div></th><th className="py-2.5 px-3 text-center align-middle font-black uppercase text-[10px] tracking-wider whitespace-nowrap" style={{ color: cartColorConfig.headerText !== 'default' ? cartColorConfig.headerText : undefined }}><span className={cartColorConfig.headerText === 'default' ? "text-[#8b6f47] dark:text-[#d4a574]" : ""}>Đơn vị</span></th><th className="py-2 px-2 text-center align-middle font-black uppercase text-[10px] tracking-wider whitespace-nowrap" style={{ color: cartColorConfig.headerText !== 'default' ? cartColorConfig.headerText : undefined }}><div className="flex flex-col items-center justify-center leading-tight"><span className={cartColorConfig.headerText === 'default' ? "text-[#8b6f47] dark:text-[#d4a574]" : ""}>Quy đổi</span><span className={c("text-[10px] font-mono tabular-nums transition-colors mt-0.5", dl > 0 ? (cartColorConfig.headerText !== 'default' ? "" : "text-[#8b6f47] dark:text-[#d4a574]") + " font-black" : "opacity-40 font-normal")}>{dl > 0 ? z(dl) : "—"}</span></div></th><th className="py-2 px-2 text-center align-middle font-black uppercase text-[10px] tracking-wider whitespace-nowrap" style={{ color: cartColorConfig.headerText !== 'default' ? cartColorConfig.headerText : undefined }}><div className="flex flex-col items-center justify-center leading-tight"><span className={cartColorConfig.headerText === 'default' ? "text-[#8b6f47] dark:text-[#d4a574]" : ""}>Số lượng</span><span className={c("text-[10px] font-mono tabular-nums transition-colors mt-0.5", ol > 0 ? "text-primary dark:text-emerald-400 font-black" : "opacity-40 font-normal")}>{ol > 0 ? z(ol) : "—"}</span></div></th><th className="py-2.5 px-3 text-center align-middle font-black uppercase text-[10px] tracking-wider whitespace-nowrap" style={{ color: cartColorConfig.headerText !== 'default' ? cartColorConfig.headerText : undefined }}><div className="inline-flex items-center justify-center gap-1.5"><span className={cartColorConfig.headerText === 'default' ? "text-[#8b6f47] dark:text-[#d4a574]" : ""}>Đơn giá</span>{g !== "remote_inspect" && p && p.id && customPriceCount > 0 && (<button type="button" disabled={isSyncingCustomPrices} onClick={handleSyncCustomerPricesToCurrent} className="w-5 h-5 rounded-full inline-flex items-center justify-center bg-amber-500/15 hover:bg-amber-500 text-amber-700 dark:text-amber-300 hover:text-white border border-amber-500/40 hover:border-amber-500 transition-all duration-150 hover:scale-110 active:scale-95 cursor-pointer" title={`Khách "${p.name}" có ${customPriceCount} sản phẩm giá riêng — Bấm để áp giá bán hiện tại cho các món trong đơn`}><Comp_oa size={11} strokeWidth={2.8} className={isSyncingCustomPrices ? "animate-spin" : ""} /></button>)}</div></th><th className="py-2.5 px-3 text-center align-middle font-black uppercase text-[10px] tracking-wider whitespace-nowrap" style={{ color: cartColorConfig.headerText !== 'default' ? cartColorConfig.headerText : undefined }}><span className={cartColorConfig.headerText === 'default' ? "text-[#8b6f47] dark:text-[#d4a574]" : ""}>Thành tiền</span></th><th className="py-2.5 px-2 text-center align-middle" /></tr></thead><tbody className="divide-none"><tr className={c("pos-working-row relative z-[150] hover:z-[1000] focus-within:z-[2001] transition-all duration-200 group/working-row border-b-0", (!cartColorConfig.rowBg || cartColorConfig.rowBg === 'default') ? "bg-primary/[0.055] dark:bg-emerald-500/[0.08]" : "bg-transparent")} style={{ backgroundColor: cartColorConfig.rowBg && cartColorConfig.rowBg !== 'default' ? cartColorConfig.rowBg : undefined, borderBottom: 'none' }} onContextMenu={e => {
   if (m.product) {
     e.preventDefault();
     e.stopPropagation();
@@ -5998,7 +5987,7 @@ function POSPage({
                                       pendingQtySelectRef.current = null;
                                       qtyReplaceOnNextKeyRef.current.sec = false;
                                     }
-                                  }} /><span className="text-[10px] font-black font-sans text-muted-foreground uppercase pr-1 shrink-0 leading-normal">{Ae(m.product.secondary_unit)}</span></div> : <div className="text-center text-muted-foreground italic text-[10px] font-bold h-[40px] flex items-center justify-center font-sans">N/A</div>}</td><td className="py-2.5 px-2 group/qty"><div className="relative w-full"><input type="number" style={{ color: (cartColorConfig?.cartValuesColor && cartColorConfig.cartValuesColor !== 'default') ? cartColorConfig.cartValuesColor : undefined }} className={c("w-full h-10 text-center border rounded-xl outline-none font-black font-sans text-base leading-normal tabular-nums pr-5 transition-all", m.product && Number(m.quantity) < 0 ? "bg-rose-500/10 border-rose-500/60 text-rose-600 dark:text-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20" : "bg-transparent border-[#8b6f47]/25 dark:border-white/15 focus:border-primary/50 dark:focus:border-[#d4a574]/50 focus:ring-2 focus:ring-primary/15 text-primary dark:text-foreground")} value={m.product ? m.quantity : ""} disabled={isOrderLocked} readOnly={isOrderLocked} id="working-main-qty" ref={Pt} autoComplete="off" onMouseDown={() => { if (document.activeElement === Pt.current) qtyReplaceOnNextKeyRef.current.main = false; }} onBlur={() => { qtyReplaceOnNextKeyRef.current.main = false; }} onFocus={t => { const el = t.target; qtyReplaceOnNextKeyRef.current.main = true; el.select(); requestAnimationFrame(() => { if (document.activeElement === el && qtyReplaceOnNextKeyRef.current.main) el.select(); }); }} onChange={t => {
+                                  }} /><span className="text-[10px] font-black font-sans text-muted-foreground uppercase pr-1 shrink-0 leading-normal">{Ae(m.product.secondary_unit)}</span></div> : <div className="h-10 rounded-xl border border-dashed border-[#8b6f47]/20 dark:border-white/10 text-center text-muted-foreground/70 text-[10px] font-mono font-bold flex items-center justify-center select-none">N/A</div>}</td><td className="py-2.5 px-2 align-middle group/qty"><div className="relative w-full"><input type="number" placeholder="0" style={{ color: (cartColorConfig?.cartValuesColor && cartColorConfig.cartValuesColor !== 'default') ? cartColorConfig.cartValuesColor : undefined }} className={c("w-full h-10 text-center border rounded-xl outline-none font-black font-sans text-base leading-normal tabular-nums px-2 transition-all placeholder:text-slate-400/60 dark:placeholder:text-slate-500/60 placeholder:font-bold", m.product ? "group-hover/qty:pr-6 group-focus-within/qty:pr-6" : "", m.product && Number(m.quantity) < 0 ? "bg-rose-500/10 border-rose-500/60 text-rose-600 dark:text-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20" : "bg-transparent border-[#8b6f47]/25 dark:border-white/15 focus:border-primary/50 dark:focus:border-[#d4a574]/50 focus:ring-2 focus:ring-primary/15 text-primary dark:text-foreground")} value={m.product ? m.quantity : ""} disabled={isOrderLocked} readOnly={isOrderLocked} id="working-main-qty" ref={Pt} autoComplete="off" onMouseDown={() => { if (document.activeElement === Pt.current) qtyReplaceOnNextKeyRef.current.main = false; }} onBlur={() => { qtyReplaceOnNextKeyRef.current.main = false; }} onFocus={t => { const el = t.target; qtyReplaceOnNextKeyRef.current.main = true; el.select(); requestAnimationFrame(() => { if (document.activeElement === el && qtyReplaceOnNextKeyRef.current.main) el.select(); }); }} onChange={t => {
                                     qtyReplaceOnNextKeyRef.current.main = false;
                                     const a = parseFloat(t.target.value) || 0;
                                     He(r => {
@@ -6094,7 +6083,7 @@ function POSPage({
                                       quantity: t.quantity * -1,
                                       secondary_qty: t.secondary_qty * -1
                                     })), Pt.current?.focus();
-                                  }} title="Đổi thành Trả Hàng (Âm)"><Ms size={11} strokeWidth={3} /></button></div></td><td className="py-2.5 px-2 text-right relative"><div className="flex flex-col items-center gap-1 group/price relative"><PriceCostTooltip costPrice={m.product?.cost_price || 0} latestCostPrice={m.product?.latest_cost_price || 0} placement="bottom" disabled={!m.product} className="w-full"><input type="text" tabIndex={blockTabPrice ? -1 : 0} style={{ color: (cartColorConfig?.cartValuesColor && cartColorConfig.cartValuesColor !== 'default' && !(m.product && (m.price < m.product.cost_price || m.price < (m.product.latest_cost_price || 0)))) ? cartColorConfig.cartValuesColor : undefined }} className={c("w-full h-10 text-center bg-transparent border border-[#8b6f47]/25 dark:border-white/15 rounded-xl focus:border-primary/50 dark:focus:border-[#d4a574]/50 focus:ring-2 focus:ring-primary/15 outline-none font-black font-sans text-base leading-normal transition-all", m.product && m.price < m.product.cost_price ? "text-rose-600 dark:text-rose-400 bg-rose-500/15 dark:bg-rose-900/20 focus:ring-rose-200" : m.product && m.price < (m.product.latest_cost_price || 0) ? "text-orange-600 dark:text-orange-400 bg-orange-500/15 dark:bg-orange-900/10 focus:ring-orange-200" : "text-primary dark:text-foreground")} value={m.product ? z(m.price) : ""} disabled={isOrderLocked} readOnly={isOrderLocked} id="working-price" ref={ms} autoComplete="off" onFocus={t => t.target.select()} onChange={t => {
+                                  }} title="Đổi thành Trả Hàng (Âm)"><Ms size={11} strokeWidth={3} /></button></div></td><td className="py-2.5 px-2 align-middle text-right relative"><div className="flex flex-col items-center group/price relative"><PriceCostTooltip costPrice={m.product?.cost_price || 0} latestCostPrice={m.product?.latest_cost_price || 0} placement="bottom" disabled={!m.product} className="w-full"><input type="text" placeholder="0 đ" tabIndex={blockTabPrice ? -1 : 0} style={{ color: (cartColorConfig?.cartValuesColor && cartColorConfig.cartValuesColor !== 'default' && !(m.product && (m.price < m.product.cost_price || m.price < (m.product.latest_cost_price || 0)))) ? cartColorConfig.cartValuesColor : undefined }} className={c("w-full h-10 text-center bg-transparent border border-[#8b6f47]/25 dark:border-white/15 rounded-xl focus:border-primary/50 dark:focus:border-[#d4a574]/50 focus:ring-2 focus:ring-primary/15 outline-none font-black font-sans text-base leading-normal tabular-nums transition-all placeholder:text-slate-400/60 dark:placeholder:text-slate-500/60 placeholder:font-bold", m.product && m.price < m.product.cost_price ? "text-rose-600 dark:text-rose-400 bg-rose-500/15 dark:bg-rose-900/20 focus:ring-rose-200" : m.product && m.price < (m.product.latest_cost_price || 0) ? "text-orange-600 dark:text-orange-400 bg-orange-500/15 dark:bg-orange-900/10 focus:ring-orange-200" : "text-primary dark:text-foreground")} value={m.product ? z(m.price) : ""} disabled={isOrderLocked} readOnly={isOrderLocked} id="working-price" ref={ms} autoComplete="off" onFocus={t => t.target.select()} onChange={t => {
                                     const a = parseFloat(t.target.value.replace(/,/g, "")) || 0;
                                     He({
                                       ...m,
@@ -6102,7 +6091,7 @@ function POSPage({
                                     });
                                   }} onKeyDown={t => {
                                     t.key === "Enter" ? (t.preventDefault(), m.product && m.quantity !== 0 && ia(m.product, m.quantity, m.price)) : t.key === "Tab" && !t.shiftKey && (t.preventDefault(), t.stopPropagation(), se.current?.focus());
-                                  }} /></PriceCostTooltip><div className="flex items-center gap-1 mt-1">
+                                  }} /></PriceCostTooltip><div className="flex items-center gap-1 mt-1 empty:hidden">
       {m.product && m.price < m.product.cost_price && (
         <div key="input-loss" style={getBadgeComputedStyle(cartColorConfig, 'loss')} className="bg-rose-500/25 dark:bg-rose-500/30 text-rose-950 dark:text-rose-200 text-[9px] px-2.5 py-0.5 rounded-full font-black whitespace-nowrap z-10 flex items-center gap-1.5 border-2 border-rose-500/50 dark:border-rose-400/60 shadow-xs">
           <Comp_da size={11} strokeWidth={2.8} className="text-rose-700 dark:text-rose-400" style={getBadgeComputedStyle(cartColorConfig, 'loss')?.color ? { color: getBadgeComputedStyle(cartColorConfig, 'loss').color } : undefined} />LỖ VỐN
@@ -6123,7 +6112,7 @@ function POSPage({
           <Sd size={11} strokeWidth={2.8} className="text-[#2d5016] dark:text-emerald-400" style={getBadgeComputedStyle(cartColorConfig, 'stock')?.color ? { color: getBadgeComputedStyle(cartColorConfig, 'stock').color } : undefined} /><span className="text-[9px] font-black uppercase tracking-wider">Đồng bộ giá</span>
         </div>
       )}
-    </div></div></td><td className="py-2 px-2 text-right"><div style={{ color: (m.quantity >= 0 && cartColorConfig?.cartValuesColor && cartColorConfig.cartValuesColor !== 'default') ? cartColorConfig.cartValuesColor : undefined }} className={c("font-black font-sans text-base leading-normal transition-colors", m.quantity < 0 ? "text-rose-600 dark:text-rose-400" : "text-primary")}>{m.product ? z(m.price * m.quantity) : ""}</div>{m.quantity < 0 && <span className="inline-block px-2.5 py-0.5 bg-rose-500/25 text-rose-950 dark:text-rose-200 rounded-full text-[8.5px] font-black uppercase tracking-widest border-2 border-rose-500/50 dark:border-rose-400/60 shadow-xs mt-0.5">Hàng trả</span>}</td><td className="py-2 px-1.5 text-center">{m.product && <button onClick={() => {
+    </div></div></td><td className="py-2.5 px-2 align-middle text-right"><div style={{ color: (m.product && m.quantity >= 0 && cartColorConfig?.cartValuesColor && cartColorConfig.cartValuesColor !== 'default') ? cartColorConfig.cartValuesColor : undefined }} className={c("h-10 px-2.5 rounded-xl flex items-center justify-end font-black font-sans text-base leading-normal tabular-nums transition-colors", m.product ? (m.quantity < 0 ? "text-rose-600 dark:text-rose-400 bg-rose-500/10" : "text-primary bg-primary/[0.06] dark:bg-emerald-500/10") : "text-slate-400/55 dark:text-slate-500/55 bg-black/[0.02] dark:bg-white/[0.02] font-mono text-sm font-bold")}>{m.product ? `${z(m.price * m.quantity)} đ` : "0 đ"}</div>{m.quantity < 0 && <span className="inline-block px-2.5 py-0.5 bg-rose-500/25 text-rose-950 dark:text-rose-200 rounded-full text-[8.5px] font-black uppercase tracking-widest border-2 border-rose-500/50 dark:border-rose-400/60 shadow-xs mt-0.5">Hàng trả</span>}</td><td className="py-2.5 px-1.5 align-middle text-center">{m.product && <button onClick={() => {
                                   ae("");
                                   He({
                                     product: null,
@@ -6132,7 +6121,57 @@ function POSPage({
                                     secondary_qty: 0,
                                     name: ""
                                   });
-                                }} className="group/clear-btn w-7 h-7 mx-auto rounded-lg flex items-center justify-center text-slate-400/80 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 bg-transparent hover:bg-rose-500/15 dark:hover:bg-rose-500/20 border border-transparent hover:border-rose-500/30 dark:hover:border-rose-500/40 hover:shadow-[0_0_10px_rgba(244,63,94,0.25)] hover:scale-110 active:scale-95 transition-all duration-200 cursor-pointer" title="Xóa dòng tạm"><Comp_ke size={15} strokeWidth={2.5} className="transition-transform duration-200 group-hover/clear-btn:rotate-90" /></button>}</td></tr><React.Fragment key={`${g}-${Q ? `order-rows-${Q}` : "order-rows-new"}-${cascadeReplayKey}`}>{...Qi || []}{g !== "remote_inspect" && ve.length > 0 && ve.map((t, a) => (
+                                }} className="group/clear-btn w-7 h-7 mx-auto rounded-lg flex items-center justify-center text-slate-400/80 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 bg-transparent hover:bg-rose-500/15 dark:hover:bg-rose-500/20 border border-transparent hover:border-rose-500/30 dark:hover:border-rose-500/40 hover:shadow-[0_0_10px_rgba(244,63,94,0.25)] hover:scale-110 active:scale-95 transition-all duration-200 cursor-pointer" title="Xóa dòng tạm"><Comp_ke size={15} strokeWidth={2.5} className="transition-transform duration-200 group-hover/clear-btn:rotate-90" /></button>}</td></tr></tbody></table></div></div>
+                {/* PHẦN 2: Danh sách sản phẩm trong giỏ (Từ dòng sản phẩm đầu tiên trở xuống) */}
+                <div
+                  className={c(
+                    "pos-manga-cart-frame pos-cart-body-frame flex-1 min-h-0 overflow-hidden relative transition-[border-color,box-shadow] duration-200 rounded-[2rem]",
+                    sharedCartFrameSurfaceClass
+                  )}
+                  style={sharedCartFrameStyle}
+                >
+                  {/* Static Glass Backdrop Layer (isolated sibling so scrolling NEVER re-blurs the frame!) */}
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0 pointer-events-none z-0 rounded-[inherit]"
+                    style={staticBackdropStyle}
+                  />
+                  <OrderSwitchOverlay
+                    isVisible={fn}
+                    style={posOrderSwitchAnim}
+                    direction={navDirection}
+                    logo={kl}
+                    message={navDirection === 'current' ? 'Quay lại đơn hiện tại...' : navDirection === 'prev' ? 'Đang nạp đơn trước...' : 'Đang chuyển đơn kế tiếp...'}
+                  />{mascotWatermarkVisible && (
+                  <div 
+                    className={c(
+                      "absolute pointer-events-none select-none z-0 overflow-hidden flex",
+                      mascotWatermarkPos === "bottom-right" ? "right-0 bottom-0 items-end justify-end" :
+                      mascotWatermarkPos === "bottom-left" ? "left-0 bottom-0 items-end justify-start" :
+                      mascotWatermarkPos === "top-right" ? "right-0 top-0 items-start justify-end" :
+                      mascotWatermarkPos === "top-left" ? "left-0 top-0 items-start justify-start" :
+                      "inset-0 items-center justify-center"
+                    )}
+                    style={{ opacity: (mascotWatermarkOpacity || 15) / 100, isolation: "isolate", transform: "translateZ(0)", contain: "layout paint style" }}
+                  >
+                    <img
+                      src={mascotWatermarkCustomImage || "/mascots/avatar-lyang.webp"}
+                      alt="Lyang Mascot"
+                      onError={(e) => {
+                        if (e.currentTarget.src !== window.location.origin + '/mascots/avatar-lyang.webp') {
+                          e.currentTarget.src = '/mascots/avatar-lyang.webp';
+                        }
+                      }}
+                      style={{
+                        width: `${Math.round(360 * ((mascotWatermarkScale || 100) / 100))}px`,
+                        height: `${Math.round(360 * ((mascotWatermarkScale || 100) / 100))}px`,
+                        transform: `translate(${mascotWatermarkOffsetX || 0}px, ${mascotWatermarkOffsetY || 0}px) rotate(${mascotWatermarkRotate || 0}deg)`,
+                      }}
+                      className="object-contain pointer-events-none select-none filter grayscale contrast-[300%] brightness-[90%] sepia-[0.35] hue-rotate-[30deg] dark:invert dark:grayscale dark:contrast-[250%] dark:brightness-[130%] mix-blend-multiply dark:mix-blend-screen"
+                      draggable="false"
+                    />
+                  </div>
+                )}<div className="w-full h-full relative bg-transparent"><div ref={cartScrollContainerRef} className={c("absolute top-0 left-0 right-0 overflow-y-scroll overscroll-contain no-scrollbar-on-empty z-10 [scrollbar-gutter:stable] transition-[bottom,opacity] duration-150 ease-out", fn && posOrderSwitchAnim !== "none" ? "opacity-35" : "opacity-100")} style={{ bottom: (Ze === "sidebar" && !ka && !cartColorConfig?.splitFrameAboveBubbles) ? (cartColorConfig?.bubbleLayoutStyle === 'classic' ? "128px" : "98px") : 0, willChange: "scroll-position", transform: "translateZ(0)", contain: "layout paint style" }}><div className={c("w-full transition-colors relative", (Ze === "sidebar" && !ka) ? "pb-4" : "pb-6")}><table className="w-full text-left border-collapse table-fixed pos-manga-cart-table">{cartColGroup}<tbody className="divide-none"><React.Fragment key={`${g}-${Q ? `order-rows-${Q}` : "order-rows-new"}-${cascadeReplayKey}`}>{...Qi || []}{g !== "remote_inspect" && ve.length > 0 && ve.map((t, a) => (
   <CartTableRow
     isReadOnly={isOrderLocked}
     cascadeDirection={navDirection}
@@ -6305,7 +6344,7 @@ function POSPage({
                           }} transition={{
                             duration: 0.85,
                             ease: "easeInOut"
-                          }} /></svg><div className="relative flex items-center justify-center mb-0.5"><x.div initial={{ scale: 0.5, rotate: -15 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 500, damping: 22 }} className="w-14 h-14 rounded-full bg-gradient-to-tr from-[#2d5016] to-emerald-600 text-white flex items-center justify-center shadow-lg shadow-[#2d5016]/25 relative z-10"><Os size={30} strokeWidth={3.5} /></x.div></div><div className="text-base sm:text-lg font-black uppercase tracking-tight text-[#2d5016] dark:text-emerald-400 whitespace-nowrap select-none">ĐÃ LƯU ĐƠN HÀNG THÀNH CÔNG!</div><div className="flex items-center flex-nowrap whitespace-nowrap gap-2 px-3.5 py-1 rounded-full bg-[#8b6f47]/10 dark:bg-[#d4a574]/15 border border-[#8b6f47]/25 dark:border-[#d4a574]/30 text-[#2d5016] dark:text-[#d4a574] text-xs font-black uppercase tracking-wide shrink-0"><span>ĐƠN #{ea.id}</span><span className="opacity-40">•</span><span>{ea.count} MÓN</span>{ea.partnerName && ea.partnerName !== "Khách lẻ" && <><span className="opacity-40">•</span><span className="truncate max-w-[140px]">{ea.partnerName}</span></>}</div></x.div></x.div>}</P></div></div>); })()}<P initial={false}>{Ze === "sidebar" && !ka && (
+                          }} /></svg><div className="relative flex items-center justify-center mb-0.5"><x.div initial={{ scale: 0.5, rotate: -15 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 500, damping: 22 }} className="w-14 h-14 rounded-full bg-gradient-to-tr from-[#2d5016] to-emerald-600 text-white flex items-center justify-center shadow-lg shadow-[#2d5016]/25 relative z-10"><Os size={30} strokeWidth={3.5} /></x.div></div><div className="text-base sm:text-lg font-black uppercase tracking-tight text-[#2d5016] dark:text-emerald-400 whitespace-nowrap select-none">ĐÃ LƯU ĐƠN HÀNG THÀNH CÔNG!</div><div className="flex items-center flex-nowrap whitespace-nowrap gap-2 px-3.5 py-1 rounded-full bg-[#8b6f47]/10 dark:bg-[#d4a574]/15 border border-[#8b6f47]/25 dark:border-[#d4a574]/30 text-[#2d5016] dark:text-[#d4a574] text-xs font-black uppercase tracking-wide shrink-0"><span>ĐƠN #{ea.id}</span><span className="opacity-40">•</span><span>{ea.count} MÓN</span>{ea.partnerName && ea.partnerName !== "Khách lẻ" && <><span className="opacity-40">•</span><span className="truncate max-w-[140px]">{ea.partnerName}</span></>}</div></x.div></x.div>}</P></div></div></div>); })()}<P initial={false}>{Ze === "sidebar" && !ka && (
   <POSFloatingBubbles
     key="pos-floating-bubbles"
     partner={p}

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { MASCOT_LIST, MASCOT_CATEGORIES, DEFAULT_MASCOT_CONFIG, playPopSound } from '../../lib/mascots';
-import { X, Sparkles, Volume2, VolumeX, Lock, Unlock, RotateCcw, Eye, MessageSquare, Check, Search } from 'lucide-react';
+import { X, Sparkles, Volume2, VolumeX, Lock, Unlock, RotateCcw, Eye, MessageSquare, Check, Search, MousePointerClick } from 'lucide-react';
 import { m, AnimatePresence } from 'framer-motion';
 import Portal from '../widgets/Portal';
 
@@ -284,7 +284,22 @@ const MascotSettingsModal = ({ isOpen, onClose }) => {
               Tùy Chọn Tương Tác
             </label>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              {/* Motion / Pointer Tracking */}
+              <button
+                type="button"
+                onClick={() => updateConfig({ ...config, motionEnabled: config.motionEnabled === false ? true : false })}
+                className={`p-3 rounded-2xl border flex items-center justify-between text-left transition-all cursor-pointer ${
+                  config.motionEnabled !== false
+                    ? 'border-[#2d5016] dark:border-emerald-600 bg-[#2d5016]/10 dark:bg-emerald-950/20 text-[#2d5016] dark:text-emerald-300 font-bold'
+                    : 'border-rose-500/40 bg-rose-500/10 dark:bg-rose-950/20 text-rose-700 dark:text-rose-300 font-bold'
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  <MousePointerClick size={15} className={config.motionEnabled !== false ? '' : 'opacity-70'} />
+                  <span className="text-xs">{config.motionEnabled !== false ? 'Theo chuột: Bật' : 'Theo chuột: Tắt'}</span>
+                </div>
+              </button>
               {/* Lock Drag */}
               <button
                 type="button"

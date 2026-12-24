@@ -6,6 +6,7 @@
  */
 
 import { getStoredGlobalIconPack, setStoredGlobalIconPack, isAnimeIconPack } from './iconPacks';
+import { syncMangaThemeCss } from '../utils/themeCssLoader';
 
 const STORAGE_KEY = 'lyang_manga_theme';
 const PREV_ICON_PACK_KEY = 'lyang_manga_prev_icon_pack';
@@ -26,7 +27,9 @@ export function getMangaTheme() {
 
 export function applyMangaThemeClass(enabled) {
   if (typeof document === 'undefined') return;
-  if (!MANGA_THEME_HIDDEN && enabled) {
+  const active = Boolean(!MANGA_THEME_HIDDEN && enabled);
+  syncMangaThemeCss(active);
+  if (active) {
     document.documentElement.classList.add('theme-manga');
   } else {
     document.documentElement.classList.remove('theme-manga');
@@ -50,15 +53,12 @@ export function setMangaTheme(enabled) {
   if (val) {
     try {
       localStorage.setItem('lyang_glass_theme', 'false');
-      localStorage.setItem('lyang_luxury_theme', 'false');
     } catch {}
     if (typeof document !== 'undefined') {
       document.documentElement.classList.remove('theme-glass');
-      document.documentElement.classList.remove('theme-luxury');
     }
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('glass_theme_changed', { detail: { enabled: false } }));
-      window.dispatchEvent(new CustomEvent('luxury_theme_changed', { detail: { enabled: false } }));
       window.dispatchEvent(new Event('lyang-card-glass-changed'));
     }
   }
@@ -71,9 +71,11 @@ export function setMangaTheme(enabled) {
 if (typeof window !== 'undefined') {
   try {
     document.documentElement.classList.remove('theme-liquid-glass');
+    document.documentElement.classList.remove('theme-luxury');
     delete document.documentElement.dataset.glassBg;
     localStorage.removeItem('lyang_liquid_glass_theme');
     localStorage.removeItem('lyang_liquid_glass_bg');
+    localStorage.removeItem('lyang_luxury_theme');
   } catch {}
   const savedManga = getMangaTheme();
   applyMangaThemeClass(savedManga);

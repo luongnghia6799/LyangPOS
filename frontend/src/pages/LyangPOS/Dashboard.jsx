@@ -83,8 +83,9 @@ import LoadingOverlay from '../../components/layout/LoadingOverlay';
 import Portal from '../../components/widgets/Portal';
 import AnimatedNumber from '../../components/widgets/AnimatedNumber';
 import { getMangaTheme, setMangaTheme, sakugaVfx, MANGA_THEME_HIDDEN } from '../../lib/sakugaVfx';
-import { getGlassTheme, setGlassTheme, useGlassTheme, getLuxuryTheme, setLuxuryTheme, useLuxuryTheme, syncGlassCssVars, runThemeTransition } from '../../utils/cardGlassStyle';
+import { getGlassTheme, setGlassTheme, useGlassTheme, getFlatTheme, setFlatTheme, useFlatTheme, syncGlassCssVars, runThemeTransition } from '../../utils/cardGlassStyle';
 import { applyCartThemeToDom } from '../../components/modals/CartColorCustomizerModal';
+import SwissRadialDashboard from '../../components/dashboard/SwissRadialDashboard';
 
 
 ChartJS.register(
@@ -158,14 +159,14 @@ const applyMangaBorderVars = (color, borderWidth, shadowSize) => {
 
 const MangaThemeToggleButton = memo(() => {
     const [activeTheme, setActiveTheme] = useState(() => {
+        if (getFlatTheme()) return 'flat';
         if (getMangaTheme()) return 'manga';
-        if (getLuxuryTheme()) return 'luxury';
         if (getGlassTheme()) return 'glass';
         return 'blur';
     });
     const isManga = activeTheme === 'manga';
     const isGlass = activeTheme === 'glass';
-    const isLuxury = activeTheme === 'luxury';
+    const isFlat = activeTheme === 'flat';
     const [showMenu, setShowMenu] = useState(false);
     const [menuPos, setMenuPos] = useState({ top: 0, right: 16 });
     const [borderColor, setBorderColor] = useState(() => localStorage.getItem('manga_border_color') || '');
@@ -185,18 +186,18 @@ const MangaThemeToggleButton = memo(() => {
 
     useEffect(() => {
         const sync = () => {
-            if (getMangaTheme()) setActiveTheme('manga');
-            else if (getLuxuryTheme()) setActiveTheme('luxury');
+            if (getFlatTheme()) setActiveTheme('flat');
+            else if (getMangaTheme()) setActiveTheme('manga');
             else if (getGlassTheme()) setActiveTheme('glass');
             else setActiveTheme('blur');
         };
         window.addEventListener('manga_theme_changed', sync);
         window.addEventListener('glass_theme_changed', sync);
-        window.addEventListener('luxury_theme_changed', sync);
+        window.addEventListener('flat_theme_changed', sync);
         return () => {
             window.removeEventListener('manga_theme_changed', sync);
             window.removeEventListener('glass_theme_changed', sync);
-            window.removeEventListener('luxury_theme_changed', sync);
+            window.removeEventListener('flat_theme_changed', sync);
         };
     }, []);
 
@@ -239,55 +240,27 @@ const MangaThemeToggleButton = memo(() => {
             : null;
 
         runThemeTransition(() => {
-            if (mode === 'manga') {
-                setLuxuryTheme(false);
+            if (mode === 'flat') {
+                setMangaTheme(false);
+                setGlassTheme(false);
+                setFlatTheme(true);
+                setActiveTheme('flat');
+                applyCartThemeToDom();
+            } else if (mode === 'manga') {
+                setFlatTheme(false);
                 setGlassTheme(false);
                 setMangaTheme(true);
                 setActiveTheme('manga');
                 applyCartThemeToDom();
-            } else if (mode === 'luxury') {
-                setMangaTheme(false);
-                setGlassTheme(false);
-                setLuxuryTheme(true);
-                setActiveTheme('luxury');
-                try {
-                    const rawCfg = localStorage.getItem('pos_cart_color_config');
-                    if (rawCfg) {
-                        const parsed = JSON.parse(rawCfg);
-                        const palId = parsed?.appPaletteId;
-                        if (palId && !['default', 'luxury', 'velvet'].includes(palId)) {
-                            const nextCfg = {
-                                ...parsed,
-                                appPaletteId: 'default',
-                                pageBgColor: 'default',
-                            };
-                            const nextStr = JSON.stringify(nextCfg);
-                            localStorage.setItem('pos_cart_color_config', nextStr);
-                            window.dispatchEvent(new CustomEvent('pos_cart_color_config_changed', { detail: nextCfg }));
-                            try {
-                                const syncChan = new BroadcastChannel('pos_data_sync');
-                                syncChan.postMessage({
-                                    type: 'CART_COLOR_CONFIG_UPDATED',
-                                    key: 'pos_cart_color_config',
-                                    value: nextStr,
-                                });
-                                syncChan.close();
-                            } catch {}
-                            applyCartThemeToDom(nextCfg);
-                            return;
-                        }
-                    }
-                } catch {}
-                applyCartThemeToDom();
             } else if (mode === 'glass') {
+                setFlatTheme(false);
                 setMangaTheme(false);
-                setLuxuryTheme(false);
                 setGlassTheme(true);
                 setActiveTheme('glass');
                 applyCartThemeToDom();
             } else {
+                setFlatTheme(false);
                 setMangaTheme(false);
-                setLuxuryTheme(false);
                 setGlassTheme(false);
                 setActiveTheme('blur');
                 applyCartThemeToDom();
@@ -306,16 +279,29 @@ const MangaThemeToggleButton = memo(() => {
     };
 
     return (
-        <div ref={wrapRef} className="relative inline-flex items-center gap-0.5 p-0.5 rounded-full bg-primary/[0.06] dark:bg-white/[0.06] border border-primary/15 dark:border-white/10 shrink-0 select-none">
+        <div
+            ref={wrapRef}
+            style={isFlat ? { borderRadius: '4px' } : undefined}
+            className={cn(
+                'relative inline-flex items-center shrink-0 select-none',
+                isFlat
+                    ? 'h-8 p-[2px] gap-0.5 bg-[var(--swiss-surface-alt)] border border-[var(--swiss-rule-strong)]'
+                    : 'gap-0.5 p-0.5 rounded-full bg-primary/[0.06] dark:bg-white/[0.06] border border-primary/15 dark:border-white/10'
+            )}
+        >
             <button
                 type="button"
                 onClick={(e) => selectTheme('blur', e)}
                 title="Theme Transparent (Giao diện gốc)"
+                style={isFlat ? { borderRadius: '2px' } : undefined}
                 className={cn(
-                    'w-7 h-7 rounded-full flex items-center justify-center cursor-pointer transition-all duration-150',
+                    'flex items-center justify-center cursor-pointer transition-all duration-150',
+                    isFlat ? 'w-[26px] h-full' : 'w-7 h-7 rounded-full',
                     activeTheme === 'blur'
                         ? 'bg-white dark:bg-slate-800 text-primary dark:text-emerald-300 shadow-xs'
-                        : 'text-slate-500 dark:text-slate-400 hover:text-primary dark:hover:text-white'
+                        : isFlat
+                            ? 'text-[var(--swiss-muted)] hover:text-[var(--swiss-ink)]'
+                            : 'text-slate-500 dark:text-slate-400 hover:text-primary dark:hover:text-white'
                 )}
             >
                 <Leaf size={13} strokeWidth={2.5} />
@@ -337,8 +323,10 @@ const MangaThemeToggleButton = memo(() => {
                         setShowMenu((v) => !v);
                     }}
                     title="Theme Manga / Anime (Chuột phải để chỉnh viền)"
+                    style={isFlat ? { borderRadius: '2px' } : undefined}
                     className={cn(
-                        'manga-toggle-btn w-7 h-7 rounded-full flex items-center justify-center cursor-pointer transition-all duration-150',
+                        'manga-toggle-btn flex items-center justify-center cursor-pointer transition-all duration-150',
+                        isFlat ? 'w-[26px] h-full' : 'w-7 h-7 rounded-full',
                         isManga
                             ? 'bg-amber-400 text-zinc-950 shadow-xs'
                             : 'text-slate-500 dark:text-slate-400 hover:text-amber-600 dark:hover:text-amber-300'
@@ -351,27 +339,32 @@ const MangaThemeToggleButton = memo(() => {
                 type="button"
                 onClick={(e) => selectTheme('glass', e)}
                 title="Theme Glass (Kính mờ & Gradient Botanical)"
+                style={isFlat ? { borderRadius: '2px' } : undefined}
                 className={cn(
-                    'w-7 h-7 rounded-full flex items-center justify-center cursor-pointer transition-all duration-150',
+                    'flex items-center justify-center cursor-pointer transition-all duration-150',
+                    isFlat ? 'w-[26px] h-full' : 'w-7 h-7 rounded-full',
                     isGlass
                         ? 'bg-gradient-to-br from-[#2d5016] via-[#3c6c1e] to-[#1a350c] text-white shadow-xs'
-                        : 'text-slate-500 dark:text-slate-400 hover:text-primary dark:hover:text-emerald-300'
+                        : isFlat
+                            ? 'text-[var(--swiss-muted)] hover:text-[var(--swiss-ink)]'
+                            : 'text-slate-500 dark:text-slate-400 hover:text-primary dark:hover:text-emerald-300'
                 )}
             >
                 <Droplets size={13} strokeWidth={2.5} />
             </button>
             <button
                 type="button"
-                onClick={(e) => selectTheme('luxury', e)}
-                title="Theme Luxury (L'Amour Couture — Ivory & Vàng Champagne)"
+                onClick={(e) => selectTheme(isFlat ? 'blur' : 'flat', e)}
+                title="Theme Flat (Swiss Editorial — phẳng, nhẹ mượt GPU)"
+                style={isFlat ? { borderRadius: '2px' } : undefined}
                 className={cn(
-                    'w-7 h-7 rounded-full flex items-center justify-center cursor-pointer transition-all duration-150',
-                    isLuxury
-                        ? 'bg-gradient-to-br from-[#141915] via-[#262e27] to-[#9c7c46] text-[#f3dfb5] shadow-xs ring-1 ring-[#c5a267]/50'
-                        : 'text-slate-500 dark:text-slate-400 hover:text-[#9c7c46] dark:hover:text-[#dec292]'
+                    'flex items-center justify-center cursor-pointer transition-all duration-150',
+                    isFlat
+                        ? 'w-[26px] h-full bg-[var(--swiss-deep)] text-white'
+                        : 'w-7 h-7 rounded-full text-slate-500 dark:text-slate-400 hover:text-primary dark:hover:text-white'
                 )}
             >
-                <Crown size={13} strokeWidth={2.4} />
+                <Layers size={13} strokeWidth={2.5} />
             </button>
 
             {showMenu && typeof document !== 'undefined' && createPortal(
@@ -619,7 +612,7 @@ export default function Dashboard() {
     });
 
     const isGlassTheme = useGlassTheme();
-    const isLuxuryTheme = useLuxuryTheme();
+    const isFlatTheme = useFlatTheme();
     const chartTheme = useChartTheme();
     const notifyCardGlassChanged = () => {
         syncGlassCssVars();
@@ -691,45 +684,17 @@ export default function Dashboard() {
 
     const getCardGlassStyle = () => {
         const isDark = typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
+        if (isFlatTheme) {
+            return {
+                backgroundColor: isDark ? '#0f1712' : '#ffffff',
+                backgroundImage: 'none',
+                backdropFilter: 'none',
+                WebkitBackdropFilter: 'none',
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(139, 111, 71, 0.18)',
+            };
+        }
         const opacity = (cardGlassOpacity ?? 40) / 100;
         const blur = cardGlassBlur ?? 16;
-
-        // Theme Luxury: L'Amour Editorial Quiet Luxury (Couture Double-Line Ivory / Velvet Noir Frame)
-        if (isLuxuryTheme) {
-            const hasWp = Boolean(appWallpaper.image);
-            const luxuryStyle = {
-                backgroundColor: isDark ? 'rgba(20, 25, 21, 0.90)' : 'rgba(252, 250, 246, 0.94)',
-                backgroundImage: isDark
-                    ? 'radial-gradient(circle at 0% 0%, rgba(197, 162, 103, 0.11) 0%, transparent 52%), radial-gradient(circle at 100% 100%, rgba(78, 91, 71, 0.10) 0%, transparent 54%)'
-                    : 'radial-gradient(circle at 0% 0%, rgba(255, 255, 255, 0.90) 0%, transparent 52%), radial-gradient(circle at 100% 100%, rgba(197, 162, 103, 0.11) 0%, transparent 54%)',
-                borderColor: isDark ? 'rgba(197, 162, 103, 0.22)' : 'rgba(197, 162, 103, 0.30)',
-                borderWidth: '1px',
-                borderRadius: '6px',
-                boxShadow: hasWp
-                    ? (isDark
-                        ? '0 20px 48px -18px rgba(0, 0, 0, 0.74), inset 0 1px 0 rgba(222, 194, 146, 0.13)'
-                        : '0 18px 44px -18px rgba(20, 25, 21, 0.10), 0 2px 8px -2px rgba(197, 162, 103, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95)')
-                    : (isDark
-                        ? '0 22px 52px -18px rgba(0, 0, 0, 0.76), inset 0 1px 0 rgba(222, 194, 146, 0.14), inset 0 0 0 2.5px rgba(20, 25, 21, 0.85), inset 0 0 0 3.25px rgba(197, 162, 103, 0.14)'
-                        : '0 20px 50px -20px rgba(20, 25, 21, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.96), inset 0 0 0 2.5px rgba(252, 250, 246, 0.85), inset 0 0 0 3.25px rgba(197, 162, 103, 0.16)'),
-            };
-            if (cardGlassEnabled && appWallpaper.image) {
-                luxuryStyle.backgroundColor = isDark
-                    ? `rgba(23, 29, 24, ${Math.min(1, opacity * 0.92)})`
-                    : `rgba(252, 250, 246, ${opacity})`;
-                if (blur > 0) {
-                    luxuryStyle.backdropFilter = `blur(${blur}px) saturate(140%)`;
-                    luxuryStyle.WebkitBackdropFilter = `blur(${blur}px) saturate(140%)`;
-                }
-            }
-            if (cardGlowEnabled && cardGlowSize > 0) {
-                const glowAlpha = (cardGlowOpacity ?? 50) / 100;
-                const color = cardGlowColor || '#c5a267';
-                luxuryStyle.boxShadow = `0 0 ${cardGlowSize}px ${Math.round(cardGlowSize * 0.25)}px ${hexToRgba(color, glowAlpha)}, 0 6px 20px rgba(20,25,21,0.08)`;
-                luxuryStyle.borderColor = hexToRgba(color, Math.min(1, glowAlpha + 0.3));
-            }
-            return luxuryStyle;
-        }
 
         // Theme Transparent (Original): crystal-clear translucent cards without botanical milky blur
         if (!isGlassTheme) {
@@ -1229,7 +1194,10 @@ export default function Dashboard() {
     const fetchData = async (isSilent = false) => {
         if (!isSilent) setLoading(true);
         try {
-            const params = new URLSearchParams(filters);
+            const params = new URLSearchParams();
+            if (filters.year && filters.year !== 'all') params.set('year', filters.year);
+            if (filters.month && filters.month !== 'all') params.set('month', filters.month);
+            if (filters.day && filters.day !== 'all') params.set('day', filters.day);
             const [statsRes, ipRes] = await Promise.all([
                 axios.get(`/api/dashboard-stats?${params.toString()}`),
                 axios.get('/api/ip')
@@ -1406,14 +1374,22 @@ export default function Dashboard() {
     };
 
     return (
-        <MotionConfig reducedMotion={gpuDisabled ? "always" : "no-preference"}>
+        <MotionConfig
+            reducedMotion={gpuDisabled ? "always" : "no-preference"}
+            transition={isFlatTheme ? { type: "tween", ease: [0.22, 1, 0.36, 1], duration: 0.14 } : undefined}
+        >
             <m.div
                 id="dashboard-root-container"
                 layout="position"
                 initial="hidden"
                 animate="visible"
                 variants={containerVariants}
-                className={cn("manga-dashboard-surface px-2 sm:px-3 lg:px-4 py-2.5 sm:py-3 space-y-4 min-h-screen w-full relative overflow-y-auto no-scrollbar bg-transparent transition-colors duration-200", gpuDisabled ? "gpu-disabled-mode" : "")}
+                className={cn(
+                    isFlatTheme
+                        ? "manga-dashboard-surface h-screen w-full relative overflow-hidden flex flex-col bg-transparent"
+                        : "manga-dashboard-surface px-2 sm:px-3 lg:px-4 py-2.5 sm:py-3 space-y-4 min-h-screen w-full relative overflow-y-auto no-scrollbar bg-transparent transition-colors duration-200",
+                    gpuDisabled ? "gpu-disabled-mode" : ""
+                )}
             >
 
                 {/* Avatar Customization Modal */}
@@ -1533,6 +1509,48 @@ export default function Dashboard() {
                     return null;
                 })()}
 
+                {isFlatTheme ? (
+                    <SwissRadialDashboard
+                        stats={stats}
+                        shopInfo={shopInfo}
+                        avatarSrc={getAvatarSrc(avatarUrl)}
+                        greetingTitle={customGreetingTitle || greeting.text}
+                        greetingSubtitle={customGreetingSubtitle || greeting.desc}
+                        weather={weather}
+                        isAdmin={isAdmin}
+                        hideStats={hideStats}
+                        onToggleHideStats={() =>
+                            setHideStats((prev) => {
+                                const next = !prev;
+                                localStorage.setItem('hide_dashboard_stats', String(next));
+                                return next;
+                            })
+                        }
+                        timeRange={
+                            filters.month === 'all'
+                                ? 'year'
+                                : filters.day === 'all'
+                                    ? 'month'
+                                    : 'today'
+                        }
+                        onChangeTimeRange={(range) => {
+                            const now = new Date();
+                            const y = now.getFullYear().toString();
+                            const m = (now.getMonth() + 1).toString().padStart(2, '0');
+                            const d = now.getDate().toString().padStart(2, '0');
+                            if (range === 'year') setFilters({ year: y, month: 'all', day: 'all' });
+                            else if (range === 'month') setFilters({ year: y, month: m, day: 'all' });
+                            else setFilters({ year: y, month: m, day: d });
+                        }}
+                        onOpenAvatarModal={() => setShowAvatarModal(true)}
+                        onOpenGreetingModal={() => {
+                            setTempGreetingTitle(customGreetingTitle || greeting.text);
+                            setTempGreetingSubtitle(customGreetingSubtitle || greeting.desc);
+                            setShowGreetingModal(true);
+                        }}
+                        themeSwitcherNode={<MangaThemeToggleButton />}
+                    />
+                ) : (
                 <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-4 lg:gap-6 pb-12 w-full">
                     {/* 1. Header Hero - Span 7 (60% on desktop) */}
                     <m.div
@@ -2347,6 +2365,7 @@ export default function Dashboard() {
                         </div>
                     </m.div>
                 </div>
+                )}
                 {/* Toast Notifications */}
                 <AnimatePresence>
                     {toast && (

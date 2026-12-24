@@ -23,7 +23,7 @@ const ActionTooltip = ({ text, children, position = "top", className = "" }) => 
     <div className={cn("relative group/tip flex items-center justify-center", className)}>
         {children}
         <div className={cn(
-            "absolute pointer-events-none invisible group-hover/tip:visible px-2.5 py-1 rounded-xl text-[10px] font-extrabold tracking-wide whitespace-nowrap shadow-lg border transition-[opacity,transform,visibility] duration-150 opacity-0 group-hover/tip:opacity-100 z-[999999]",
+            "swiss-action-tooltip absolute pointer-events-none invisible group-hover/tip:visible px-2.5 py-1 rounded-xl text-[10px] font-extrabold tracking-wide whitespace-nowrap shadow-lg border transition-[opacity,transform,visibility] duration-150 opacity-0 group-hover/tip:opacity-100 z-[999999]",
             "bg-slate-900/95 text-white border-white/10 dark:bg-white/95 dark:text-slate-900 dark:border-black/10",
             position === "top" && "bottom-full mb-2 left-1/2 -translate-x-1/2 translate-y-1 group-hover/tip:translate-y-0",
             position === "bottom" && "top-full mt-2 left-1/2 -translate-x-1/2 -translate-y-1 group-hover/tip:translate-y-0",

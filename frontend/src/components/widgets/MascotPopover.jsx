@@ -3,7 +3,7 @@ import { m, AnimatePresence } from 'framer-motion';
 import { MASCOT_LIST, DEFAULT_MASCOT_CONFIG, playPopSound } from '../../lib/mascots';
 import { 
     X, Sparkles, Volume2, VolumeX, Lock, Unlock, RotateCcw, 
-    MessageSquare, Check, Search, Bot 
+    MessageSquare, Check, Search, Bot, MousePointerClick 
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { sakugaVfx } from '../../lib/sakugaVfx';
@@ -302,7 +302,22 @@ const MascotPopover = ({ isOpen, onClose, mascotPos, mascotSize = 110 }) => {
               </div>
 
               {/* Quick Action Toggles */}
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-4 gap-2">
+                <button
+                  type="button"
+                  data-active={config.motionEnabled !== false ? "true" : "false"}
+                  onClick={() => updateConfig({ ...config, motionEnabled: config.motionEnabled === false ? true : false })}
+                  className={cn(
+                    "p-2 rounded-2xl border-2 flex flex-col items-center justify-center gap-1 text-center transition-all cursor-pointer",
+                    config.motionEnabled !== false
+                      ? "border-emerald-500 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-black"
+                      : "border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300 font-black"
+                  )}
+                  title="Tắt chuyển động theo chuột để tiết kiệm GPU"
+                >
+                  <MousePointerClick size={14} className={config.motionEnabled !== false ? "text-emerald-600 dark:text-emerald-400" : "text-rose-500"} />
+                  <span className="text-[10px] leading-tight">{config.motionEnabled !== false ? 'Cử động' : 'Đứng yên'}</span>
+                </button>
                 <button
                   type="button"
                   data-active={config.locked ? "true" : "false"}

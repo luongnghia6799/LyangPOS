@@ -61,8 +61,18 @@ const InteractiveMascotAvatar = memo(({
         } catch (e) {}
         return 'lyang';
     });
+    const [motionEnabled, setMotionEnabled] = useState(() => {
+        try {
+            const saved = localStorage.getItem('lyang_mascot_config');
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                if (typeof parsed.motionEnabled === 'boolean') return parsed.motionEnabled;
+            }
+        } catch (e) {}
+        return true;
+    });
 
-    // Sync character with config updates
+    // Sync character & motion setting with config updates
     useEffect(() => {
         const handleSync = () => {
             try {
@@ -72,6 +82,7 @@ const InteractiveMascotAvatar = memo(({
                     if (parsed.characterId && parsed.characterId !== charId) {
                         setCharId(parsed.characterId);
                     }
+                    setMotionEnabled(parsed.motionEnabled !== false);
                 }
             } catch (e) {}
         };
@@ -137,15 +148,26 @@ const InteractiveMascotAvatar = memo(({
         const dy = py - centerRef.current.y;
         const distSq = dx * dx + dy * dy;
 
-        // Subtle 2.5D perspective tilt towards mouse cursor
-        const maxDist = Math.max(window.innerWidth || 1200, window.innerHeight || 800);
-        const dist = Math.sqrt(distSq);
-        const factor = Math.min(1, dist / (maxDist * 0.35));
-        const tiltX = dist > 0 ? (dx / dist) * factor * 2.5 : 0;
-        const tiltY = dist > 0 ? (dy / dist) * factor * 2.5 : 0;
-        const tiltRotate = dist > 0 ? (dx / dist) * factor * 3.5 : 0;
+        // Subtle 2.5D perspective tilt towards mouse cursor (skipped in Theme Flat)
+        const isFlatMode = typeof document !== 'undefined' && document.documentElement.classList.contains('theme-flat');
+        if (isFlatMode) {
+            const flatTransform = `scale(${scale})`;
+            if (spriteRef.current.style.transform !== flatTransform) {
+                spriteRef.current.style.transform = flatTransform;
+            }
+        } else {
+            const maxDist = Math.max(window.innerWidth || 1200, window.innerHeight || 800);
+            const dist = Math.sqrt(distSq);
+            const factor = Math.min(1, dist / (maxDist * 0.35));
+            const tiltX = dist > 0 ? (dx / dist) * factor * 2.5 : 0;
+            const tiltY = dist > 0 ? (dy / dist) * factor * 2.5 : 0;
+            const tiltRotate = dist > 0 ? (dx / dist) * factor * 3.5 : 0;
 
-        spriteRef.current.style.transform = `scale(${scale}) translate3d(${tiltX.toFixed(2)}px, ${tiltY.toFixed(2)}px, 0px) rotate(${tiltRotate.toFixed(2)}deg)`;
+            const nextTransform = `scale(${scale}) translate3d(${tiltX.toFixed(2)}px, ${tiltY.toFixed(2)}px, 0px) rotate(${tiltRotate.toFixed(2)}deg)`;
+            if (spriteRef.current.style.transform !== nextTransform) {
+                spriteRef.current.style.transform = nextTransform;
+            }
+        }
 
         // Deadzone: when mouse is directly over avatar (< 28px), look directly forward
         if (distSq < 28 * 28) {
@@ -195,7 +217,19 @@ const InteractiveMascotAvatar = memo(({
 
     // Pointer move listener
     useEffect(() => {
-        if (!interactive) return;
+        if (!interactive || !motionEnabled) {
+            if (rafRef.current) {
+                cancelAnimationFrame(rafRef.current);
+                rafRef.current = null;
+            }
+            sectorRef.current = -1;
+            currentBgPosRef.current = '50% 50%';
+            if (spriteRef.current) {
+                spriteRef.current.style.transform = `scale(${scale})`;
+                spriteRef.current.style.backgroundPosition = '50% 50%';
+            }
+            return;
+        }
 
         const handlePointerMove = (e) => {
             lastPointerRef.current.x = e.clientX;
@@ -219,7 +253,7 @@ const InteractiveMascotAvatar = memo(({
             window.removeEventListener('pointermove', handlePointerMove);
             if (rafRef.current) cancelAnimationFrame(rafRef.current);
         };
-    }, [interactive, updateHead]);
+    }, [interactive, motionEnabled, scale, updateHead]);
 
     useEffect(() => {
         return () => {
@@ -311,7 +345,7 @@ const InteractiveMascotAvatar = memo(({
                     transform: `scale(${scale})`,
                     transformOrigin: 'center center'
                 }}
-                className="pointer-events-none select-none transition-transform duration-100 ease-out"
+                className="pointer-events-none select-none"
             />
         </div>
     );

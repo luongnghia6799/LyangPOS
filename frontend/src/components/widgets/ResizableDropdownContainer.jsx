@@ -276,7 +276,7 @@ function ResizableDropdownContainer({
 
       {/* Floating Dimension Badge while dragging */}
       {isDragging && (
-        <div className="absolute top-3 right-4 z-40 pointer-events-none flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/85 dark:bg-black/95 text-white font-mono text-xs font-black shadow-2xl border border-white/20 backdrop-blur-md animate-in fade-in zoom-in-95 duration-100 select-none">
+        <div className="absolute top-3 right-4 z-40 pointer-events-none flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/85 dark:bg-black/95 text-white font-mono text-xs font-black shadow-2xl border border-white/20 animate-in fade-in zoom-in-95 duration-100 select-none">
           <Sliders size={12} className="text-primary" />
           <span>
             {Math.round(effectiveWidth)} × {Math.round(customSize.maxHeight)} px

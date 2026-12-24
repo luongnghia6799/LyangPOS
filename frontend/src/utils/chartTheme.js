@@ -59,9 +59,6 @@ export const createHorizontalGradient = (context, color, startAlpha = 0.55, endA
 };
 
 export const getAppFontFamily = () => {
-    if (typeof document !== 'undefined' && document.documentElement.classList.contains('theme-luxury')) {
-        return '"Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif';
-    }
     const saved = typeof window !== 'undefined' ? localStorage.getItem('app_font_family') : null;
     const safeSaved = saved ? saved.replace(/["'<>]/g, '') : '';
     return safeSaved ? `"${safeSaved}", "Be Vietnam Pro", sans-serif` : '"Be Vietnam Pro", sans-serif';
@@ -80,7 +77,6 @@ const readCssVar = (name, fallback) => {
 export const getChartTheme = () => {
     const isDark = typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
     const isGlass = typeof document !== 'undefined' && document.documentElement.classList.contains('theme-glass');
-    const isLuxury = typeof document !== 'undefined' && document.documentElement.classList.contains('theme-luxury');
     const isManga = typeof document !== 'undefined' && document.documentElement.classList.contains('theme-manga');
 
     const hasCustomPalette = typeof document !== 'undefined' && document.documentElement.hasAttribute('data-app-palette');
@@ -99,18 +95,12 @@ export const getChartTheme = () => {
     const earth = hasCustomPalette
         ? readCssVar('--secondary-color', isDark ? '#b89f7d' : '#8b6f47')
         : (isDark ? '#b89f7d' : readCssVar('--secondary-color', '#8b6f47'));
-    const danger = isLuxury
-        ? (isDark ? '#d96b68' : '#7a2c2b')
-        : (isDark ? '#f07167' : '#b84a39');
+    const danger = isDark ? '#f07167' : '#b84a39';
 
-    // Harmonious botanical & earth-tone (or Quiet Luxury editorial) multi-series palette
-    const paletteHexes = isLuxury
-        ? (isDark
-            ? ['#dec292', '#c5a267', '#8fa684', '#d49a8b', '#e7cfa3', '#d96b68', '#a9a293', '#b8945c']
-            : ['#1c231e', '#c5a267', '#4e5b47', '#b37a6b', '#7a2c2b', '#9c7c46', '#5a6056', '#8b7355'])
-        : (isDark
-            ? [primary, terracotta, '#5eead4', '#e2b783', '#d8b4fe', '#f07167', '#93c5fd', '#bef264']
-            : [primary, terracotta, '#2f6f68', '#b9833a', '#7c4d6e', '#b84a39', '#4a6b82', '#657a30']);
+    // Harmonious botanical & earth-tone multi-series palette
+    const paletteHexes = isDark
+        ? [primary, terracotta, '#5eead4', '#e2b783', '#d8b4fe', '#f07167', '#93c5fd', '#bef264']
+        : [primary, terracotta, '#2f6f68', '#b9833a', '#7c4d6e', '#b84a39', '#4a6b82', '#657a30'];
 
     const seriesPalette = paletteHexes.map((hex) => ({
         hex,
@@ -123,7 +113,6 @@ export const getChartTheme = () => {
     return {
         isDark,
         isGlass,
-        isLuxury,
         isManga,
         fontFamily: getAppFontFamily(),
 
@@ -138,7 +127,7 @@ export const getChartTheme = () => {
 
         // Inventory Import / Export semantic pair (harmonious with active theme)
         importColor: primary,
-        exportColor: isLuxury ? (isDark ? '#c5a267' : '#b37a6b') : terracotta,
+        exportColor: terracotta,
         stockColor: earth,
 
         // Revenue / Profit semantic pair
@@ -150,33 +139,21 @@ export const getChartTheme = () => {
         payableColor: danger,
 
         // Canvas & chrome colors
-        pointBorder: isLuxury ? (isDark ? '#141915' : '#fcfaf6') : (isDark ? '#0f170f' : '#ffffff'),
-        gridColor: isLuxury
-            ? (isDark ? 'rgba(197, 162, 103, 0.13)' : 'rgba(197, 162, 103, 0.16)')
-            : (isDark ? 'rgba(212, 165, 116, 0.10)' : 'rgba(139, 111, 71, 0.11)'),
-        tickColor: isLuxury ? (isDark ? '#a9a293' : '#5a6056') : (isDark ? '#c4b092' : '#7b6340'),
-        tickStrongColor: isLuxury ? (isDark ? '#f7f3ec' : '#141915') : (isDark ? '#e6dccb' : '#4a3b26'),
-        legendColor: isLuxury ? (isDark ? '#dec292' : '#4e5b47') : (isDark ? '#d6c5ab' : '#6b5538'),
-        surfaceSubtle: isLuxury
-            ? (isDark ? 'rgba(197, 162, 103, 0.08)' : 'rgba(197, 162, 103, 0.10)')
-            : (isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(139, 111, 71, 0.08)'),
+        pointBorder: isDark ? '#0f170f' : '#ffffff',
+        gridColor: isDark ? 'rgba(212, 165, 116, 0.10)' : 'rgba(139, 111, 71, 0.11)',
+        tickColor: isDark ? '#c4b092' : '#7b6340',
+        tickStrongColor: isDark ? '#e6dccb' : '#4a3b26',
+        legendColor: isDark ? '#d6c5ab' : '#6b5538',
+        surfaceSubtle: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(139, 111, 71, 0.08)',
 
         // Multi-series palettes
         seriesPalette,
-        brandPalette: isLuxury
-            ? (isDark
-                ? ['#dec292', '#c5a267', '#8fa684', '#d49a8b', '#e7cfa3', '#a9a293', '#5a6056']
-                : ['#1c231e', '#c5a267', '#4e5b47', '#b37a6b', '#7a2c2b', '#9c7c46', '#8b7355'])
-            : (isDark
-                ? [primary, '#34d399', '#e2b783', '#e6985e', '#5eead4', '#b89f7d', '#64748b']
-                : [primary, '#4a7c59', '#c68f4e', '#c26b2d', '#2f6f68', '#8b6f47', '#94a3b8']),
-        rankPalette: isLuxury
-            ? (isDark
-                ? ['#dec292', '#c5a267', '#8fa684', '#d49a8b', '#a9a293']
-                : ['#1c231e', '#9c7c46', '#c5a267', '#4e5b47', '#b37a6b'])
-            : (isDark
-                ? [primary, '#34d399', '#e2b783', '#e6985e', '#b89f7d']
-                : [primary, '#4a7c59', '#b8864b', '#d4a574', '#8b6f47']),
+        brandPalette: isDark
+            ? [primary, '#34d399', '#e2b783', '#e6985e', '#5eead4', '#b89f7d', '#64748b']
+            : [primary, '#4a7c59', '#c68f4e', '#c26b2d', '#2f6f68', '#8b6f47', '#94a3b8'],
+        rankPalette: isDark
+            ? [primary, '#34d399', '#e2b783', '#e6985e', '#b89f7d']
+            : [primary, '#4a7c59', '#b8864b', '#d4a574', '#8b6f47'],
     };
 };
 
@@ -213,7 +190,6 @@ const ensureChartThemeHub = () => {
 
     window.addEventListener('storage', scheduleRefresh);
     window.addEventListener('glass_theme_changed', scheduleRefresh);
-    window.addEventListener('luxury_theme_changed', scheduleRefresh);
     window.addEventListener('manga_theme_changed', scheduleRefresh);
     window.addEventListener('lyang-card-glass-changed', scheduleRefresh);
 

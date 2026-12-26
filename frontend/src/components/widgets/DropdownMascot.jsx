@@ -207,7 +207,7 @@ const DropdownMascot = ({ title = "Lí An - Trợ lý bán hàng thông minh" })
                 <div
                     ref={tooltipRef}
                     onClick={(e) => e.stopPropagation()}
-                    className="absolute top-0 right-full mr-3 z-[999999] bg-zinc-950/95 dark:bg-[#1a1714]/95 text-white text-[11px] font-bold p-3 rounded-2xl shadow-2xl border border-white/20 dark:border-white/10 whitespace-nowrap backdrop-blur-xl flex flex-col gap-2 select-none animate-in fade-in zoom-in-95"
+                    className="absolute top-0 right-full mr-3 z-[999999] bg-zinc-950/95 dark:bg-[#1a1714]/95 text-white text-[11px] font-bold p-3 rounded-2xl shadow-2xl border border-white/20 dark:border-white/10 whitespace-nowrap flex flex-col gap-2 select-none animate-in fade-in zoom-in-95"
                 >
                     <div className="flex items-center justify-between gap-4 text-emerald-400 font-black">
                         <span className="flex items-center gap-1.5">

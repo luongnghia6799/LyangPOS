@@ -527,14 +527,14 @@ export default function CustomPageQrGenerator() {
             `}} />
 
             {/* LEFT COLUMN: Controls & Config Panel */}
-            <div className="w-full md:w-[450px] flex flex-col bg-[#fcfbf9]/95 dark:bg-[#091811]/95 backdrop-blur-xl rounded-3xl border border-[#8b6f47]/20 dark:border-emerald-500/20 overflow-hidden shadow-md shrink-0">
+            <div className="w-full md:w-[450px] flex flex-col bg-[#fcfbf9]/95 dark:bg-[#091811]/95 rounded-3xl border border-[#8b6f47]/20 dark:border-emerald-500/20 overflow-hidden shadow-md shrink-0">
                 {/* Header with Botanical Gradient */}
                 <div 
                     style={{ background: 'var(--top-nav-gradient, linear-gradient(135deg, #133a15 0%, #1e5824 50%, #297a33 100%))' }}
                     className="p-4 border-b border-white/20 text-white shadow-sm shrink-0"
                 >
                     <div className="flex items-center gap-2.5">
-                        <div className="w-9 h-9 rounded-2xl bg-white/20 backdrop-blur-md text-white flex items-center justify-center border border-white/30 font-black shadow-xs shrink-0">
+                        <div className="w-9 h-9 rounded-2xl bg-white/20 text-white flex items-center justify-center border border-white/30 font-black shadow-xs shrink-0">
                             <QrCode size={19} />
                         </div>
                         <div className="min-w-0">
@@ -953,7 +953,7 @@ export default function CustomPageQrGenerator() {
             </div>
 
             {/* RIGHT COLUMN: Live Interactive Preview & Action Toolbar */}
-            <div className="flex-1 flex flex-col bg-[#fcfbf9]/95 dark:bg-[#091811]/95 backdrop-blur-xl rounded-3xl border border-[#8b6f47]/20 dark:border-emerald-500/20 overflow-hidden shadow-md">
+            <div className="flex-1 flex flex-col bg-[#fcfbf9]/95 dark:bg-[#091811]/95 rounded-3xl border border-[#8b6f47]/20 dark:border-emerald-500/20 overflow-hidden shadow-md">
                 {/* Preview Header & Quick Actions */}
                 <div className="p-3.5 sm:p-4 border-b border-[#8b6f47]/15 dark:border-white/10 flex flex-wrap items-center justify-between gap-3 shrink-0 bg-white/70 dark:bg-[#0c1c14]">
                     <div className="flex items-center gap-2">

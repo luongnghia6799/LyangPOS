@@ -109,9 +109,18 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/tauri/save-and-open", post(routes::system::save_and_open_tauri))
         .route("/api/open-external-chrome", post(routes::system::open_external_chrome))
         .route("/api/open-zalo", post(routes::system::open_zalo).get(routes::system::open_zalo))
-        .route("/api/purchase/scan-invoice", post(routes::system::scan_purchase_invoice))
-        .route("/api/ai/consult", post(routes::ai::consult_ai))
-        .route("/api/ai/transcribe-voice", post(routes::ai::transcribe_voice))
+        .route(
+            "/api/purchase/scan-invoice",
+            post(routes::system::scan_purchase_invoice).layer(DefaultBodyLimit::max(50 * 1024 * 1024)),
+        )
+        .route(
+            "/api/ai/consult",
+            post(routes::ai::consult_ai).layer(DefaultBodyLimit::max(50 * 1024 * 1024)),
+        )
+        .route(
+            "/api/ai/transcribe-voice",
+            post(routes::ai::transcribe_voice).layer(DefaultBodyLimit::max(50 * 1024 * 1024)),
+        )
         .route("/api/ai/models", get(routes::ai::get_gemini_models).post(routes::ai::post_fetch_gemini_models))
         // Active Ingredients Pharmacological Research Knowledge & Sync
         .route("/api/active-ingredients/researched", get(routes::active_ingredient::get_researched_ingredients))

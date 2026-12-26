@@ -89,7 +89,7 @@ export default function YearEndArchiveModal({ isOpen, onClose, onSuccess }) {
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     onClick={onClose}
-                    className="fixed inset-0 bg-black/65 backdrop-blur-md"
+                    className="fixed inset-0 bg-black/65 "
                 />
 
                 {/* Modal Container */}
@@ -105,7 +105,7 @@ export default function YearEndArchiveModal({ isOpen, onClose, onSuccess }) {
                             <Archive size={170} />
                         </div>
                         <div className="relative z-10 flex items-center gap-3">
-                            <div className="w-11 h-11 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center border border-white/20 shadow-inner">
+                            <div className="w-11 h-11 rounded-2xl bg-white/20 flex items-center justify-center border border-white/20 shadow-inner">
                                 <Database size={22} className="text-emerald-300" />
                             </div>
                             <div>

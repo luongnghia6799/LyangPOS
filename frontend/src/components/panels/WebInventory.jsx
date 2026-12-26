@@ -242,7 +242,7 @@ export default function WebInventory({ isOpen, onClose }) {
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     onClick={onClose}
-                    className="absolute inset-0 bg-slate-950/40 backdrop-blur-md"
+                    className="absolute inset-0 bg-slate-950/40 "
                 />
                 <m.div
                     initial={{ scale: 0.95, opacity: 0, y: 20 }}
@@ -418,7 +418,7 @@ export default function WebInventory({ isOpen, onClose }) {
                                 <div className="flex-1 flex flex-col overflow-hidden bg-transparent">
                                     <div className="flex-1 overflow-auto">
                                         <table className="w-full text-left border-separate border-spacing-0">
-                                            <thead className="sticky top-0 z-10 bg-transparent backdrop-blur-md">
+                                            <thead className="sticky top-0 z-10 bg-transparent ">
                                                 <tr>
                                                     <th className="p-6 text-[10px] font-black uppercase tracking-widest text-gray-400 border-b dark:border-slate-800">Sản phẩm</th>
                                                     <th className="p-6 text-[10px] font-black uppercase tracking-widest text-gray-400 border-b dark:border-slate-800 text-center">Tồn hệ thống</th>
@@ -699,7 +699,7 @@ export default function WebInventory({ isOpen, onClose }) {
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
                             onClick={() => setSelectedAudit(null)}
-                            className="absolute inset-0 bg-slate-950/60 backdrop-blur-md"
+                            className="absolute inset-0 bg-slate-950/60 "
                         />
                         <m.div
                             initial={{ scale: 0.9, opacity: 0, y: 30 }}
@@ -820,7 +820,7 @@ export default function WebInventory({ isOpen, onClose }) {
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: -40, scale: 0.9 }}
                         className={cn(
-                            "fixed top-10 left-1/2 -translate-x-1/2 z-[10000] px-8 py-4 rounded-3xl shadow-2xl flex items-center gap-4 min-w-[320px] backdrop-blur-md",
+                            "fixed top-10 left-1/2 -translate-x-1/2 z-[10000] px-8 py-4 rounded-3xl shadow-2xl flex items-center gap-4 min-w-[320px] ",
                             toast.type === 'error' ? "bg-rose-500 text-white" :
                                 toast.type === 'info' ? "bg-amber-500 text-white" : "bg-emerald-600 text-white"
                         )}

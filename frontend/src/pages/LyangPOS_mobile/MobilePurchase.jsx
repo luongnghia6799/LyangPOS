@@ -426,7 +426,7 @@ export default function MobilePurchase() {
                         <m.div
                             layout
                             className={cn(
-                                "bg-transparent backdrop-blur-2xl rounded-[2.5rem] shadow-[0_-20px_50px_-15px_rgba(0,0,0,0.3)] border border-white/20 overflow-hidden flex flex-col pointer-events-auto relative",
+                                "bg-transparent rounded-[2.5rem] shadow-[0_-20px_50px_-15px_rgba(0,0,0,0.3)] border border-white/20 overflow-hidden flex flex-col pointer-events-auto relative",
                                 "max-h-[70dvh]"
                             )}>
                             {/* Decorative Background Glow */}
@@ -684,7 +684,7 @@ export default function MobilePurchase() {
             <AnimatePresence>
                 {qtyModalProduct && (
                     <Portal>
-                        <div className="fixed inset-0 z-[500000] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm android-webview">
+                        <div className="fixed inset-0 z-[500000] flex items-center justify-center p-4 bg-slate-950/70 android-webview">
                             <m.div
                                 initial={{ opacity: 0, scale: 0.95, y: 10 }}
                                 animate={{ opacity: 1, scale: 1, y: 0 }}

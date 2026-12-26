@@ -668,7 +668,7 @@ const BarcodeGenerator = () => {
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: -20, scale: 0.9 }}
                         className={cn(
-                            "fixed top-4 left-1/2 -translate-x-1/2 z-[9999] px-5 py-3 rounded-2xl shadow-xl flex items-center gap-3 font-bold text-sm backdrop-blur-md border border-white/20",
+                            "fixed top-4 left-1/2 -translate-x-1/2 z-[9999] px-5 py-3 rounded-2xl shadow-xl flex items-center gap-3 font-bold text-sm border border-white/20",
                             toast.type === 'error' ? "bg-rose-500/90 text-white" : 
                             toast.type === 'info' ? "bg-blue-600/90 text-white" : "bg-emerald-600/90 text-white"
                         )}
@@ -791,7 +791,7 @@ const BarcodeGenerator = () => {
                 <div className="flex-1 flex gap-6 min-h-0">
                     
                     {/* Left Panel: Search and Add Products */}
-                    <div className="w-1/3 flex flex-col bg-white/20 dark:bg-black/20 backdrop-blur-xl rounded-3xl border border-white/20 dark:border-white/5 overflow-hidden shadow-sm">
+                    <div className="w-1/3 flex flex-col bg-white/20 dark:bg-black/20 rounded-3xl border border-white/20 dark:border-white/5 overflow-hidden shadow-sm">
                         <div className="p-4 border-b border-white/20 dark:border-white/5 space-y-3 shrink-0">
                             <div className="relative">
                                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" size={18} />
@@ -999,7 +999,7 @@ const BarcodeGenerator = () => {
                     </div>
 
                     {/* Right Panel: Print Queue & Settings tabs */}
-                    <div className="w-2/3 bg-white/20 dark:bg-black/20 backdrop-blur-xl rounded-3xl border border-white/20 dark:border-white/5 overflow-hidden flex flex-col shadow-sm">
+                    <div className="w-2/3 bg-white/20 dark:bg-black/20 rounded-3xl border border-white/20 dark:border-white/5 overflow-hidden flex flex-col shadow-sm">
                         
                         {/* Tab Switcher */}
                         <div className="flex border-b border-white/20 dark:border-white/5 bg-white/10 dark:bg-slate-900/10 p-2 gap-2 shrink-0">
@@ -1102,7 +1102,7 @@ const BarcodeGenerator = () => {
                                                     animate={{ opacity: 1, y: 0 }}
                                                     exit={{ opacity: 0, scale: 0.96 }}
                                                     key={`${item.product.id}-${item.comboQty || 1}-${index}`} 
-                                                    className="flex flex-col md:flex-row items-center gap-4 p-4 rounded-2xl border border-white/30 dark:border-white/5 bg-white/40 dark:bg-slate-900/20 backdrop-blur-sm shadow-sm"
+                                                    className="flex flex-col md:flex-row items-center gap-4 p-4 rounded-2xl border border-white/30 dark:border-white/5 bg-white/40 dark:bg-slate-900/20 shadow-sm"
                                                 >
                                                     {/* Visual Preview */}
                                                     <div className="w-48 bg-white p-2 rounded-xl flex justify-center border border-slate-200/60 shadow-sm shrink-0">
@@ -1601,7 +1601,7 @@ const BarcodeGenerator = () => {
                                         </div>
                                         
                                         {/* Right Side: Settings & Configuration Controls */}
-                                        <div className="w-full lg:w-[350px] bg-white/40 dark:bg-slate-900/40 backdrop-blur-md rounded-2xl border border-white/30 dark:border-white/5 p-4 flex flex-col justify-start gap-4 overflow-y-auto max-h-[580px] custom-scrollbar shrink-0 shadow-sm">
+                                        <div className="w-full lg:w-[350px] bg-white/40 dark:bg-slate-900/40 rounded-2xl border border-white/30 dark:border-white/5 p-4 flex flex-col justify-start gap-4 overflow-y-auto max-h-[580px] custom-scrollbar shrink-0 shadow-sm">
                                             {/* Template Manager */}
                                             <div className="space-y-3 bg-slate-50 dark:bg-slate-950/30 p-3 rounded-xl border border-slate-200/50 dark:border-slate-800/40">
                                                 <h4 className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider flex justify-between items-center">

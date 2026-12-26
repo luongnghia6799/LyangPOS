@@ -180,7 +180,6 @@ export function createGlassTooltip({
                 min-width:210px;
                 max-width:320px;
                 background:${bg};
-                ${isFlat ? '' : 'backdrop-filter:blur(16px) saturate(160%);-webkit-backdrop-filter:blur(16px) saturate(160%);'}
                 border:1px solid ${border};
                 border-radius:${isFlat ? '6px' : '16px'};
                 box-shadow:${shadow};

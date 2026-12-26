@@ -1052,7 +1052,7 @@ export default function IngredientCatalogTab({ products = [], onUpdate, onToast,
                                 initial={{ opacity: 0 }}
                                 animate={{ opacity: 1 }}
                                 exit={{ opacity: 0 }}
-                                className="fixed inset-0 bg-stone-900/60 dark:bg-black/75 backdrop-blur-xs"
+                                className="fixed inset-0 bg-stone-900/60 dark:bg-black/75 "
                                 onClick={() => {
                                     if (!batchRunning) setShowBatchModal(false);
                                 }}

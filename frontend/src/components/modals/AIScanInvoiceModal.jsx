@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion as m, AnimatePresence } from 'framer-motion';
 import {
   Bot,
@@ -10,11 +10,16 @@ import {
   LoaderCircle,
   Trash2,
   ClipboardPaste,
-  Upload
+  Upload,
+  RotateCw,
+  ZoomIn,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 import Portal from '@/components/widgets/Portal';
 import { cn } from '@/lib/utils';
 import { useCardGlassStyle, useGlassTheme } from '@/utils/cardGlassStyle';
+import { compressImageFileToDataUrl, rotateImageDataUrl } from '@/utils/imageCompress';
 
 /**
  * Theme-aware, lightweight AIScanInvoiceModal using Gemini AI OCR
@@ -42,35 +47,84 @@ const AIScanInvoiceModal = React.memo(function AIScanInvoiceModal({
           : (typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
               ? 'rgba(14, 22, 16, 0.84)'
               : 'rgba(255, 255, 255, 0.84)'),
-        backdropFilter: rawGlass.backdropFilter || 'blur(18px)',
-        WebkitBackdropFilter: rawGlass.WebkitBackdropFilter || 'blur(18px)',
+        backdropFilter: 'none',
+        WebkitBackdropFilter: 'none',
       }
     : {};
+
+  const [lightboxIdx, setLightboxIdx] = useState(null);
+  const [rotatingIdx, setRotatingIdx] = useState(null);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setLightboxIdx(null);
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (lightboxIdx !== null && lightboxIdx >= previewImages.length) {
+      setLightboxIdx(previewImages.length > 0 ? previewImages.length - 1 : null);
+    }
+  }, [previewImages.length, lightboxIdx]);
+
+  const handleRotateImage = async (idx, e) => {
+    e?.stopPropagation?.();
+    if (rotatingIdx !== null || !previewImages[idx]) return;
+    setRotatingIdx(idx);
+    try {
+      const rotated = await rotateImageDataUrl(previewImages[idx], 90);
+      onSetPreviewImages(prev => prev.map((img, i) => (i === idx ? rotated : img)));
+    } finally {
+      setRotatingIdx(null);
+    }
+  };
 
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
-        onClose?.();
+        if (lightboxIdx !== null) {
+          setLightboxIdx(null);
+        } else {
+          onClose?.();
+        }
+        return;
+      }
+      if (lightboxIdx !== null) {
+        if (e.key === 'ArrowLeft' && previewImages.length > 1) {
+          e.preventDefault();
+          setLightboxIdx(prev => (prev - 1 + previewImages.length) % previewImages.length);
+        } else if (e.key === 'ArrowRight' && previewImages.length > 1) {
+          e.preventDefault();
+          setLightboxIdx(prev => (prev + 1) % previewImages.length);
+        }
+        return;
+      }
+      if (
+        e.key === 'Enter' &&
+        previewImages.length > 0 &&
+        !isScanning &&
+        (settings?.gemini_api_key || apiKeyInput)
+      ) {
+        const tag = e.target?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON') return;
+        e.preventDefault();
+        onStartScan?.();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, lightboxIdx, previewImages.length, isScanning, settings?.gemini_api_key, apiKeyInput, onStartScan]);
 
   const handleDrop = (e) => {
     e.preventDefault();
     if (e.dataTransfer?.files?.length) {
       const imgFiles = Array.from(e.dataTransfer.files).filter(s => s.type.startsWith('image/'));
       if (imgFiles.length > 0) {
-        const promises = imgFiles.map(s => new Promise(resolve => {
-          const reader = new FileReader();
-          reader.onloadend = () => resolve(reader.result);
-          reader.readAsDataURL(s);
-        }));
+        const promises = imgFiles.map(s => compressImageFileToDataUrl(s));
         Promise.all(promises).then(results => {
-          onSetPreviewImages(prev => [...prev, ...results]);
+          onSetPreviewImages(prev => [...prev, ...results.filter(Boolean)]);
           if (notify) notify({ message: `Đã thêm ${imgFiles.length} ảnh thả vào!`, type: 'success' });
         });
       }
@@ -162,12 +216,31 @@ const AIScanInvoiceModal = React.memo(function AIScanInvoiceModal({
                         {previewImages.map((src, idx) => (
                           <div
                             key={idx}
-                            className="relative aspect-square rounded-2xl overflow-hidden border border-black/[0.08] dark:border-white/12 group/thumb"
+                            onClick={() => setLightboxIdx(idx)}
+                            className="relative aspect-square rounded-2xl overflow-hidden border border-black/[0.08] dark:border-white/12 group/thumb cursor-zoom-in"
+                            title="Nhấn để phóng to xem trước"
                           >
-                            <img src={src} alt={`Preview ${idx + 1}`} className="w-full h-full object-cover" />
+                            <img src={src} alt={`Preview ${idx + 1}`} className="w-full h-full object-cover transition-transform duration-200 group-hover/thumb:scale-105" />
+                            <div className="absolute inset-0 bg-black/0 group-hover/thumb:bg-black/20 transition-colors pointer-events-none flex items-center justify-center">
+                              <span className="w-7 h-7 rounded-full bg-black/55 text-white flex items-center justify-center opacity-0 group-hover/thumb:opacity-100 transition-opacity">
+                                <ZoomIn size={13} />
+                              </span>
+                            </div>
                             <button
                               type="button"
-                              onClick={() => onSetPreviewImages(prev => prev.filter((_, n) => n !== idx))}
+                              onClick={(e) => handleRotateImage(idx, e)}
+                              disabled={rotatingIdx === idx}
+                              className="absolute top-1.5 left-1.5 w-6 h-6 bg-black/65 hover:bg-primary text-white rounded-full flex items-center justify-center transition-opacity opacity-0 group-hover/thumb:opacity-100 cursor-pointer shadow-sm"
+                              title="Xoay ảnh 90°"
+                            >
+                              <RotateCw size={11} strokeWidth={2.8} className={rotatingIdx === idx ? 'animate-spin' : ''} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onSetPreviewImages(prev => prev.filter((_, n) => n !== idx));
+                              }}
                               className="absolute top-1.5 right-1.5 w-6 h-6 bg-rose-500 hover:bg-rose-600 text-white rounded-full flex items-center justify-center transition-opacity opacity-0 group-hover/thumb:opacity-100 cursor-pointer shadow-sm"
                               title="Xóa ảnh này"
                             >
@@ -250,12 +323,85 @@ const AIScanInvoiceModal = React.memo(function AIScanInvoiceModal({
                       <>
                         <Sparkles size={15} className="text-white" />
                         <span>Bắt đầu quét & thêm vào giỏ</span>
+                        <kbd className="ml-1 px-1.5 py-0.5 rounded-md bg-white/20 text-[9.5px] font-bold tracking-normal">Enter</kbd>
                       </>
                     )}
                   </button>
                 )}
               </div>
             </m.div>
+
+            {/* Lightbox full-size image preview */}
+            <AnimatePresence>
+              {lightboxIdx !== null && previewImages[lightboxIdx] && (
+                <m.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.14 }}
+                  onClick={() => setLightboxIdx(null)}
+                  className="fixed inset-0 z-[500010] bg-black/80 flex flex-col items-center justify-center p-4"
+                >
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    className="relative max-w-[92vw] max-h-[86vh] flex flex-col items-center gap-3"
+                  >
+                    <div className="flex items-center gap-2 bg-black/60 text-white px-3 py-1.5 rounded-full border border-white/15 ">
+                      <span className="text-xs font-bold px-1">
+                        Ảnh {lightboxIdx + 1} / {previewImages.length}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={(e) => handleRotateImage(lightboxIdx, e)}
+                        disabled={rotatingIdx === lightboxIdx}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/15 hover:bg-primary text-xs font-bold transition-colors cursor-pointer"
+                      >
+                        <RotateCw size={12} className={rotatingIdx === lightboxIdx ? 'animate-spin' : ''} />
+                        Xoay 90°
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setLightboxIdx(null)}
+                        className="w-6 h-6 rounded-full bg-white/15 hover:bg-rose-500 flex items-center justify-center transition-colors cursor-pointer"
+                        title="Đóng (Esc)"
+                      >
+                        <X size={13} strokeWidth={2.8} />
+                      </button>
+                    </div>
+
+                    <div className="relative flex items-center justify-center">
+                      {previewImages.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => setLightboxIdx((lightboxIdx - 1 + previewImages.length) % previewImages.length)}
+                          className="absolute -left-12 w-9 h-9 rounded-full bg-black/60 hover:bg-black/85 text-white border border-white/20 flex items-center justify-center cursor-pointer"
+                          title="Ảnh trước"
+                        >
+                          <ChevronLeft size={18} />
+                        </button>
+                      )}
+
+                      <img
+                        src={previewImages[lightboxIdx]}
+                        alt={`Zoom ${lightboxIdx + 1}`}
+                        className="max-w-[85vw] max-h-[78vh] object-contain rounded-2xl shadow-2xl border border-white/15 bg-white"
+                      />
+
+                      {previewImages.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => setLightboxIdx((lightboxIdx + 1) % previewImages.length)}
+                          className="absolute -right-12 w-9 h-9 rounded-full bg-black/60 hover:bg-black/85 text-white border border-white/20 flex items-center justify-center cursor-pointer"
+                          title="Ảnh sau"
+                        >
+                          <ChevronRight size={18} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </m.div>
+              )}
+            </AnimatePresence>
           </div>
         )}
       </AnimatePresence>

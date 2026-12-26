@@ -1141,7 +1141,7 @@ const SpotlightStudio = React.memo(function SpotlightStudio({
             >
                 <form
                     onSubmit={(e) => { e.preventDefault(); handleSend(); }}
-                    className="ai-spotlight-box relative w-full rounded-2xl bg-white/70 dark:bg-slate-900/65 backdrop-blur-xl border border-primary/15 dark:border-white/15 shadow-lg p-3 sm:p-4 transition-colors focus-within:border-primary/50"
+                    className="ai-spotlight-box relative w-full rounded-2xl bg-white/70 dark:bg-slate-900/65 border border-primary/15 dark:border-white/15 shadow-lg p-3 sm:p-4 transition-colors focus-within:border-primary/50"
                 >
                     {/* Selected Images Carousel inside Spotlight */}
                     {selectedImages.length > 0 && (
@@ -1233,7 +1233,7 @@ const SpotlightStudio = React.memo(function SpotlightStudio({
                                 type="button"
                                 onClick={onUploadClick}
                                 title="Tải ảnh hoặc nhấn Ctrl+V để dán ảnh trực tiếp"
-                                className="shrink-0 px-2.5 sm:px-3 py-1.5 rounded-xl bg-white/45 hover:bg-white/70 dark:bg-white/10 dark:hover:bg-white/20 text-stone-700 dark:text-stone-200 border border-white/50 dark:border-white/10 text-xs font-bold flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer shadow-2xs whitespace-nowrap backdrop-blur-xs"
+                                className="shrink-0 px-2.5 sm:px-3 py-1.5 rounded-xl bg-white/45 hover:bg-white/70 dark:bg-white/10 dark:hover:bg-white/20 text-stone-700 dark:text-stone-200 border border-white/50 dark:border-white/10 text-xs font-bold flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer shadow-2xs whitespace-nowrap "
                             >
                                 <Camera size={14} className="text-teal-600 dark:text-teal-400 shrink-0" />
                                 <span className="hidden sm:inline">Dán / Chụp ảnh</span>
@@ -1764,8 +1764,8 @@ const CockpitLeftPanel = React.memo(function CockpitLeftPanel({
     const asideStyle = isTransparentBg
         ? {
             backgroundColor: isDark ? 'rgba(12, 24, 18, 0.45)' : 'rgba(255, 255, 255, 0.35)',
-            backdropFilter: 'blur(24px)',
-            WebkitBackdropFilter: 'blur(24px)'
+            backdropFilter: 'none',
+            WebkitBackdropFilter: 'none'
         }
         : {
             backgroundColor: isDark
@@ -1776,7 +1776,7 @@ const CockpitLeftPanel = React.memo(function CockpitLeftPanel({
     return (
         <aside
             style={asideStyle}
-            className="ai-cockpit-panel hidden xl:flex w-72 2xl:w-80 flex-col shrink-0 rounded-2xl border border-primary/15 dark:border-white/10 shadow-sm my-2 sm:my-2.5 ml-2.5 sm:ml-3 mr-1 sm:mr-1.5 overflow-hidden z-10 select-none transition-colors backdrop-blur-xl"
+            className="ai-cockpit-panel hidden xl:flex w-72 2xl:w-80 flex-col shrink-0 rounded-2xl border border-primary/15 dark:border-white/10 shadow-sm my-2 sm:my-2.5 ml-2.5 sm:ml-3 mr-1 sm:mr-1.5 overflow-hidden z-10 select-none transition-colors "
         >
             {/* Header */}
             <div className="p-3.5 border-b border-black/[0.06] dark:border-white/[0.08] shrink-0 bg-transparent">
@@ -1805,7 +1805,7 @@ const CockpitLeftPanel = React.memo(function CockpitLeftPanel({
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="Tìm hoạt chất, tên thuốc trong kho..."
-                        className="w-full pl-8 pr-7 py-1.5 rounded-xl text-xs bg-white/40 hover:bg-white/60 focus:bg-white/70 dark:bg-black/25 dark:hover:bg-black/40 text-stone-900 dark:text-white placeholder-stone-500 dark:placeholder-stone-400 border border-white/50 dark:border-white/10 outline-none focus:border-emerald-500/60 shadow-2xs transition-all backdrop-blur-xs"
+                        className="w-full pl-8 pr-7 py-1.5 rounded-xl text-xs bg-white/40 hover:bg-white/60 focus:bg-white/70 dark:bg-black/25 dark:hover:bg-black/40 text-stone-900 dark:text-white placeholder-stone-500 dark:placeholder-stone-400 border border-white/50 dark:border-white/10 outline-none focus:border-emerald-500/60 shadow-2xs transition-all "
                     />
                     {searchQuery && (
                         <button
@@ -1861,7 +1861,7 @@ const CockpitLeftPanel = React.memo(function CockpitLeftPanel({
                                     onSelectActive(`Tư vấn chi tiết về hoạt chất / thuốc ${item.tradeName || item.name} (Hoạt chất: ${item.name}): cơ chế tác động, liều lượng chuẩn cho phuy 200L & bình 25L, thời điểm phun xịt và cách phối trộn hiệu quả nhất?`);
                                 }}
                                 className={cn(
-                                    "group p-2.5 rounded-2xl border transition-all cursor-pointer relative overflow-hidden backdrop-blur-md",
+                                    "group p-2.5 rounded-2xl border transition-all cursor-pointer relative overflow-hidden ",
                                     isTransparentBg
                                         ? "bg-white/40 hover:bg-white/65 dark:bg-black/30 dark:hover:bg-black/50 border-white/50 dark:border-white/10"
                                         : "bg-white/80 hover:bg-white dark:bg-white/[0.06] dark:hover:bg-white/[0.1] border-black/[0.06] dark:border-white/10",
@@ -1952,8 +1952,8 @@ const CockpitRightPanel = React.memo(function CockpitRightPanel({
     const asideStyle = isTransparentBg
         ? {
             backgroundColor: isDark ? 'rgba(12, 24, 18, 0.45)' : 'rgba(255, 255, 255, 0.35)',
-            backdropFilter: 'blur(24px)',
-            WebkitBackdropFilter: 'blur(24px)'
+            backdropFilter: 'none',
+            WebkitBackdropFilter: 'none'
         }
         : {
             backgroundColor: isDark
@@ -1962,7 +1962,7 @@ const CockpitRightPanel = React.memo(function CockpitRightPanel({
         };
 
     const cardClass = cn(
-        "p-3.5 rounded-3xl border transition-all duration-200 shadow-sm backdrop-blur-md",
+        "p-3.5 rounded-3xl border transition-all duration-200 shadow-sm ",
         isTransparentBg
             ? "bg-white/40 hover:bg-white/60 dark:bg-black/30 dark:hover:bg-black/50 border-white/50 dark:border-white/10"
             : "bg-white/90 hover:bg-white dark:bg-white/[0.07] dark:hover:bg-white/[0.11] border-stone-200/80 dark:border-white/10"
@@ -1971,7 +1971,7 @@ const CockpitRightPanel = React.memo(function CockpitRightPanel({
     return (
         <aside
             style={asideStyle}
-            className="ai-cockpit-panel hidden xl:flex w-72 2xl:w-80 flex-col shrink-0 rounded-2xl border border-primary/15 dark:border-white/10 shadow-sm my-2 sm:my-2.5 mr-2.5 sm:mr-3 ml-1 sm:ml-1.5 overflow-hidden z-10 select-none transition-colors backdrop-blur-xl"
+            className="ai-cockpit-panel hidden xl:flex w-72 2xl:w-80 flex-col shrink-0 rounded-2xl border border-primary/15 dark:border-white/10 shadow-sm my-2 sm:my-2.5 mr-2.5 sm:mr-3 ml-1 sm:ml-1.5 overflow-hidden z-10 select-none transition-colors "
         >
             {/* Header Cẩm Nang Dược Học */}
             <div className="p-3.5 border-b border-black/[0.06] dark:border-white/[0.08] shrink-0 bg-transparent">
@@ -2186,7 +2186,7 @@ const CockpitRightPanel = React.memo(function CockpitRightPanel({
                         {/* 500ml */}
                         <div
                             onClick={() => !isLoading && onQuickAsk("Hướng dẫn chia liều chai thuốc 500ml (liều chuẩn 2 phuy 400L) ra từng bình 25L sao cho chuẩn nhất?")}
-                            className="p-2 rounded-2xl bg-white/40 dark:bg-white/[0.04] hover:bg-white/60 dark:hover:bg-sky-500/10 border border-white/50 hover:border-sky-500/30 dark:border-white/[0.07] flex items-center justify-between gap-2 transition-all shadow-2xs group cursor-pointer active:scale-[0.98] backdrop-blur-xs"
+                            className="p-2 rounded-2xl bg-white/40 dark:bg-white/[0.04] hover:bg-white/60 dark:hover:bg-sky-500/10 border border-white/50 hover:border-sky-500/30 dark:border-white/[0.07] flex items-center justify-between gap-2 transition-all shadow-2xs group cursor-pointer active:scale-[0.98] "
                             title="Nhấp để hỏi AI tính toán chai 500ml"
                         >
                             <div className="min-w-0">
@@ -2210,7 +2210,7 @@ const CockpitRightPanel = React.memo(function CockpitRightPanel({
                         {/* 240ml */}
                         <div
                             onClick={() => !isLoading && onQuickAsk("Hướng dẫn đong chai thuốc 240ml (liều chuẩn 1 phuy 200L) bằng nắp chai sang từng bình 25L?")}
-                            className="p-2 rounded-2xl bg-white/40 dark:bg-white/[0.04] hover:bg-white/60 dark:hover:bg-sky-500/10 border border-white/50 hover:border-sky-500/30 dark:border-white/[0.07] flex items-center justify-between gap-2 transition-all shadow-2xs group cursor-pointer active:scale-[0.98] backdrop-blur-xs"
+                            className="p-2 rounded-2xl bg-white/40 dark:bg-white/[0.04] hover:bg-white/60 dark:hover:bg-sky-500/10 border border-white/50 hover:border-sky-500/30 dark:border-white/[0.07] flex items-center justify-between gap-2 transition-all shadow-2xs group cursor-pointer active:scale-[0.98] "
                             title="Nhấp để hỏi AI tính toán chai 240ml"
                         >
                             <div className="min-w-0">
@@ -2234,7 +2234,7 @@ const CockpitRightPanel = React.memo(function CockpitRightPanel({
                         {/* Gói 100g */}
                         <div
                             onClick={() => !isLoading && onQuickAsk("Hướng dẫn cách chia gói thuốc bột 100g (liều chuẩn 1 phuy 200L) bằng muỗng canh sang từng bình 25L?")}
-                            className="p-2 rounded-2xl bg-white/40 dark:bg-white/[0.04] hover:bg-white/60 dark:hover:bg-sky-500/10 border border-white/50 hover:border-sky-500/30 dark:border-white/[0.07] flex items-center justify-between gap-2 transition-all shadow-2xs group cursor-pointer active:scale-[0.98] backdrop-blur-xs"
+                            className="p-2 rounded-2xl bg-white/40 dark:bg-white/[0.04] hover:bg-white/60 dark:hover:bg-sky-500/10 border border-white/50 hover:border-sky-500/30 dark:border-white/[0.07] flex items-center justify-between gap-2 transition-all shadow-2xs group cursor-pointer active:scale-[0.98] "
                             title="Nhấp để hỏi AI tính toán gói 100g"
                         >
                             <div className="min-w-0">
@@ -2258,7 +2258,7 @@ const CockpitRightPanel = React.memo(function CockpitRightPanel({
                         {/* Gói 50g */}
                         <div
                             onClick={() => !isLoading && onQuickAsk("Hướng dẫn chia gói thuốc 50g (liều chuẩn 1 phuy 200L) sang 8 bình 25L chính xác không bị quá liều?")}
-                            className="p-2 rounded-2xl bg-white/40 dark:bg-white/[0.04] hover:bg-white/60 dark:hover:bg-sky-500/10 border border-white/50 hover:border-sky-500/30 dark:border-white/[0.07] flex items-center justify-between gap-2 transition-all shadow-2xs group cursor-pointer active:scale-[0.98] backdrop-blur-xs"
+                            className="p-2 rounded-2xl bg-white/40 dark:bg-white/[0.04] hover:bg-white/60 dark:hover:bg-sky-500/10 border border-white/50 hover:border-sky-500/30 dark:border-white/[0.07] flex items-center justify-between gap-2 transition-all shadow-2xs group cursor-pointer active:scale-[0.98] "
                             title="Nhấp để hỏi AI tính toán gói 50g"
                         >
                             <div className="min-w-0">
@@ -2314,7 +2314,7 @@ const CockpitRightPanel = React.memo(function CockpitRightPanel({
                     <div className="space-y-1.5 text-[10px]">
                         <div
                             onClick={() => !isLoading && onQuickAsk("Vì sao gốc Đồng không được pha chung với thuốc nhũ dầu EC hoặc phân bón chứa Lân hữu cơ?")}
-                            className="p-2 rounded-2xl bg-white/40 dark:bg-white/[0.04] hover:bg-white/60 border border-rose-500/20 hover:border-rose-500/40 flex items-start gap-2 transition-all cursor-pointer shadow-2xs group backdrop-blur-xs"
+                            className="p-2 rounded-2xl bg-white/40 dark:bg-white/[0.04] hover:bg-white/60 border border-rose-500/20 hover:border-rose-500/40 flex items-start gap-2 transition-all cursor-pointer shadow-2xs group "
                         >
                             <span className="w-4 h-4 rounded-full bg-rose-500 text-white font-black text-[9px] flex items-center justify-center shrink-0 mt-0.5">✕</span>
                             <div className="min-w-0 flex-1 leading-snug">
@@ -2325,7 +2325,7 @@ const CockpitRightPanel = React.memo(function CockpitRightPanel({
 
                         <div
                             onClick={() => !isLoading && onQuickAsk("Vì sao thuốc có tính kiềm cao như Vôi, Bordeaux không được pha chung với vi sinh Trichoderma hay Bacillus?")}
-                            className="p-2 rounded-2xl bg-white/40 dark:bg-white/[0.04] hover:bg-white/60 border border-rose-500/20 hover:border-rose-500/40 flex items-start gap-2 transition-all cursor-pointer shadow-2xs group backdrop-blur-xs"
+                            className="p-2 rounded-2xl bg-white/40 dark:bg-white/[0.04] hover:bg-white/60 border border-rose-500/20 hover:border-rose-500/40 flex items-start gap-2 transition-all cursor-pointer shadow-2xs group "
                         >
                             <span className="w-4 h-4 rounded-full bg-rose-500 text-white font-black text-[9px] flex items-center justify-center shrink-0 mt-0.5">✕</span>
                             <div className="min-w-0 flex-1 leading-snug">
@@ -2336,7 +2336,7 @@ const CockpitRightPanel = React.memo(function CockpitRightPanel({
 
                         <div
                             onClick={() => !isLoading && onQuickAsk("Vì sao Canxi Bo đậm đặc không nên pha chung với phân Lân hoặc Lưu huỳnh vì tạo thạch cao?")}
-                            className="p-2 rounded-2xl bg-white/40 dark:bg-white/[0.04] hover:bg-white/60 border border-rose-500/20 hover:border-rose-500/40 flex items-start gap-2 transition-all cursor-pointer shadow-2xs group backdrop-blur-xs"
+                            className="p-2 rounded-2xl bg-white/40 dark:bg-white/[0.04] hover:bg-white/60 border border-rose-500/20 hover:border-rose-500/40 flex items-start gap-2 transition-all cursor-pointer shadow-2xs group "
                         >
                             <span className="w-4 h-4 rounded-full bg-rose-500 text-white font-black text-[9px] flex items-center justify-center shrink-0 mt-0.5">✕</span>
                             <div className="min-w-0 flex-1 leading-snug">
@@ -2467,7 +2467,7 @@ const ChatMessageBubble = React.memo(function ChatMessageBubble({
             <div
                 className={`relative select-text ${msg.role === 'user'
                         ? 'ai-user-bubble max-w-[85%] rounded-2xl rounded-br-xs px-4 py-2.5 sm:px-4.5 sm:py-3 text-white bg-primary shadow-sm border border-primary/30'
-                        : 'ai-model-bubble max-w-[88%] bg-white/85 dark:bg-[#0c1a14]/90 backdrop-blur-xl border border-primary/18 dark:border-emerald-500/25 rounded-2xl rounded-tl-md p-4 sm:p-5 shadow-sm text-stone-800 dark:text-stone-100 overflow-hidden'
+                        : 'ai-model-bubble max-w-[88%] bg-white/85 dark:bg-[#0c1a14]/90 border border-primary/18 dark:border-emerald-500/25 rounded-2xl rounded-tl-md p-4 sm:p-5 shadow-sm text-stone-800 dark:text-stone-100 overflow-hidden'
                     }`}
             >
                 {/* Model hardware top shine / light ray */}
@@ -4770,7 +4770,7 @@ Nếu không có sản phẩm phù hợp trong kho, xuất:
 
                         {/* Drag & Drop Visual Overlay */}
                         {isDraggingImage && (
-                            <div className="absolute inset-0 z-[200] bg-emerald-950/85 backdrop-blur-md border-3 border-dashed border-emerald-400 rounded-3xl flex flex-col items-center justify-center p-6 text-white text-center pointer-events-none transition-all">
+                            <div className="absolute inset-0 z-[200] bg-emerald-950/85 border-3 border-dashed border-emerald-400 rounded-3xl flex flex-col items-center justify-center p-6 text-white text-center pointer-events-none transition-all">
                                 <div className="w-16 h-16 rounded-2xl bg-emerald-500/20 border border-emerald-400/50 flex items-center justify-center text-emerald-300 mb-3 shadow-lg shadow-emerald-500/20">
                                     <ImageIcon size={32} />
                                 </div>
@@ -5306,7 +5306,7 @@ Nếu không có sản phẩm phù hợp trong kho, xuất:
                                                             </div>
 
                                                             {/* Loading Bubble Card with Wave Dots & Shimmer Beam */}
-                                                            <div className="relative overflow-hidden bg-white/85 dark:bg-[#0c1a14]/90 backdrop-blur-2xl border border-emerald-500/25 dark:border-emerald-500/30 rounded-3xl rounded-tl-md sm:rounded-3xl sm:rounded-tl-lg p-3.5 sm:p-4 shadow-[0_10px_30px_rgba(0,0,0,0.06),0_1px_3px_rgba(16,185,129,0.08)] dark:shadow-[0_14px_40px_rgba(0,0,0,0.5),0_0_20px_rgba(16,185,129,0.08)] flex flex-col gap-2 max-w-[85%]">
+                                                            <div className="relative overflow-hidden bg-white/85 dark:bg-[#0c1a14]/90 border border-emerald-500/25 dark:border-emerald-500/30 rounded-3xl rounded-tl-md sm:rounded-3xl sm:rounded-tl-lg p-3.5 sm:p-4 shadow-[0_10px_30px_rgba(0,0,0,0.06),0_1px_3px_rgba(16,185,129,0.08)] dark:shadow-[0_14px_40px_rgba(0,0,0,0.5),0_0_20px_rgba(16,185,129,0.08)] flex flex-col gap-2 max-w-[85%]">
                                                                 {/* Top shine line */}
                                                                 <div className="absolute inset-x-6 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-emerald-400/50 dark:via-emerald-400/30 to-transparent pointer-events-none rounded-t-full" />
 
@@ -5408,7 +5408,7 @@ Nếu không có sản phẩm phù hợp trong kho, xuất:
                                                             type="button"
                                                             onClick={() => fileInputRef.current?.click()}
                                                             title="Tải ảnh hoặc nhấn Ctrl+V để dán ảnh trực tiếp"
-                                                            className="p-2.5 sm:p-3 rounded-2xl active:scale-95 transition-all shrink-0 cursor-pointer flex items-center justify-center shadow-2xs bg-white/45 hover:bg-white/70 dark:bg-white/[0.08] dark:hover:bg-white/15 text-stone-700 dark:text-stone-200 border border-white/50 dark:border-white/15 backdrop-blur-xs"
+                                                            className="p-2.5 sm:p-3 rounded-2xl active:scale-95 transition-all shrink-0 cursor-pointer flex items-center justify-center shadow-2xs bg-white/45 hover:bg-white/70 dark:bg-white/[0.08] dark:hover:bg-white/15 text-stone-700 dark:text-stone-200 border border-white/50 dark:border-white/15 "
                                                         >
                                                             <Camera size={18} />
                                                         </button>
@@ -5443,7 +5443,7 @@ Nếu không có sản phẩm phù hợp trong kho, xuất:
                                                                     fontSize: `${Math.max(12.5, Math.min(15, fontSize))}px`
                                                                 }}
                                                                 className={cn(
-                                                                    "ai-dock-input w-full pl-3.5 sm:pl-4 !pr-10 sm:!pr-11 py-2.5 sm:py-3 placeholder-stone-400 dark:placeholder-stone-500 rounded-2xl font-medium outline-none transition-colors shadow-2xs caret-primary dark:caret-emerald-400 bg-white/65 hover:bg-white/80 focus:bg-white/90 dark:bg-slate-900/60 dark:hover:bg-slate-900/75 dark:focus:bg-slate-900/85 backdrop-blur-xl border border-primary/15 dark:border-white/15 focus:border-primary/50 dark:focus:border-emerald-400/50",
+                                                                    "ai-dock-input w-full pl-3.5 sm:pl-4 !pr-10 sm:!pr-11 py-2.5 sm:py-3 placeholder-stone-400 dark:placeholder-stone-500 rounded-2xl font-medium outline-none transition-colors shadow-2xs caret-primary dark:caret-emerald-400 bg-white/65 hover:bg-white/80 focus:bg-white/90 dark:bg-slate-900/60 dark:hover:bg-slate-900/75 dark:focus:bg-slate-900/85 border border-primary/15 dark:border-white/15 focus:border-primary/50 dark:focus:border-emerald-400/50",
                                                                     input ? "!text-transparent" : "!text-stone-900 dark:!text-white"
                                                                 )}
                                                             />

@@ -204,7 +204,7 @@ const ZenLandscapeBanner = memo(({ weather, currentTime, shopName, onToggleZen }
                     {/* Top Row: Shop Pill & Action Controls */}
                     <div className="flex items-start justify-between gap-3">
                         <div className="flex flex-wrap items-center gap-2">
-                            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/80 dark:bg-black/50 backdrop-blur-md border border-[#7D8B6E]/35 text-[#425435] dark:text-[#C5D4B6] text-[10.5px] font-black uppercase tracking-wider shadow-xs">
+                            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/80 dark:bg-black/50 border border-[#7D8B6E]/35 text-[#425435] dark:text-[#C5D4B6] text-[10.5px] font-black uppercase tracking-wider shadow-xs">
                                 <Leaf size={13} className="text-[#6D835A]" />
                                 <span>Zen Botanical</span>
                                 <span className="opacity-30">•</span>
@@ -212,7 +212,7 @@ const ZenLandscapeBanner = memo(({ weather, currentTime, shopName, onToggleZen }
                             </div>
 
                             {/* Weather pill */}
-                            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/70 dark:bg-black/40 backdrop-blur-md border border-[#E0D5C1] dark:border-[#384233] text-[#4E4436] dark:text-[#D5CCC0] text-[11px] font-semibold shadow-2xs">
+                            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/70 dark:bg-black/40 border border-[#E0D5C1] dark:border-[#384233] text-[#4E4436] dark:text-[#D5CCC0] text-[11px] font-semibold shadow-2xs">
                                 <Sun size={13} className="text-[#DE8C5A]" />
                                 <span>{weather?.temp ?? 28}°C</span>
                                 <span className="text-[10px] opacity-60">({weather?.city || 'Vụ mùa'})</span>
@@ -224,7 +224,7 @@ const ZenLandscapeBanner = memo(({ weather, currentTime, shopName, onToggleZen }
                             type="button"
                             onClick={onToggleZen}
                             title="Chuyển về giao diện gốc"
-                            className="w-8 h-8 rounded-full bg-white/85 hover:bg-white dark:bg-black/60 dark:hover:bg-black/80 backdrop-blur-md border border-[#7D8B6E]/40 text-[#4D603E] dark:text-[#C8D6B9] shadow-2xs hover:scale-110 active:scale-90 transition-all flex items-center justify-center cursor-pointer shrink-0"
+                            className="w-8 h-8 rounded-full bg-white/85 hover:bg-white dark:bg-black/60 dark:hover:bg-black/80 border border-[#7D8B6E]/40 text-[#4D603E] dark:text-[#C8D6B9] shadow-2xs hover:scale-110 active:scale-90 transition-all flex items-center justify-center cursor-pointer shrink-0"
                         >
                             <SlidersHorizontal size={14} />
                         </button>

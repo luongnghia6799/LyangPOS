@@ -365,7 +365,7 @@ export default function ProductEditModal({ product, isOpen, onClose, onSave, exi
                         <m.div
                             key="product-edit-backdrop"
                             {...BACKDROP_MOTION}
-                            className="fixed inset-0 bg-slate-950/50 backdrop-blur-[2px] transform-gpu"
+                            className="fixed inset-0 bg-slate-950/50 -[2px] transform-gpu"
                             style={BACKDROP_STYLE}
                             onClick={onClose}
                         />

@@ -53,7 +53,7 @@ const QuickDebtModal = ({ isOpen, onClose, partner, onSave, initialData = null }
             ...(modalGlassStyle.backgroundImage ? { backgroundImage: modalGlassStyle.backgroundImage } : {}),
             borderColor: modalGlassStyle.borderColor || (isDarkDoc ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)'),
             ...(modalGlassStyle.boxShadow ? { boxShadow: modalGlassStyle.boxShadow } : {}),
-            ...(modalGlassStyle.backdropFilter ? { backdropFilter: modalGlassStyle.backdropFilter, WebkitBackdropFilter: modalGlassStyle.WebkitBackdropFilter } : {}),
+            ...(modalGlassStyle.backdropFilter ? { backdropFilter: 'none' } : {}),
         }
         : { willChange: 'transform, opacity' };
 
@@ -233,7 +233,7 @@ const QuickDebtModal = ({ isOpen, onClose, partner, onSave, initialData = null }
                             key="quick-debt-backdrop"
                             {...SMART_BACKDROP_MOTION}
                             onClick={onClose}
-                            className="fixed inset-0 bg-slate-950/45 dark:bg-black/65 backdrop-blur-[5px] transform-gpu"
+                            className="fixed inset-0 bg-slate-950/45 dark:bg-black/65 -[5px] transform-gpu"
                         />
 
                         {/* Modal Card */}

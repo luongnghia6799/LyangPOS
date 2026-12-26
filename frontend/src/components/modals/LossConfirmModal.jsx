@@ -49,7 +49,7 @@ export default function LossConfirmModal({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
             onClick={onCancel}
-            className="fixed inset-0 z-[500000] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-[2px] overflow-y-auto android-webview"
+            className="fixed inset-0 z-[500000] flex items-center justify-center p-4 bg-slate-950/60 -[2px] overflow-y-auto android-webview"
           >
             <m.div
               initial={{ scale: 0.94, opacity: 0, y: 10 }}

@@ -41,8 +41,8 @@ export const PartnerInfoHoverCard = React.memo(({ partner, isVisible, position =
             boxShadow: rawGlass.boxShadow || (isDarkDoc
                 ? '0 20px 48px -14px rgba(0,0,0,0.75), inset 0 1px 0 rgba(255,255,255,0.1)'
                 : '0 18px 44px -14px rgba(15,23,42,0.16), 0 4px 14px -4px rgba(0,0,0,0.06), inset 0 1px 0 rgba(255,255,255,0.95)'),
-            backdropFilter: rawGlass.backdropFilter || 'blur(20px) saturate(160%)',
-            WebkitBackdropFilter: rawGlass.WebkitBackdropFilter || 'blur(20px) saturate(160%)',
+            backdropFilter: 'none',
+            WebkitBackdropFilter: 'none',
         }
         : undefined;
 

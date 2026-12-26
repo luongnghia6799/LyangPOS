@@ -169,7 +169,7 @@ function GlassPrintDropdown({
               className={cn(
                 'no-print rounded-2xl border overflow-hidden flex flex-col shadow-[0_20px_50px_-12px_rgba(0,0,0,0.38)]',
                 isGlassTheme
-                  ? 'bg-white/92 dark:bg-[#121a14]/92 backdrop-blur-2xl border-[#2d5016]/20 dark:border-emerald-400/20'
+                  ? 'bg-white/92 dark:bg-[#121a14]/92 border-[#2d5016]/20 dark:border-emerald-400/20'
                   : 'bg-[#fbf9f4] dark:bg-[#161b17] border-[#8b6f47]/30 dark:border-white/15'
               )}
               onClick={(e) => e.stopPropagation()}
@@ -816,7 +816,7 @@ export default function NativePrintModal() {
               {...BACKDROP_MOTION}
               style={BACKDROP_STYLE}
               onClick={() => !isPrinting && setIsOpen(false)}
-              className="fixed inset-0 bg-black/50 backdrop-blur-[5px] transform-gpu"
+              className="fixed inset-0 bg-black/50 -[5px] transform-gpu"
             />
 
             {/* Main Glass Print Modal */}

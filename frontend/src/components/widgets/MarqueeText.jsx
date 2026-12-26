@@ -88,11 +88,11 @@ export const MarqueeText = memo(({
       onContextMenu={onContextMenu}
       title={title !== undefined ? title : text}
       style={style}
-      className={`w-full overflow-hidden whitespace-nowrap relative select-none py-0.5 leading-normal ${className}`}
+      className={`w-full overflow-hidden whitespace-nowrap relative select-none flex items-center leading-normal ${className}`}
     >
       <span
         ref={textRef}
-        className={`inline-block whitespace-nowrap leading-normal truncate max-w-full ${
+        className={`block whitespace-nowrap leading-normal truncate max-w-full ${
           isCurrentlyActive ? 'is-active' : ''
         }`}
       >

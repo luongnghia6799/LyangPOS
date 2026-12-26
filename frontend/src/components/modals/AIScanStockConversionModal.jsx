@@ -22,6 +22,7 @@ import Portal from '@/components/widgets/Portal';
 import ProductAutocomplete from '../forms/ProductAutocomplete';
 import { formatNumber, cn, removeAccents } from '../../lib/utils';
 import { useCardGlassStyle, useGlassTheme } from '../../utils/cardGlassStyle';
+import { compressImageFileToDataUrl } from '../../utils/imageCompress';
 
 // Helper for fuzzy feature extraction
 const normalizeWord = (str) => {
@@ -214,13 +215,9 @@ export default function AIScanStockConversionModal({
             }
             if (imageFiles.length > 0) {
                 e.preventDefault();
-                const promises = imageFiles.map(file => new Promise(resolve => {
-                    const reader = new FileReader();
-                    reader.onloadend = () => resolve(reader.result);
-                    reader.readAsDataURL(file);
-                }));
+                const promises = imageFiles.map(file => compressImageFileToDataUrl(file));
                 Promise.all(promises).then(results => {
-                    setPreviewImages(prev => [...prev, ...results]);
+                    setPreviewImages(prev => [...prev, ...results.filter(Boolean)]);
                     showToast?.(`Đã dán ${imageFiles.length} ảnh từ Clipboard!`, 'success');
                 });
             }
@@ -233,13 +230,9 @@ export default function AIScanStockConversionModal({
     const handleFileChange = (e) => {
         const files = Array.from(e.target.files || []);
         if (files.length === 0) return;
-        const promises = files.map(file => new Promise(resolve => {
-            const reader = new FileReader();
-            reader.onloadend = () => resolve(reader.result);
-            reader.readAsDataURL(file);
-        }));
+        const promises = files.map(file => compressImageFileToDataUrl(file));
         Promise.all(promises).then(results => {
-            setPreviewImages(prev => [...prev, ...results]);
+            setPreviewImages(prev => [...prev, ...results.filter(Boolean)]);
         });
         e.target.value = '';
     };
@@ -249,13 +242,9 @@ export default function AIScanStockConversionModal({
         if (e.dataTransfer?.files?.length) {
             const imgFiles = Array.from(e.dataTransfer.files).filter(s => s.type.startsWith('image/'));
             if (imgFiles.length > 0) {
-                const promises = imgFiles.map(s => new Promise(resolve => {
-                    const reader = new FileReader();
-                    reader.onloadend = () => resolve(reader.result);
-                    reader.readAsDataURL(s);
-                }));
+                const promises = imgFiles.map(s => compressImageFileToDataUrl(s));
                 Promise.all(promises).then(results => {
-                    setPreviewImages(prev => [...prev, ...results]);
+                    setPreviewImages(prev => [...prev, ...results.filter(Boolean)]);
                     showToast?.(`Đã thêm ${imgFiles.length} ảnh thả vào!`, 'success');
                 });
             }
@@ -482,7 +471,7 @@ export default function AIScanStockConversionModal({
 
     return (
         <Portal>
-            <div className="fixed inset-0 z-[500000] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-md">
+            <div className="fixed inset-0 z-[500000] flex items-center justify-center p-4 bg-slate-950/60 ">
                 <m.div
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
@@ -498,7 +487,7 @@ export default function AIScanStockConversionModal({
                     transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
                     style={isGlassTheme ? modalGlassStyle : undefined}
                     className={cn(
-                        "w-full max-w-5xl rounded-[28px] border shadow-2xl flex flex-col relative z-10 overflow-hidden max-h-[92vh] text-slate-900 dark:text-white backdrop-blur-2xl",
+                        "w-full max-w-5xl rounded-[28px] border shadow-2xl flex flex-col relative z-10 overflow-hidden max-h-[92vh] text-slate-900 dark:text-white ",
                         isGlassTheme
                             ? "border-black/[0.08] dark:border-white/[0.12]"
                             : "bg-white/95 dark:bg-slate-900/95 border-black/[0.08] dark:border-white/[0.1]"

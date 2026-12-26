@@ -1,4 +1,5 @@
 import React, { memo, useMemo } from 'react';
+import { m, AnimatePresence } from 'framer-motion';
 import { Palette, X, Timer, ChevronDown, Check, Moon, Sun } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
@@ -151,7 +152,7 @@ const SwissClockScreensaver = memo(function SwissClockScreensaver({
                         backgroundColor: palette.surface,
                         borderColor: palette.ruleStrong,
                     }}
-                    className="hidden sm:flex items-center gap-2.5 px-3 py-1.5 border cursor-default"
+                    className="hidden sm:flex items-center gap-2.5 px-3.5 py-1.5 rounded-full border cursor-default"
                 >
                     <span
                         className="w-2 h-2 shrink-0 swiss-circle"
@@ -178,7 +179,7 @@ const SwissClockScreensaver = memo(function SwissClockScreensaver({
                         backgroundColor: palette.surface,
                         borderColor: palette.ruleStrong,
                     }}
-                    className="ml-auto flex items-center gap-2 sm:gap-2.5 px-2.5 sm:px-3 py-1.5 border cursor-default"
+                    className="ml-auto flex items-center gap-2 sm:gap-2.5 px-3 sm:px-3.5 py-1.5 rounded-full border cursor-default"
                 >
                     {/* Accent Color Swatches (solid fills so theme-flat never overrides them) */}
                     <div
@@ -230,7 +231,7 @@ const SwissClockScreensaver = memo(function SwissClockScreensaver({
                             borderColor: palette.rule,
                             color: palette.ink,
                         }}
-                        className="w-7 h-7 border flex items-center justify-center cursor-pointer"
+                        className="w-7 h-7 rounded-full border flex items-center justify-center cursor-pointer"
                     >
                         {isLightSurface ? <Moon size={13} /> : <Sun size={13} />}
                     </button>
@@ -245,7 +246,7 @@ const SwissClockScreensaver = memo(function SwissClockScreensaver({
                                 borderColor: palette.rule,
                                 color: palette.ink,
                             }}
-                            className="flex items-center gap-1.5 px-2.5 h-7 border text-[11px] font-mono font-bold cursor-pointer"
+                            className="flex items-center gap-1.5 px-3 h-7 rounded-full border text-[11px] font-mono font-bold cursor-pointer"
                             title="Thời gian tự động vào màn hình chờ"
                         >
                             <Timer
@@ -260,15 +261,20 @@ const SwissClockScreensaver = memo(function SwissClockScreensaver({
                             />
                         </button>
 
-                        {showTimeoutMenu && (
-                            <div
-                                style={{
-                                    backgroundColor: palette.surface,
-                                    borderColor: palette.ruleStrong,
-                                    color: palette.ink,
-                                }}
-                                className="absolute top-full mt-2 right-0 min-w-[152px] p-1 border z-50 flex flex-col gap-0.5"
-                            >
+                        <AnimatePresence>
+                            {showTimeoutMenu && (
+                                <m.div
+                                    initial={{ opacity: 0, scale: 0.95, y: -6 }}
+                                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                                    exit={{ opacity: 0, scale: 0.95, y: -6 }}
+                                    transition={{ duration: 0.16, ease: [0.32, 0.72, 0, 1] }}
+                                    style={{
+                                        backgroundColor: palette.surface,
+                                        borderColor: palette.ruleStrong,
+                                        color: palette.ink,
+                                    }}
+                                    className="absolute top-full mt-2 right-0 min-w-[152px] p-1.5 rounded-2xl border z-50 flex flex-col gap-0.5"
+                                >
                                 <div
                                     style={{
                                         color: palette.muted,
@@ -293,7 +299,7 @@ const SwissClockScreensaver = memo(function SwissClockScreensaver({
                                                       }
                                                     : { color: palette.muted }
                                             }
-                                            className="w-full flex items-center justify-between px-2 py-1.5 text-xs font-mono font-bold cursor-pointer text-left"
+                                            className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-mono font-bold cursor-pointer text-left"
                                         >
                                             <span>{opt.label}</span>
                                             {isSelected && (
@@ -302,8 +308,9 @@ const SwissClockScreensaver = memo(function SwissClockScreensaver({
                                         </button>
                                     );
                                 })}
-                            </div>
-                        )}
+                                </m.div>
+                            )}
+                        </AnimatePresence>
                     </div>
 
                     <div
@@ -321,7 +328,7 @@ const SwissClockScreensaver = memo(function SwissClockScreensaver({
                             borderColor: palette.rule,
                             color: palette.ink,
                         }}
-                        className="w-7 h-7 border flex items-center justify-center cursor-pointer"
+                        className="w-7 h-7 rounded-full border flex items-center justify-center cursor-pointer"
                     >
                         <X size={14} strokeWidth={2.5} />
                     </button>
@@ -545,7 +552,7 @@ const SwissClockScreensaver = memo(function SwissClockScreensaver({
                                 borderColor: palette.ruleStrong,
                                 color: palette.ink,
                             }}
-                            className="px-3 py-1 border text-[11px] sm:text-xs font-mono font-bold"
+                            className="px-3.5 py-1 rounded-full border text-[11px] sm:text-xs font-mono font-bold"
                         >
                             ÂM LỊCH {String(lunarData.day).padStart(2, '0')}/
                             {String(lunarData.month).padStart(2, '0')}
@@ -558,7 +565,7 @@ const SwissClockScreensaver = memo(function SwissClockScreensaver({
                                     borderColor: palette.ruleStrong,
                                     color: palette.muted,
                                 }}
-                                className="px-3 py-1 border text-[11px] sm:text-xs font-mono font-bold"
+                                className="px-3.5 py-1 rounded-full border text-[11px] sm:text-xs font-mono font-bold"
                             >
                                 NGÀY {lunarData.dayGanZhi}
                             </span>

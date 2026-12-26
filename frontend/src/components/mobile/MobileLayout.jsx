@@ -130,7 +130,7 @@ export default function MobileLayout({ children }) {
                             setIsMenuOpen(true);
                         }}
                         style={capsuleGradientStyle}
-                        className="flex items-center gap-2 pl-1.5 pr-2.5 py-1.5 rounded-full bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border border-[#2d5016]/15 dark:border-emerald-500/20 shadow-[0_4px_14px_-6px_rgba(45,80,22,0.16)] active:scale-95 transition-all android-touchable min-w-0"
+                        className="flex items-center gap-2 pl-1.5 pr-2.5 py-1.5 rounded-full bg-white/85 dark:bg-slate-900/85 border border-[#2d5016]/15 dark:border-emerald-500/20 shadow-[0_4px_14px_-6px_rgba(45,80,22,0.16)] active:scale-95 transition-all android-touchable min-w-0"
                     >
                         <m.div
                             key={location.pathname}
@@ -154,7 +154,7 @@ export default function MobileLayout({ children }) {
                     {/* Right: Unified Quick Action Capsule */}
                     <div
                         style={capsuleGradientStyle}
-                        className="flex items-center gap-0.5 p-1 rounded-full bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border border-[#2d5016]/15 dark:border-emerald-500/20 shadow-[0_4px_14px_-6px_rgba(45,80,22,0.16)] shrink-0"
+                        className="flex items-center gap-0.5 p-1 rounded-full bg-white/85 dark:bg-slate-900/85 border border-[#2d5016]/15 dark:border-emerald-500/20 shadow-[0_4px_14px_-6px_rgba(45,80,22,0.16)] shrink-0"
                     >
                         {(isPOSPage || isDashboardPage) && (
                             <button

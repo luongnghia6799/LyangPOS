@@ -1021,7 +1021,7 @@ export default function TypingPractice() {
 
                     {/* Out of focus overlay notice */}
                     {!isFocused && (
-                        <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-slate-900/20 dark:bg-black/50 backdrop-blur-[2px] transition-opacity">
+                        <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-slate-900/20 dark:bg-black/50 -[2px] transition-opacity">
                             <div className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-primary to-[#3a681d] text-white font-black text-xs uppercase tracking-wider shadow-lg border border-white/20">
                                 <Zap size={15} className="text-amber-300 fill-amber-300" />
                                 Nhấp vào đây để tiếp tục gõ
@@ -1120,7 +1120,7 @@ export default function TypingPractice() {
                                     animate={{ opacity: 1, scale: 1, y: 0 }}
                                     exit={{ opacity: 0, scale: 0.95, y: 10 }}
                                     transition={{ duration: 0.15 }}
-                                    className="absolute bottom-full left-0 mb-3 w-[360px] sm:w-[580px] md:w-[660px] z-50 rounded-3xl bg-white/95 dark:bg-stone-900/95 border border-stone-300 dark:border-stone-800 p-5 shadow-2xl backdrop-blur-xl max-h-[85vh] overflow-y-auto"
+                                    className="absolute bottom-full left-0 mb-3 w-[360px] sm:w-[580px] md:w-[660px] z-50 rounded-3xl bg-white/95 dark:bg-stone-900/95 border border-stone-300 dark:border-stone-800 p-5 shadow-2xl max-h-[85vh] overflow-y-auto"
                                     style={{
                                         boxShadow: '0 20px 40px -15px rgba(0,0,0,0.3)'
                                     }}
@@ -1321,7 +1321,7 @@ export default function TypingPractice() {
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
-                            className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+                            className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/60 "
                         >
                             <m.div
                                 initial={{ scale: 0.95, y: 15 }}
@@ -1464,7 +1464,7 @@ export default function TypingPractice() {
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
-                            className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-stone-950/70 backdrop-blur-md"
+                            className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-stone-950/70 "
                         >
                             <m.div
                                 initial={{ scale: 0.92, y: 15 }}

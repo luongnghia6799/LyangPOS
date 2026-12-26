@@ -1008,7 +1008,7 @@ const HeavyClock = ({ variant = 'posnew', gpuDisabled = false, className = '', e
           onClick={handleOpenCalendar}
           title="Bấm để xem lịch vạn niên & âm lịch"
           className={cn(
-            "manga-clock-pill group/clock flex items-center gap-2.5 bg-[#8b6f47]/5 hover:bg-primary/10 dark:bg-slate-900/40 dark:hover:bg-slate-900/60 backdrop-blur-xl rounded-full px-3 py-1 border border-[#8b6f47]/20 dark:border-white/10 hover:border-primary/40 dark:hover:border-emerald-400/40 shadow-xs select-none cursor-pointer transition-all hover:scale-[1.02] active:scale-98",
+            "manga-clock-pill group/clock flex items-center gap-2.5 bg-[#8b6f47]/5 hover:bg-primary/10 dark:bg-slate-900/40 dark:hover:bg-slate-900/60 rounded-full px-3 py-1 border border-[#8b6f47]/20 dark:border-white/10 hover:border-primary/40 dark:hover:border-emerald-400/40 shadow-xs select-none cursor-pointer transition-all hover:scale-[1.02] active:scale-98",
             className
           )}
         >

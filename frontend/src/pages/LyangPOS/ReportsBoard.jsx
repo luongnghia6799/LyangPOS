@@ -1728,7 +1728,7 @@ export default function ReportsBoard() {
                                     </div>
                                 </div>
                                 <div className="flex-1 overflow-auto p-4 relative custom-scrollbar bg-white dark:bg-slate-900">
-                                    {detailLoading && <div className="absolute inset-0 bg-white/70 dark:bg-slate-900/70 backdrop-blur-xs z-10 flex items-center justify-center"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-600"></div></div>}
+                                    {detailLoading && <div className="absolute inset-0 bg-white/70 dark:bg-slate-900/70 z-10 flex items-center justify-center"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-600"></div></div>}
                                     <table className="w-full text-left text-sm border-collapse">
                                         <thead className="sticky top-0 bg-slate-100 dark:bg-slate-800 z-10">
                                             <tr className="border-b border-slate-200 dark:border-slate-700 uppercase text-[10px] font-extrabold text-slate-600 dark:text-slate-300 tracking-wider">

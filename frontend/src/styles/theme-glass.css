@@ -1,4 +1,4 @@
-/* Lazy-loaded Theme Glass CSS (mounted only when html.theme-glass is active) */
+﻿/* Lazy-loaded Theme Glass CSS (mounted only when html.theme-glass is active) */
 
 /* =========================================================================
    THEME GLASS (html.theme-glass) — App-wide Botanical Frosted Glass Theme
@@ -18,17 +18,15 @@ html.theme-glass .main-content-bg :is(
   .bg-white.rounded-\[1\.8rem\],
   .bg-white.rounded-\[1\.5rem\]
 ):not(#pos-root-container):not(#pos-root-container *):not(#dashboard-root-container):not(#dashboard-root-container *):not(#print-template):not(#print-template *):not(button):not(input):not(select):not(textarea) {
-  background-color: rgba(255, 255, 255, 0.72) !important;
+  background-color: rgba(255, 255, 255, 0.78) !important;
   background-image:
     radial-gradient(circle at 0% 0%, rgba(var(--primary-rgb, 45, 80, 22), 0.08) 0%, transparent 48%),
     radial-gradient(circle at 100% 100%, color-mix(in srgb, var(--accent-color, #d4a574) 13%, transparent) 0%, transparent 52%) !important;
-  backdrop-filter: blur(18px) saturate(150%) !important;
-  -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
   border-color: rgba(var(--primary-rgb, 45, 80, 22), 0.14) !important;
   box-shadow:
-    0 14px 34px -14px rgba(var(--primary-rgb, 45, 80, 22), 0.15),
-    0 2px 8px -2px rgba(0, 0, 0, 0.04),
+    0 10px 24px -12px rgba(var(--primary-rgb, 45, 80, 22), 0.14),
     inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
+  contain: layout paint;
 }
 
 html.theme-glass.has-wallpaper .main-content-bg :is(
@@ -42,8 +40,6 @@ html.theme-glass.has-wallpaper .main-content-bg :is(
   .bg-white.rounded-\[1\.5rem\]
 ):not(#pos-root-container):not(#pos-root-container *):not(#dashboard-root-container):not(#dashboard-root-container *):not(#print-template):not(#print-template *):not(button):not(input):not(select):not(textarea) {
   background-color: rgba(255, 255, 255, var(--glass-opacity, 0.45)) !important;
-  backdrop-filter: blur(var(--glass-blur, 16px)) saturate(155%) !important;
-  -webkit-backdrop-filter: blur(var(--glass-blur, 16px)) saturate(155%) !important;
 }
 
 html.theme-glass.dark .main-content-bg :is(
@@ -56,16 +52,15 @@ html.theme-glass.dark .main-content-bg :is(
   .dark\:bg-slate-950.rounded-2xl,
   .dark\:bg-slate-950.rounded-3xl
 ):not(#pos-root-container):not(#pos-root-container *):not(#dashboard-root-container):not(#dashboard-root-container *):not(#print-template):not(#print-template *):not(button):not(input):not(select):not(textarea) {
-  background-color: rgba(14, 19, 16, 0.76) !important;
+  background-color: rgba(14, 19, 16, 0.82) !important;
   background-image:
     radial-gradient(circle at 0% 0%, rgba(var(--primary-rgb, 74, 222, 128), 0.11) 0%, transparent 48%),
     radial-gradient(circle at 100% 100%, color-mix(in srgb, var(--accent-color, #d4a574) 9%, transparent) 0%, transparent 52%) !important;
-  backdrop-filter: blur(18px) saturate(145%) !important;
-  -webkit-backdrop-filter: blur(18px) saturate(145%) !important;
   border-color: rgba(var(--primary-rgb, 74, 222, 128), 0.18) !important;
   box-shadow:
-    0 18px 40px -16px rgba(0, 0, 0, 0.72),
+    0 12px 28px -14px rgba(0, 0, 0, 0.68),
     inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  contain: layout paint;
 }
 
 html.theme-glass.dark.has-wallpaper .main-content-bg :is(
@@ -79,8 +74,6 @@ html.theme-glass.dark.has-wallpaper .main-content-bg :is(
   .dark\:bg-slate-950.rounded-3xl
 ):not(#pos-root-container):not(#pos-root-container *):not(#dashboard-root-container):not(#dashboard-root-container *):not(#print-template):not(#print-template *):not(button):not(input):not(select):not(textarea) {
   background-color: rgba(14, 19, 16, var(--glass-opacity, 0.50)) !important;
-  backdrop-filter: blur(var(--glass-blur, 16px)) saturate(145%) !important;
-  -webkit-backdrop-filter: blur(var(--glass-blur, 16px)) saturate(145%) !important;
 }
 
 /* 2. Primary Action Buttons across all tabs — Dynamic Palette Glass Gradient */
@@ -95,7 +88,7 @@ html.theme-glass .main-content-bg .manga-tabs-strip button:is(.bg-primary, .bg-\
 }
 
 html.theme-glass .main-content-bg button:is(.bg-primary, .bg-\[\#2d5016\]):not(:disabled):hover {
-  filter: brightness(1.07);
+  opacity: 0.92;
 }
 
 /* 3. Tables across all tabs — Clean Translucent Header & Soft Botanical Row Hover */
@@ -125,8 +118,7 @@ html.theme-glass .main-content-bg :is(input[type="text"], input[type="search"], 
 }
 
 html.theme-glass.has-wallpaper .main-content-bg :is(input[type="text"], input[type="search"], select):not(#pos-root-container *):not(#print-template *):not(.bg-transparent) {
-  background-color: rgba(255, 255, 255, 0.65);
-  backdrop-filter: blur(8px);
+  background-color: rgba(255, 255, 255, 0.72);
 }
 
 html.theme-glass.dark.has-wallpaper .main-content-bg :is(input[type="text"], input[type="search"], select):not(#pos-root-container *):not(#print-template *):not(.bg-transparent) {
@@ -135,12 +127,10 @@ html.theme-glass.dark.has-wallpaper .main-content-bg :is(input[type="text"], inp
 
 /* 5. Sidebar Bottom Actions Cluster (.manga-sidebar-cluster) — Botanical Frosted Glass */
 html.theme-glass .manga-sidebar-cluster {
-  background: rgba(255, 255, 255, 0.78) !important;
+  background: rgba(255, 255, 255, 0.84) !important;
   background-image:
     radial-gradient(circle at 0% 0%, rgba(45, 80, 22, 0.10) 0%, transparent 55%),
     radial-gradient(circle at 100% 100%, rgba(212, 165, 116, 0.16) 0%, transparent 55%) !important;
-  backdrop-filter: blur(var(--glass-blur, 16px)) !important;
-  -webkit-backdrop-filter: blur(var(--glass-blur, 16px)) !important;
   border: 1px solid rgba(255, 255, 255, 0.65) !important;
   box-shadow:
     0 0 0 1px rgba(45, 80, 22, 0.15),
@@ -204,12 +194,10 @@ html.theme-glass:not(.dark) .manga-sidebar-cluster .bg-amber-500 {
 }
 
 html.theme-glass.dark .manga-sidebar-cluster {
-  background: rgba(14, 22, 16, 0.78) !important;
+  background: rgba(14, 22, 16, 0.84) !important;
   background-image:
     radial-gradient(circle at 0% 0%, rgba(74, 222, 128, 0.12) 0%, transparent 55%),
     radial-gradient(circle at 100% 100%, rgba(212, 165, 116, 0.10) 0%, transparent 55%) !important;
-  backdrop-filter: blur(var(--glass-blur, 16px)) !important;
-  -webkit-backdrop-filter: blur(var(--glass-blur, 16px)) !important;
   border: 1px solid rgba(74, 222, 128, 0.22) !important;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.10),
@@ -223,12 +211,10 @@ html.theme-glass.dark.has-wallpaper .manga-sidebar-cluster {
 
 /* 6. Sidebar Navigation Dock (.sidebar-nav-dock) — Botanical Frosted Glass */
 html.theme-glass .sidebar-nav-dock {
-  background-color: rgba(255, 255, 255, 0.80) !important;
+  background-color: rgba(255, 255, 255, 0.84) !important;
   background-image:
     radial-gradient(circle at 0% 0%, rgba(45, 80, 22, 0.12) 0%, transparent 55%),
     radial-gradient(circle at 100% 100%, rgba(212, 165, 116, 0.20) 0%, transparent 55%) !important;
-  backdrop-filter: blur(var(--glass-blur, 16px)) !important;
-  -webkit-backdrop-filter: blur(var(--glass-blur, 16px)) !important;
   border: 1px solid rgba(255, 255, 255, 0.68) !important;
   box-shadow:
     0 0 0 1px rgba(45, 80, 22, 0.15),
@@ -254,12 +240,10 @@ html.theme-glass:not(.dark) .sidebar-nav-dock :is(a, button):not([data-nav-activ
 }
 
 html.theme-glass.dark .sidebar-nav-dock {
-  background-color: rgba(14, 22, 16, 0.80) !important;
+  background-color: rgba(14, 22, 16, 0.84) !important;
   background-image:
     radial-gradient(circle at 0% 0%, rgba(74, 222, 128, 0.12) 0%, transparent 55%),
     radial-gradient(circle at 100% 100%, rgba(212, 165, 116, 0.11) 0%, transparent 55%) !important;
-  backdrop-filter: blur(var(--glass-blur, 16px)) !important;
-  -webkit-backdrop-filter: blur(var(--glass-blur, 16px)) !important;
   border: 1px solid rgba(74, 222, 128, 0.22) !important;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.10),
@@ -285,12 +269,10 @@ html.theme-glass.dark .sidebar-nav-dock :is(a, button):not([data-nav-active="tru
 
 /* 7. Hot Toasts (.lyang-hot-toast) — Botanical Frosted Glass */
 html.theme-glass .lyang-hot-toast {
-  background-color: rgba(255, 255, 255, 0.86) !important;
+  background-color: rgba(255, 255, 255, 0.90) !important;
   background-image:
     radial-gradient(circle at 0% 0%, rgba(45, 80, 22, 0.11) 0%, transparent 52%),
     radial-gradient(circle at 100% 100%, rgba(212, 165, 116, 0.17) 0%, transparent 55%) !important;
-  backdrop-filter: blur(var(--glass-blur, 18px)) saturate(160%) !important;
-  -webkit-backdrop-filter: blur(var(--glass-blur, 18px)) saturate(160%) !important;
   border: 1px solid rgba(45, 80, 22, 0.16) !important;
   border-radius: 1.25rem !important;
   box-shadow:
@@ -444,12 +426,10 @@ html.lite-eco-mode .page-transition-sweep::after {
 
 /* 6. Header Clock Pill (.manga-clock-pill) — Botanical Frosted Glass */
 html.theme-glass:not(.dark) .manga-clock-pill {
-  background: rgba(255, 255, 255, 0.78) !important;
+  background: rgba(255, 255, 255, 0.84) !important;
   background-image:
     radial-gradient(circle at 0% 0%, rgba(45, 80, 22, 0.09) 0%, transparent 55%),
     radial-gradient(circle at 100% 100%, rgba(212, 165, 116, 0.16) 0%, transparent 55%) !important;
-  backdrop-filter: blur(var(--glass-blur, 16px)) !important;
-  -webkit-backdrop-filter: blur(var(--glass-blur, 16px)) !important;
   border: 1px solid rgba(45, 80, 22, 0.16) !important;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.85),
@@ -482,12 +462,10 @@ html.theme-glass:not(.dark) .manga-clock-pill .text-white\/10 {
 }
 
 html.theme-glass.dark .manga-clock-pill {
-  background: rgba(14, 22, 16, 0.78) !important;
+  background: rgba(14, 22, 16, 0.84) !important;
   background-image:
     radial-gradient(circle at 0% 0%, rgba(74, 222, 128, 0.12) 0%, transparent 55%),
     radial-gradient(circle at 100% 100%, rgba(212, 165, 116, 0.10) 0%, transparent 55%) !important;
-  backdrop-filter: blur(var(--glass-blur, 16px)) !important;
-  -webkit-backdrop-filter: blur(var(--glass-blur, 16px)) !important;
   border: 1px solid rgba(74, 222, 128, 0.22) !important;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.08),
@@ -596,13 +574,16 @@ html.theme-glass .ai-spotlight-box,
 html.theme-glass .ai-cockpit-panel,
 html.theme-glass .ai-model-bubble,
 html.theme-glass .ai-settings-popover {
-  background: rgba(255, 255, 255, 0.62) !important;
-  backdrop-filter: blur(var(--glass-blur, 18px)) !important;
-  -webkit-backdrop-filter: blur(var(--glass-blur, 18px)) !important;
+  background: rgba(255, 255, 255, 0.84) !important;
   border: 1px solid rgba(255, 255, 255, 0.72) !important;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.85),
     0 14px 36px -14px rgba(var(--primary-rgb, 45, 80, 22), 0.18) !important;
+}
+html.theme-glass.has-wallpaper .ai-spotlight-box,
+html.theme-glass.has-wallpaper .ai-cockpit-panel,
+html.theme-glass.has-wallpaper .ai-settings-popover {
+  background: rgba(255, 255, 255, 0.68) !important;
 }
 html.theme-glass.dark .ai-spotlight-box,
 html.theme-glass.dark .ai-cockpit-panel,
@@ -632,11 +613,123 @@ html.theme-glass.dark .ai-quick-card:hover {
   border-color: rgba(52, 211, 153, 0.3) !important;
 }
 html.theme-glass .ai-user-bubble {
-  background: rgba(var(--primary-rgb, 45, 80, 22), 0.88) !important;
-  backdrop-filter: blur(12px) !important;
+  background: rgba(var(--primary-rgb, 45, 80, 22), 0.90) !important;
   border: 1px solid rgba(255, 255, 255, 0.28) !important;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.25),
     0 8px 22px -8px rgba(var(--primary-rgb, 45, 80, 22), 0.45) !important;
+}
+
+/* =========================================================================
+   POS Standalone Working Row — Floating Liquid Glass Controls
+   Each input, pill & action button floats independently with frosted glass
+   when the working row stands alone without an outer card container.
+   ========================================================================= */
+html.theme-glass #pos-root-container .pos-cart-working-frame .pos-working-row td:nth-child(1) > div:not(.bg-emerald-500),
+html.theme-glass #pos-root-container .pos-cart-working-frame .pos-working-row td:nth-child(2) > div,
+html.theme-glass #pos-root-container .pos-cart-working-frame .pos-working-row #pos-quick-product-search,
+html.theme-glass #pos-root-container .pos-cart-working-frame .pos-working-row .group\/search > button,
+html.theme-glass #pos-root-container .pos-cart-working-frame .pos-working-row td:nth-child(5) > div,
+html.theme-glass #pos-root-container .pos-cart-working-frame .pos-working-row #working-main-qty:not(.bg-rose-500\/10),
+html.theme-glass #pos-root-container .pos-cart-working-frame .pos-working-row #working-price:not(.bg-rose-500\/15):not(.bg-orange-500\/15),
+html.theme-glass #pos-root-container .pos-cart-working-frame .pos-working-row td:nth-child(8) > div:not(.bg-rose-500\/10) {
+  background-color: rgba(255, 255, 255, 0.82) !important;
+  background-image: radial-gradient(circle at 0% 0%, rgba(var(--primary-rgb, 45, 80, 22), 0.055) 0%, transparent 60%) !important;
+  border-color: rgba(var(--primary-rgb, 45, 80, 22), 0.16) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    0 8px 20px -10px rgba(var(--primary-rgb, 45, 80, 22), 0.2),
+    0 1px 3px rgba(0, 0, 0, 0.04) !important;
+}
+
+html.theme-glass #pos-root-container .pos-cart-working-frame .pos-working-row td:nth-child(8) > div:not(.bg-rose-500\/10) {
+  border: 1px solid rgba(var(--primary-rgb, 45, 80, 22), 0.14) !important;
+}
+
+html.theme-glass #pos-root-container .pos-cart-working-frame .pos-working-row td:nth-child(1) > div:not(.bg-emerald-500):hover,
+html.theme-glass #pos-root-container .pos-cart-working-frame .pos-working-row td:nth-child(2) > div:hover,
+html.theme-glass #pos-root-container .pos-cart-working-frame .pos-working-row .group\/search > button:hover {
+  background-color: rgba(var(--primary-rgb, 45, 80, 22), 0.92) !important;
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0%, transparent 60%) !important;
+  border-color: rgba(var(--primary-rgb, 45, 80, 22), 0.55) !important;
+  color: #ffffff !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    0 8px 20px -6px rgba(var(--primary-rgb, 45, 80, 22), 0.45) !important;
+}
+
+html.theme-glass.dark #pos-root-container .pos-cart-working-frame .pos-working-row td:nth-child(1) > div:not(.bg-emerald-500):hover,
+html.theme-glass.dark #pos-root-container .pos-cart-working-frame .pos-working-row td:nth-child(2) > div:hover,
+html.theme-glass.dark #pos-root-container .pos-cart-working-frame .pos-working-row .group\/search > button:hover {
+  background-color: rgba(var(--primary-rgb, 74, 222, 128), 0.88) !important;
+  border-color: rgba(var(--primary-rgb, 74, 222, 128), 0.55) !important;
+  color: #09120b !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    0 8px 20px -6px rgba(0, 0, 0, 0.55) !important;
+}
+
+html.theme-glass #pos-root-container .pos-cart-working-frame .pos-working-row #pos-quick-product-search:focus,
+html.theme-glass #pos-root-container .pos-cart-working-frame .pos-working-row td:nth-child(5) > div:focus-within,
+html.theme-glass #pos-root-container .pos-cart-working-frame .pos-working-row #working-main-qty:focus,
+html.theme-glass #pos-root-container .pos-cart-working-frame .pos-working-row #working-price:focus {
+  background-color: rgba(255, 255, 255, 0.92) !important;
+  border-color: rgba(var(--primary-rgb, 45, 80, 22), 0.48) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 0 0 3px rgba(var(--primary-rgb, 45, 80, 22), 0.14),
+    0 10px 24px -10px rgba(var(--primary-rgb, 45, 80, 22), 0.26) !important;
+}
+
+/* Wallpaper mode translucency */
+html.theme-glass.has-wallpaper #pos-root-container .pos-cart-working-frame .pos-working-row td:nth-child(1) > div:not(.bg-emerald-500),
+html.theme-glass.has-wallpaper #pos-root-container .pos-cart-working-frame .pos-working-row td:nth-child(2) > div,
+html.theme-glass.has-wallpaper #pos-root-container .pos-cart-working-frame .pos-working-row #pos-quick-product-search,
+html.theme-glass.has-wallpaper #pos-root-container .pos-cart-working-frame .pos-working-row .group\/search > button,
+html.theme-glass.has-wallpaper #pos-root-container .pos-cart-working-frame .pos-working-row td:nth-child(5) > div,
+html.theme-glass.has-wallpaper #pos-root-container .pos-cart-working-frame .pos-working-row #working-main-qty:not(.bg-rose-500\/10),
+html.theme-glass.has-wallpaper #pos-root-container .pos-cart-working-frame .pos-working-row #working-price:not(.bg-rose-500\/15):not(.bg-orange-500\/15),
+html.theme-glass.has-wallpaper #pos-root-container .pos-cart-working-frame .pos-working-row td:nth-child(8) > div:not(.bg-rose-500\/10) {
+  background-color: rgba(255, 255, 255, var(--glass-opacity, 0.56)) !important;
+}
+
+/* Dark Glass mode */
+html.theme-glass.dark #pos-root-container .pos-cart-working-frame .pos-working-row td:nth-child(1) > div:not(.bg-emerald-500),
+html.theme-glass.dark #pos-root-container .pos-cart-working-frame .pos-working-row td:nth-child(2) > div,
+html.theme-glass.dark #pos-root-container .pos-cart-working-frame .pos-working-row #pos-quick-product-search,
+html.theme-glass.dark #pos-root-container .pos-cart-working-frame .pos-working-row .group\/search > button,
+html.theme-glass.dark #pos-root-container .pos-cart-working-frame .pos-working-row td:nth-child(5) > div,
+html.theme-glass.dark #pos-root-container .pos-cart-working-frame .pos-working-row #working-main-qty:not(.bg-rose-500\/10),
+html.theme-glass.dark #pos-root-container .pos-cart-working-frame .pos-working-row #working-price:not(.bg-rose-500\/15):not(.bg-orange-500\/15),
+html.theme-glass.dark #pos-root-container .pos-cart-working-frame .pos-working-row td:nth-child(8) > div:not(.bg-rose-500\/10) {
+  background-color: rgba(16, 23, 19, 0.72) !important;
+  background-image: radial-gradient(circle at 0% 0%, rgba(var(--primary-rgb, 74, 222, 128), 0.08) 0%, transparent 60%) !important;
+  border-color: rgba(var(--primary-rgb, 74, 222, 128), 0.2) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 10px 24px -10px rgba(0, 0, 0, 0.65) !important;
+}
+
+html.theme-glass.dark.has-wallpaper #pos-root-container .pos-cart-working-frame .pos-working-row td:nth-child(1) > div:not(.bg-emerald-500),
+html.theme-glass.dark.has-wallpaper #pos-root-container .pos-cart-working-frame .pos-working-row td:nth-child(2) > div,
+html.theme-glass.dark.has-wallpaper #pos-root-container .pos-cart-working-frame .pos-working-row #pos-quick-product-search,
+html.theme-glass.dark.has-wallpaper #pos-root-container .pos-cart-working-frame .pos-working-row .group\/search > button,
+html.theme-glass.dark.has-wallpaper #pos-root-container .pos-cart-working-frame .pos-working-row td:nth-child(5) > div,
+html.theme-glass.dark.has-wallpaper #pos-root-container .pos-cart-working-frame .pos-working-row #working-main-qty:not(.bg-rose-500\/10),
+html.theme-glass.dark.has-wallpaper #pos-root-container .pos-cart-working-frame .pos-working-row #working-price:not(.bg-rose-500\/15):not(.bg-orange-500\/15),
+html.theme-glass.dark.has-wallpaper #pos-root-container .pos-cart-working-frame .pos-working-row td:nth-child(8) > div:not(.bg-rose-500\/10) {
+  background-color: rgba(16, 23, 19, var(--glass-opacity, 0.56)) !important;
+}
+
+html.theme-glass.dark #pos-root-container .pos-cart-working-frame .pos-working-row #pos-quick-product-search:focus,
+html.theme-glass.dark #pos-root-container .pos-cart-working-frame .pos-working-row td:nth-child(5) > div:focus-within,
+html.theme-glass.dark #pos-root-container .pos-cart-working-frame .pos-working-row #working-main-qty:focus,
+html.theme-glass.dark #pos-root-container .pos-cart-working-frame .pos-working-row #working-price:focus {
+  background-color: rgba(22, 32, 26, 0.88) !important;
+  border-color: rgba(var(--primary-rgb, 74, 222, 128), 0.52) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 0 0 3px rgba(var(--primary-rgb, 74, 222, 128), 0.18),
+    0 12px 28px -10px rgba(0, 0, 0, 0.72) !important;
 }
 

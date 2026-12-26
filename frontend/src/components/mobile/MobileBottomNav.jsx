@@ -28,7 +28,7 @@ export default function MobileBottomNav({ onOpenMenu }) {
     };
 
     return (
-        <nav className="fixed bottom-0 left-0 right-0 z-50 bg-white/90 dark:bg-slate-950/90 backdrop-blur-md border-t border-slate-200/80 dark:border-slate-800/80 pb-[env(safe-area-inset-bottom,0px)] android-webview transition-colors">
+        <nav className="fixed bottom-0 left-0 right-0 z-50 bg-white/90 dark:bg-slate-950/90 border-t border-slate-200/80 dark:border-slate-800/80 pb-[env(safe-area-inset-bottom,0px)] android-webview transition-colors">
             <div className="flex items-center justify-around h-16 px-1 max-w-md mx-auto">
                 {navItems.map((item, idx) => {
                     const isActive = !item.isAction && location.pathname === item.path;

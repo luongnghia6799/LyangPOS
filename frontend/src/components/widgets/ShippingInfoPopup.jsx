@@ -86,8 +86,8 @@ const ShippingInfoPopup = React.memo(function ShippingInfoPopup({
   const popoverGlassStyle = {
     ...baseGlass,
     backgroundColor: baseGlass?.backgroundColor || (isDark ? 'rgba(14, 22, 16, 0.88)' : 'rgba(255, 255, 255, 0.88)'),
-    backdropFilter: 'blur(20px)',
-    WebkitBackdropFilter: 'blur(20px)',
+    backdropFilter: 'none',
+    WebkitBackdropFilter: 'none',
     borderColor: baseGlass?.borderColor || (isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)'),
     willChange: 'transform, opacity',
   };

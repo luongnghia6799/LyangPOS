@@ -134,8 +134,8 @@ function SoundVoiceSettingsContent({ onClose, products = [] }) {
           : (typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
               ? 'rgba(14, 22, 16, 0.84)'
               : 'rgba(255, 255, 255, 0.84)'),
-        backdropFilter: rawGlass.backdropFilter || 'blur(18px)',
-        WebkitBackdropFilter: rawGlass.WebkitBackdropFilter || 'blur(18px)',
+        backdropFilter: 'none',
+        WebkitBackdropFilter: 'none',
       }
     : {};
 

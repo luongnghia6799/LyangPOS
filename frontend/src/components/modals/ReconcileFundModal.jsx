@@ -61,7 +61,7 @@ export default function ReconcileFundModal({ isOpen, onClose, currentBookBalance
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     onClick={onClose}
-                    className="fixed inset-0 bg-black/60 backdrop-blur-md"
+                    className="fixed inset-0 bg-black/60 "
                 />
 
                 {/* Modal Container */}
@@ -77,7 +77,7 @@ export default function ReconcileFundModal({ isOpen, onClose, currentBookBalance
                             <Coins size={140} />
                         </div>
                         <div className="relative z-10 flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center border border-white/20 shadow-inner">
+                            <div className="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center border border-white/20 shadow-inner">
                                 <Sparkles size={20} className="text-amber-300" />
                             </div>
                             <div>

@@ -216,7 +216,7 @@ export default function QuickEditModal({
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
-                            className="fixed inset-0 bg-black/60 backdrop-blur-md"
+                            className="fixed inset-0 bg-black/60 "
                             onClick={onClose}
                         />
 
@@ -232,7 +232,7 @@ export default function QuickEditModal({
                             className="bg-[#faf8f3] dark:bg-slate-900 text-slate-900 dark:text-slate-100 w-[95vw] h-[90vh] rounded-[2.5rem] shadow-2xl overflow-hidden border-2 border-[#d4a574]/30 dark:border-slate-800 flex flex-col relative z-10"
                         >
                             {/* Header */}
-                            <div className="p-5 px-8 border-b border-[#d4a574]/20 dark:border-slate-800 flex justify-between items-center bg-white/80 dark:bg-slate-900/80 backdrop-blur shrink-0">
+                            <div className="p-5 px-8 border-b border-[#d4a574]/20 dark:border-slate-800 flex justify-between items-center bg-white/80 dark:bg-slate-900/80 shrink-0">
                                 <div className="flex items-center gap-4">
                                     <div className="w-12 h-12 bg-gradient-to-br from-[#2d5016] to-[#4a7c59] rounded-2xl flex items-center justify-center text-white shadow-md shadow-[#2d5016]/25">
                                         <Sparkles size={24} strokeWidth={2.5} />
@@ -316,7 +316,7 @@ export default function QuickEditModal({
                                         <div ref={tableRef} className="absolute inset-0 overflow-auto bg-[#f4efe6]/40 dark:bg-slate-950/40 p-6 custom-scrollbar">
                                             <div className="min-w-fit space-y-3">
                                                 {/* Header Row */}
-                                                <div className="flex items-center px-6 py-3 bg-[#ebe4d6] dark:bg-slate-800 rounded-2xl border border-[#d4a574]/35 dark:border-slate-700 shadow-sm sticky top-0 z-30 w-max min-w-full backdrop-blur-md">
+                                                <div className="flex items-center px-6 py-3 bg-[#ebe4d6] dark:bg-slate-800 rounded-2xl border border-[#d4a574]/35 dark:border-slate-700 shadow-sm sticky top-0 z-30 w-max min-w-full ">
                                                     <div className="sticky left-0 z-30 w-[300px] flex-shrink-0 text-[11px] font-black text-[#8b6f47] dark:text-[#d4a574] uppercase tracking-widest pl-2 bg-[#ebe4d6] dark:bg-slate-800 pr-4">Sản phẩm cần điều chỉnh</div>
                                                     <div className="flex items-center gap-4">
                                                         {selectedFields.map(fieldId => (
@@ -411,7 +411,7 @@ export default function QuickEditModal({
                                     </div>
 
                                     {/* Footer */}
-                                    <div className="p-4 px-8 border-t border-[#d4a574]/20 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur flex flex-col md:flex-row justify-between items-center gap-4 shrink-0 z-20">
+                                    <div className="p-4 px-8 border-t border-[#d4a574]/20 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 flex flex-col md:flex-row justify-between items-center gap-4 shrink-0 z-20">
                                         <div className="flex items-center gap-2 text-[#8b6f47] dark:text-slate-400 font-bold text-xs">
                                             <AlertTriangle size={15} className="text-amber-500 shrink-0" />
                                             <span>Thay đổi giá sẽ ảnh hưởng đến báo cáo lợi nhuận từ thời điểm này.</span>

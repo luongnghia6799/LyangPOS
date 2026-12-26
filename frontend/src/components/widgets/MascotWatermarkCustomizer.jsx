@@ -43,7 +43,7 @@ const MascotWatermarkCustomizer = React.memo(function MascotWatermarkCustomizer(
         animate={{ opacity: 1, x: 0, scale: 1 }}
         exit={{ opacity: 0, x: 40, scale: 0.95 }}
         transition={{ type: "spring", stiffness: 350, damping: 28 }}
-        className="fixed right-5 bottom-5 z-[9999] w-[350px] bg-[#fcfbf9]/95 dark:bg-[#071510]/95 backdrop-blur-2xl rounded-[2rem] border border-[#8b6f47]/30 dark:border-emerald-500/30 shadow-[0_25px_70px_rgba(0,0,0,0.4)] dark:shadow-[0_25px_70px_rgba(0,0,0,0.7)] p-4 text-foreground flex flex-col gap-3 font-sans ring-1 ring-black/5 dark:ring-white/10 select-none cursor-default"
+        className="fixed right-5 bottom-5 z-[9999] w-[350px] bg-[#fcfbf9]/95 dark:bg-[#071510]/95 rounded-[2rem] border border-[#8b6f47]/30 dark:border-emerald-500/30 shadow-[0_25px_70px_rgba(0,0,0,0.4)] dark:shadow-[0_25px_70px_rgba(0,0,0,0.7)] p-4 text-foreground flex flex-col gap-3 font-sans ring-1 ring-black/5 dark:ring-white/10 select-none cursor-default"
         onClick={e => e.stopPropagation()}
       >
         {/* Header & Drag Handle */}
@@ -111,7 +111,7 @@ const MascotWatermarkCustomizer = React.memo(function MascotWatermarkCustomizer(
                   className="w-full h-full object-contain filter grayscale contrast-150"
                 />
                 {isCompressing && (
-                  <div className="absolute inset-0 bg-black/70 backdrop-blur-xs flex items-center justify-center text-white text-[8px] font-bold text-center px-0.5">
+                  <div className="absolute inset-0 bg-black/70 flex items-center justify-center text-white text-[8px] font-bold text-center px-0.5">
                     Nén...
                   </div>
                 )}

@@ -995,7 +995,7 @@ function TetrisInfinite({ soundEnabled }) {
 
             {/* Overlay screens */}
             {status === 'idle' && (
-              <div className="absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center text-center p-6">
+              <div className="absolute inset-0 bg-slate-950/85 flex flex-col items-center justify-center text-center p-6">
                 <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary to-emerald-500 text-white flex items-center justify-center shadow-lg mb-3">
                   <Layers size={28} />
                 </div>
@@ -1014,7 +1014,7 @@ function TetrisInfinite({ soundEnabled }) {
             )}
 
             {status === 'paused' && (
-              <div className="absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center text-center p-6">
+              <div className="absolute inset-0 bg-slate-950/85 flex flex-col items-center justify-center text-center p-6">
                 <Pause className="text-amber-400 mb-3" size={44} />
                 <h3 className="text-xl font-black uppercase text-amber-400 tracking-wider">ĐANG TẠM DỪNG</h3>
                 <button
@@ -1028,7 +1028,7 @@ function TetrisInfinite({ soundEnabled }) {
             )}
 
             {status === 'gameover' && (
-              <div className="absolute inset-0 bg-slate-950/90 backdrop-blur-sm flex flex-col items-center justify-center text-center p-6">
+              <div className="absolute inset-0 bg-slate-950/90 flex flex-col items-center justify-center text-center p-6">
                 <AlertTriangle className="text-rose-500 mb-2" size={44} />
                 <h3 className="text-2xl font-black uppercase text-rose-400 tracking-wider mb-3">KẾT THÚC</h3>
                 <div className="bg-white/5 rounded-2xl px-6 py-3.5 mb-5 border border-white/10 w-full max-w-[200px]">
@@ -2802,7 +2802,7 @@ const getAudioCtx = () => {
 
             {/* Overlay screens */}
             {status === 'idle' && (
-              <div className="absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center text-center p-6 z-50">
+              <div className="absolute inset-0 bg-slate-950/85 flex flex-col items-center justify-center text-center p-6 z-50">
                 <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary to-amber-500 text-white flex items-center justify-center shadow-lg mb-3">
                   <Target size={28} />
                 </div>
@@ -2832,7 +2832,7 @@ const getAudioCtx = () => {
             )}
 
             {status === 'gameover' && (
-              <div className="absolute inset-0 bg-slate-950/90 backdrop-blur-sm flex flex-col items-center justify-center text-center p-6 z-50">
+              <div className="absolute inset-0 bg-slate-950/90 flex flex-col items-center justify-center text-center p-6 z-50">
                 <AlertTriangle className="text-rose-500 mb-2" size={44} />
                 <h3 className="text-2xl font-black uppercase text-rose-400 tracking-wider">KẾT THÚC</h3>
                 <p className="text-xs text-slate-300 font-bold uppercase tracking-wider mt-2 mb-5">
@@ -2849,7 +2849,7 @@ const getAudioCtx = () => {
             )}
 
             {status === 'revive_prompt' && (
-              <div className="absolute inset-0 bg-slate-950/90 backdrop-blur-sm flex flex-col items-center justify-center text-center p-6 z-50">
+              <div className="absolute inset-0 bg-slate-950/90 flex flex-col items-center justify-center text-center p-6 z-50">
                 <AlertTriangle className="text-amber-400 mb-2" size={44} />
                 <h3 className="text-xl font-black uppercase text-amber-400 tracking-wider">HỒI SINH?</h3>
                 <p className="text-xs text-slate-300 font-semibold mt-1.5 mb-5 max-w-[220px] leading-relaxed">

@@ -57,8 +57,8 @@ const OrderNoteModal = React.memo(function OrderNoteModal({
           : (typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
               ? 'rgba(14, 22, 16, 0.86)'
               : 'rgba(255, 255, 255, 0.86)'),
-        backdropFilter: rawGlass.backdropFilter || 'blur(20px)',
-        WebkitBackdropFilter: rawGlass.WebkitBackdropFilter || 'blur(20px)',
+        backdropFilter: 'none',
+        WebkitBackdropFilter: 'none',
       }
     : {};
 

@@ -199,7 +199,7 @@ function POSFloatingBubbles({
               }}
               style={{ ...bubbleGlassStyle, ...partnerStyle }}
               className={cn(
-                "flex group/partner-bubble cursor-pointer transition-[border-color,background-color,box-shadow,filter] duration-150 hover:brightness-105 relative overflow-hidden",
+                "flex group/partner-bubble cursor-pointer transition-[border-color,background-color] duration-150 relative overflow-hidden",
                 isGlassTheme
                   ? "rounded-[1.375rem] border hover:border-primary/50 dark:hover:border-emerald-400/50"
                   : "rounded-2xl border-2 border-[#8b6f47]/40 dark:border-[#d4a574]/35 bg-[#fbf9f4] dark:bg-[#1a1e17] hover:border-primary shadow-[0_10px_22px_-2px_rgba(139,111,71,0.24)]",
@@ -397,7 +397,7 @@ function POSFloatingBubbles({
               }}
               style={bubbleGlassStyle}
               className={cn(
-                "h-[74px] min-w-[210px] sm:min-w-[230px] p-2.5 px-4 relative overflow-hidden flex flex-col justify-between cursor-pointer group/debt-bubble pointer-events-auto transition-[border-color,background-color,box-shadow,filter] duration-150",
+                "h-[74px] min-w-[210px] sm:min-w-[230px] p-2.5 px-4 relative overflow-hidden flex flex-col justify-between cursor-pointer group/debt-bubble pointer-events-auto transition-[border-color,background-color] duration-150",
                 isGlassTheme
                   ? "rounded-[1.375rem] border hover:border-primary/50 dark:hover:border-emerald-400/50 hover:brightness-105"
                   : "rounded-2xl border-2 border-[#8b6f47]/40 dark:border-[#d4a574]/35 bg-[#fbf9f4] dark:bg-[#1a1e17] hover:border-primary shadow-[0_10px_22px_-2px_rgba(139,111,71,0.24)]"
@@ -560,7 +560,7 @@ function POSFloatingBubbles({
               stiffness: 420,
               damping: 28
             }}
-            style={{ ...bubbleGlassStyle, ...cashStyle, willChange: "transform, opacity" }}
+            style={{ ...bubbleGlassStyle, ...cashStyle }}
             onClick={() => {
               cashGivenInputRef?.current?.focus();
               cashGivenInputRef?.current?.select();
@@ -652,7 +652,7 @@ function POSFloatingBubbles({
               stiffness: 420,
               damping: 28
             }}
-            style={{ ...bubbleGlassStyle, ...cashStyle, willChange: "transform, opacity" }}
+            style={{ ...bubbleGlassStyle, ...cashStyle }}
             onClick={() => {
               activeAmountPaidRef?.current?.focus();
               activeAmountPaidRef?.current?.select();
@@ -786,9 +786,9 @@ function POSFloatingBubbles({
               stiffness: 420,
               damping: 28
             }}
-            style={{ ...bubbleGlassStyle, ...paymentStyle, willChange: "transform, opacity" }}
+            style={{ ...bubbleGlassStyle, ...paymentStyle }}
             className={cn(
-              "transform-gpu w-[140px] pointer-events-auto flex items-center p-1 group/payment-toggle relative h-[60px] transition-[border-color,background-color,box-shadow] duration-150",
+              "w-[140px] pointer-events-auto flex items-center p-1 group/payment-toggle relative h-[60px] transition-[border-color,background-color] duration-150",
               isGlassTheme
                 ? "rounded-[1.375rem] border hover:border-primary/50 dark:hover:border-emerald-400/50"
                 : "bg-[#fbf9f4] dark:bg-[#1a1e17] rounded-2xl border-[1.5px] border-[#8b6f47]/35 dark:border-[#d4a574]/30 shadow-[0_6px_16px_-4px_rgba(139,111,71,0.2)] dark:shadow-[0_8px_18px_-4px_rgba(0,0,0,0.6)] hover:border-primary dark:hover:border-emerald-400"
@@ -958,7 +958,7 @@ function POSFloatingBubbles({
             exit={{ opacity: 0, y: 10, scale: 0.8 }}
             transition={{ type: "spring", stiffness: 450, damping: 25 }}
             onClick={onScrollDownCart}
-            className={cn("manga-scroll-down-pill absolute left-1/2 -translate-x-1/2 z-[115] cursor-pointer flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#fbf9f4]/95 dark:bg-[#1a1e17]/95 backdrop-blur-md border border-[#8b6f47]/40 dark:border-[#d4a574]/40 shadow-[0_4px_14px_rgba(0,0,0,0.12)] text-[#2d5016] dark:text-emerald-400 hover:border-primary dark:hover:border-emerald-400 transition-all duration-150 hover:-translate-y-0.5 hover:scale-110 active:scale-95 select-none group pointer-events-auto", cartColorConfig?.splitFrameAboveBubbles ? "bottom-2" : "bottom-3")}
+            className={cn("manga-scroll-down-pill absolute left-1/2 -translate-x-1/2 z-[115] cursor-pointer flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#fbf9f4]/96 dark:bg-[#1a1e17]/96 border border-[#8b6f47]/40 dark:border-[#d4a574]/40 shadow-[0_4px_14px_rgba(0,0,0,0.12)] text-[#2d5016] dark:text-emerald-400 hover:border-primary dark:hover:border-emerald-400 transition-colors duration-150 active:scale-95 select-none group pointer-events-auto", cartColorConfig?.splitFrameAboveBubbles ? "bottom-2" : "bottom-3")}
             title="Còn sản phẩm bên dưới - Bấm để cuộn xuống"
           >
             <span className="relative flex h-2 w-2 shrink-0">

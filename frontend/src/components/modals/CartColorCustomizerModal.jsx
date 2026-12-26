@@ -396,9 +396,11 @@ export const getCartTextPillStyle = (config, type = 'default') => {
     const borderRadius = `${customRadius}px`;
     const enableGlow = config?.pillGlow !== false;
 
+    const hasWallpaper = typeof document !== 'undefined' && document.documentElement.classList.contains('has-wallpaper');
+
     if (style === 'neon') {
         const bgAlpha = customOpacity !== null ? customOpacity : 0.12;
-        const blurVal = customBlur !== null ? customBlur : 8;
+        const blurVal = hasWallpaper ? Math.min(customBlur !== null ? customBlur : 8, 8) : 0;
         const finalBorder = customBorder || `${borderCol}80`;
         const finalBg = customBg ? (hexToRgba(customBg, bgAlpha) || `${customBg}20`) : (hexToRgba(accent, bgAlpha) || `${accent}18`);
         const glowColor = customBorder || borderCol;
@@ -415,7 +417,7 @@ export const getCartTextPillStyle = (config, type = 'default') => {
 
     if (style === 'theme') {
         const bgAlpha = customOpacity !== null ? customOpacity : 0.18;
-        const blurVal = customBlur !== null ? customBlur : 8;
+        const blurVal = hasWallpaper ? Math.min(customBlur !== null ? customBlur : 8, 8) : 0;
         const finalBorder = customBorder || `${accent}40`;
         const finalBg = customBg ? (hexToRgba(customBg, bgAlpha) || `${customBg}25`) : (hexToRgba(accent, bgAlpha) || `${accent}22`);
 
@@ -430,7 +432,7 @@ export const getCartTextPillStyle = (config, type = 'default') => {
     }
 
     const bgAlpha = customOpacity !== null ? customOpacity : 0.22;
-    const blurVal = customBlur !== null ? customBlur : 12;
+    const blurVal = hasWallpaper ? Math.min(customBlur !== null ? customBlur : 12, 8) : 0;
     const finalBg = customBg 
         ? (hexToRgba(customBg, bgAlpha) || `rgba(255, 255, 255, ${bgAlpha})`)
         : `rgba(255, 255, 255, ${bgAlpha})`;
@@ -465,8 +467,8 @@ export const getCartOverlayStyle = (config, isTransparent) => {
     if (!isTransparent) {
         return {
             backgroundColor: 'transparent',
-            backdropFilter: 'none',
-            WebkitBackdropFilter: 'none'
+            backdropFilter:'none',
+            WebkitBackdropFilter:'none'
         };
     }
     const color = config?.overlayColor;
@@ -477,21 +479,23 @@ export const getCartOverlayStyle = (config, isTransparent) => {
         ? Number(config.overlayBlur) 
         : 12;
 
-    const blurStr = blur > 0 ? `blur(${blur}px)` : 'none';
+    const hasWallpaper = typeof document !== 'undefined' && document.documentElement.classList.contains('has-wallpaper');
+    const safeBlur = hasWallpaper ? Math.min(blur, 12) : 0;
+    const blurStr = safeBlur > 0 ? `blur(${safeBlur}px)` : 'none';
 
     if (color && color !== 'default') {
         const rgba = hexToRgba(color, opacity / 100) || color;
         return {
             backgroundColor: rgba,
-            backdropFilter: blurStr,
-            WebkitBackdropFilter: blurStr
+            backdropFilter: 'none',
+            WebkitBackdropFilter: 'none'
         };
     }
 
     return {
         backgroundColor: `color-mix(in srgb, var(--card, var(--bg-color, #ffffff)) ${opacity}%, transparent)`,
-        backdropFilter: blurStr,
-        WebkitBackdropFilter: blurStr
+        backdropFilter: 'none',
+        WebkitBackdropFilter: 'none'
     };
 };
 
@@ -1195,7 +1199,7 @@ export default function CartColorCustomizerModal({
                         <m.div
                             {...BACKDROP_MOTION}
                             onClick={onClose}
-                            className="fixed inset-0 bg-black/50 backdrop-blur-[3px] transform-gpu"
+                            className="fixed inset-0 bg-black/50 -[3px] transform-gpu"
                             style={BACKDROP_STYLE}
                         />
 
@@ -2154,7 +2158,7 @@ export default function CartColorCustomizerModal({
                                                                     className="w-full h-full object-contain filter grayscale contrast-150"
                                                                 />
                                                                 {isCompressingMascot && (
-                                                                    <div className="absolute inset-0 bg-black/70 backdrop-blur-xs flex items-center justify-center text-white text-[9px] font-bold text-center px-1">
+                                                                    <div className="absolute inset-0 bg-black/70 flex items-center justify-center text-white text-[9px] font-bold text-center px-1">
                                                                         Đang nén...
                                                                     </div>
                                                                 )}

@@ -561,7 +561,7 @@ export default function CashVoucher() {
                                 animate={{ opacity: 1, scale: 1 }}
                                 className="grid grid-cols-1 lg:grid-cols-12 gap-6"
                             >
-                                <div className="lg:col-span-8 bg-white/60 dark:bg-slate-900/60 border border-primary/30 p-6 md:p-8 rounded-3xl space-y-6 relative overflow-hidden backdrop-blur-md shadow-sm">
+                                <div className="lg:col-span-8 bg-white/60 dark:bg-slate-900/60 border border-primary/30 p-6 md:p-8 rounded-3xl space-y-6 relative overflow-hidden shadow-sm">
                                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-4 border-b border-border">
                                         <div className="flex items-center gap-3">
                                             <div className="w-11 h-11 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-500/20">
@@ -701,7 +701,7 @@ export default function CashVoucher() {
                             /* INPUT FORM VIEW */
                             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                                 {/* Fund Tab UI */}
-                                <div className="lg:col-span-7 bg-white/70 dark:bg-slate-900/70 border border-border/90 p-6 md:p-7 rounded-3xl space-y-4 relative overflow-hidden backdrop-blur-xl shadow-sm">
+                                <div className="lg:col-span-7 bg-white/70 dark:bg-slate-900/70 border border-border/90 p-6 md:p-7 rounded-3xl space-y-4 relative overflow-hidden shadow-sm">
                                     <div className="absolute -top-10 -right-10 opacity-10 pointer-events-none">
                                         <Wallet size={200} className="text-[#4a7c59]" />
                                     </div>
@@ -901,7 +901,7 @@ export default function CashVoucher() {
                                                     {/* AUTOCOMPLETE DROPDOWN */}
                                                     {isPartnerDropdownOpen && (
                                                         <div
-                                                            className="absolute top-full left-0 right-0 mt-2 bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border border-slate-200/80 dark:border-slate-800 rounded-3xl shadow-2xl z-50 max-h-[380px] overflow-hidden flex flex-col divide-y divide-slate-100 dark:divide-slate-800/60 transition-all animate-in fade-in zoom-in-95 duration-150"
+                                                            className="absolute top-full left-0 right-0 mt-2 bg-white/95 dark:bg-slate-900/95 border border-slate-200/80 dark:border-slate-800 rounded-3xl shadow-2xl z-50 max-h-[380px] overflow-hidden flex flex-col divide-y divide-slate-100 dark:divide-slate-800/60 transition-all animate-in fade-in zoom-in-95 duration-150"
                                                             onMouseDown={(e) => e.preventDefault()}
                                                         >
                                                             <div className="overflow-y-auto max-h-[380px] divide-y divide-slate-100 dark:divide-slate-800/60 custom-scrollbar">
@@ -1176,7 +1176,7 @@ export default function CashVoucher() {
                                                     </div>
                                                 </div>
 
-                                                <div className="p-2.5 bg-white/10 backdrop-blur-md rounded-2xl border border-white/20 flex justify-between items-center text-xs">
+                                                <div className="p-2.5 bg-white/10 rounded-2xl border border-white/20 flex justify-between items-center text-xs">
                                                     <span className="text-[10px] font-bold uppercase tracking-wider opacity-80">Dự kiến sau thu/chi:</span>
                                                     <span className="font-mono font-black text-sm">
                                                         {formatDebt(
@@ -1214,7 +1214,7 @@ export default function CashVoucher() {
                                                 <button
                                                     type="button"
                                                     onClick={() => setShowReconcileModal(true)}
-                                                    className="w-full mt-1 py-2 px-3 bg-white/20 hover:bg-white/30 text-white rounded-xl text-[10px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5 backdrop-blur-sm transition-all border border-white/20 active:scale-95 shadow-sm"
+                                                    className="w-full mt-1 py-2 px-3 bg-white/20 hover:bg-white/30 text-white rounded-xl text-[10px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all border border-white/20 active:scale-95 shadow-sm"
                                                 >
                                                     <Sparkles size={13} className="text-amber-300" />
                                                     Đếm lại tiền / Khai báo số dư quỹ
@@ -1224,7 +1224,7 @@ export default function CashVoucher() {
                                     )}
 
                                     {/* LIVE PREVIEW VOUCHER SLIP */}
-                                    <div className="flex-1 flex flex-col min-h-0 bg-white/80 dark:bg-slate-900/80 border border-border/90 p-5 md:p-6 rounded-3xl backdrop-blur-md shadow-sm space-y-4 overflow-y-auto custom-scrollbar">
+                                    <div className="flex-1 flex flex-col min-h-0 bg-white/80 dark:bg-slate-900/80 border border-border/90 p-5 md:p-6 rounded-3xl shadow-sm space-y-4 overflow-y-auto custom-scrollbar">
                                         {/* Header with Live Badge */}
                                         <div className="flex justify-between items-start pb-3 border-b border-border/80 shrink-0">
                                             <div>

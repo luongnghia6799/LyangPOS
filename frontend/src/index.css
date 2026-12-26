@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,600;0,700;1,400&family=Comfortaa:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Inter:wght@400;600;700&family=Lexend+Deca:wght@400;600;700&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Roboto+Mono:wght@400;600;700&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap');
+﻿@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,600;0,700;1,400&family=Comfortaa:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Inter:wght@400;600;700&family=Lexend+Deca:wght@400;600;700&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Roboto+Mono:wght@400;600;700&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap');
 @import "tailwindcss";
 @variant dark (&:where(.dark, .dark *));
 
@@ -243,7 +243,6 @@ input[type="number"]::-webkit-inner-spin-button {
 }
 
 .glass-card {
-  backdrop-filter: blur(20px);
   border: 1px solid var(--border-color);
 }
 
@@ -265,23 +264,19 @@ html:not(.dark):not(.has-wallpaper)[style*="--custom-page-bg"] .main-content-bg 
   transition: background-color 0.35s ease, background 0.35s ease;
 }
 
-/* Luxury Ambient Frosted-Glass Mesh Background (Theme Glass — Light Mode) */
+/* Lightweight Ambient Glass Background (Theme Glass — Light Mode, single-pass on body only) */
 html.theme-glass:not(.dark):not(.has-wallpaper):not(.gpu-disabled):not(.gpu-disabled-mode) body,
-html.theme-glass:not(.dark):not(.has-wallpaper):not(.gpu-disabled):not(.gpu-disabled-mode) .main-content-bg,
-html.theme-glass:not(.dark):not(.has-wallpaper):not(.gpu-disabled):not(.gpu-disabled-mode)[style*="--custom-page-bg"] body,
-html.theme-glass:not(.dark):not(.has-wallpaper):not(.gpu-disabled):not(.gpu-disabled-mode)[style*="--custom-page-bg"] .main-content-bg {
+html.theme-glass:not(.dark):not(.has-wallpaper):not(.gpu-disabled):not(.gpu-disabled-mode)[style*="--custom-page-bg"] body {
   background-color: var(--custom-page-bg, var(--bg-color, #faf8f3)) !important;
   background-image:
-    radial-gradient(ellipse 68% 58% at 6% 4%, rgba(var(--primary-rgb, 45, 80, 22), 0.14) 0%, transparent 64%),
-    radial-gradient(ellipse 62% 54% at 94% 8%, color-mix(in srgb, var(--accent-color, #d4a574) 18%, transparent) 0%, transparent 62%),
-    radial-gradient(ellipse 74% 60% at 82% 96%, rgba(var(--primary-rgb, 45, 80, 22), 0.11) 0%, transparent 66%),
-    radial-gradient(ellipse 58% 52% at 14% 92%, rgba(255, 255, 255, 0.78) 0%, transparent 62%),
-    linear-gradient(145deg,
-      color-mix(in srgb, var(--custom-page-bg, var(--bg-color, #faf8f3)) 94%, #ffffff) 0%,
-      var(--custom-page-bg, var(--bg-color, #faf8f3)) 52%,
-      color-mix(in srgb, var(--custom-page-bg, var(--bg-color, #faf8f3)) 90%, rgba(var(--primary-rgb, 45, 80, 22), 1)) 100%
-    ) !important;
-  transition: background-color 0.4s ease, background-image 0.4s ease;
+    radial-gradient(ellipse 68% 58% at 6% 4%, rgba(var(--primary-rgb, 45, 80, 22), 0.12) 0%, transparent 62%),
+    radial-gradient(ellipse 62% 54% at 94% 8%, color-mix(in srgb, var(--accent-color, #d4a574) 15%, transparent) 0%, transparent 60%) !important;
+}
+
+html.theme-glass:not(.dark):not(.has-wallpaper):not(.gpu-disabled):not(.gpu-disabled-mode) .main-content-bg,
+html.theme-glass:not(.dark):not(.has-wallpaper):not(.gpu-disabled):not(.gpu-disabled-mode)[style*="--custom-page-bg"] .main-content-bg {
+  background: transparent !important;
+  background-image: none !important;
 }
 
 /* In Dark Mode: strictly enforce pure dark background - NEVER allow light custom color to leak in */
@@ -298,22 +293,23 @@ html.dark:not(.has-wallpaper) .main-content-bg,
   transition: background-color 0.35s ease, background 0.35s ease;
 }
 
-/* Luxury Smoked-Obsidian Ambient Mesh Background (Theme Glass — Dark Mode) */
-html.theme-glass.dark:not(.has-wallpaper):not(.gpu-disabled):not(.gpu-disabled-mode) .main-content-bg {
+/* Lightweight Smoked-Obsidian Ambient Background (Theme Glass — Dark Mode, single-pass on body only) */
+html.theme-glass.dark:not(.has-wallpaper):not(.gpu-disabled):not(.gpu-disabled-mode) body {
   background-color: #050706 !important;
   background-image:
-    radial-gradient(ellipse 64% 52% at 10% 6%, rgba(var(--primary-rgb, 74, 222, 128), 0.14) 0%, transparent 62%),
-    radial-gradient(ellipse 56% 48% at 92% 14%, color-mix(in srgb, var(--accent-color, #d4a574) 10%, transparent) 0%, transparent 60%),
-    radial-gradient(ellipse 68% 56% at 78% 96%, rgba(var(--primary-rgb, 74, 222, 128), 0.09) 0%, transparent 64%),
-    linear-gradient(165deg, #070a08 0%, #040605 55%, #020303 100%) !important;
+    radial-gradient(ellipse 64% 52% at 10% 6%, rgba(var(--primary-rgb, 74, 222, 128), 0.12) 0%, transparent 60%),
+    radial-gradient(ellipse 56% 48% at 92% 14%, color-mix(in srgb, var(--accent-color, #d4a574) 9%, transparent) 0%, transparent 58%) !important;
+}
+
+html.theme-glass.dark:not(.has-wallpaper):not(.gpu-disabled):not(.gpu-disabled-mode) .main-content-bg {
+  background: transparent !important;
+  background-image: none !important;
 }
 
 /* Glassmorphism Classes */
 .glass-panel {
   position: relative;
   background: rgba(255, 255, 255, 0.45) !important;
-  backdrop-filter: blur(20px) !important;
-  -webkit-backdrop-filter: blur(20px) !important;
   border: 1px solid rgba(255, 255, 255, 0.5) !important;
   box-shadow:
     0 10px 30px 0 rgba(0, 0, 0, 0.05),
@@ -352,7 +348,6 @@ html.theme-glass.dark:not(.has-wallpaper):not(.gpu-disabled):not(.gpu-disabled-m
 .glass-table {
   @apply rounded-2xl;
   background: rgba(255, 255, 255, 0.1) !important;
-  backdrop-filter: blur(8px) !important;
   border: 1px solid var(--border-color) !important;
   overflow: visible !important;
   /* subtle inner shadow to stabilize edges in dark mode */
@@ -452,8 +447,6 @@ html.theme-glass.dark:not(.has-wallpaper):not(.gpu-disabled):not(.gpu-disabled-m
 
 .dropdown-premium.blur-max,
 .blur-max {
-  backdrop-filter: blur(8px) !important;
-  -webkit-backdrop-filter: blur(8px) !important;
 }
 
 html.has-wallpaper .dropdown-premium {
@@ -474,8 +467,6 @@ html.has-wallpaper.dark .dropdown-premium {
 
 /* Base POS panel styling */
 .pos- {
-  backdrop-filter: blur(var(--bg-transparent-blur, 16px)) !important;
-  -webkit-backdrop-filter: blur(var(--bg-transparent-blur, 16px)) !important;
   border-radius: var(--radius-pos, 0.75rem) !important;
 }
 
@@ -714,7 +705,6 @@ body {
 
 .dark .glass-panel {
   background: rgba(10, 15, 30, 0.7) !important;
-  backdrop-filter: blur(20px) !important;
   border: 1px solid rgba(255, 255, 255, 0.08) !important;
   box-shadow:
     0 15px 35px 0 rgba(0, 0, 0, 0.3),
@@ -1215,7 +1205,7 @@ html.theme-manga.dark #partner-bubble .group\/fert svg {
 }
 
 .esc-indicator {
-  @apply fixed top-6 right-6 z-[9999] pointer-events-none flex items-center gap-3 bg-slate-900/80 backdrop-blur-md px-6 py-3 rounded-2xl border border-white/20 text-white font-black uppercase text-xs tracking-widest shadow-2xl;
+  @apply fixed top-6 right-6 z-[9999] pointer-events-none flex items-center gap-3 bg-slate-900/80 px-6 py-3 rounded-2xl border border-white/20 text-white font-black uppercase text-xs tracking-widest shadow-2xl;
   animation: esc-ripple 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
@@ -1249,8 +1239,6 @@ input[type="number"],
 
 .argon-glass {
   background: var(--surface-glass, rgba(255, 255, 255, 0.82));
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
   border: 1px solid var(--border-color);
   box-shadow: var(--shadow-elevated);
 }
@@ -2189,8 +2177,6 @@ button:has(> .iconify-icon-replacement:only-child).p-3 {
    ========================================================================== */
 .lyang-hot-toast {
   background: rgba(255, 253, 248, 0.96) !important;
-  backdrop-filter: blur(18px) saturate(160%) !important;
-  -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
   border: 1px solid rgba(139, 111, 71, 0.22) !important;
   box-shadow: 0 12px 32px -8px rgba(34, 48, 22, 0.18), 0 2px 8px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
   color: #1c2b16 !important;
@@ -2482,18 +2468,45 @@ html:not(.theme-glass):not(.theme-manga) .ai-user-bubble {
   }
 }
 
-/* GPU-safe transition-all override: keep hover/color/opacity/transform silky smooth
-   without interpolating expensive box-shadow, filter, or layout properties every frame */
-.transition-all {
-  transition-property: color, background-color, border-color, outline-color, fill, stroke, opacity, transform !important;
+/* GPU-light compositor-only transitions across the entire app:
+   Only animate opacity & transform (GPU compositor).
+   background-color, border-color, color & box-shadow snap in 1 frame
+   instead of repainting/re-rasterizing 15-20 frames on every hover. */
+.transition-all,
+.transition-colors,
+.transition {
+  transition-property: opacity, transform !important;
 }
 
-/* Replace GPU-heavy hover filter: brightness/contrast/saturate shader passes with cheap compositor opacity */
+button,
+a,
+[role="button"],
+tr {
+  transition-property: opacity, transform;
+}
+
+/* Paint-isolate large Glass containers so hovering inside one card never repaints siblings or background */
+.pos-card,
+.bg-card,
+.manga-split-outer,
+.manga-split-strip,
+.glass-panel {
+  contain: layout paint;
+}
+
+/* Replace GPU-heavy hover filter: brightness/contrast/saturate/drop-shadow shader passes with cheap compositor opacity */
 [class*="hover:brightness-"]:hover,
 [class*="hover:contrast-"]:hover,
-[class*="hover:saturate-"]:hover {
+[class*="hover:saturate-"]:hover,
+[class*="hover:drop-shadow-"]:hover {
   filter: none !important;
   opacity: 0.92;
+}
+
+/* Disable all backdrop-filter globally for minimum GPU usage */
+*, *::before, *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 /* ==========================================================================

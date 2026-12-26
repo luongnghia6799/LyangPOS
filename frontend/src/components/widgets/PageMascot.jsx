@@ -232,24 +232,9 @@ const PageMascot = ({ onOpenSettings, onPosChange, onOpenAiConsultant }) => {
     const dy = py - centerY;
     const distSq = dx * dx + dy * dy;
 
-    // Smooth micro 2.5D perspective tilt towards mouse cursor (skipped in Theme Flat)
-    const isFlatMode = typeof document !== 'undefined' && document.documentElement.classList.contains('theme-flat');
-    if (isFlatMode) {
-      if (spriteRef.current.style.transform !== '') {
-        spriteRef.current.style.transform = '';
-      }
-    } else {
-      const maxDist = Math.max(window.innerWidth || 1200, window.innerHeight || 800);
-      const dist = Math.sqrt(distSq);
-      const factor = Math.min(1, dist / (maxDist * 0.35));
-      const tiltX = dist > 0 ? (dx / dist) * factor * 3.2 : 0;
-      const tiltY = dist > 0 ? (dy / dist) * factor * 3.2 : 0;
-      const tiltRotate = dist > 0 ? (dx / dist) * factor * 4.2 : 0;
-
-      const nextTransform = `translate3d(${tiltX.toFixed(2)}px, ${tiltY.toFixed(2)}px, 0px) rotate(${tiltRotate.toFixed(2)}deg)`;
-      if (spriteRef.current.style.transform !== nextTransform) {
-        spriteRef.current.style.transform = nextTransform;
-      }
+    // Skip continuous per-pixel 2.5D transform tilt (prevents 144Hz GPU compositing on mouse move)
+    if (spriteRef.current.style.transform !== '') {
+      spriteRef.current.style.transform = '';
     }
 
     // Deadzone check: looking directly at user when mouse is on mascot
@@ -310,12 +295,17 @@ const PageMascot = ({ onOpenSettings, onPosChange, onOpenAiConsultant }) => {
     const currentRoute = typeof window !== 'undefined' ? `${window.location.pathname}${window.location.hash}` : '';
     if (/\/(pos|purchase)(-lite)?(\/|$|\?)/i.test(currentRoute)) return;
 
+    let lastCheckTs = 0;
     const handlePointerMove = (e) => {
       lastPointerRef.current.x = e.clientX;
       lastPointerRef.current.y = e.clientY;
       if (typeof window !== 'undefined') {
         window.__lyangLastPointer = { x: e.clientX, y: e.clientY };
       }
+
+      const now = performance.now();
+      if (now - lastCheckTs < 50) return;
+      lastCheckTs = now;
 
       if (!rafRef.current) {
         rafRef.current = requestAnimationFrame(updateHead);

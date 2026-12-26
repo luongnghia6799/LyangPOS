@@ -243,7 +243,7 @@ export default function PosMirrorModal({ isOpen, onClose }) {
 
     return (
         <Portal>
-            <div className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-xl transition-all">
+            <div className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 transition-all">
                 <m.div
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
@@ -260,7 +260,7 @@ export default function PosMirrorModal({ isOpen, onClose }) {
                             animate={{ opacity: 1, y: 0, scale: 1 }}
                             exit={{ opacity: 0, y: -20, scale: 0.9 }}
                             className={cn(
-                                "fixed top-6 z-[120] px-5 py-3 rounded-2xl shadow-2xl border text-xs font-black flex items-center gap-2.5 backdrop-blur-md",
+                                "fixed top-6 z-[120] px-5 py-3 rounded-2xl shadow-2xl border text-xs font-black flex items-center gap-2.5 ",
                                 toastMsg.type === 'error' && "bg-rose-900/90 border-rose-500 text-rose-100",
                                 toastMsg.type === 'info' && "bg-sky-900/90 border-sky-500 text-sky-100",
                                 toastMsg.type === 'success' && "bg-emerald-900/90 border-emerald-500 text-emerald-100 shadow-emerald-500/20"
@@ -595,7 +595,7 @@ export default function PosMirrorModal({ isOpen, onClose }) {
                                             </div>
                                         ) : (
                                             <table className="w-full text-left text-sm border-collapse">
-                                                <thead className="sticky top-0 bg-slate-100 dark:bg-slate-800/90 backdrop-blur-md z-10">
+                                                <thead className="sticky top-0 bg-slate-100 dark:bg-slate-800/90 z-10">
                                                     <tr className="text-[10px] font-extrabold text-slate-600 dark:text-slate-300 uppercase tracking-wider border-b border-slate-200 dark:border-slate-700">
                                                         <th className="p-3.5 text-center w-12">STT</th>
                                                         <th className="p-3.5">Tên Sản Phẩm</th>

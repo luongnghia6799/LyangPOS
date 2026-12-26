@@ -935,7 +935,7 @@ export default function StockConversion() {
                                                     initial={{ opacity: 0, y: 8 }}
                                                     animate={{ opacity: 1, y: 0 }}
                                                     exit={{ opacity: 0, y: 8 }}
-                                                    className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl rounded-2xl border border-black/[0.08] dark:border-white/[0.1] shadow-2xl absolute left-0 mt-2 w-[330px] p-4 z-50 flex flex-col gap-3.5"
+                                                    className="bg-white/95 dark:bg-slate-900/95 rounded-2xl border border-black/[0.08] dark:border-white/[0.1] shadow-2xl absolute left-0 mt-2 w-[330px] p-4 z-50 flex flex-col gap-3.5"
                                                 >
                                                     <div className="flex items-center justify-between">
                                                         <h4 className="font-black text-xs uppercase tracking-wider text-primary">Bộ lọc ngày</h4>
@@ -1040,7 +1040,7 @@ export default function StockConversion() {
                                             </div>
                                         ) : (
                                             <table className="w-full text-left border-collapse">
-                                                <thead className="sticky top-0 bg-black/[0.025] dark:bg-white/[0.03] backdrop-blur-md z-10 border-b border-black/[0.06] dark:border-white/[0.08]">
+                                                <thead className="sticky top-0 bg-black/[0.025] dark:bg-white/[0.03] z-10 border-b border-black/[0.06] dark:border-white/[0.08]">
                                                     <tr>
                                                         <th className="px-4 py-3 text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Thời gian</th>
                                                         <th className="px-4 py-3 text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Nội dung quy đổi</th>

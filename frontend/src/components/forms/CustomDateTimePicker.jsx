@@ -227,7 +227,7 @@ export default function CustomDateTimePicker({
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: dropUp ? 8 : -8, scale: 0.96 }}
                   transition={{ duration: 0.16, ease: 'easeOut' }}
-                  className="bg-white dark:bg-[#121614] border border-[#8b6f47]/20 dark:border-white/10 rounded-3xl shadow-2xl p-4 select-none backdrop-blur-2xl flex flex-col md:flex-row gap-4"
+                  className="bg-white dark:bg-[#121614] border border-[#8b6f47]/20 dark:border-white/10 rounded-3xl shadow-2xl p-4 select-none flex flex-col md:flex-row gap-4"
                 >
                   {/* LEFT COLUMN: CALENDAR */}
                   <div className="flex-1 space-y-2.5 min-w-[240px]">

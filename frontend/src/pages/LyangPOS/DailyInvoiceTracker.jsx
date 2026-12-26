@@ -1178,12 +1178,12 @@ export default function DailyInvoiceTracker() {
 {mounted && typeof document !== 'undefined' && createPortal(
 <AnimatePresence>
 {partnerItemsModal.isOpen && partnerItemsModal.partner && (
-    <div className="fixed inset-0 z-[99999] flex items-center justify-center p-2 md:p-4 bg-black/60 backdrop-blur-sm">
+    <div className="fixed inset-0 z-[99999] flex items-center justify-center p-2 md:p-4 bg-black/60 ">
         <motion.div
             initial={{ scale: 0.95, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.95, opacity: 0 }}
-            className="bg-[#fcfaf8] dark:bg-slate-950 backdrop-blur-2xl rounded-3xl p-5 md:p-7 max-w-7xl w-[96vw] max-h-[94vh] h-[94vh] shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col space-y-4 text-slate-900 dark:text-white relative overflow-hidden"
+            className="bg-[#fcfaf8] dark:bg-slate-950 rounded-3xl p-5 md:p-7 max-w-7xl w-[96vw] max-h-[94vh] h-[94vh] shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col space-y-4 text-slate-900 dark:text-white relative overflow-hidden"
         >
             {/* Glowing accent inside modal */}
             <div className="absolute -right-20 -top-20 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
@@ -1402,12 +1402,12 @@ document.body
 {mounted && typeof document !== 'undefined' && createPortal(
 <AnimatePresence>
 {editOrderModal.isOpen && editOrderModal.order && (
-    <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/60 ">
         <motion.div
             initial={{ scale: 0.95, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.95, opacity: 0 }}
-            className="bg-[#fcfaf8] dark:bg-slate-950 backdrop-blur-2xl rounded-3xl p-6 md:p-8 max-w-lg w-full shadow-2xl border border-slate-200 dark:border-slate-800 space-y-5 text-slate-900 dark:text-white"
+            className="bg-[#fcfaf8] dark:bg-slate-950 rounded-3xl p-6 md:p-8 max-w-lg w-full shadow-2xl border border-slate-200 dark:border-slate-800 space-y-5 text-slate-900 dark:text-white"
         >
             <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
                 <div className="flex items-center gap-2.5">
@@ -1497,7 +1497,7 @@ document.body
             {typeof document !== 'undefined' && createPortal(
                 <AnimatePresence>
                     {showGuideModal && (
-                        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+                        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 ">
                             <motion.div
                                 initial={{ opacity: 0, scale: 0.95, y: 15 }}
                                 animate={{ opacity: 1, scale: 1, y: 0 }}

@@ -354,7 +354,7 @@ export default function POSHistoryPanel({ partner, isOpen, onClose, onAddToCart,
                         <m.div
                             {...backdropMotion}
                             onClick={onClose}
-                            className="fixed inset-0 bg-slate-950/45 dark:bg-black/65 backdrop-blur-[2px] transform-gpu"
+                            className="fixed inset-0 bg-slate-950/45 dark:bg-black/65 -[2px] transform-gpu"
                             style={backdropStyle}
                         />
                         <m.div

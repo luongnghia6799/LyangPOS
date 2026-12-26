@@ -91,7 +91,7 @@ export default function CategoryManager({ onToast }) {
     };
 
     return (
-        <div className="bg-transparent backdrop-blur-2xl border-2 border-emerald-500/10 p-10 rounded-[3.5rem] relative overflow-hidden group">
+        <div className="bg-transparent border-2 border-emerald-500/10 p-10 rounded-[3.5rem] relative overflow-hidden group">
             <div className="absolute top-0 right-0 p-12 opacity-[0.03] group-hover:opacity-[0.08] transition-opacity pointer-events-none">
                 <Layers size={160} className="text-emerald-500" />
             </div>
@@ -158,7 +158,7 @@ export default function CategoryManager({ onToast }) {
 
             {/* Modal/Overlay cho Form Thêm/Sửa sử dụng Portal */}
             {isAdding && typeof document !== 'undefined' && createPortal(
-                <div className="fixed inset-0 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-md z-[999] flex items-center justify-center p-4">
+                <div className="fixed inset-0 bg-slate-900/60 dark:bg-slate-950/80 z-[999] flex items-center justify-center p-4">
                     <m.div 
                         initial={{ opacity: 0, scale: 0.95 }}
                         animate={{ opacity: 1, scale: 1 }}

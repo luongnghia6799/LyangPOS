@@ -91,8 +91,8 @@ const CustomCursor = () => {
   const mouseX = useMotionValue(-100);
   const mouseY = useMotionValue(-100);
 
-  // Spring configuration for follower ring (critically damped: zero overshoot, zero jitter)
-  const springConfig = { damping: 36, stiffness: 380, mass: 0.2 };
+  // Spring configuration for follower ring (fast-settling: stops rAF loop quickly -> minimal GPU)
+  const springConfig = { damping: 36, stiffness: 380, mass: 0.2, restDelta: 0.6, restSpeed: 6 };
   const followerX = useSpring(mouseX, springConfig);
   const followerY = useSpring(mouseY, springConfig);
 
@@ -228,10 +228,7 @@ const CustomCursor = () => {
 
   if (shouldDisable) return null;
 
-  const followerBorderColor = isHovering ? hexToRgba(cursorColor, 0.75) : hexToRgba(cursorColor, 0.45);
-  const followerShadow = isHovering
-    ? `0 0 14px ${hexToRgba(cursorColor, 0.35)}`
-    : `0 0 8px ${hexToRgba(cursorColor, 0.2)}`;
+  const followerBorderColor = isHovering ? hexToRgba(cursorColor, 0.78) : hexToRgba(cursorColor, 0.45);
 
   if (typeof document === 'undefined' || !document.body) return null;
 
@@ -266,17 +263,17 @@ const CustomCursor = () => {
             marginLeft: -17,
             marginTop: -17,
             borderColor: followerBorderColor,
-            boxShadow: (cursorGlowDisabled || isHoveringColor) ? 'none' : followerShadow,
+            boxShadow: 'none',
             zIndex: 2147483646,
             opacity: isVisible ? (isHoveringColor ? 0 : 0.8) : 0,
           }}
           animate={isMangaTheme ? {
-            scale: isHoveringColor ? 0 : (isHovering ? 1.45 : 1),
+            scale: isHoveringColor ? 0 : (isHovering ? 1.4 : 1),
             rotate: isHovering ? 45 : 0,
           } : {
-            scale: isHoveringColor ? 0 : (isHovering ? 1.55 : 1),
+            scale: isHoveringColor ? 0 : (isHovering ? 1.45 : 1),
           }}
-          transition={{ type: "spring", stiffness: 360, damping: 28 }}
+          transition={{ duration: 0.12, ease: "easeOut" }}
         />
       )}
 
@@ -296,15 +293,13 @@ const CustomCursor = () => {
             color: cursorColor,
             zIndex: 2147483647,
             opacity: isVisible ? 1 : 0,
-            filter: cursorGlowDisabled
-              ? 'none'
-              : `drop-shadow(0 0 4px ${hexToRgba(cursorColor, 0.65)})`,
+            filter: 'none',
           }}
           animate={{
-            scale: isHovering ? 1.25 : 1,
+            scale: isHovering ? 1.2 : 1,
             rotate: isHovering ? 8 : 0,
           }}
-          transition={{ type: "spring", stiffness: 450, damping: 24 }}
+          transition={{ duration: 0.12, ease: "easeOut" }}
         >
           <IconComponent size={cursorIconSize} strokeWidth={2.4} color={cursorColor} stroke={cursorColor} className="shrink-0" />
         </motion.div>
@@ -328,7 +323,7 @@ const CustomCursor = () => {
             scale: isPressed ? 0.84 : (isHovering ? 1.15 : 1),
             rotate: isHovering ? -6 : 0,
           }}
-          transition={{ type: "spring", stiffness: 520, damping: 24 }}
+          transition={{ duration: 0.12, ease: "easeOut" }}
         >
           <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path
@@ -371,16 +366,14 @@ const CustomCursor = () => {
             width: 8,
             height: 8,
             backgroundColor: cursorColor,
-            boxShadow: (cursorGlowDisabled || isHoveringColor)
-              ? 'none'
-              : `0 0 10px ${hexToRgba(cursorColor, 0.75)}`,
+            boxShadow: 'none',
             zIndex: 2147483647,
             opacity: isVisible ? 1 : 0,
           }}
           animate={{
-            scale: isHovering ? 1.55 : 1,
+            scale: isHovering ? 1.45 : 1,
           }}
-          transition={{ type: "spring", stiffness: 450, damping: 24 }}
+          transition={{ duration: 0.12, ease: "easeOut" }}
         />
       )}
     </>,

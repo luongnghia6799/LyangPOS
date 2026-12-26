@@ -1310,7 +1310,7 @@ export default function ProductManager() {
                                     {/* Bảng chỉnh sửa nhanh */}
                                     <div className="overflow-x-auto overflow-y-visible">
                                         <table className="w-full text-left border-collapse">
-                                            <thead className="bg-[#ede8dc] dark:bg-[#142219] border-b border-stone-300/70 dark:border-white/10 text-[10.5px] font-black tracking-wider text-stone-700 dark:text-stone-300 uppercase sticky top-0 z-20 backdrop-blur-xs">
+                                            <thead className="bg-[#ede8dc] dark:bg-[#142219] border-b border-stone-300/70 dark:border-white/10 text-[10.5px] font-black tracking-wider text-stone-700 dark:text-stone-300 uppercase sticky top-0 z-20 ">
                                                 <tr>
                                                     <th className="px-3 py-2 w-[240px] min-w-[220px] md:w-[260px] md:min-w-[240px] font-black uppercase text-stone-700 dark:text-stone-200 tracking-wider text-left border-r border-stone-300/60 dark:border-white/10">
                                                         SẢN PHẨM ({displayedProducts.length}{totalItems > displayedProducts.length ? ` / ${totalItems}` : ''})

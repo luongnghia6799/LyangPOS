@@ -144,7 +144,7 @@ const Summary = () => {
                                 <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Theo dõi dòng tiền, công nợ đối tác và nhật ký biến động kho</p>
                             </div>
                         </div>
-                        <div className="manga-tabs-strip pos-card flex p-1 bg-primary/[0.06] dark:bg-primary/[0.12] border border-primary/20 dark:border-emerald-400/20 rounded-2xl relative self-stretch lg:self-auto overflow-x-auto no-scrollbar gap-1 backdrop-blur-md">
+                        <div className="manga-tabs-strip pos-card flex p-1 bg-primary/[0.06] dark:bg-primary/[0.12] border border-primary/20 dark:border-emerald-400/20 rounded-2xl relative self-stretch lg:self-auto overflow-x-auto no-scrollbar gap-1 ">
                             <TabButton active={activeTab === 'partner'} onClick={() => setActiveTab('partner')} icon={<Users className="w-3.5 h-3.5" />} label="Công Nợ Đối Tác" />
                             <TabButton active={activeTab === 'inventory'} onClick={() => setActiveTab('inventory')} icon={<Package className="w-3.5 h-3.5" />} label="Nhật Ký Kho Hàng" />
                             <TabButton active={activeTab === 'product_movement'} onClick={() => setActiveTab('product_movement')} icon={<BarChart3 className="w-3.5 h-3.5" />} label="Biến Động Hàng Hóa" />
@@ -903,7 +903,7 @@ const PartnerLedger = ({ onEditOrder }) => {
                         {/* Clean Data Table */}
                         <div className="flex-1 min-h-0 overflow-auto custom-scrollbar">
                             <table className="w-full text-sm text-left border-collapse">
-                                <thead className="bg-primary/[0.08] dark:bg-slate-800/90 sticky top-0 z-10 border-b border-primary/15 dark:border-slate-700 text-[10px] font-black tracking-wider text-primary/80 dark:text-emerald-300 uppercase backdrop-blur-md">
+                                <thead className="bg-primary/[0.08] dark:bg-slate-800/90 sticky top-0 z-10 border-b border-primary/15 dark:border-slate-700 text-[10px] font-black tracking-wider text-primary/80 dark:text-emerald-300 uppercase ">
                                     <tr>
                                         <th className="py-2.5 px-4 text-left w-32">Ngày</th>
                                         <th className="py-2.5 px-4 text-left w-40">Chứng từ</th>
@@ -1221,7 +1221,7 @@ const InventoryJournal = ({ onEditOrder }) => {
                         {/* Clean Data Table */}
                         <div className="flex-1 min-h-0 overflow-auto custom-scrollbar">
                             <table className="w-full text-sm text-left border-collapse">
-                                <thead className="bg-primary/[0.08] dark:bg-slate-800/90 sticky top-0 z-10 border-b border-primary/15 dark:border-slate-700 text-[10px] font-black tracking-wider text-primary/80 dark:text-emerald-300 uppercase backdrop-blur-md">
+                                <thead className="bg-primary/[0.08] dark:bg-slate-800/90 sticky top-0 z-10 border-b border-primary/15 dark:border-slate-700 text-[10px] font-black tracking-wider text-primary/80 dark:text-emerald-300 uppercase ">
                                     <tr>
                                         <th className="py-2.5 px-4 text-left w-32">Ngày</th>
                                         <th className="py-2.5 px-4 text-left w-40">Chứng từ</th>
@@ -1908,7 +1908,7 @@ const ProductMovementReport = ({ onEditOrder }) => {
             {/* Content Table */}
             <div className="pos-card flex-1 min-h-0 bg-transparent rounded-2xl border border-primary/20 dark:border-primary/25 overflow-hidden flex flex-col relative transition-all">
                 {error && (
-                    <div className="absolute inset-0 z-50 flex items-center justify-center bg-transparent backdrop-blur-sm">
+                    <div className="absolute inset-0 z-50 flex items-center justify-center bg-transparent ">
                         <div className="bg-rose-50 text-rose-700 p-6 rounded-2xl shadow border border-rose-200 flex flex-col items-center gap-4">
                             <AlertCircle size={36} />
                             <p className="font-bold text-sm text-center">{error}</p>
@@ -1919,7 +1919,7 @@ const ProductMovementReport = ({ onEditOrder }) => {
 
                 <div className="overflow-auto flex-1 min-h-0 custom-scrollbar">
                     <table className="w-full text-left text-xs border-collapse min-w-[820px]">
-                        <thead className="bg-primary/[0.08] dark:bg-primary/[0.15] border-b border-primary/15 sticky top-0 z-10 print:hidden text-[10px] font-extrabold tracking-wider text-primary/85 dark:text-emerald-300/90 uppercase backdrop-blur-md">
+                        <thead className="bg-primary/[0.08] dark:bg-primary/[0.15] border-b border-primary/15 sticky top-0 z-10 print:hidden text-[10px] font-extrabold tracking-wider text-primary/85 dark:text-emerald-300/90 uppercase ">
                             <tr>
                                 <th className="w-28 py-2.5 px-4">Ngày / Giờ</th>
                                 <th className="w-32 py-2.5 px-3">Chứng từ</th>

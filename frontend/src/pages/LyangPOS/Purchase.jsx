@@ -27,6 +27,7 @@ import ActionContextMenu from '../../components/widgets/ActionContextMenu';
 import PartnerInfoHoverCard from '../../components/widgets/PartnerInfoHoverCard';
 import CustomSelect from '../../components/forms/CustomSelect';
 import AIScanInvoiceModal from '../../components/modals/AIScanInvoiceModal';
+import { compressImageFileToDataUrl } from '../../utils/imageCompress';
 import CustomDatePicker from '../../components/forms/CustomDatePicker';
 import OrderDatePickerModal from '../../components/modals/OrderDatePickerModal';
 import PriceRaiseModal from '../../components/modals/PriceRaiseModal';
@@ -374,6 +375,7 @@ export default function Purchase() {
     const [scannedItems, setScannedItems] = useState([]);
     const [scanApiKey, setScanApiKey] = useState('');
     const [scanMapping, setScanMapping] = useState({});
+    const [aiScannedInvoiceTotal, setAiScannedInvoiceTotal] = useState(null);
     const [saveNoticeStyle, setSaveNoticeStyle] = useState(() => localStorage.getItem("pos_save_notice_style") || "card");
     const [keepOrderAfterSave, setKeepOrderAfterSave] = useState(() => localStorage.getItem("pos_keep_order_after_save") === "true");
     const [transparentCartTable, setTransparentCartTable] = useState(() => {
@@ -672,8 +674,58 @@ export default function Purchase() {
         return Math.max(0, score);
     };
 
+    const AI_ALIAS_STORAGE_KEY = 'lyang_ai_product_aliases';
+
+    const normalizeAiAliasKey = (rawName) => {
+        return removeAccents(String(rawName || ''))
+            .toLowerCase()
+            .replace(/\s+/g, ' ')
+            .trim();
+    };
+
+    const loadAiProductAliases = () => {
+        try {
+            const raw = localStorage.getItem(AI_ALIAS_STORAGE_KEY);
+            return raw ? JSON.parse(raw) : {};
+        } catch {
+            return {};
+        }
+    };
+
+    const saveAiProductAlias = (originalScannedName, product) => {
+        if (!originalScannedName || !product?.id) return;
+        const key = normalizeAiAliasKey(originalScannedName);
+        if (!key) return;
+        try {
+            const map = loadAiProductAliases();
+            map[key] = {
+                productId: product.id,
+                productName: product.name,
+                updatedAt: Date.now()
+            };
+            localStorage.setItem(AI_ALIAS_STORAGE_KEY, JSON.stringify(map));
+        } catch {
+            // ignore storage errors
+        }
+    };
+
     const findBestMatch = (scannedName, productsList) => {
         if (!scannedName || !productsList || productsList.length === 0) return null;
+
+        // 1. Check learned supplier invoice aliases first (100% deterministic memory)
+        const aliasKey = normalizeAiAliasKey(scannedName);
+        if (aliasKey) {
+            const aliases = loadAiProductAliases();
+            const remembered = aliases[aliasKey];
+            if (remembered?.productId) {
+                const exactProd = productsList.find(p => p.id === remembered.productId);
+                if (exactProd) {
+                    return { ...exactProd, _matchedByAlias: true };
+                }
+            }
+        }
+
+        // 2. Fallback to fuzzy feature matching
         const sFeat = extractMatchFeatures(scannedName);
         let bestMatch = null;
         let maxScore = 0;
@@ -712,52 +764,19 @@ export default function Purchase() {
         const files = Array.from(e.target.files || []);
         if (files.length === 0) return;
 
-        const promises = files.map(file => {
-            return new Promise((resolve) => {
-                const reader = new FileReader();
-                reader.onloadend = () => resolve(reader.result);
-                reader.readAsDataURL(file);
-            });
-        });
+        const promises = files.map(file => compressImageFileToDataUrl(file));
 
         Promise.all(promises).then(results => {
-            setScannedImages(prev => [...prev, ...results]);
+            setScannedImages(prev => [...prev, ...results.filter(Boolean)]);
         });
     };
 
+    // Auto-clear AI invoice total badge when cart becomes empty
     useEffect(() => {
-        if (!isScanModalOpen) return;
-        const handlePaste = (e) => {
-            const target = e.target;
-            if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
-                if (target.type === 'text' || target.type === 'password') return;
-            }
-            const items = (e.clipboardData || e.originalEvent?.clipboardData)?.items;
-            if (!items) return;
-            const imageFiles = [];
-            for (let idx = 0; idx < items.length; idx++) {
-                if (items[idx].type.indexOf('image') !== -1) {
-                    const blob = items[idx].getAsFile();
-                    if (blob) imageFiles.push(blob);
-                }
-            }
-            if (imageFiles.length > 0) {
-                e.preventDefault();
-                const promises = imageFiles.map(file => new Promise(resolve => {
-                    const reader = new FileReader();
-                    reader.onloadend = () => resolve(reader.result);
-                    reader.readAsDataURL(file);
-                }));
-                Promise.all(promises).then(results => {
-                    setScannedImages(prev => [...prev, ...results]);
-                    setToast({ message: `Đã dán ${imageFiles.length} ảnh từ Clipboard!`, type: 'success' });
-                });
-            }
-        };
-
-        window.addEventListener('paste', handlePaste);
-        return () => window.removeEventListener('paste', handlePaste);
-    }, [isScanModalOpen]);
+        if (cart.length === 0 && aiScannedInvoiceTotal !== null) {
+            setAiScannedInvoiceTotal(null);
+        }
+    }, [cart.length, aiScannedInvoiceTotal]);
 
     const handleScanInvoice = async () => {
         if (scannedImages.length === 0) return;
@@ -765,7 +784,8 @@ export default function Purchase() {
         try {
             const res = await axios.post('/api/purchase/scan-invoice', {
                 images: scannedImages,
-                api_key: scanApiKey || settings.gemini_api_key || ''
+                api_key: scanApiKey || settings.gemini_api_key || '',
+                include_meta: true
             });
 
             if (scanApiKey && scanApiKey !== settings.gemini_api_key) {
@@ -773,12 +793,18 @@ export default function Purchase() {
                 setSettings(prev => ({ ...prev, gemini_api_key: scanApiKey }));
             }
 
-            const items = res.data || [];
+            const payload = res.data;
+            const items = Array.isArray(payload) ? payload : (Array.isArray(payload?.items) ? payload.items : []);
+            const detectedInvoiceTotal = !Array.isArray(payload) && typeof payload?.invoice_total === 'number' && payload.invoice_total > 0
+                ? payload.invoice_total
+                : null;
+
             if (items.length === 0) {
-                setToast({ message: 'Không phát hiện được sản phẩm nào trong hóa đơn.', type: 'error' });
+                setToast({ message: 'Không phát hiện được dòng sản phẩm nào trong ảnh hóa đơn.', type: 'error' });
                 return;
             }
 
+            const prevCartTotal = cart.reduce((sum, item) => sum + ((parseFloat(item.price) || 0) * (parseFloat(item.quantity) || 0)), 0);
             const newCart = [...cart];
             items.forEach(item => {
                 const match = findBestMatch(item.product_name, products);
@@ -804,7 +830,7 @@ export default function Purchase() {
                             active_ingredient: match.active_ingredient,
                             ai_scanned: true,
                             ai_original_name: item.product_name,
-                            ai_matched_status: 'matched'
+                            ai_matched_status: match._matchedByAlias ? 'alias' : 'matched'
                         });
                     }
                 } else {
@@ -826,11 +852,33 @@ export default function Purchase() {
                 }
             });
 
+            const nextCartTotal = newCart.reduce((sum, item) => sum + ((parseFloat(item.price) || 0) * (parseFloat(item.quantity) || 0)), 0);
+            const expectedTotal = detectedInvoiceTotal !== null ? (prevCartTotal + detectedInvoiceTotal) : null;
+            if (expectedTotal !== null) {
+                setAiScannedInvoiceTotal(expectedTotal);
+            }
+
             setCart(newCart);
             setIsScanModalOpen(false);
             setScannedImages([]);
             playSuccessSound();
-            setToast({ message: `Quét thành công! Đã tự động thêm ${items.length} sản phẩm vào đơn hàng.`, type: 'success' });
+
+            if (expectedTotal !== null) {
+                const diff = Math.round(nextCartTotal - expectedTotal);
+                if (diff === 0) {
+                    setToast({
+                        message: `Quét thành công ${items.length} món — Khớp 100% tổng tiền toa (${formatNumber(detectedInvoiceTotal)} đ)!`,
+                        type: 'success'
+                    });
+                } else {
+                    setToast({
+                        message: `Đã quét ${items.length} món, lệch ${diff > 0 ? '+' : ''}${formatNumber(diff)} đ so với tổng toa (${formatNumber(detectedInvoiceTotal)} đ). Hãy kiểm tra lại!`,
+                        type: 'error'
+                    });
+                }
+            } else {
+                setToast({ message: `Quét thành công! Đã tự động thêm ${items.length} sản phẩm vào đơn hàng.`, type: 'success' });
+            }
             setTimeout(() => checkPriceRaiseAlert(newCart), 350);
         } catch (err) {
             console.error(err);
@@ -1176,6 +1224,60 @@ export default function Purchase() {
     }, [isWorkingSearchDropdownOpen]);
 
     const [isPartnerEditModalOpen, setIsPartnerEditModalOpen] = useState(false);
+
+    useEffect(() => {
+        const handlePaste = (e) => {
+            // Do not hijack paste when another unrelated modal is open
+            if (!isScanModalOpen && (showQuickAddProduct || isPartnerEditModalOpen || isEditModalOpen)) {
+                return;
+            }
+            const target = e.target;
+            if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
+                if (target.type === 'text' || target.type === 'password') {
+                    // Only allow global image paste if clipboard actually contains an image
+                    const checkItems = (e.clipboardData || e.originalEvent?.clipboardData)?.items;
+                    let hasImage = false;
+                    if (checkItems) {
+                        for (let i = 0; i < checkItems.length; i++) {
+                            if (checkItems[i].type.indexOf('image') !== -1) {
+                                hasImage = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (!hasImage) return;
+                }
+            }
+            const items = (e.clipboardData || e.originalEvent?.clipboardData)?.items;
+            if (!items) return;
+            const imageFiles = [];
+            for (let idx = 0; idx < items.length; idx++) {
+                if (items[idx].type.indexOf('image') !== -1) {
+                    const blob = items[idx].getAsFile();
+                    if (blob) imageFiles.push(blob);
+                }
+            }
+            if (imageFiles.length > 0) {
+                e.preventDefault();
+                if (!isScanModalOpen) {
+                    setIsScanModalOpen(true);
+                }
+                const promises = imageFiles.map(file => compressImageFileToDataUrl(file));
+                Promise.all(promises).then(results => {
+                    const valid = results.filter(Boolean);
+                    if (valid.length === 0) return;
+                    setScannedImages(prev => [...prev, ...valid]);
+                    setToast({
+                        message: `Đã dán ${valid.length} ảnh từ Clipboard! Nhấn Enter để quét ngay.`,
+                        type: 'success'
+                    });
+                });
+            }
+        };
+
+        window.addEventListener('paste', handlePaste);
+        return () => window.removeEventListener('paste', handlePaste);
+    }, [isScanModalOpen, showQuickAddProduct, isPartnerEditModalOpen, isEditModalOpen]);
     const [editingPartner, setEditingPartner] = useState(null);
     const [itemContextMenu, setItemContextMenu] = useState(null);
 
@@ -2640,28 +2742,25 @@ export default function Purchase() {
                             </div>
 
                             {/* 2. Note Button */}
-                            <m.button
-                                whileHover={{ y: -2, scale: 1.05 }}
-                                whileTap={{ scale: 0.98 }}
+                            <button
+                                type="button"
                                 onClick={() => setIsNoteModalOpen(true)}
                                 style={{ ...(cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default' ? { color: cartColorConfig.accentColor } : {}), ...getButtonComputedStyle(cartColorConfig, 'buttons') }}
-                                className="relative w-9 h-9 flex items-center justify-center bg-primary/[0.08] hover:!bg-primary text-primary hover:!text-white active:!text-white dark:bg-white/[0.05] dark:hover:!bg-primary dark:text-primary dark:hover:!text-white rounded-full transition-all duration-200 border border-primary/25 hover:border-primary dark:border-white/10 dark:hover:border-primary/60 shadow-xs hover:shadow-md hover:shadow-primary/20 shrink-0 cursor-pointer group"
+                                className="relative w-9 h-9 flex items-center justify-center bg-primary/[0.08] hover:!bg-primary text-primary hover:!text-white active:!text-white active:scale-95 dark:bg-white/[0.05] dark:hover:!bg-primary dark:text-primary dark:hover:!text-white rounded-full transition-colors duration-150 border border-primary/25 hover:border-primary dark:border-white/10 dark:hover:border-primary/60 shadow-xs shrink-0 cursor-pointer group"
                                 title={note ? `Ghi chú: ${note}` : "Thêm ghi chú đơn nhập"}
                             >
                                 <FileText size={16} strokeWidth={2.5} className="group-hover:!text-white group-active:!text-white transition-colors" />
                                 {note && (
                                     <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-amber-400 border-2 border-white dark:border-slate-900 rounded-full shadow-sm" />
                                 )}
-                            </m.button>
+                            </button>
 
                             {/* 3. Held Orders (Treo đơn) */}
-                            <m.button
-                                whileHover={{ y: -2, scale: 1.05 }}
-                                whileTap={{ scale: 0.98 }}
-                                transition={{ type: "spring", stiffness: 400, damping: 17 }}
+                            <button
+                                type="button"
                                 onClick={() => setIsHeldSidebarOpen(true)}
                                 style={{ ...(cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default' ? { color: cartColorConfig.accentColor } : {}), ...getButtonComputedStyle(cartColorConfig, 'buttons') }}
-                                className="relative w-9 h-9 flex items-center justify-center bg-primary/[0.08] hover:!bg-primary text-primary hover:!text-white active:!text-white dark:bg-white/[0.05] dark:hover:!bg-primary dark:text-primary dark:hover:!text-white rounded-full transition-all duration-200 border border-primary/25 hover:border-primary dark:border-white/10 dark:hover:border-primary/60 shadow-xs hover:shadow-md hover:shadow-primary/20 group shrink-0 cursor-pointer"
+                                className="relative w-9 h-9 flex items-center justify-center bg-primary/[0.08] hover:!bg-primary text-primary hover:!text-white active:!text-white active:scale-95 dark:bg-white/[0.05] dark:hover:!bg-primary dark:text-primary dark:hover:!text-white rounded-full transition-colors duration-150 border border-primary/25 hover:border-primary dark:border-white/10 dark:hover:border-primary/60 shadow-xs group shrink-0 cursor-pointer"
                                 title="Danh sách đơn nhập tạm"
                             >
                                 <Pause size={16} strokeWidth={2.5} className="group-hover:!text-white group-active:!text-white transition-colors" />
@@ -2670,15 +2769,14 @@ export default function Purchase() {
                                         {heldPurchases.length}
                                     </span>
                                 )}
-                            </m.button>
+                            </button>
 
                             {/* 5. Wholesale / Retail Mode */}
-                            <m.button
-                                whileHover={{ y: -2, scale: 1.05 }}
-                                whileTap={{ scale: 0.98 }}
+                            <button
+                                type="button"
                                 onClick={() => handleModeChange(posMode === 'Retail' ? 'Wholesale' : 'Retail')}
                                 style={{ ...(cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default' ? { color: cartColorConfig.accentColor } : {}), ...getButtonComputedStyle(cartColorConfig, 'buttons') }}
-                                className="relative w-9 h-9 flex items-center justify-center bg-primary/[0.08] hover:!bg-primary text-primary hover:!text-white active:!text-white dark:bg-white/[0.05] dark:hover:!bg-primary dark:text-primary dark:hover:!text-white rounded-full transition-all duration-200 border border-primary/25 hover:border-primary dark:border-white/10 dark:hover:border-primary/60 shadow-xs hover:shadow-md hover:shadow-primary/20 group shrink-0 cursor-pointer"
+                                className="relative w-9 h-9 flex items-center justify-center bg-primary/[0.08] hover:!bg-primary text-primary hover:!text-white active:!text-white active:scale-95 dark:bg-white/[0.05] dark:hover:!bg-primary dark:text-primary dark:hover:!text-white rounded-full transition-colors duration-150 border border-primary/25 hover:border-primary dark:border-white/10 dark:hover:border-primary/60 shadow-xs group shrink-0 cursor-pointer"
                                 title={posMode === 'Wholesale' ? "Chế độ Nhập Sỉ (Bấm để đổi sang Lẻ)" : "Chế độ Nhập Lẻ (Bấm để đổi sang Sỉ)"}
                             >
                                 <span className="group-hover:!text-white group-active:!text-white transition-colors flex items-center justify-center">{posMode === 'Wholesale' ? <Users size={16} strokeWidth={2.5} /> : <User size={16} strokeWidth={2.5} />}</span>
@@ -2686,37 +2784,35 @@ export default function Purchase() {
                                     "absolute bottom-1.5 right-1.5 w-2 h-2 rounded-full border border-white dark:border-slate-900",
                                     posMode === 'Wholesale' ? "bg-amber-400" : "bg-slate-300 dark:bg-slate-600"
                                 )} />
-                            </m.button>
+                            </button>
 
                             {/* 6. Daily / Partner History */}
-                            <m.button
-                                whileHover={{ y: -2, scale: 1.05 }}
-                                whileTap={{ scale: 0.98 }}
+                            <button
+                                type="button"
                                 onClick={() => {
                                     setIsDailyHistoryOpen(true);
                                 }}
                                 style={{ ...(cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default' ? { color: cartColorConfig.accentColor } : {}), ...getButtonComputedStyle(cartColorConfig, 'buttons') }}
-                                className="relative w-9 h-9 flex items-center justify-center bg-primary/[0.08] hover:!bg-primary text-primary hover:!text-white active:!text-white dark:bg-white/[0.05] dark:hover:!bg-primary dark:text-primary dark:hover:!text-white rounded-full transition-all duration-200 border border-primary/25 hover:border-primary dark:border-white/10 dark:hover:border-primary/60 shadow-xs hover:shadow-md hover:shadow-primary/20 group shrink-0 cursor-pointer"
+                                className="relative w-9 h-9 flex items-center justify-center bg-primary/[0.08] hover:!bg-primary text-primary hover:!text-white active:!text-white active:scale-95 dark:bg-white/[0.05] dark:hover:!bg-primary dark:text-primary dark:hover:!text-white rounded-full transition-colors duration-150 border border-primary/25 hover:border-primary dark:border-white/10 dark:hover:border-primary/60 shadow-xs group shrink-0 cursor-pointer"
                                 title="Lịch sử đơn nhập hàng trong ngày"
                             >
                                 <History size={16} strokeWidth={2.5} className="group-hover:!text-white group-active:!text-white transition-colors" />
-                            </m.button>
+                            </button>
 
                             {/* 7. Hamburger Action Menu (Thao tác) */}
                             <div className="relative" ref={actionMenuRef}>
-                                <m.button
-                                    whileHover={{ y: -2, scale: 1.05 }}
-                                    whileTap={{ scale: 0.98 }}
+                                <button
+                                    type="button"
                                     onClick={() => setIsActionMenuOpen(prev => !prev)}
                                     style={{ ...getButtonComputedStyle(cartColorConfig, 'buttons'), ...(isActionMenuOpen ? { backgroundColor: (cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default') ? cartColorConfig.accentColor : 'var(--primary-color, #2d5016)', borderColor: (cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default') ? cartColorConfig.accentColor : 'var(--primary-color, #2d5016)', color: '#ffffff' } : (cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default' ? { color: cartColorConfig.accentColor } : {})) }}
                                     className={cn(
-                                        "w-9 h-9 shrink-0 rounded-full transition-all duration-200 flex items-center justify-center border shadow-xs cursor-pointer group",
+                                        "w-9 h-9 shrink-0 rounded-full transition-colors duration-150 active:scale-95 flex items-center justify-center border shadow-xs cursor-pointer group",
                                         isActionMenuOpen ? "!bg-primary !text-white !border-primary shadow-md shadow-primary/25" : "bg-primary/[0.08] hover:!bg-primary text-primary hover:!text-white active:!text-white dark:bg-white/[0.05] dark:hover:!bg-primary dark:text-primary dark:hover:!text-white border-primary/25 hover:border-primary dark:border-white/10 dark:hover:border-primary/60"
                                     )}
                                     title="Thao tác khác"
                                 >
                                     <Menu size={16} strokeWidth={2.5} className={isActionMenuOpen ? "!text-white" : "group-hover:!text-white group-active:!text-white transition-colors"} />
-                                </m.button>
+                                </button>
 
                                 {/* Dropdown Menu */}
                                 <AnimatePresence>
@@ -2738,8 +2834,8 @@ export default function Purchase() {
                                                     backgroundColor: document.documentElement.classList.contains('dark')
                                                         ? 'rgba(14, 22, 16, 0.86)'
                                                         : 'rgba(255, 255, 255, 0.84)',
-                                                    backdropFilter: 'blur(22px)',
-                                                    WebkitBackdropFilter: 'blur(22px)',
+                                                    backdropFilter: 'none',
+                                                    WebkitBackdropFilter: 'none',
                                                 } : {})
                                             }}
                                         >
@@ -3119,17 +3215,18 @@ export default function Purchase() {
                                     ...(cartSurfaceBg ? { background: cartSurfaceBg } : {}),
                                     ...(cartSurfaceBgColor ? { backgroundColor: cartSurfaceBgColor } : {}),
                                     ...(cartSurfaceBgImg ? { backgroundImage: cartSurfaceBgImg } : {}),
-                                    ...(cartBackdropFilter ? { backdropFilter: cartBackdropFilter } : {}),
-                                    ...(cartWebkitBackdropFilter ? { WebkitBackdropFilter: cartWebkitBackdropFilter } : {}),
+                                    backdropFilter: 'none',
+                                    WebkitBackdropFilter: 'none',
                                     transform: 'translateZ(0)',
                                     contain: 'strict',
                                 };
+                                void cartBackdropFilter;
+                                void cartWebkitBackdropFilter;
                                 return (
                             <div
                                 data-cart-frame="true"
                                 className={cn(
-                                    "pos-manga-cart-frame flex-1 overflow-hidden relative transition-[border-color,box-shadow] duration-200",
-                                    isGlassTheme ? "rounded-[2rem]" : "rounded-3xl",
+                                    "pos-manga-cart-frame flex-1 overflow-hidden relative transition-[border-color,box-shadow] duration-200 rounded-[20px]",
                                     cartColorConfig.enableBorder !== false ? "border" : "border-0",
                                     !isGlassTheme && (transparentCartTable && (!cartColorConfig?.overlayColor || cartColorConfig.overlayColor === 'default') ? "bg-card/30 dark:bg-card/25 shadow-[0_0_25px_rgba(139,111,71,0.15),0_8px_32px_rgba(139,111,71,0.1)] dark:shadow-[0_0_30px_rgba(212,165,116,0.18)]" : (!transparentCartTable ? "bg-transparent shadow-[0_0_25px_rgba(139,111,71,0.12),0_4px_20px_rgba(139,111,71,0.06)] dark:shadow-[0_0_28px_rgba(212,165,116,0.15)]" : "shadow-[0_0_25px_rgba(139,111,71,0.15),0_8px_32px_rgba(139,111,71,0.1)] dark:shadow-[0_0_30px_rgba(212,165,116,0.18)]"))
                                 )}
@@ -3807,7 +3904,12 @@ export default function Purchase() {
                                                                                             if (filtered[rowActiveIndex]) {
                                                                                                 const p = filtered[rowActiveIndex];
                                                                                                 let newCart = [...cart];
-                                                                                                const currentQty = newCart[idx].quantity;
+                                                                                                const oldRow = newCart[idx];
+                                                                                                if (oldRow?.ai_original_name) {
+                                                                                                    saveAiProductAlias(oldRow.ai_original_name, p);
+                                                                                                    setToast({ message: `Đã ghi nhớ "${oldRow.ai_original_name}" → ${p.name} cho lần quét sau!`, type: 'success' });
+                                                                                                }
+                                                                                                const currentQty = oldRow.quantity;
                                                                                                 const existingIdx = newCart.findIndex((item, i) => i !== idx && item.product_id === p.id);
                                                                                                 if (existingIdx > -1) {
                                                                                                     newCart[existingIdx].quantity += currentQty;
@@ -3815,16 +3917,18 @@ export default function Purchase() {
                                                                                                     newCart.splice(idx, 1);
                                                                                                 } else {
                                                                                                     newCart[idx] = {
-                                                                                                        ...newCart[idx],
+                                                                                                        ...oldRow,
                                                                                                         product_id: p.id,
                                                                                                         product_name: p.name,
                                                                                                         unit: p.unit,
                                                                                                         secondary_unit: p.secondary_unit,
                                                                                                         multiplier: p.multiplier || 1,
-                                                                                                        price: p.cost_price,
+                                                                                                        price: oldRow?.ai_scanned && oldRow.price > 0 ? oldRow.price : p.cost_price,
                                                                                                         stock: p.stock,
                                                                                                         secondary_qty: currentQty / (p.multiplier || 1),
-                                                                                                        active_ingredient: p.active_ingredient
+                                                                                                        active_ingredient: p.active_ingredient,
+                                                                                                        ai_scanned: undefined,
+                                                                                                        ai_matched_status: undefined
                                                                                                     };
                                                                                                 }
                                                                                                 setCart(newCart);
@@ -3837,7 +3941,12 @@ export default function Purchase() {
                                                                                             if (filtered_matches[rowActiveIndex]) {
                                                                                                 const p = filtered_matches[rowActiveIndex];
                                                                                                 let newCart = [...cart];
-                                                                                                const currentQty = newCart[idx].quantity;
+                                                                                                const oldRow = newCart[idx];
+                                                                                                if (oldRow?.ai_original_name) {
+                                                                                                    saveAiProductAlias(oldRow.ai_original_name, p);
+                                                                                                    setToast({ message: `Đã ghi nhớ "${oldRow.ai_original_name}" → ${p.name} cho lần quét sau!`, type: 'success' });
+                                                                                                }
+                                                                                                const currentQty = oldRow.quantity;
                                                                                                 const existingIdx = newCart.findIndex((item, i) => i !== idx && item.product_id === p.id);
                                                                                                 if (existingIdx > -1) {
                                                                                                     newCart[existingIdx].quantity += currentQty;
@@ -3861,16 +3970,18 @@ export default function Purchase() {
                                                                                                     }, 200);
                                                                                                 } else {
                                                                                                     newCart[idx] = {
-                                                                                                        ...newCart[idx],
+                                                                                                        ...oldRow,
                                                                                                         product_id: p.id,
                                                                                                         product_name: p.name,
                                                                                                         unit: p.unit,
                                                                                                         secondary_unit: p.secondary_unit,
                                                                                                         multiplier: p.multiplier || 1,
-                                                                                                        price: p.cost_price,
+                                                                                                        price: oldRow?.ai_scanned && oldRow.price > 0 ? oldRow.price : p.cost_price,
                                                                                                         stock: p.stock,
                                                                                                         secondary_qty: currentQty / (p.multiplier || 1),
-                                                                                                        active_ingredient: p.active_ingredient
+                                                                                                        active_ingredient: p.active_ingredient,
+                                                                                                        ai_scanned: undefined,
+                                                                                                        ai_matched_status: undefined
                                                                                                     };
                                                                                                     setCart(newCart);
                                                                                                     setRowSearchIdx(null);
@@ -3960,7 +4071,7 @@ export default function Purchase() {
                                                                                                         window.dispatchEvent(new CustomEvent('lyang_ai_query', { detail: { query } }));
                                                                                                     }, 150);
                                                                                                 }}
-                                                                                                className="group/ai-btn opacity-0 group-hover:opacity-100 group-hover/marquee-wrap:opacity-100 focus:opacity-100 inline-flex items-center justify-center w-7 h-7 rounded-xl bg-gradient-to-tr from-emerald-500/20 via-teal-400/20 to-cyan-500/20 hover:from-emerald-500 hover:via-teal-500 hover:to-cyan-500 text-emerald-700 hover:text-white dark:from-emerald-400/20 dark:via-teal-300/20 dark:to-cyan-400/20 dark:text-emerald-300 dark:hover:from-emerald-400 dark:hover:via-teal-400 dark:hover:to-cyan-400 dark:hover:text-slate-950 border border-emerald-500/30 hover:border-emerald-400 shadow-sm hover:shadow-[0_0_15px_rgba(16,185,129,0.5)] transition-all duration-300 hover:scale-120 hover:-translate-y-0.5 active:scale-95 shrink-0 cursor-pointer select-none ml-1 relative overflow-hidden backdrop-blur-md"
+                                                                                                className="group/ai-btn opacity-0 group-hover:opacity-100 group-hover/marquee-wrap:opacity-100 focus:opacity-100 inline-flex items-center justify-center w-7 h-7 rounded-xl bg-gradient-to-tr from-emerald-500/20 via-teal-400/20 to-cyan-500/20 hover:from-emerald-500 hover:via-teal-500 hover:to-cyan-500 text-emerald-700 hover:text-white dark:from-emerald-400/20 dark:via-teal-300/20 dark:to-cyan-400/20 dark:text-emerald-300 dark:hover:from-emerald-400 dark:hover:via-teal-400 dark:hover:to-cyan-400 dark:hover:text-slate-950 border border-emerald-500/30 hover:border-emerald-400 shadow-sm hover:shadow-[0_0_15px_rgba(16,185,129,0.5)] transition-all duration-300 hover:scale-120 hover:-translate-y-0.5 active:scale-95 shrink-0 cursor-pointer select-none ml-1 relative overflow-hidden "
                                                                                                 title="Hỏi AI: Tra cứu nhanh công dụng, liều dùng & phối hợp thuốc"
                                                                                             >
                                                                                                 <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent -translate-x-full group-hover/ai-btn:animate-[shimmer_1.2s_infinite] pointer-events-none" />
@@ -3973,10 +4084,12 @@ export default function Purchase() {
                                                                                     </div>
                                                                                     {item.ai_scanned && (
                                                                                         <div className="mt-1.5 flex items-center gap-1.5 z-10 w-fit">
-                                                                                            {item.ai_matched_status === 'matched' ? (
+                                                                                            {item.ai_matched_status === 'matched' || item.ai_matched_status === 'alias' ? (
                                                                                                 <span className="px-3 py-1 rounded-full bg-primary/12 dark:bg-primary/20 text-primary text-xs font-extrabold flex items-center gap-2 border border-primary/25 dark:border-primary/35 shadow-xs w-fit">
                                                                                                     <Sparkles size={13} className="text-primary shrink-0" />
-                                                                                                    <span className="truncate max-w-[380px]">AI Tự khớp: "{item.ai_original_name}"</span>
+                                                                                                    <span className="truncate max-w-[380px]">
+                                                                                                        {item.ai_matched_status === 'alias' ? 'AI Đã nhớ tên:' : 'AI Tự khớp:'} "{item.ai_original_name}"
+                                                                                                    </span>
                                                                                                     <button
                                                                                                         type="button"
                                                                                                         onClick={(e) => {
@@ -4053,7 +4166,7 @@ export default function Purchase() {
                                                                                                     setIsAuditOpen(true);
                                                                                                 }}
                                                                                                 className={cn(
-                                                                                                    "relative cursor-pointer hover:scale-105 active:scale-95 px-2.5 py-0.5 rounded-full text-[11px] font-black border transition-all flex items-center gap-1.5 group/stock whitespace-nowrap shadow-xs select-none backdrop-blur-md",
+                                                                                                    "relative cursor-pointer hover:scale-105 active:scale-95 px-2.5 py-0.5 rounded-full text-[11px] font-black border transition-all flex items-center gap-1.5 group/stock whitespace-nowrap shadow-xs select-none ",
                                                                                                     currentStock <= 0
                                                                                                         ? "bg-gradient-to-r from-rose-500/15 via-red-500/20 to-rose-600/15 dark:from-rose-500/25 dark:to-rose-600/30 text-rose-700 dark:text-rose-300 border-rose-500/35 dark:border-rose-400/45 shadow-rose-500/10 hover:border-rose-500/60"
                                                                                                         : currentStock < 10
@@ -4125,7 +4238,12 @@ export default function Purchase() {
                                                                                                 }}
                                                                                                 onSelect={(selectedProd) => {
                                                                                                     let newCart = [...cart];
-                                                                                                    const currentQty = newCart[idx].quantity;
+                                                                                                    const oldRow = newCart[idx];
+                                                                                                    if (oldRow?.ai_original_name) {
+                                                                                                        saveAiProductAlias(oldRow.ai_original_name, selectedProd);
+                                                                                                        setToast({ message: `Đã ghi nhớ "${oldRow.ai_original_name}" → ${selectedProd.name} cho lần quét sau!`, type: 'success' });
+                                                                                                    }
+                                                                                                    const currentQty = oldRow.quantity;
                                                                                                     const existingIdx = newCart.findIndex((item, i) => i !== idx && item.product_id === selectedProd.id);
                                                                                                     if (existingIdx > -1) {
                                                                                                         newCart[existingIdx].quantity += currentQty;
@@ -4133,16 +4251,18 @@ export default function Purchase() {
                                                                                                         newCart.splice(idx, 1);
                                                                                                     } else {
                                                                                                         newCart[idx] = {
-                                                                                                            ...newCart[idx],
+                                                                                                            ...oldRow,
                                                                                                             product_id: selectedProd.id,
                                                                                                             product_name: selectedProd.name,
                                                                                                             unit: selectedProd.unit,
                                                                                                             secondary_unit: selectedProd.secondary_unit,
                                                                                                             multiplier: selectedProd.multiplier || 1,
-                                                                                                            price: selectedProd.cost_price,
+                                                                                                            price: oldRow?.ai_scanned && oldRow.price > 0 ? oldRow.price : selectedProd.cost_price,
                                                                                                             stock: selectedProd.stock,
                                                                                                             secondary_qty: currentQty / (selectedProd.multiplier || 1),
-                                                                                                            active_ingredient: selectedProd.active_ingredient
+                                                                                                            active_ingredient: selectedProd.active_ingredient,
+                                                                                                            ai_scanned: undefined,
+                                                                                                            ai_matched_status: undefined
                                                                                                         };
                                                                                                     }
                                                                                                     setCart(newCart);
@@ -4186,7 +4306,7 @@ export default function Purchase() {
                                                                             )}
                                                                         </AnimatePresence>
                                                                         {item.active_ingredient && (
-                                                                            <div data-tooltip="active-ingredient" className="no-print print:hidden pointer-events-none absolute left-0 bottom-full mb-2.5 opacity-0 translate-y-2 scale-95 group-hover/search-row:opacity-100 group-hover/search-row:translate-y-0 group-hover/search-row:scale-100 transition-all duration-200 ease-out z-[4000] bg-[#faf8f3]/95 dark:bg-[#141d13]/95 backdrop-blur-xl border border-[#8b6f47]/30 dark:border-emerald-500/30 rounded-2xl p-3 shadow-[0_16px_36px_-6px_rgba(45,80,22,0.22)] dark:shadow-[0_16px_36px_-6px_rgba(0,0,0,0.8)]">
+                                                                            <div data-tooltip="active-ingredient" className="no-print print:hidden pointer-events-none absolute left-0 bottom-full mb-2.5 opacity-0 translate-y-2 scale-95 group-hover/search-row:opacity-100 group-hover/search-row:translate-y-0 group-hover/search-row:scale-100 transition-all duration-200 ease-out z-[4000] bg-[#faf8f3]/95 dark:bg-[#141d13]/95 border border-[#8b6f47]/30 dark:border-emerald-500/30 rounded-2xl p-3 shadow-[0_16px_36px_-6px_rgba(45,80,22,0.22)] dark:shadow-[0_16px_36px_-6px_rgba(0,0,0,0.8)]">
                                                                                 <ActiveIngredientTooltipContent activeIngredient={item.active_ingredient} />
                                                                                 <div className="absolute -bottom-1.5 left-6 w-3 h-3 rotate-45 bg-[#faf8f3] dark:bg-[#141d13] border-r border-b border-[#8b6f47]/30 dark:border-emerald-500/30" />
                                                                             </div>
@@ -4559,7 +4679,7 @@ export default function Purchase() {
                                                     }
                                                 }}
                                                 className={cn(
-                                                    "flex-1 min-h-[38px] relative overflow-hidden p-1.5 px-2.5 rounded-2xl border cursor-pointer transition-all duration-300 hover:scale-[1.01] active:scale-[0.99] min-w-0 shadow-sm flex flex-col justify-between group/debt-card backdrop-blur-md",
+                                                    "flex-1 min-h-[38px] relative overflow-hidden p-1.5 px-2.5 rounded-2xl border cursor-pointer transition-all duration-300 hover:scale-[1.01] active:scale-[0.99] min-w-0 shadow-sm flex flex-col justify-between group/debt-card ",
                                                     (selectedPartner?.debt_balance || 0) > 0
                                                         ? "bg-gradient-to-br from-rose-500/20 via-rose-500/10 to-transparent border-rose-500/40 text-rose-700 dark:text-rose-300 shadow-[0_0_15px_rgba(244,63,94,0.15)] hover:shadow-[0_0_20px_rgba(244,63,94,0.25)]"
                                                         : (selectedPartner?.debt_balance || 0) < 0
@@ -4617,7 +4737,7 @@ export default function Purchase() {
                                             <div className="flex-1 min-h-[28px] max-h-9 flex items-stretch gap-1.5">
                                                 <button
                                                     onClick={() => selectedPartner ? setIsHistoryPanelOpen(true) : setToast({ message: 'Vui lòng chọn NCC trước', type: 'warning' })}
-                                                    className="relative overflow-hidden flex-1 h-full flex items-center justify-center rounded-xl border border-primary/25 dark:border-primary/30 bg-card/40 text-foreground text-[9px] font-black hover:bg-primary/10 hover:border-primary/50 hover:text-primary hover:shadow-[0_0_12px_var(--primary-color)]/25 transition-all text-center tracking-wider shadow-xs hover:scale-[1.02] active:scale-[0.98] group/sno backdrop-blur-sm"
+                                                    className="relative overflow-hidden flex-1 h-full flex items-center justify-center rounded-xl border border-primary/25 dark:border-primary/30 bg-card/65 text-foreground text-[9px] font-black hover:bg-primary/10 hover:border-primary/50 hover:text-primary transition-colors text-center tracking-wider shadow-xs active:scale-[0.98] group/sno"
                                                     title="Lịch sử đơn nhập NCC"
                                                 >
                                                     <div className="absolute -right-1 -bottom-2 opacity-[0.09] dark:opacity-[0.13] text-current pointer-events-none -rotate-6 transition-transform group-hover/sno:scale-115 select-none">
@@ -4628,10 +4748,10 @@ export default function Purchase() {
                                                 <button
                                                     onClick={() => setIsConsignment(prev => !prev)}
                                                     className={cn(
-                                                        "relative overflow-hidden flex-1 h-full flex items-center justify-center rounded-xl text-[9px] font-black tracking-wider transition-all text-center shadow-xs hover:scale-[1.02] active:scale-[0.98] group/gk backdrop-blur-sm",
+                                                        "relative overflow-hidden flex-1 h-full flex items-center justify-center rounded-xl text-[9px] font-black tracking-wider transition-colors text-center shadow-xs active:scale-[0.98] group/gk",
                                                         isConsignment
                                                             ? "bg-gradient-to-r from-amber-500 to-amber-600 text-white border border-amber-400/80 shadow-[0_0_15px_rgba(245,158,11,0.35)]"
-                                                            : "border border-primary/25 dark:border-primary/30 bg-card/40 text-foreground hover:bg-primary/10 hover:border-primary/50 hover:text-primary hover:shadow-[0_0_12px_var(--primary-color)]/25"
+                                                            : "border border-primary/25 dark:border-primary/30 bg-card/65 text-foreground hover:bg-primary/10 hover:border-primary/50 hover:text-primary"
                                                     )}
                                                     title={isConsignment ? "Đang chọn: Đơn hàng gửi kho (Bấm để tắt)" : "Chọn đơn hàng gửi kho (Bấm để bật)"}
                                                 >
@@ -4657,10 +4777,10 @@ export default function Purchase() {
                                                 <button
                                                     onClick={() => { setPaymentMethod('Cash'); setAmountPaid(totalAmount); }}
                                                     className={cn(
-                                                        "relative overflow-hidden flex-1 h-full rounded-xl flex items-center justify-center text-[9px] font-black tracking-wider transition-all active:scale-95 cursor-pointer group/cash backdrop-blur-sm",
+                                                        "relative overflow-hidden flex-1 h-full rounded-xl flex items-center justify-center text-[9px] font-black tracking-wider transition-colors active:scale-95 cursor-pointer group/cash",
                                                         paymentMethod === 'Cash'
                                                             ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-[0_0_18px_rgba(16,185,129,0.45)] border border-emerald-400/60"
-                                                            : "bg-card/40 text-foreground border border-primary/25 dark:border-primary/30 hover:bg-primary/10 hover:border-primary/50 hover:text-primary hover:shadow-[0_0_12px_var(--primary-color)]/20"
+                                                            : "bg-card/65 text-foreground border border-primary/25 dark:border-primary/30 hover:bg-primary/10 hover:border-primary/50 hover:text-primary"
                                                     )}
                                                     style={paymentMethod === 'Cash' && cartColorConfig.accentColor && cartColorConfig.accentColor !== 'default' ? {
                                                         background: `linear-gradient(90deg, ${cartColorConfig.accentColor}, ${cartColorConfig.borderColor !== 'default' ? cartColorConfig.borderColor : cartColorConfig.accentColor})`,
@@ -4679,10 +4799,10 @@ export default function Purchase() {
                                                 <button
                                                     onClick={() => { setPaymentMethod('Debt'); setAmountPaid(0); }}
                                                     className={cn(
-                                                        "relative overflow-hidden flex-1 h-full rounded-xl flex items-center justify-center text-[9px] font-black tracking-wider transition-all active:scale-95 cursor-pointer group/debt backdrop-blur-sm",
+                                                        "relative overflow-hidden flex-1 h-full rounded-xl flex items-center justify-center text-[9px] font-black tracking-wider transition-colors active:scale-95 cursor-pointer group/debt",
                                                         paymentMethod === 'Debt'
                                                             ? "bg-gradient-to-r from-rose-600 to-pink-600 text-white shadow-[0_0_18px_rgba(244,63,94,0.45)] border border-rose-400/60"
-                                                            : "bg-card/40 text-foreground border border-primary/25 dark:border-primary/30 hover:bg-primary/10 hover:border-primary/50 hover:text-primary hover:shadow-[0_0_12px_var(--primary-color)]/20"
+                                                            : "bg-card/65 text-foreground border border-primary/25 dark:border-primary/30 hover:bg-primary/10 hover:border-primary/50 hover:text-primary"
                                                     )}
                                                 >
                                                     <div className={cn(
@@ -4696,10 +4816,10 @@ export default function Purchase() {
                                                 <button
                                                     onClick={() => setPaymentMethod('Transfer')}
                                                     className={cn(
-                                                        "relative overflow-hidden flex-1 h-full rounded-xl flex items-center justify-center text-[9px] font-black tracking-wider transition-all active:scale-95 cursor-pointer group/ck backdrop-blur-sm",
+                                                        "relative overflow-hidden flex-1 h-full rounded-xl flex items-center justify-center text-[9px] font-black tracking-wider transition-colors active:scale-95 cursor-pointer group/ck",
                                                         paymentMethod === 'Transfer'
                                                             ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-[0_0_18px_rgba(59,130,246,0.45)] border border-blue-400/60"
-                                                            : "bg-card/40 text-foreground border border-primary/25 dark:border-primary/30 hover:bg-primary/10 hover:border-primary/50 hover:text-primary hover:shadow-[0_0_12px_var(--primary-color)]/20"
+                                                            : "bg-card/65 text-foreground border border-primary/25 dark:border-primary/30 hover:bg-primary/10 hover:border-primary/50 hover:text-primary"
                                                     )}
                                                 >
                                                     <div className={cn(
@@ -4714,7 +4834,7 @@ export default function Purchase() {
 
                                             {paymentMethod === 'Transfer' ? (
                                                 <CustomSelect
-                                                    className="flex-1 min-h-[32px] max-h-10 w-full p-1 bg-card/40 border border-primary/25 dark:border-primary/30 rounded-xl font-bold text-xs outline-none text-foreground flex items-center shadow-xs focus-within:border-primary focus-within:shadow-[0_0_15px_var(--primary-color)]/25 backdrop-blur-sm"
+                                                    className="flex-1 min-h-[32px] max-h-10 w-full p-1 bg-card/40 border border-primary/25 dark:border-primary/30 rounded-xl font-bold text-xs outline-none text-foreground flex items-center shadow-xs focus-within:border-primary focus-within:shadow-[0_0_15px_var(--primary-color)]/25 "
                                                     value={selectedBankAccountId}
                                                     onChange={(e) => setSelectedBankAccountId(e.target.value)}
                                                     options={bankAccounts.map(acc => ({
@@ -4723,7 +4843,7 @@ export default function Purchase() {
                                                     }))}
                                                 />
                                             ) : (
-                                                <div className="flex-1 min-h-[32px] max-h-10 relative flex items-center bg-card/40 rounded-xl border border-primary/25 dark:border-primary/30 shadow-xs focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 focus-within:shadow-[0_0_16px_var(--primary-color)]/30 group/pay-input transition-all duration-300 backdrop-blur-sm">
+                                                <div className="flex-1 min-h-[32px] max-h-10 relative flex items-center bg-card/40 rounded-xl border border-primary/25 dark:border-primary/30 shadow-xs focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 focus-within:shadow-[0_0_16px_var(--primary-color)]/30 group/pay-input transition-all duration-300 ">
                                                     <div className="absolute right-16 -bottom-3 opacity-[0.06] dark:opacity-[0.08] text-foreground pointer-events-none -rotate-6 select-none overflow-hidden">
                                                         <ReceiptText size={42} strokeWidth={1.5} />
                                                     </div>
@@ -4759,7 +4879,7 @@ export default function Purchase() {
                                             initial={{ opacity: 0, y: 10 }}
                                             animate={{ opacity: 1, y: 0 }}
                                             transition={{ duration: 0.3, delay: 0.1 }}
-                                            className="md:col-span-3 h-full p-2 px-3 rounded-2xl bg-card/40 border border-primary/25 dark:border-primary/30 flex flex-col justify-between shadow-[0_4px_16px_rgba(0,0,0,0.04)] hover:shadow-[0_0_18px_var(--primary-color)]/20 hover:border-primary/50 transition-all duration-300 relative overflow-hidden group/debt-change backdrop-blur-md"
+                                            className="md:col-span-3 h-full p-2 px-3 rounded-2xl bg-card/40 border border-primary/25 dark:border-primary/30 flex flex-col justify-between shadow-[0_4px_16px_rgba(0,0,0,0.04)] hover:shadow-[0_0_18px_var(--primary-color)]/20 hover:border-primary/50 transition-all duration-300 relative overflow-hidden group/debt-change "
                                         >
                                             <div className="absolute -right-2 -bottom-2 opacity-[0.06] dark:opacity-[0.09] text-current pointer-events-none -rotate-6 transition-transform group-hover/debt-change:scale-105 select-none">
                                                 <ArrowLeftRight size={48} strokeWidth={1.5} />
@@ -4867,19 +4987,54 @@ export default function Purchase() {
                                                 <div className="absolute -right-3 -bottom-4 text-white/15 opacity-15 grayscale brightness-200 pointer-events-none -rotate-12 transition-transform group-hover/total-main:scale-110 group-hover/total-main:-rotate-6 select-none">
                                                     <ShoppingBag size={76} strokeWidth={1.2} />
                                                 </div>
-                                                <div className="flex items-center justify-between relative z-10">
-                                                    <span className="text-[8px] font-black uppercase tracking-[0.2em] text-emerald-200">
+                                                <div className="flex items-center justify-between gap-1.5 relative z-10">
+                                                    <span className="text-[8px] font-black uppercase tracking-[0.2em] text-emerald-200 truncate">
                                                         TỔNG CỘNG ĐƠN HÀNG
                                                     </span>
-                                                    <m.span
-                                                        key={cart.length}
-                                                        initial={{ opacity: 0, scale: 0.8 }}
-                                                        animate={{ opacity: 1, scale: 1 }}
-                                                        transition={{ duration: 0.2 }}
-                                                        className="text-[8px] font-bold px-1.5 py-0.5 rounded-md bg-white/20 text-emerald-100 backdrop-blur-md shadow-[0_0_8px_rgba(255,255,255,0.2)]"
-                                                    >
-                                                        {cart.length} món
-                                                    </m.span>
+                                                    <div className="flex items-center gap-1 shrink-0">
+                                                        {aiScannedInvoiceTotal !== null && (() => {
+                                                            const diff = Math.round(totalAmount - aiScannedInvoiceTotal);
+                                                            const isExact = diff === 0;
+                                                            return (
+                                                                <span
+                                                                    title={isExact
+                                                                        ? `Tổng giỏ hàng khớp 100% với tổng tiền trên hóa đơn AI (${formatNumber(aiScannedInvoiceTotal)} đ)`
+                                                                        : `Lệch ${diff > 0 ? '+' : ''}${formatNumber(diff)} đ so với tổng trên toa AI (${formatNumber(aiScannedInvoiceTotal)} đ). Nhấn × để ẩn.`}
+                                                                    className={cn(
+                                                                        "inline-flex items-center gap-1 text-[8.5px] font-black px-1.5 py-0.5 rounded-md border",
+                                                                        isExact
+                                                                            ? "bg-emerald-400/25 text-emerald-50 border-emerald-200/40"
+                                                                            : "bg-amber-400/30 text-amber-50 border-amber-200/60"
+                                                                    )}
+                                                                >
+                                                                    {isExact ? <Check size={9} strokeWidth={3} /> : <AlertTriangle size={9} strokeWidth={2.8} />}
+                                                                    <span>
+                                                                        {isExact ? 'Khớp toa AI' : `Lệch ${diff > 0 ? '+' : ''}${formatNumber(diff)}đ`}
+                                                                    </span>
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={(e) => {
+                                                                            e.stopPropagation();
+                                                                            setAiScannedInvoiceTotal(null);
+                                                                        }}
+                                                                        className="ml-0.5 hover:text-white opacity-80 hover:opacity-100 cursor-pointer"
+                                                                        title="Ẩn đối chiếu AI"
+                                                                    >
+                                                                        <X size={9} strokeWidth={3} />
+                                                                    </button>
+                                                                </span>
+                                                            );
+                                                        })()}
+                                                        <m.span
+                                                            key={cart.length}
+                                                            initial={{ opacity: 0, scale: 0.8 }}
+                                                            animate={{ opacity: 1, scale: 1 }}
+                                                            transition={{ duration: 0.2 }}
+                                                            className="text-[8px] font-bold px-1.5 py-0.5 rounded-md bg-white/20 text-emerald-100 shadow-[0_0_8px_rgba(255,255,255,0.2)]"
+                                                        >
+                                                            {cart.length} món
+                                                        </m.span>
+                                                    </div>
                                                 </div>
                                                 <m.div
                                                     key={totalAmount}
@@ -4899,7 +5054,7 @@ export default function Purchase() {
                                                         whileTap={{ scale: 0.95 }}
                                                         disabled={cart.length === 0}
                                                         onClick={handleHold}
-                                                        className="relative overflow-hidden flex-1 h-full bg-card/40 text-foreground rounded-xl flex items-center justify-center border border-primary/25 dark:border-primary/30 hover:bg-primary/10 hover:border-primary/50 hover:text-primary hover:shadow-[0_0_14px_var(--primary-color)]/30 transition-all shadow-xs disabled:opacity-30 disabled:cursor-not-allowed group/btn-pause backdrop-blur-sm"
+                                                        className="relative overflow-hidden flex-1 h-full bg-card/40 text-foreground rounded-xl flex items-center justify-center border border-primary/25 dark:border-primary/30 hover:bg-primary/10 hover:border-primary/50 hover:text-primary hover:shadow-[0_0_14px_var(--primary-color)]/30 transition-all shadow-xs disabled:opacity-30 disabled:cursor-not-allowed group/btn-pause "
                                                         title="Tạm đơn [F4]"
                                                     >
                                                         <div className="absolute -right-1 -bottom-2 opacity-[0.08] dark:opacity-[0.12] text-current pointer-events-none -rotate-6 transition-transform group-hover/btn-pause:scale-115 select-none">
@@ -4911,7 +5066,7 @@ export default function Purchase() {
                                                         whileTap={{ scale: 0.95 }}
                                                         disabled={cart.length === 0 || loading}
                                                         onClick={() => handleSave(false)}
-                                                        className="relative overflow-hidden flex-1 h-full bg-card/40 text-emerald-700 dark:text-emerald-300 rounded-xl flex items-center justify-center border border-emerald-600/30 dark:border-emerald-400/30 hover:bg-emerald-500/15 hover:border-emerald-500/50 hover:shadow-[0_0_14px_rgba(16,185,129,0.3)] transition-all shadow-xs group/btn-save backdrop-blur-sm"
+                                                        className="relative overflow-hidden flex-1 h-full bg-card/40 text-emerald-700 dark:text-emerald-300 rounded-xl flex items-center justify-center border border-emerald-600/30 dark:border-emerald-400/30 hover:bg-emerald-500/15 hover:border-emerald-500/50 hover:shadow-[0_0_14px_rgba(16,185,129,0.3)] transition-all shadow-xs group/btn-save "
                                                         title="Lưu đơn [Ctrl+S]"
                                                     >
                                                         <div className="absolute -right-1 -bottom-2 opacity-[0.08] dark:opacity-[0.12] text-current pointer-events-none -rotate-6 transition-transform group-hover/btn-save:scale-115 select-none">
@@ -5406,17 +5561,17 @@ export default function Purchase() {
                                 <div className="fixed inset-0 z-[3000] flex justify-end items-stretch p-2.5 sm:p-3.5 font-sans" style={{ contain: 'layout style' }}>
                                     <m.div
                                         initial={{ opacity: 0 }}
-                                        animate={isFlatTheme ? { opacity: 1, transition: { duration: 0.12, ease: [0.22, 1, 0.36, 1] } } : { opacity: 1, transition: { duration: 0.2, ease: [0.16, 1, 0.3, 1] } }}
-                                        exit={isFlatTheme ? { opacity: 0, transition: { duration: 0.09, ease: [0.4, 0, 1, 1] } } : { opacity: 0, transition: { duration: 0.16, ease: [0.4, 0, 1, 1] } }}
+                                        animate={isFlatTheme ? { opacity: 1, transition: { duration: 0.16, ease: [0.22, 1, 0.36, 1] } } : { opacity: 1, transition: { duration: 0.2, ease: [0.16, 1, 0.3, 1] } }}
+                                        exit={isFlatTheme ? { opacity: 0, transition: { duration: 0.13, ease: [0.4, 0, 1, 1] } } : { opacity: 0, transition: { duration: 0.16, ease: [0.4, 0, 1, 1] } }}
                                         className="fixed inset-0 bg-slate-950/45 dark:bg-black/70 transform-gpu"
                                         style={isFlatTheme ? undefined : { willChange: 'opacity' }}
                                         onClick={() => setIsHeldSidebarOpen(false)}
                                     />
                                     <m.div
-                                        initial={isFlatTheme ? { opacity: 0 } : { opacity: 0, x: 44, y: -10, scale: 0.94 }}
+                                        initial={isFlatTheme ? { opacity: 0, x: 36 } : { opacity: 0, x: 44, y: -10, scale: 0.94 }}
                                         animate={
                                             isFlatTheme
-                                                ? { opacity: 1, transition: { duration: 0.12, ease: [0.22, 1, 0.36, 1] } }
+                                                ? { opacity: 1, x: 0, transition: { duration: 0.2, ease: [0.16, 1, 0.3, 1] } }
                                                 : {
                                                       opacity: 1,
                                                       x: 0,
@@ -5427,7 +5582,7 @@ export default function Purchase() {
                                         }
                                         exit={
                                             isFlatTheme
-                                                ? { opacity: 0, transition: { duration: 0.09, ease: [0.4, 0, 1, 1] } }
+                                                ? { opacity: 0, x: 24, transition: { duration: 0.14, ease: [0.4, 0, 1, 1] } }
                                                 : {
                                                       opacity: 0,
                                                       x: 32,
@@ -5589,6 +5744,9 @@ export default function Purchase() {
                                     const next = [...prev];
                                     const target = next[quickAddTargetCartIdx];
                                     if (target) {
+                                        if (target.ai_original_name) {
+                                            saveAiProductAlias(target.ai_original_name, savedProduct);
+                                        }
                                         const mult = savedProduct.multiplier || 1;
                                         next[quickAddTargetCartIdx] = {
                                             ...target,

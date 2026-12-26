@@ -65,8 +65,8 @@ export default function ReminderModal({ isOpen, onClose, initialData = null }) {
           : (document.documentElement.classList.contains('dark')
               ? 'rgba(14, 22, 16, 0.80)'
               : 'rgba(255, 255, 255, 0.78)'),
-        backdropFilter: rawModalGlassStyle.backdropFilter || 'blur(20px)',
-        WebkitBackdropFilter: rawModalGlassStyle.WebkitBackdropFilter || 'blur(20px)',
+        backdropFilter: 'none',
+        WebkitBackdropFilter: 'none',
       }
     : {};
 
@@ -322,7 +322,7 @@ export default function ReminderModal({ isOpen, onClose, initialData = null }) {
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
               onClick={onClose}
-              className="fixed inset-0 bg-black/60 backdrop-blur-sm transform-gpu will-change-transform"
+              className="fixed inset-0 bg-black/60 transform-gpu will-change-transform"
             />
 
             {/* Modal Dialog with smooth hardware-accelerated zoom & fade exit */}
@@ -398,7 +398,7 @@ export default function ReminderModal({ isOpen, onClose, initialData = null }) {
                     onSubmit={handleSave}
                     className={cn(
                       "rounded-2xl p-4 sm:p-5 border border-emerald-500/30 shadow-lg space-y-4 mb-2",
-                      isGlassTheme ? "bg-white/65 dark:bg-slate-900/60 backdrop-blur-md" : "bg-white/95 dark:bg-slate-900/95"
+                      isGlassTheme ? "bg-white/65 dark:bg-slate-900/60 " : "bg-white/95 dark:bg-slate-900/95"
                     )}
                   >
                     <div className="flex items-center justify-between border-b border-slate-200/60 dark:border-slate-800 pb-2.5">

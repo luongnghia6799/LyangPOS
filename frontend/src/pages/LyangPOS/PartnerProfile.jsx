@@ -643,7 +643,7 @@ export default function PartnerProfile() {
                         className="w-full space-y-3"
                     >
                         {/* 2. Compact Partner Identity & Inline KPI Strip */}
-                        <m.div variants={itemVariants} className="pos-card bg-surface/80 backdrop-blur-md border border-border rounded-2xl shadow-xs relative z-50">
+                        <m.div variants={itemVariants} className="pos-card bg-surface/80 border border-border rounded-2xl shadow-xs relative z-50">
                             {/* Top Row: Avatar, Name, Contact, Actions */}
                             <div className="px-4 py-3 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
                                 <div className="flex items-center gap-3 min-w-0">
@@ -939,7 +939,7 @@ export default function PartnerProfile() {
                         </m.div>
 
                         {/* 3. Compact, Labeled Filter Bar (ALL filters preserved 100%) */}
-                        <m.div variants={itemVariants} className="pos-card bg-surface/80 backdrop-blur-md border border-border rounded-2xl px-3.5 py-2 shadow-xs space-y-2 relative z-40">
+                        <m.div variants={itemVariants} className="pos-card bg-surface/80 border border-border rounded-2xl px-3.5 py-2 shadow-xs space-y-2 relative z-40">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                                     {/* Group 1: Transaction Type */}
@@ -1239,7 +1239,7 @@ export default function PartnerProfile() {
                         </m.div>
 
                         {/* 4. Transaction Ledger Table */}
-                        <m.div variants={itemVariants} className="pos-card bg-surface/80 backdrop-blur-md border border-border rounded-3xl shadow-xs overflow-hidden relative z-10">
+                        <m.div variants={itemVariants} className="pos-card bg-surface/80 border border-border rounded-3xl shadow-xs overflow-hidden relative z-10">
                             {/* Table Header Bar */}
                             <div className="px-5 py-4 border-b border-border flex flex-wrap justify-between items-center gap-3">
                                 <div className="flex items-center gap-2.5">
@@ -1374,7 +1374,7 @@ export default function PartnerProfile() {
                     </m.div>
                 ) : (
                     /* Friendly Empty State with Quick-Pick Partner Cards */
-                    <m.div variants={itemVariants} className="pos-card bg-surface/80 backdrop-blur-md border border-border rounded-3xl p-8 md:p-10 text-center space-y-6">
+                    <m.div variants={itemVariants} className="pos-card bg-surface/80 border border-border rounded-3xl p-8 md:p-10 text-center space-y-6">
                         <div className="w-16 h-16 mx-auto rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
                             <Users size={32} />
                         </div>

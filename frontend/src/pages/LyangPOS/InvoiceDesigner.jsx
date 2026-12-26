@@ -267,7 +267,7 @@ function CustomTemplateSelect({ templates, selectedTemplate, onSelect, disabled 
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: -4, scale: 0.96 }}
                         transition={{ duration: 0.15 }}
-                        className="absolute left-0 top-full mt-1.5 w-60 max-h-64 overflow-y-auto custom-scrollbar bg-[#faf8f3]/98 dark:bg-[#0f172a]/98 backdrop-blur-2xl border border-[#8b6f47]/30 dark:border-white/15 rounded-2xl shadow-2xl p-1.5 z-[100] flex flex-col gap-1 text-left"
+                        className="absolute left-0 top-full mt-1.5 w-60 max-h-64 overflow-y-auto custom-scrollbar bg-[#faf8f3]/98 dark:bg-[#0f172a]/98 border border-[#8b6f47]/30 dark:border-white/15 rounded-2xl shadow-2xl p-1.5 z-[100] flex flex-col gap-1 text-left"
                     >
                         {Array.isArray(templates) && templates.length > 0 ? (
                             templates.map((t) => {

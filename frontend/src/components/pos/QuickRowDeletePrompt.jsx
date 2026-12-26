@@ -29,7 +29,7 @@ export default function QuickRowDeletePrompt({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -20, scale: 0.92 }}
             transition={{ type: "spring", stiffness: 450, damping: 28 }}
-            className="fixed top-6 right-6 z-[2000000] flex items-center gap-3.5 px-5 py-3.5 rounded-2xl shadow-[0_14px_40px_rgba(45,80,22,0.18)] dark:shadow-[0_16px_45px_rgba(0,0,0,0.65)] border border-[#8b6f47]/30 dark:border-[#384334] bg-[#FAF7F2]/95 dark:bg-[#1E231B]/95 backdrop-blur-2xl no-print select-none ring-1 ring-black/5 dark:ring-white/5"
+            className="fixed top-6 right-6 z-[2000000] flex items-center gap-3.5 px-5 py-3.5 rounded-2xl shadow-[0_14px_40px_rgba(45,80,22,0.18)] dark:shadow-[0_16px_45px_rgba(0,0,0,0.65)] border border-[#8b6f47]/30 dark:border-[#384334] bg-[#FAF7F2]/95 dark:bg-[#1E231B]/95 no-print select-none ring-1 ring-black/5 dark:ring-white/5"
           >
             {/* Action Icon Badge */}
             <div 

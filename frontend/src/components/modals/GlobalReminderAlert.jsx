@@ -18,8 +18,8 @@ export default function GlobalReminderAlert({ onOpenManager }) {
         backgroundColor: rawGlassStyle.backdropFilter
           ? rawGlassStyle.backgroundColor
           : (isDarkDoc ? 'rgba(14, 22, 16, 0.88)' : 'rgba(255, 255, 255, 0.88)'),
-        backdropFilter: rawGlassStyle.backdropFilter || 'blur(20px)',
-        WebkitBackdropFilter: rawGlassStyle.WebkitBackdropFilter || 'blur(20px)',
+        backdropFilter: 'none',
+        WebkitBackdropFilter: 'none',
         borderColor: rawGlassStyle.borderColor || (isDarkDoc ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)'),
       }
     : undefined;
@@ -181,7 +181,7 @@ export default function GlobalReminderAlert({ onOpenManager }) {
               style={cardGlassStyle}
               className={cn(
                 'pointer-events-auto relative overflow-hidden rounded-[24px] p-4 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.28)] border transform-gpu text-slate-800 dark:text-slate-100',
-                !isGlassTheme && 'bg-[#fbf9f4]/95 dark:bg-[#141816]/95 border-black/10 dark:border-white/10 backdrop-blur-xl'
+                !isGlassTheme && 'bg-[#fbf9f4]/95 dark:bg-[#141816]/95 border-black/10 dark:border-white/10 '
               )}
             >
               {/* Header Info */}

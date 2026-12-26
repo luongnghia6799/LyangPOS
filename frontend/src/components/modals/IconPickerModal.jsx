@@ -302,8 +302,8 @@ export default function IconPickerModal({
                 ? rawPopoverGlass.backgroundColor
                 : (isDarkDoc ? 'rgba(14, 20, 17, 0.90)' : 'rgba(255, 255, 255, 0.90)'),
             ...(rawPopoverGlass.backgroundImage ? { backgroundImage: rawPopoverGlass.backgroundImage } : {}),
-            backdropFilter: rawPopoverGlass.backdropFilter || 'blur(20px)',
-            WebkitBackdropFilter: rawPopoverGlass.WebkitBackdropFilter || 'blur(20px)',
+            backdropFilter: 'none',
+            WebkitBackdropFilter: 'none',
             transform: 'translateZ(0)',
             contain: 'strict',
         }

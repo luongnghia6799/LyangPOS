@@ -72,8 +72,8 @@ const GiftPickerPopover = ({ options, suggestedGift, onSelect, style, isGlassThe
                 ...(isGlassTheme
                     ? {
                         ...glassStyle,
-                        backdropFilter: glassStyle.backdropFilter || 'blur(20px)',
-                        WebkitBackdropFilter: glassStyle.WebkitBackdropFilter || 'blur(20px)',
+                        backdropFilter: 'none',
+                        WebkitBackdropFilter: 'none',
                     }
                     : {}),
             }}
@@ -752,9 +752,9 @@ export default function CustomerCare() {
                                 {/* Sticky Top-Left Corner: Customer Search & Select All */}
                                 <th
                                     className={cn(
-                                        'sticky left-0 top-0 z-40 p-2.5 border-b border-r w-[255px] min-w-[255px] backdrop-blur-xl text-left',
+                                        'sticky left-0 top-0 z-40 p-2.5 border-b border-r w-[255px] min-w-[255px] text-left',
                                         isGlassTheme
-                                            ? 'bg-white/75 dark:bg-[#111913]/85 border-[#2d5016]/12 dark:border-white/10'
+                                            ? 'bg-white/92 dark:bg-[#111913]/92 border-[#2d5016]/12 dark:border-white/10'
                                             : 'bg-[#faf6ee]/95 dark:bg-slate-900/95 border-[#8b6f47]/20 dark:border-slate-800'
                                     )}
                                 >
@@ -822,9 +822,9 @@ export default function CustomerCare() {
                                 {/* Annual Revenue + Profit % Column Header */}
                                 <th
                                     className={cn(
-                                        'p-2.5 border-b border-r min-w-[185px] w-[185px] backdrop-blur-xl text-right align-middle',
+                                        'p-2.5 border-b border-r min-w-[185px] w-[185px] text-right align-middle',
                                         isGlassTheme
-                                            ? 'bg-white/75 dark:bg-[#111913]/85 border-[#2d5016]/12 dark:border-white/10'
+                                            ? 'bg-white/92 dark:bg-[#111913]/92 border-[#2d5016]/12 dark:border-white/10'
                                             : 'bg-[#faf6ee]/95 dark:bg-slate-900/95 border-[#8b6f47]/20 dark:border-slate-800'
                                     )}
                                 >
@@ -848,7 +848,7 @@ export default function CustomerCare() {
                                             key={event.id}
                                             onDoubleClick={() => openEditEventModal(event)}
                                             className={cn(
-                                                'p-2.5 text-center border-b border-r min-w-[155px] w-[155px] align-top group transition-colors relative cursor-pointer backdrop-blur-xl',
+                                                'p-2.5 text-center border-b border-r min-w-[155px] w-[155px] align-top group transition-colors relative cursor-pointer ',
                                                 isGlassTheme
                                                     ? 'bg-white/70 dark:bg-[#111913]/80 hover:bg-white/90 dark:hover:bg-white/[0.08] border-[#2d5016]/12 dark:border-white/10'
                                                     : 'bg-[#faf6ee]/95 dark:bg-slate-900/95 hover:bg-[#f5eee0] dark:hover:bg-slate-800 border-[#8b6f47]/20 dark:border-slate-800'
@@ -924,9 +924,9 @@ export default function CustomerCare() {
                                 {/* Filler */}
                                 <th
                                     className={cn(
-                                        'w-full border-b backdrop-blur-xl',
+                                        'w-full border-b',
                                         isGlassTheme
-                                            ? 'bg-white/60 dark:bg-[#111913]/75 border-[#2d5016]/12 dark:border-white/10'
+                                            ? 'bg-white/88 dark:bg-[#111913]/90 border-[#2d5016]/12 dark:border-white/10'
                                             : 'bg-[#faf6ee]/95 dark:bg-slate-900/95 border-[#8b6f47]/20 dark:border-slate-800'
                                     )}
                                 />
@@ -984,9 +984,9 @@ export default function CustomerCare() {
                                             {/* Sticky Left Column: Customer Name */}
                                             <td
                                                 className={cn(
-                                                    'sticky left-0 z-20 px-3 py-2.5 border-b border-r backdrop-blur-md transition-colors',
+                                                    'sticky left-0 z-20 px-3 py-2.5 border-b border-r transition-colors',
                                                     isGlassTheme
-                                                        ? 'bg-white/65 dark:bg-[#111913]/80 group-hover:bg-white/90 dark:group-hover:bg-[#162119]/90 border-[#2d5016]/10 dark:border-white/10'
+                                                        ? 'bg-white/90 dark:bg-[#111913]/92 group-hover:bg-white dark:group-hover:bg-[#162119] border-[#2d5016]/10 dark:border-white/10'
                                                         : 'bg-[var(--card-bg)] group-hover:bg-[#f7f2e8] dark:group-hover:bg-slate-800/80 border-[#8b6f47]/15 dark:border-slate-800'
                                                 )}
                                             >
@@ -1216,8 +1216,8 @@ export default function CustomerCare() {
                                     ...(isGlassTheme
                                         ? {
                                             ...modalGlassStyle,
-                                            backdropFilter: modalGlassStyle.backdropFilter || 'blur(22px)',
-                                            WebkitBackdropFilter: modalGlassStyle.WebkitBackdropFilter || 'blur(22px)',
+                                            backdropFilter: 'none',
+                                            WebkitBackdropFilter: 'none',
                                         }
                                         : {}),
                                 }}
@@ -1362,7 +1362,7 @@ export default function CustomerCare() {
                                 initial={{ opacity: 0 }}
                                 animate={{ opacity: 1 }}
                                 exit={{ opacity: 0 }}
-                                className="fixed inset-0 bg-black/45 backdrop-blur-sm"
+                                className="fixed inset-0 bg-black/45 "
                                 onClick={() => setShowAddEvent(false)}
                             />
                             <m.div
@@ -1373,8 +1373,8 @@ export default function CustomerCare() {
                                 transition={{ duration: 0.18 }}
                                 style={isGlassTheme ? {
                                     ...modalGlassStyle,
-                                    backdropFilter: modalGlassStyle.backdropFilter || 'blur(22px)',
-                                    WebkitBackdropFilter: modalGlassStyle.WebkitBackdropFilter || 'blur(22px)',
+                                    backdropFilter: 'none',
+                                    WebkitBackdropFilter: 'none',
                                 } : undefined}
                                 className={cn(
                                     'rounded-[1.75rem] border p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto custom-scrollbar relative z-10',
@@ -1657,8 +1657,8 @@ export default function CustomerCare() {
                                     ...(isGlassTheme
                                         ? {
                                             ...modalGlassStyle,
-                                            backdropFilter: modalGlassStyle.backdropFilter || 'blur(20px)',
-                                            WebkitBackdropFilter: modalGlassStyle.WebkitBackdropFilter || 'blur(20px)',
+                                            backdropFilter: 'none',
+                                            WebkitBackdropFilter: 'none',
                                         }
                                         : {}),
                                 }}

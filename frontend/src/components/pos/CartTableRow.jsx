@@ -217,7 +217,7 @@ const CartTableRow = React.memo(function CartTableRow({
         exitMode ? "cart-row-waterfall-out" : (addAnimClass !== null ? addAnimClass : "cart-row-cascade"),
         "relative transition-[background-color,border-color] duration-150 group cursor-pointer last:border-b-0",
         cartColorConfig?.enableBorder !== false ? "border-b border-[var(--border-color)] dark:border-white/[0.06]" : "border-b-0",
-        item.isPacked && "line-through decoration-emerald-500/30 opacity-60",
+        item.isPacked && "line-through decoration-emerald-500/35",
         isSearchFocused ? "z-[3500] bg-primary/[0.08] dark:bg-primary/[0.14]" : "z-[10] hover:z-[9999] group-hover:z-[9999] focus-within:z-[9999] bg-transparent hover:bg-primary/[0.045] dark:hover:bg-white/[0.04]"
       )}
       style={{
@@ -237,7 +237,7 @@ const CartTableRow = React.memo(function CartTableRow({
       <td
         onClick={handleTTS}
         title="Bấm để đọc tên và số lượng"
-        className="py-2 px-2 text-center tabular-nums cursor-pointer select-none rounded-l-xl group/index-td"
+        className="py-3 px-2 text-center align-middle tabular-nums cursor-pointer select-none rounded-l-xl group/index-td"
       >
         <div
           style={cartColorConfig?.enableTextPills ? getCartTextPillStyle(cartColorConfig, 'index') : undefined}
@@ -251,7 +251,7 @@ const CartTableRow = React.memo(function CartTableRow({
       </td>
 
       {/* 2. Soạn hàng / IsPacked Check Column */}
-      <td className="py-2 px-2 text-center">
+      <td className="py-3 px-2 text-center align-middle">
         <button
           type="button"
           data-packed={item.isPacked ? "true" : "false"}
@@ -271,7 +271,7 @@ const CartTableRow = React.memo(function CartTableRow({
       </td>
 
       {/* 3. Tên sản phẩm / Product Name & Badges */}
-      <td className="py-2 px-2 relative group-hover/search-row:z-[9999]">
+      <td className="py-3 px-2 align-middle relative group-hover/search-row:z-[9999]">
         <div className="relative group/search-row hover:z-[9999]" onContextMenu={(e) => onContextMenu?.(e, item, index)}>
           {isSearchFocused ? (
             <input
@@ -304,7 +304,7 @@ const CartTableRow = React.memo(function CartTableRow({
               onClick={() => !isReadOnly && onFocusSearch?.(null, index, item)}
               onContextMenu={(e) => onContextMenu?.(e, item, index)}
               className={cn(
-                "w-full h-auto py-2 px-3 flex items-center justify-between gap-2.5 min-h-[44px]",
+                "w-full h-auto py-0.5 px-2.5 flex items-center justify-between gap-2.5 min-h-[40px]",
                 !isReadOnly ? "cursor-pointer group/marquee-wrap" : "cursor-default select-text"
               )}
             >
@@ -362,11 +362,44 @@ const CartTableRow = React.memo(function CartTableRow({
                   </div>
                 </div>
 
-                {/* Combo Shortage & Low stock warnings */}
-                {isComboProduct && comboDetails && (
-                  <div className="mt-1 flex items-center gap-1.5 flex-wrap">
-                    {comboDetails.shortageItems.length > 0 ? (
-                      <span 
+                {/* Combo Badge + Clean Single-Line Shortage/Stock Warning under product name */}
+                {isComboProduct && (
+                  <div className="mt-1 flex items-center gap-1.5 min-w-0 max-w-full">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        setPopoutCoords({
+                          top: rect.top,
+                          bottom: rect.bottom,
+                          left: rect.left,
+                          right: rect.right,
+                          width: rect.width,
+                          height: rect.height
+                        });
+                        setShowComboDetails(true);
+                      }}
+                      className={cn(
+                        "shrink-0 px-2 py-0.5 rounded-lg text-[10px] font-black tracking-wider border inline-flex items-center gap-1 cursor-pointer select-none whitespace-nowrap",
+                        comboDetails?.shortageItems?.length > 0
+                          ? "bg-rose-500/15 text-rose-700 dark:text-rose-200 border-rose-500/35 hover:bg-rose-500/25"
+                          : (comboDetails?.outOfStockItems?.length > 0 || comboDetails?.lowStockItems?.length > 0)
+                            ? "bg-amber-500/15 text-amber-800 dark:text-amber-200 border-amber-500/35 hover:bg-amber-500/25"
+                            : "bg-[#8b6f47]/12 text-[#6b5231] dark:bg-[#d4a574]/15 dark:text-[#e6c596] border-[#8b6f47]/25 dark:border-[#d4a574]/30 hover:bg-[#8b6f47]/20"
+                      )}
+                      title="Bấm để mở popout xem chi tiết tồn kho các món trong Combo"
+                    >
+                      <Boxes size={11} className="shrink-0" />
+                      <span>COMBO</span>
+                      {comboDetails?.components?.length > 0 && (
+                        <span className="opacity-75 font-mono text-[9.5px]">({comboDetails.components.length})</span>
+                      )}
+                    </button>
+
+                    {comboDetails?.shortageItems?.length > 0 ? (
+                      <button
+                        type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           const rect = e.currentTarget.getBoundingClientRect();
@@ -380,17 +413,24 @@ const CartTableRow = React.memo(function CartTableRow({
                           });
                           setShowComboDetails(true);
                         }}
-                        className="cursor-pointer px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-700 dark:text-rose-300 text-[9.5px] font-black flex items-center gap-1 border border-rose-500/30 dark:border-rose-400/40 shadow-xs hover:bg-rose-500/25 transition-colors"
-                        title="Bấm để mở popout xem chi tiết món thiếu"
+                        className="min-w-0 max-w-full cursor-pointer px-2 py-0.5 rounded-lg bg-rose-500/10 text-rose-700 dark:text-rose-300 text-[10px] font-bold inline-flex items-center gap-1 border border-rose-500/25 dark:border-rose-400/30 hover:bg-rose-500/20 whitespace-nowrap overflow-hidden"
+                        title={`Thiếu: ${comboDetails.shortageItems[0].name} (còn ${comboDetails.shortageItems[0].stock}/${comboDetails.shortageItems[0].totalRequired} ${comboDetails.shortageItems[0].unit})${comboDetails.shortageItems.length > 1 ? ` và ${comboDetails.shortageItems.length - 1} món khác` : ''} — Bấm để xem chi tiết`}
                       >
                         <PackageX size={11} className="text-rose-600 dark:text-rose-400 shrink-0" />
-                        <span>
-                          Thiếu: <b>{comboDetails.shortageItems[0].name}</b> (còn {comboDetails.shortageItems[0].stock}/{comboDetails.shortageItems[0].totalRequired} {comboDetails.shortageItems[0].unit})
-                          {comboDetails.shortageItems.length > 1 && ` +${comboDetails.shortageItems.length - 1} món`}
+                        <span className="shrink-0 font-black">Thiếu:</span>
+                        <span className="truncate font-extrabold">{comboDetails.shortageItems[0].name}</span>
+                        <span className="shrink-0 tabular-nums opacity-85 font-semibold">
+                          ({comboDetails.shortageItems[0].stock}/{comboDetails.shortageItems[0].totalRequired} {comboDetails.shortageItems[0].unit})
                         </span>
-                      </span>
-                    ) : comboDetails.outOfStockItems.length > 0 ? (
-                      <span 
+                        {comboDetails.shortageItems.length > 1 && (
+                          <span className="shrink-0 px-1 py-px rounded bg-rose-500/20 text-[9px] font-black">
+                            +{comboDetails.shortageItems.length - 1}
+                          </span>
+                        )}
+                      </button>
+                    ) : comboDetails?.outOfStockItems?.length > 0 ? (
+                      <button
+                        type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           const rect = e.currentTarget.getBoundingClientRect();
@@ -404,13 +444,21 @@ const CartTableRow = React.memo(function CartTableRow({
                           });
                           setShowComboDetails(true);
                         }}
-                        className="cursor-pointer px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-700 dark:text-rose-300 text-[9.5px] font-black flex items-center gap-1 border border-rose-500/30 dark:border-rose-400/40 shadow-xs hover:bg-rose-500/25 transition-colors"
+                        className="min-w-0 max-w-full cursor-pointer px-2 py-0.5 rounded-lg bg-rose-500/10 text-rose-700 dark:text-rose-300 text-[10px] font-bold inline-flex items-center gap-1 border border-rose-500/25 dark:border-rose-400/30 hover:bg-rose-500/20 whitespace-nowrap overflow-hidden"
+                        title={`Hết hàng: ${comboDetails.outOfStockItems[0].name} — Bấm để xem chi tiết`}
                       >
                         <PackageX size={11} className="text-rose-600 dark:text-rose-400 shrink-0" />
-                        <span>Hết hàng: <b>{comboDetails.outOfStockItems[0].name}</b></span>
-                      </span>
-                    ) : comboDetails.lowStockItems.length > 0 ? (
-                      <span 
+                        <span className="shrink-0 font-black">Hết:</span>
+                        <span className="truncate font-extrabold">{comboDetails.outOfStockItems[0].name}</span>
+                        {comboDetails.outOfStockItems.length > 1 && (
+                          <span className="shrink-0 px-1 py-px rounded bg-rose-500/20 text-[9px] font-black">
+                            +{comboDetails.outOfStockItems.length - 1}
+                          </span>
+                        )}
+                      </button>
+                    ) : comboDetails?.lowStockItems?.length > 0 ? (
+                      <button
+                        type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           const rect = e.currentTarget.getBoundingClientRect();
@@ -424,11 +472,16 @@ const CartTableRow = React.memo(function CartTableRow({
                           });
                           setShowComboDetails(true);
                         }}
-                        className="cursor-pointer px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-800 dark:text-amber-300 text-[9.5px] font-black flex items-center gap-1 border border-amber-500/30 dark:border-amber-400/40 shadow-xs hover:bg-amber-500/25 transition-colors"
+                        className="min-w-0 max-w-full cursor-pointer px-2 py-0.5 rounded-lg bg-amber-500/10 text-amber-800 dark:text-amber-300 text-[10px] font-bold inline-flex items-center gap-1 border border-amber-500/25 dark:border-amber-400/30 hover:bg-amber-500/20 whitespace-nowrap overflow-hidden"
+                        title={`Sắp hết: ${comboDetails.lowStockItems[0].name} (tồn ${comboDetails.lowStockItems[0].stock}) — Bấm để xem chi tiết`}
                       >
                         <CircleAlert size={11} className="text-amber-600 dark:text-amber-400 shrink-0" />
-                        <span>Sắp hết: <b>{comboDetails.lowStockItems[0].name}</b> (tồn {comboDetails.lowStockItems[0].stock})</span>
-                      </span>
+                        <span className="shrink-0 font-black">Sắp hết:</span>
+                        <span className="truncate font-extrabold">{comboDetails.lowStockItems[0].name}</span>
+                        <span className="shrink-0 tabular-nums opacity-85 font-semibold">
+                          (tồn {comboDetails.lowStockItems[0].stock})
+                        </span>
+                      </button>
                     ) : null}
                   </div>
                 )}
@@ -493,43 +546,9 @@ const CartTableRow = React.memo(function CartTableRow({
                 </AnimatePresence>
               </div>
 
-              {/* Stock badge & COMBO button & Last purchase badge */}
+              {/* Stock badge & Last purchase badge */}
               <div className="shrink-0 z-10 flex flex-col items-end justify-center gap-1 min-w-0" style={{ contain: "layout style" }}>
                 <div className="flex items-center gap-1.5 justify-end">
-                  {isComboProduct && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        const rect = e.currentTarget.getBoundingClientRect();
-                        setPopoutCoords({
-                          top: rect.top,
-                          bottom: rect.bottom,
-                          left: rect.left,
-                          right: rect.right,
-                          width: rect.width,
-                          height: rect.height
-                        });
-                        setShowComboDetails(true);
-                      }}
-                      className={cn(
-                        "px-2.5 py-0.5 rounded-full text-[10.5px] font-black tracking-wider border-2 flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs select-none",
-                        comboDetails?.shortageItems?.length > 0
-                          ? "bg-rose-500/25 text-rose-950 dark:text-rose-200 border-rose-500/50 hover:bg-rose-500/35"
-                          : (comboDetails?.outOfStockItems?.length > 0 || comboDetails?.lowStockItems?.length > 0)
-                            ? "bg-gradient-to-b from-[#fffbf0]/90 to-[#fdecc8]/85 text-[#92400e] dark:from-amber-950/75 dark:to-amber-900/60 dark:text-amber-200 border border-amber-500/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] hover:brightness-105"
-                            : "bg-gradient-to-b from-white/85 to-[#f5ede0]/85 text-[#6b5231] dark:from-[#3d3020]/80 dark:to-[#2b2116]/75 dark:text-[#e6c596] border border-[#8b6f47]/25 dark:border-[#d4a574]/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] hover:brightness-105"
-                      )}
-                      title="Bấm để mở popout xem chi tiết tồn kho các món trong Combo"
-                    >
-                      <Boxes size={11} className="shrink-0" />
-                      <span>COMBO</span>
-                      {comboDetails?.components?.length > 0 && (
-                        <span className="opacity-80 font-mono text-[9.5px]">({comboDetails.components.length})</span>
-                      )}
-                    </button>
-                  )}
-
                   <div
                     onClick={handleStockClick}
                     style={getBadgeComputedStyle(cartColorConfig, 'stock')}
@@ -596,17 +615,17 @@ const CartTableRow = React.memo(function CartTableRow({
       </td>
 
       {/* 4. Đơn vị chính (Unit) */}
-      <td className="py-2 px-2 text-center">
-        <div className="font-bold text-gray-700 dark:text-gray-200">{normalizeUOM(item.unit)}</div>
+      <td className="py-3 px-2 text-center align-middle">
+        <div className="font-bold text-gray-700 dark:text-gray-200 leading-tight">{normalizeUOM(item.unit)}</div>
         {item.secondary_unit && (
-          <div className="text-[10px] text-primary dark:text-[#d4a574] font-black uppercase tracking-tighter whitespace-nowrap mt-0.5">
+          <div className="text-[10px] text-primary dark:text-[#d4a574] font-black uppercase tracking-tighter whitespace-nowrap mt-0.5 leading-tight">
             1 {normalizeUOM(item.secondary_unit)} = {item.multiplier} {normalizeUOM(item.unit)}
           </div>
         )}
       </td>
 
       {/* 5. Quy đổi (Secondary Unit Qty) */}
-      <td className="py-2 px-2">
+      <td className="py-3 px-2 align-middle">
         {item.secondary_unit ? (
           <div
             className={cn(
@@ -658,13 +677,13 @@ const CartTableRow = React.memo(function CartTableRow({
             </span>
           </div>
         ) : (
-          <div className="text-center text-gray-300 italic text-[10px] font-bold">N/A</div>
+          <div className="h-10 flex items-center justify-center text-gray-300 italic text-[10px] font-bold">N/A</div>
         )}
       </td>
 
       {/* 6. Số lượng (Quantity) */}
-      <td className="py-2 px-2 group/qty">
-        <div className="relative flex items-center gap-1 w-full">
+      <td className="py-3 px-2 align-middle group/qty">
+        <div className="relative flex items-center w-full">
           <input
             type="number"
             style={{
@@ -677,7 +696,8 @@ const CartTableRow = React.memo(function CartTableRow({
               ...getCartTextShadowStyle(cartColorConfig, cartColorConfig?.cartValuesColor)
             }}
             className={cn(
-              "cart-qty-input flex-1 min-w-0 h-10 text-center outline-none font-black transition-all px-1 rounded-2xl border tabular-nums bg-transparent",
+              "cart-qty-input w-full min-w-0 h-10 text-center outline-none font-black transition-all px-2 rounded-2xl border tabular-nums bg-transparent",
+              !isReadOnly && "group-hover/qty:pr-6 group-focus-within/qty:pr-6",
               Number(item.quantity) < 0
                 ? "text-lg text-rose-600 dark:text-rose-400 border-rose-500/40 focus:border-rose-500 focus:ring-3 focus:ring-rose-500/15"
                 : Number(item.quantity) >= 2
@@ -745,7 +765,7 @@ const CartTableRow = React.memo(function CartTableRow({
             }}
           />
           {!isReadOnly && (
-            <div className="shrink-0 flex flex-col gap-0.5 opacity-0 group-hover/qty:opacity-100 group-focus-within/qty:opacity-100 transition-opacity z-20">
+            <div className="absolute right-1 top-1/2 -translate-y-1/2 flex flex-col gap-0.5 opacity-0 group-hover/qty:opacity-100 group-focus-within/qty:opacity-100 transition-opacity z-20">
               <button
                 type="button"
                 tabIndex={-1}
@@ -784,8 +804,8 @@ const CartTableRow = React.memo(function CartTableRow({
       </td>
 
       {/* 7. Đơn giá (Price) */}
-      <td className="py-2 px-2 text-right relative">
-        <div className="flex flex-col items-center gap-1 group/price relative">
+      <td className="py-3 px-2 align-middle text-right relative">
+        <div className="flex flex-col items-center justify-center gap-1 group/price relative">
           <PriceCostTooltip
             costPrice={item.cost_price}
             latestCostPrice={item.latest_cost_price || 0}
@@ -811,7 +831,7 @@ const CartTableRow = React.memo(function CartTableRow({
                 ...getCartTextShadowStyle(cartColorConfig, cartColorConfig?.cartValuesColor)
               }}
               className={cn(
-                "w-full p-2 text-center bg-transparent border-none rounded font-black transition-all outline-none",
+                "w-full h-10 px-2 text-center bg-transparent border-none rounded font-black transition-all outline-none",
                 !isReadOnly && "focus:ring-2",
                 isReadOnly && "cursor-default select-none pointer-events-none",
                 item.price === 0
@@ -906,7 +926,8 @@ const CartTableRow = React.memo(function CartTableRow({
       </td>
 
       {/* 8. Thành tiền (Total Amount) */}
-      <td className="py-2 px-4 text-right">
+      <td className="py-3 px-4 align-middle text-right">
+        <div className="min-h-[40px] flex flex-col items-end justify-center">
         <div
           style={{
             color: (item.quantity >= 0 && cartColorConfig?.cartValuesColor && cartColorConfig.cartValuesColor !== 'default')
@@ -916,9 +937,9 @@ const CartTableRow = React.memo(function CartTableRow({
             ...getCartTextShadowStyle(cartColorConfig, cartColorConfig?.cartValuesColor)
           }}
           className={cn(
-            "font-black text-lg transition-all",
+            "font-black text-lg leading-none transition-all",
             item.quantity < 0 ? "text-red-600 dark:text-red-400" : "text-primary dark:text-[#d4a574]",
-            cartColorConfig?.enableTextPills && "px-3 py-1 rounded-2xl border shadow-xs inline-block"
+            cartColorConfig?.enableTextPills && "px-3 py-1.5 rounded-2xl border shadow-xs inline-block"
           )}
         >
           {formatNumber(item.price * item.quantity)}
@@ -928,10 +949,11 @@ const CartTableRow = React.memo(function CartTableRow({
             Hàng trả
           </span>
         )}
+        </div>
       </td>
 
       {/* 9. Nút xóa dòng (Delete Button) */}
-      <td className="py-2 px-2 text-center">
+      <td className="py-3 px-2 text-center align-middle">
         {!isReadOnly && (
           <button
             type="button"

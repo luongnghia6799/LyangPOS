@@ -6,13 +6,20 @@
  */
 import { useFlatTheme } from '../utils/cardGlassStyle';
 
-export const FLAT_FADE_MOTION = {
+export const FLAT_BACKDROP_MOTION = {
     initial: { opacity: 0 },
-    animate: { opacity: 1, transition: { duration: 0.12, ease: [0.22, 1, 0.36, 1] } },
-    exit: { opacity: 0, transition: { duration: 0.09, ease: [0.4, 0, 1, 1] } }
+    animate: { opacity: 1, transition: { duration: 0.16, ease: [0.22, 1, 0.36, 1] } },
+    exit: { opacity: 0, transition: { duration: 0.13, ease: [0.4, 0, 1, 1] } }
 };
 
-export const INSTANT_MOTION = FLAT_FADE_MOTION;
+export const FLAT_DRAWER_MOTION = {
+    initial: { opacity: 0, x: 36 },
+    animate: { opacity: 1, x: 0, transition: { duration: 0.2, ease: [0.16, 1, 0.3, 1] } },
+    exit: { opacity: 0, x: 24, transition: { duration: 0.14, ease: [0.4, 0, 1, 1] } }
+};
+
+export const FLAT_FADE_MOTION = FLAT_DRAWER_MOTION;
+export const INSTANT_MOTION = FLAT_DRAWER_MOTION;
 
 export const BACKDROP_MOTION = {
     initial: { opacity: 0 },
@@ -68,8 +75,8 @@ export const useDrawerMotion = () => {
     if (isFlatTheme) {
         return {
             isFlatTheme: true,
-            backdropMotion: FLAT_FADE_MOTION,
-            drawerMotion: FLAT_FADE_MOTION,
+            backdropMotion: FLAT_BACKDROP_MOTION,
+            drawerMotion: FLAT_DRAWER_MOTION,
             backdropStyle: undefined,
             drawerStyle: { contain: 'layout paint style' }
         };

@@ -856,7 +856,7 @@ export default function StoreSimulator() {
                                 playTickSound();
                             }}
                             title="Mở bảng công cụ"
-                            className="absolute top-3 left-3 z-30 h-9 w-9 rounded-xl bg-background/90 backdrop-blur-xl border border-border shadow-lg flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-colors cursor-pointer"
+                            className="absolute top-3 left-3 z-30 h-9 w-9 rounded-xl bg-background/90 border border-border shadow-lg flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-colors cursor-pointer"
                         >
                             <PanelLeftOpen size={16} strokeWidth={2.5} />
                         </m.button>
@@ -873,7 +873,7 @@ export default function StoreSimulator() {
                             exit={{ opacity: 0, x: -24, scale: 0.96 }}
                             transition={{ type: 'spring', stiffness: 380, damping: 30 }}
                             onPointerDown={(e) => e.stopPropagation()}
-                            className="absolute top-3 left-3 z-30 w-60 max-h-[calc(100%-24px)] rounded-2xl bg-background/88 backdrop-blur-2xl border border-border shadow-[0_12px_36px_-8px_rgba(0,0,0,0.18)] dark:shadow-[0_16px_44px_-8px_rgba(0,0,0,0.75)] flex flex-col overflow-hidden origin-top-left"
+                            className="absolute top-3 left-3 z-30 w-60 max-h-[calc(100%-24px)] rounded-2xl bg-background/88 border border-border shadow-[0_12px_36px_-8px_rgba(0,0,0,0.18)] dark:shadow-[0_16px_44px_-8px_rgba(0,0,0,0.75)] flex flex-col overflow-hidden origin-top-left"
                         >
                     {/* Floating Panel Mini Header */}
                     <div className="shrink-0 px-3 py-2 border-b border-border/70 flex items-center justify-between">
@@ -1460,7 +1460,7 @@ export default function StoreSimulator() {
                 <div className="flex-1 min-w-0 bg-transparent flex flex-col overflow-hidden relative">
                     {/* Canvas Mini Toolbar (Floating top-right in 2D) */}
                     {viewMode === '2d' && (
-                        <div className="absolute top-3 right-3 z-20 flex items-center gap-1 bg-background/88 backdrop-blur-xl p-1 rounded-xl border border-border shadow-md">
+                        <div className="absolute top-3 right-3 z-20 flex items-center gap-1 bg-background/88 p-1 rounded-xl border border-border shadow-md">
                             <button
                                 type="button"
                                 onClick={() => setCellSize((s) => Math.max(24, s - 4))}
@@ -1726,7 +1726,7 @@ export default function StoreSimulator() {
                                     setShelfModalFixtureId(null);
                                     playTickSound();
                                 }}
-                                className="absolute top-3 left-3 z-40 px-3.5 py-2 rounded-2xl bg-card/90 backdrop-blur-2xl border border-border shadow-xl flex items-center gap-2 text-xs font-black text-primary hover:bg-primary hover:text-white transition-colors cursor-pointer"
+                                className="absolute top-3 left-3 z-40 px-3.5 py-2 rounded-2xl bg-card/90 border border-border shadow-xl flex items-center gap-2 text-xs font-black text-primary hover:bg-primary hover:text-white transition-colors cursor-pointer"
                             >
                                 <X size={14} strokeWidth={3} />
                                 <span>Thoát phóng to (Esc)</span>
@@ -1739,7 +1739,7 @@ export default function StoreSimulator() {
                                 exit={{ opacity: 0, x: 380, scale: 0.97 }}
                                 transition={{ type: 'spring', stiffness: 360, damping: 30 }}
                                 onPointerDown={(e) => e.stopPropagation()}
-                                className="absolute top-3 right-3 bottom-3 z-40 w-[340px] sm:w-[380px] max-w-[92%] bg-card/92 backdrop-blur-2xl text-foreground border border-border rounded-3xl shadow-[0_20px_60px_-12px_rgba(0,0,0,0.3)] flex flex-col overflow-hidden"
+                                className="absolute top-3 right-3 bottom-3 z-40 w-[340px] sm:w-[380px] max-w-[92%] bg-card/92 text-foreground border border-border rounded-3xl shadow-[0_20px_60px_-12px_rgba(0,0,0,0.3)] flex flex-col overflow-hidden"
                             >
                                 <div className="shrink-0 px-4 py-3 border-b border-border flex items-center justify-between gap-2">
                                     <div className="flex items-center gap-2.5 min-w-0">

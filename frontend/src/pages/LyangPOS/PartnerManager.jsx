@@ -610,7 +610,7 @@ export default function PartnerManager() {
                 {/* Partners Table */}
                 <div className="overflow-auto flex-1 min-h-0 custom-scrollbar">
                     <table className="w-full text-left border-collapse min-w-[860px]">
-                        <thead className="sticky top-0 z-10 bg-black/[0.025] dark:bg-[#161b18]/95 backdrop-blur-md border-b border-black/[0.06] dark:border-white/[0.08] text-[10.5px] font-extrabold tracking-wider text-slate-500 dark:text-slate-400 uppercase">
+                        <thead className="sticky top-0 z-10 bg-black/[0.025] dark:bg-[#161b18]/95 border-b border-black/[0.06] dark:border-white/[0.08] text-[10.5px] font-extrabold tracking-wider text-slate-500 dark:text-slate-400 uppercase">
                             <tr>
                                 <th className="px-4 py-3 w-12 text-center">
                                     <div className="flex items-center justify-center">
@@ -814,7 +814,7 @@ export default function PartnerManager() {
                                 {...BACKDROP_MOTION}
                                 style={BACKDROP_STYLE}
                                 onClick={() => setPriceListPartner(null)}
-                                className="fixed inset-0 bg-slate-950/45 dark:bg-black/65 backdrop-blur-[2px] transform-gpu"
+                                className="fixed inset-0 bg-slate-950/45 dark:bg-black/65 -[2px] transform-gpu"
                             />
                             <m.div
                                 {...MODAL_CARD_MOTION}

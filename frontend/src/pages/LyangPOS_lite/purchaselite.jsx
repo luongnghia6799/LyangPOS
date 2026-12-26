@@ -1296,8 +1296,7 @@ const PurchaseLite = () => {
           max-height: 460px;
           overflow-y: auto;
           background: rgba(251, 249, 244, 0.8);
-          backdrop-filter: blur(24px) saturate(180%);
-          -webkit-backdrop-filter: blur(24px) saturate(180%);
+
           border: 1px solid var(--lite-border);
           box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
           border-radius: 12px;
@@ -2091,7 +2090,7 @@ const PurchaseLite = () => {
       {/* History Drawer */}
       {isHistoryDrawerOpen && (
         <div className="fixed inset-0 z-[1000] flex justify-end no-print">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-xs" onClick={() => setIsHistoryDrawerOpen(false)} />
+          <div className="absolute inset-0 bg-black/40 " onClick={() => setIsHistoryDrawerOpen(false)} />
           <div className="relative w-full max-w-md h-full flex flex-col shadow-2xl border-l animate-slide-in-right"
                style={{ backgroundColor: "var(--lite-bg)", borderColor: "var(--lite-border)" }}
           >

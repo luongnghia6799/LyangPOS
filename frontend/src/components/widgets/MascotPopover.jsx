@@ -133,16 +133,16 @@ const MascotPopover = ({ isOpen, onClose, mascotPos, mascotSize = 110 }) => {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/25 dark:bg-black/50 backdrop-blur-[3px] pointer-events-auto"
+            className="fixed inset-0 bg-black/25 dark:bg-black/50 -[3px] pointer-events-auto"
           />
 
           {/* Sleek Popup Panel anchored beside Mascot */}
           <m.div
             ref={popoverRef}
             key="mascot-popover"
-            initial={{ opacity: 0, scale: 0.88, filter: 'blur(4px)' }}
-            animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
-            exit={{ opacity: 0, scale: 0.88, filter: 'blur(4px)', transition: { duration: 0.16 } }}
+            initial={{ opacity: 0, scale: 0.88 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.88, transition: { duration: 0.16 } }}
             transition={{ type: "spring", stiffness: 440, damping: 28 }}
             style={{
               position: 'fixed',
@@ -152,7 +152,7 @@ const MascotPopover = ({ isOpen, onClose, mascotPos, mascotSize = 110 }) => {
               maxHeight: popoverStyle.maxHeight,
               transformOrigin: `${popoverStyle.originX} ${popoverStyle.originY}`
             }}
-            className="manga-mascot-popover pointer-events-auto bg-[#fcfaf6]/95 dark:bg-[#161a14]/95 backdrop-blur-2xl border-2 border-[#8b6f47]/30 dark:border-emerald-500/35 rounded-3xl shadow-[0_24px_60px_-10px_rgba(0,0,0,0.5)] flex flex-col overflow-hidden text-slate-800 dark:text-slate-100"
+            className="manga-mascot-popover pointer-events-auto bg-[#fcfaf6]/95 dark:bg-[#161a14]/95 border-2 border-[#8b6f47]/30 dark:border-emerald-500/35 rounded-3xl shadow-[0_24px_60px_-10px_rgba(0,0,0,0.5)] flex flex-col overflow-hidden text-slate-800 dark:text-slate-100"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}

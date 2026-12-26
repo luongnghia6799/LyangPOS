@@ -63,7 +63,7 @@ export default function RemoteTerminalInspectPopover({
           exit={{ opacity: 0, scale: 0.95, y: -10 }}
           transition={{ duration: 0.15, ease: "easeOut" }}
           style={posStyle}
-          className="w-[340px] bg-card/95 backdrop-blur-xl border border-border rounded-2xl shadow-2xl p-3.5 space-y-3 text-foreground ring-1 ring-border select-none no-print"
+          className="w-[340px] bg-card/95 border border-border rounded-2xl shadow-2xl p-3.5 space-y-3 text-foreground ring-1 ring-border select-none no-print"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}

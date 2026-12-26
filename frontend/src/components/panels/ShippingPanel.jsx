@@ -25,7 +25,7 @@ export default function ShippingPanel({ isOpen, onClose, onViewOrder }) {
             ...(rawGlassStyle.backgroundImage ? { backgroundImage: rawGlassStyle.backgroundImage } : {}),
             borderColor: rawGlassStyle.borderColor || (isDarkDoc ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)'),
             ...(rawGlassStyle.boxShadow ? { boxShadow: rawGlassStyle.boxShadow } : {}),
-            ...(rawGlassStyle.backdropFilter ? { backdropFilter: rawGlassStyle.backdropFilter, WebkitBackdropFilter: rawGlassStyle.WebkitBackdropFilter } : {}),
+            ...(rawGlassStyle.backdropFilter ? { backdropFilter: 'none' } : {}),
         }
         : drawerStyle;
     const subModalGlassStyle = isGlassTheme
@@ -34,7 +34,7 @@ export default function ShippingPanel({ isOpen, onClose, onViewOrder }) {
             ...(rawGlassStyle.backgroundImage ? { backgroundImage: rawGlassStyle.backgroundImage } : {}),
             borderColor: rawGlassStyle.borderColor || (isDarkDoc ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)'),
             ...(rawGlassStyle.boxShadow ? { boxShadow: rawGlassStyle.boxShadow } : {}),
-            ...(rawGlassStyle.backdropFilter ? { backdropFilter: rawGlassStyle.backdropFilter, WebkitBackdropFilter: rawGlassStyle.WebkitBackdropFilter } : {}),
+            ...(rawGlassStyle.backdropFilter ? { backdropFilter: 'none' } : {}),
         }
         : undefined;
     const queryClient = useQueryClient();
@@ -302,7 +302,7 @@ export default function ShippingPanel({ isOpen, onClose, onViewOrder }) {
                                                     "flex-1 py-2 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer",
                                                     isActive
                                                         ? isGlassTheme
-                                                            ? "bg-white/85 dark:bg-white/15 text-emerald-800 dark:text-emerald-300 shadow-sm border border-black/[0.05] dark:border-white/10 backdrop-blur-sm"
+                                                            ? "bg-white/85 dark:bg-white/15 text-emerald-800 dark:text-emerald-300 shadow-sm border border-black/[0.05] dark:border-white/10 "
                                                             : "bg-white dark:bg-white/10 text-emerald-800 dark:text-emerald-300 shadow-sm border border-black/[0.04] dark:border-white/10"
                                                         : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                                                 )}
@@ -347,7 +347,7 @@ export default function ShippingPanel({ isOpen, onClose, onViewOrder }) {
                                                 className={cn(
                                                     "rounded-3xl border transition-all group/card flex flex-col relative overflow-hidden p-4 gap-3 shadow-[0_4px_20px_rgba(0,0,0,0.03)] hover:shadow-[0_8px_30px_rgba(0,0,0,0.06)] dark:shadow-black/20",
                                                     isGlassTheme
-                                                        ? "bg-white/65 dark:bg-white/[0.04] backdrop-blur-md"
+                                                        ? "bg-white/65 dark:bg-white/[0.04] "
                                                         : "bg-white dark:bg-[#181d17]",
                                                     isDelivered
                                                         ? "border-blue-500/20 hover:border-blue-500/40"
@@ -580,7 +580,7 @@ export default function ShippingPanel({ isOpen, onClose, onViewOrder }) {
                                         animate={{ opacity: 1 }}
                                         exit={{ opacity: 0 }}
                                         onClick={() => setExpandedOrderId(null)}
-                                        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+                                        className="absolute inset-0 bg-black/60 "
                                     />
                                     <m.div
                                         initial={{ scale: 0.95, opacity: 0, y: 15 }}
@@ -770,7 +770,7 @@ export default function ShippingPanel({ isOpen, onClose, onViewOrder }) {
                                         animate={{ opacity: 1 }}
                                         exit={{ opacity: 0 }}
                                         onClick={() => setConfirmingShipCancel(null)}
-                                        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+                                        className="absolute inset-0 bg-black/60 "
                                     />
                                     <m.div
                                         initial={{ scale: 0.95, opacity: 0, y: 15 }}

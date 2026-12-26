@@ -55,7 +55,7 @@ const QuickVoucherModal = ({ isOpen, onClose, partner, onSave, initialData }) =>
             ...(modalGlassStyle.backgroundImage ? { backgroundImage: modalGlassStyle.backgroundImage } : {}),
             borderColor: modalGlassStyle.borderColor || (isDarkDoc ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)'),
             ...(modalGlassStyle.boxShadow ? { boxShadow: modalGlassStyle.boxShadow } : {}),
-            ...(modalGlassStyle.backdropFilter ? { backdropFilter: modalGlassStyle.backdropFilter, WebkitBackdropFilter: modalGlassStyle.WebkitBackdropFilter } : {}),
+            ...(modalGlassStyle.backdropFilter ? { backdropFilter: 'none' } : {}),
         }
         : { willChange: 'transform, opacity' };
 
@@ -64,8 +64,8 @@ const QuickVoucherModal = ({ isOpen, onClose, partner, onSave, initialData }) =>
             backgroundColor: modalGlassStyle.backgroundColor || (isDarkDoc ? 'rgba(14, 20, 17, 0.95)' : 'rgba(255, 255, 255, 0.95)'),
             ...(modalGlassStyle.backgroundImage ? { backgroundImage: modalGlassStyle.backgroundImage } : {}),
             borderColor: modalGlassStyle.borderColor || (isDarkDoc ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.1)'),
-            backdropFilter: modalGlassStyle.backdropFilter || 'blur(20px) saturate(150%)',
-            WebkitBackdropFilter: modalGlassStyle.WebkitBackdropFilter || 'blur(20px) saturate(150%)',
+            backdropFilter: 'none',
+            WebkitBackdropFilter: 'none',
         }
         : undefined;
 
@@ -382,7 +382,7 @@ const QuickVoucherModal = ({ isOpen, onClose, partner, onSave, initialData }) =>
                             key="quick-voucher-backdrop"
                             {...SMART_BACKDROP_MOTION}
                             onClick={onClose}
-                            className="fixed inset-0 bg-slate-950/45 dark:bg-black/65 backdrop-blur-[5px] transform-gpu"
+                            className="fixed inset-0 bg-slate-950/45 dark:bg-black/65 -[5px] transform-gpu"
                         />
 
                         {/* Modal Card */}
@@ -919,7 +919,7 @@ const QuickVoucherModal = ({ isOpen, onClose, partner, onSave, initialData }) =>
                                                                 "absolute right-0 top-full mt-2 z-50 w-60 rounded-2xl shadow-2xl p-3 flex flex-col gap-2.5",
                                                                 isGlassTheme
                                                                     ? "border text-slate-900 dark:text-white"
-                                                                    : "bg-[#fbf9f4] dark:bg-[#1a1714] border-2 border-[#8b6f47]/30 dark:border-[#d4a574]/30 backdrop-blur-xl"
+                                                                    : "bg-[#fbf9f4] dark:bg-[#1a1714] border-2 border-[#8b6f47]/30 dark:border-[#d4a574]/30 "
                                                             )}
                                                         >
                                                             <div className={cn(

@@ -407,7 +407,7 @@ export default function DailyOrderHistoryModal({
                         className="fixed inset-0 z-[500000] flex items-center justify-center p-2 sm:p-4 md:p-6 overflow-hidden font-sans no-print"
                         style={{ contain: 'layout style' }}
                     >
-                        {/* Smooth Animated Backdrop (no fullscreen backdrop-blur during opacity fade = 0% GPU drop) */}
+                        {/* Smooth Animated Backdrop (no fullscreen during opacity fade = 0% GPU drop) */}
                         <m.div
                             {...BACKDROP_MOTION}
                             className="fixed inset-0 bg-slate-950/38 dark:bg-black/62 transform-gpu"

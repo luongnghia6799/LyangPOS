@@ -234,7 +234,7 @@ export default function DashboardLite() {
         .hero-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2rem; }
         .hero-greeting { font-size: 2.5rem; font-weight: 950; letter-spacing: -0.04em; line-height: 1.1; margin-bottom: 0.5rem; }
         .hero-desc { font-size: 0.9rem; font-weight: 800; opacity: 0.8; text-transform: uppercase; letter-spacing: 0.1em; }
-        .hero-clock { background: rgba(255,255,255,0.2); backdrop-filter: blur(10px); padding: 0.6rem 1.2rem; border-radius: 99px; font-weight: 900; font-family: monospace; display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; border: 1px solid rgba(255,255,255,0.3); }
+        .hero-clock { background: rgba(255,255,255,0.2); padding: 0.6rem 1.2rem; border-radius: 99px; font-weight: 900; font-family: monospace; display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; border: 1px solid rgba(255,255,255,0.3); }
         .hero-stats { display: flex; gap: 3rem; margin-top: auto; }
         .hero-stat-block { display: flex; flex-direction: column; }
         .hero-stat-label { font-size: 0.75rem; font-weight: 900; opacity: 0.8; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.4rem; }

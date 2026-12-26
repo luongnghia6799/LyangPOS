@@ -1,4 +1,4 @@
-import React, { useEffect, useState, memo, useRef } from 'react';
+﻿import React, { useEffect, useState, memo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -121,14 +121,12 @@ const containerVariants = {
 };
 
 const itemVariants = {
-    hidden: { opacity: 0, y: 20, scale: 0.98, filter: 'blur(4px)' },
+    hidden: { opacity: 0, y: 16 },
     visible: {
         opacity: 1,
         y: 0,
-        scale: 1,
-        filter: 'blur(0.01px)',
         transition: {
-            duration: 0.6,
+            duration: 0.35,
             ease: [0.22, 1, 0.36, 1]
         }
     }
@@ -735,15 +733,11 @@ export default function Dashboard() {
                 : '0 12px 32px -14px rgba(45, 80, 22, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.85)',
         };
 
-        // Engage translucent glass mode if a wallpaper image is active and card glass is enabled
+        // Engage translucent glass mode if a wallpaper image is active and card glass is enabled (zero backdrop-filter)
         if (cardGlassEnabled && appWallpaper.image) {
             style.backgroundColor = isDark
                 ? `rgba(14, 20, 15, ${Math.min(1, opacity * 0.9)})`
                 : `rgba(255, 255, 255, ${opacity})`;
-            if (blur > 0) {
-                style.backdropFilter = `blur(${blur}px)`;
-                style.WebkitBackdropFilter = `blur(${blur}px)`;
-            }
         }
 
         if (cardGlowEnabled && cardGlowSize > 0) {
@@ -1396,7 +1390,7 @@ export default function Dashboard() {
                 <Portal>
                     <AnimatePresence>
                         {showAvatarModal && (
-                            <div className="fixed inset-0 z-[500000] flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm overflow-y-auto">
+                            <div className="fixed inset-0 z-[500000] flex items-center justify-center p-4 bg-slate-950/50 overflow-y-auto">
                                 {/* Backdrop */}
                                 <m.div
                                     initial={{ opacity: 0 }}
@@ -1504,7 +1498,7 @@ export default function Dashboard() {
                 {/* Precompute Card Background & Backdrop classes based on cardGlassEnabled */}
                 {(() => {
                     const cardGlassClasses = cardGlassEnabled
-                        ? "bg-white/40 dark:bg-black/30 backdrop-blur-xl"
+                        ? "bg-white/40 dark:bg-black/30 "
                         : "bg-[#f8f5ee] dark:bg-[#1a1c18]";
                     return null;
                 })()}
@@ -1593,7 +1587,7 @@ export default function Dashboard() {
                                     )}
 
                                     {/* Hover Camera Badge */}
-                                    <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px] opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1.5 text-white">
+                                    <div className="absolute inset-0 bg-black/40 -[2px] opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1.5 text-white">
                                         <Camera size={24} className="drop-shadow-sm" />
                                         <span className="text-[10px] font-black uppercase tracking-wider">Đổi ảnh</span>
                                     </div>
@@ -1873,10 +1867,10 @@ export default function Dashboard() {
                     <m.div variants={itemVariants} className="md:col-span-12 xl:col-span-12">
                         <div
                             className={cn(
-                                "manga-split-outer relative overflow-hidden rounded-[2rem] border border-[var(--border-color)] shadow-[var(--shadow-card)] transition-all duration-300",
+                                "manga-split-outer relative overflow-hidden rounded-[2rem] border border-[var(--border-color)] shadow-[var(--shadow-card)]",
                                 cardGlassEnabled ? "" : "bg-[var(--card-bg)] shadow-lg"
                             )}
-                            style={getCardGlassStyle()}
+                            style={{ ...getCardGlassStyle(), contain: 'layout paint' }}
                         >
                             {/* 4 Primary Key Indicators Row */}
                             <div className={cn(
@@ -1885,7 +1879,7 @@ export default function Dashboard() {
                             )}>
 
                                 {/* 1. Doanh thu */}
-                                <div className="relative p-5 lg:p-6 group hover:bg-primary/[0.025] dark:hover:bg-white/[0.02] transition-colors flex flex-col justify-between gap-3">
+                                <div className="relative p-5 lg:p-6 group hover:bg-primary/[0.025] dark:hover:bg-white/[0.02] flex flex-col justify-between gap-3">
                                     <div className="flex items-center justify-between gap-2">
                                         <div className="flex items-center gap-2">
                                             <span className="w-7 h-7 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
@@ -1911,9 +1905,9 @@ export default function Dashboard() {
                                         <AnimatePresence mode="wait">
                                             <m.h3
                                                 key={hideStats ? "hidden-rev" : "visible-rev"}
-                                                initial={{ opacity: 0, y: 5, filter: 'blur(4px)' }}
-                                                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                                                exit={{ opacity: 0, y: -5, filter: 'blur(4px)' }}
+                                                initial={{ opacity: 0, y: 5 }}
+                                                animate={{ opacity: 1, y: 0 }}
+                                                exit={{ opacity: 0, y: -5 }}
                                                 transition={{ duration: 0.2 }}
                                                 className="text-2xl lg:text-3xl font-black text-primary dark:text-foreground tracking-tight leading-none tabular-nums"
                                             >
@@ -1942,7 +1936,7 @@ export default function Dashboard() {
 
                                 {/* 2. Lợi nhuận */}
                                 {isAdmin && (
-                                    <div className="relative p-5 lg:p-6 group hover:bg-primary/[0.025] dark:hover:bg-white/[0.02] transition-colors flex flex-col justify-between gap-3">
+                                    <div className="relative p-5 lg:p-6 group hover:bg-primary/[0.025] dark:hover:bg-white/[0.02] flex flex-col justify-between gap-3">
                                         <div className="flex items-center justify-between gap-2">
                                             <div className="flex items-center gap-2">
                                                 <span className="w-7 h-7 rounded-xl bg-amber-500/12 text-amber-700 dark:text-amber-400 flex items-center justify-center shrink-0">
@@ -1968,9 +1962,9 @@ export default function Dashboard() {
                                             <AnimatePresence mode="wait">
                                                 <m.h3
                                                     key={hideStats ? "hidden-prof" : "visible-prof"}
-                                                    initial={{ opacity: 0, y: 5, filter: 'blur(4px)' }}
-                                                    animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                                                    exit={{ opacity: 0, y: -5, filter: 'blur(4px)' }}
+                                                    initial={{ opacity: 0, y: 5 }}
+                                                    animate={{ opacity: 1, y: 0 }}
+                                                    exit={{ opacity: 0, y: -5 }}
                                                     transition={{ duration: 0.2 }}
                                                     className="text-2xl lg:text-3xl font-black text-primary dark:text-foreground tracking-tight leading-none tabular-nums"
                                                 >
@@ -1990,7 +1984,7 @@ export default function Dashboard() {
                                 {/* 3. Tổng nợ thu */}
                                 <div
                                     onClick={() => navigate('/partners')}
-                                    className="relative p-5 lg:p-6 group hover:bg-primary/[0.025] dark:hover:bg-white/[0.02] transition-colors flex flex-col justify-between gap-3 cursor-pointer"
+                                    className="relative p-5 lg:p-6 group hover:bg-primary/[0.025] dark:hover:bg-white/[0.02] flex flex-col justify-between gap-3 cursor-pointer"
                                 >
                                     <div className="flex items-center justify-between gap-2">
                                         <div className="flex items-center gap-2">
@@ -2001,15 +1995,15 @@ export default function Dashboard() {
                                                 Tổng nợ thu
                                             </span>
                                         </div>
-                                        <ArrowRight size={13} className="text-slate-400 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
+                                        <ArrowRight size={13} className="text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity duration-100" />
                                     </div>
                                     <div className="min-h-[38px] flex items-center">
                                         <AnimatePresence mode="wait">
                                             <m.h3
                                                 key={hideStats ? "hidden-debt" : "visible-debt"}
-                                                initial={{ opacity: 0, y: 5, filter: 'blur(4px)' }}
-                                                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                                                exit={{ opacity: 0, y: -5, filter: 'blur(4px)' }}
+                                                initial={{ opacity: 0, y: 5 }}
+                                                animate={{ opacity: 1, y: 0 }}
+                                                exit={{ opacity: 0, y: -5 }}
                                                 transition={{ duration: 0.2 }}
                                                 className="text-2xl lg:text-3xl font-black text-primary dark:text-foreground tracking-tight leading-none tabular-nums"
                                             >
@@ -2026,7 +2020,7 @@ export default function Dashboard() {
                                 {/* 4. Tổng nợ trả */}
                                 <div
                                     onClick={() => navigate('/partners')}
-                                    className="relative p-5 lg:p-6 group hover:bg-rose-500/[0.03] dark:hover:bg-rose-500/[0.04] transition-colors flex flex-col justify-between gap-3 cursor-pointer"
+                                    className="relative p-5 lg:p-6 group hover:bg-rose-500/[0.03] dark:hover:bg-rose-500/[0.04] flex flex-col justify-between gap-3 cursor-pointer"
                                 >
                                     <div className="flex items-center justify-between gap-2">
                                         <div className="flex items-center gap-2">
@@ -2037,15 +2031,15 @@ export default function Dashboard() {
                                                 Tổng nợ trả
                                             </span>
                                         </div>
-                                        <ArrowRight size={13} className="text-rose-400 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
+                                        <ArrowRight size={13} className="text-rose-400 opacity-0 group-hover:opacity-100 transition-opacity duration-100" />
                                     </div>
                                     <div className="min-h-[38px] flex items-center">
                                         <AnimatePresence mode="wait">
                                             <m.h3
                                                 key={hideStats ? "hidden-supp" : "visible-supp"}
-                                                initial={{ opacity: 0, y: 5, filter: 'blur(4px)' }}
-                                                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                                                exit={{ opacity: 0, y: -5, filter: 'blur(4px)' }}
+                                                initial={{ opacity: 0, y: 5 }}
+                                                animate={{ opacity: 1, y: 0 }}
+                                                exit={{ opacity: 0, y: -5 }}
                                                 transition={{ duration: 0.2 }}
                                                 className="text-2xl lg:text-3xl font-black text-rose-600 dark:text-rose-400 tracking-tight leading-none tabular-nums"
                                             >
@@ -2069,7 +2063,7 @@ export default function Dashboard() {
                                 <button
                                     type="button"
                                     onClick={() => navigate('/products?filter=near_expiry')}
-                                    className="px-5 py-3.5 flex items-center justify-between group cursor-pointer hover:bg-primary/[0.06] dark:hover:bg-white/5 transition-colors text-left"
+                                    className="px-5 py-3.5 flex items-center justify-between group cursor-pointer hover:bg-primary/[0.06] dark:hover:bg-white/5 text-left"
                                 >
                                     <div className="flex items-center gap-3">
                                         <span className="w-8 h-8 rounded-xl bg-amber-500/12 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
@@ -2080,13 +2074,13 @@ export default function Dashboard() {
                                             <p className="text-lg font-black text-primary dark:text-foreground leading-tight tabular-nums"><AnimatedNumber value={stats.expiry?.near || 0} duration={360} /></p>
                                         </div>
                                     </div>
-                                    <ArrowRight size={14} className="text-slate-400 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
+                                    <ArrowRight size={14} className="text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity duration-100" />
                                 </button>
 
                                 <button
                                     type="button"
                                     onClick={() => navigate('/products?filter=expired')}
-                                    className="px-5 py-3.5 flex items-center justify-between group cursor-pointer hover:bg-rose-500/[0.06] transition-colors text-left"
+                                    className="px-5 py-3.5 flex items-center justify-between group cursor-pointer hover:bg-rose-500/[0.06] text-left"
                                 >
                                     <div className="flex items-center gap-3">
                                         <span className="w-8 h-8 rounded-xl bg-rose-500/12 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
@@ -2097,13 +2091,13 @@ export default function Dashboard() {
                                             <p className="text-lg font-black text-rose-600 dark:text-rose-400 leading-tight tabular-nums"><AnimatedNumber value={stats.expiry?.expired || 0} duration={360} /></p>
                                         </div>
                                     </div>
-                                    <ArrowRight size={14} className="text-rose-400 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
+                                    <ArrowRight size={14} className="text-rose-400 opacity-0 group-hover:opacity-100 transition-opacity duration-100" />
                                 </button>
 
                                 <button
                                     type="button"
                                     onClick={() => navigate('/products?filter=warning')}
-                                    className="px-5 py-3.5 flex items-center justify-between group cursor-pointer hover:bg-primary/[0.06] dark:hover:bg-white/5 transition-colors text-left"
+                                    className="px-5 py-3.5 flex items-center justify-between group cursor-pointer hover:bg-primary/[0.06] dark:hover:bg-white/5 text-left"
                                 >
                                     <div className="flex items-center gap-3">
                                         <span className="w-8 h-8 rounded-xl bg-blue-500/12 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
@@ -2114,14 +2108,14 @@ export default function Dashboard() {
                                             <p className="text-lg font-black text-primary dark:text-foreground leading-tight tabular-nums"><AnimatedNumber value={stats.low_stock || 0} duration={360} /></p>
                                         </div>
                                     </div>
-                                    <ArrowRight size={14} className="text-slate-400 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
+                                    <ArrowRight size={14} className="text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity duration-100" />
                                 </button>
 
                                 {isAdmin && (
                                     <button
                                         type="button"
                                         onClick={() => navigate('/reports')}
-                                        className="px-5 py-3.5 flex items-center justify-between group cursor-pointer hover:bg-emerald-500/[0.06] transition-colors text-left"
+                                        className="px-5 py-3.5 flex items-center justify-between group cursor-pointer hover:bg-emerald-500/[0.06] text-left"
                                     >
                                         <div className="flex items-center gap-3">
                                             <span className="w-8 h-8 rounded-xl bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
@@ -2134,7 +2128,7 @@ export default function Dashboard() {
                                                 </p>
                                             </div>
                                         </div>
-                                        <ArrowRight size={14} className="text-emerald-500 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
+                                        <ArrowRight size={14} className="text-emerald-500 opacity-0 group-hover:opacity-100 transition-opacity duration-100" />
                                     </button>
                                 )}
                             </div>
@@ -2145,10 +2139,10 @@ export default function Dashboard() {
                     <m.div layout="position" variants={itemVariants} className="md:col-span-12 xl:col-span-12">
                         <div
                             className={cn(
-                                "manga-split-strip grid grid-cols-1 xl:grid-cols-12 overflow-hidden rounded-[2rem] border border-[var(--border-color)] shadow-[var(--shadow-card)] divide-y xl:divide-y-0 xl:divide-x divide-[var(--border-color)] transition-all duration-300",
+                                "manga-split-strip grid grid-cols-1 xl:grid-cols-12 overflow-hidden rounded-[2rem] border border-[var(--border-color)] shadow-[var(--shadow-card)] divide-y xl:divide-y-0 xl:divide-x divide-[var(--border-color)]",
                                 cardGlassEnabled ? "" : "bg-[var(--card-bg)] shadow-lg"
                             )}
-                            style={getCardGlassStyle()}
+                            style={{ ...getCardGlassStyle(), contain: 'layout paint' }}
                         >
 
                             {/* 5.1 7-Day Performance Chart Span 8 */}
@@ -2465,7 +2459,7 @@ export default function Dashboard() {
                                                                 className="w-full h-full object-cover"
                                                             />
                                                             <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
-                                                                <label className="p-2 bg-white/20 hover:bg-white/40 rounded-lg cursor-pointer text-white backdrop-blur-md transition-colors">
+                                                                <label className="p-2 bg-white/20 hover:bg-white/40 rounded-lg cursor-pointer text-white transition-colors">
                                                                     <ImageIcon size={18} />
                                                                     <input
                                                                         type="file"
@@ -2479,7 +2473,7 @@ export default function Dashboard() {
                                                                 </label>
                                                                 <button
                                                                     onClick={() => setAppWallpaper(prev => ({ ...prev, image: null }))}
-                                                                    className="p-2 bg-red-500/80 hover:bg-red-500 rounded-lg text-white backdrop-blur-md transition-colors cursor-pointer"
+                                                                    className="p-2 bg-red-500/80 hover:bg-red-500 rounded-lg text-white transition-colors cursor-pointer"
                                                                 >
                                                                     <Trash2 size={18} />
                                                                 </button>
@@ -2951,7 +2945,7 @@ export default function Dashboard() {
                     <AnimatePresence>
                         {showGreetingModal && (
                             <div
-                                className="fixed inset-0 z-[999999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+                                className="fixed inset-0 z-[999999] flex items-center justify-center p-4 bg-black/60 "
                                 onClick={() => setShowGreetingModal(false)}
                             >
                                 <m.div

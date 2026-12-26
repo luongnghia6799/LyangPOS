@@ -1047,7 +1047,7 @@ export default function Settings() {
                                                                 <p className="text-[7px] font-black text-emerald-300/50 tracking-widest uppercase">CHỦ THỤ HƯỞNG</p>
                                                                 <p className="text-[11px] font-black uppercase tracking-wider leading-none mt-0.5">{settings.shop_bank_user || 'TEN CHU TAI KHOAN'}</p>
                                                             </div>
-                                                            <div className="px-2 py-0.5 bg-white/10 backdrop-blur-md rounded-md border border-white/15 text-[8px] font-black uppercase tracking-widest text-emerald-300">VIETQR PAY</div>
+                                                            <div className="px-2 py-0.5 bg-white/10 rounded-md border border-white/15 text-[8px] font-black uppercase tracking-widest text-emerald-300">VIETQR PAY</div>
                                                         </div>
                                                     </div>
 
@@ -3192,7 +3192,7 @@ export default function Settings() {
                 {/* Live Preview Order Switch Overlay */}
                 {previewOrderSwitch && (
                     <div
-                        className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-[fadeIn_0.15s_ease-out]"
+                        className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 p-4 animate-[fadeIn_0.15s_ease-out]"
                         onClick={() => setPreviewOrderSwitch(null)}
                     >
                         <div

@@ -365,7 +365,7 @@ const PackingDisplay = () => {
             dark: {
                 bg: 'bg-[#450a0a]',
                 text: 'text-[#fef3c7]', // Pale Gold
-                cardBg: 'bg-[#450a0a]/80 backdrop-blur-sm',
+                cardBg: 'bg-[#450a0a]/80 ',
                 cardBorder: 'border-[#fbbf24]/50', // Bright Gold
                 accent: '#fbbf24', // Gold
                 accentText: 'text-[#fbbf24]',
@@ -379,7 +379,7 @@ const PackingDisplay = () => {
             light: {
                 bg: 'bg-[#fecaca]',
                 text: 'text-[#991b1b]', // Deep Red
-                cardBg: 'bg-transparent backdrop-blur-sm',
+                cardBg: 'bg-transparent ',
                 cardBorder: 'border-[#ef4444]/40',
                 accent: '#dc2626', // Red
                 accentText: 'text-[#dc2626]',
@@ -410,7 +410,7 @@ const PackingDisplay = () => {
 
             {/* Settings Overlay - Fixed (Not Zoomed) */}
             {showSettings && (
-                <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in text-base">
+                <div className="fixed inset-0 z-[100] bg-black/60 flex items-center justify-center p-4 animate-fade-in text-base">
                     <div className={`${displaySettings.theme === 'dark' ? 'bg-[#18181b] text-white border-white/20' : 'bg-white text-gray-900 border-black/10'} rounded-xl shadow-2xl p-6 w-full max-w-md border flex flex-col max-h-[85vh]`}>
                         <div className="flex justify-between items-center mb-6 flex-shrink-0">
                             <h2 className={`text-xl font-bold uppercase flex items-center gap-2 ${colors.accentText}`}>
@@ -950,7 +950,7 @@ const PackingDisplay = () => {
                         <button
                             onClick={() => setSoundEnabled(!soundEnabled)}
                             className={`
-                                group relative p-2 rounded-xl border transition-all duration-300 backdrop-blur-md shadow-sm
+                                group relative p-2 rounded-xl border transition-all duration-300 shadow-sm
                                 ${soundEnabled
                                     ? (displaySettings.theme === 'dark' ? 'bg-[#2d5016]/20 border-[#4ade80]/30 text-[#4ade80]' : 'bg-[#dcfce7] border-[#4ade80] text-[#166534]')
                                     : 'bg-red-500/10 border-red-500/30 text-red-500 hover:bg-red-500/20'
@@ -966,7 +966,7 @@ const PackingDisplay = () => {
                         <button
                             onClick={() => setShowSettings(true)}
                             className={`
-                                group relative p-2 rounded-xl border transition-all duration-300 backdrop-blur-md shadow-sm
+                                group relative p-2 rounded-xl border transition-all duration-300 shadow-sm
                                 ${displaySettings.theme === 'dark'
                                     ? 'bg-black/40 border-white/10 text-white hover:border-white/30'
                                     : 'bg-white/60 border-black/5 text-gray-800 hover:border-black/20'
@@ -1022,7 +1022,7 @@ const PackingDisplay = () => {
                                                                 color: displaySettings.quantityColor ? '#fff' : (displaySettings.colorTheme === 'tet' ? '#450a0a' : undefined),
                                                                 borderColor: displaySettings.quantityColor || (displaySettings.colorTheme === 'tet' ? '#f59e0b' : undefined)
                                                             }}
-                                                            className={`min-w-[3rem] h-12 px-3 rounded-xl flex items-center justify-center font-[900] shadow-lg backdrop-blur-md border 
+                                                            className={`min-w-[3rem] h-12 px-3 rounded-xl flex items-center justify-center font-[900] shadow-lg border 
                                                             ${displaySettings.quantityColor || displaySettings.colorTheme === 'tet' ? '' : (displaySettings.theme === 'dark' ? 'bg-white/10 text-white border-white/20' : 'bg-black/5 text-gray-800 border-black/10')}
                                                             transition-all duration-300 transform group-hover:scale-110`}
                                                         >
@@ -1062,7 +1062,7 @@ const PackingDisplay = () => {
                                 {/* Footer & Note (Transparent, Floating) */}
                                 <div className="mt-2 px-2 py-2 flex flex-col md:flex-row justify-between items-center gap-4">
                                     {order.note && displaySettings.showFields.note ? (
-                                        <div className={`flex-1 p-3 rounded-xl border-l-4 w-full md:w-auto flex gap-3 shadow-lg backdrop-blur-md ${displaySettings.theme === 'dark' ? 'bg-red-900/20 border-red-500/50 text-red-200' : 'bg-red-50/80 border-red-500 text-red-800'}`}>
+                                        <div className={`flex-1 p-3 rounded-xl border-l-4 w-full md:w-auto flex gap-3 shadow-lg ${displaySettings.theme === 'dark' ? 'bg-red-900/20 border-red-500/50 text-red-200' : 'bg-red-50/80 border-red-500 text-red-800'}`}>
                                             <span className="text-xl">📝</span>
                                             <div>
                                                 <div className="font-[900] text-[10px] uppercase tracking-widest opacity-70 mb-0.5">Lưu ý</div>
@@ -1076,7 +1076,7 @@ const PackingDisplay = () => {
                                             Tổng tiền
                                         </span>
                                         <div
-                                            className={`rounded-2xl shadow-2xl border-2 backdrop-blur-xl ${colors.accentBg}/10 ${colors.cardBorder.replace('/30', '').replace('/40', '')}`}
+                                            className={`rounded-2xl shadow-2xl border-2 ${colors.accentBg}/10 ${colors.cardBorder.replace('/30', '').replace('/40', '')}`}
                                             style={{ padding: `${displaySettings.totalAmountPadding}px` }}
                                         >
                                             <span style={{ fontSize: `${displaySettings.totalAmountSize}px` }} className={`font-[900] ${colors.accentText} drop-shadow-sm leading-none block`}>

@@ -147,7 +147,7 @@ export default function MobileBarcodeScannerModal({ isOpen, onClose, onScan }) {
                                             className="w-full h-0.5 bg-emerald-400 shadow-[0_0_12px_#34d399]"
                                         />
                                     </div>
-                                    <span className="text-xs font-bold text-slate-200 mt-6 px-4 py-1.5 rounded-full bg-slate-900/80 backdrop-blur-sm border border-slate-700">
+                                    <span className="text-xs font-bold text-slate-200 mt-6 px-4 py-1.5 rounded-full bg-slate-900/80 border border-slate-700">
                                         Căn chỉnh mã vạch vào giữa khung quét
                                     </span>
                                 </div>

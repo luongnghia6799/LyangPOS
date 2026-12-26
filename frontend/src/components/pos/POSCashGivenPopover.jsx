@@ -93,8 +93,8 @@ export default function POSCashGivenPopover({
           : (typeof document !== "undefined" && document.documentElement.classList.contains("dark")
               ? "rgba(14, 22, 16, 0.84)"
               : "rgba(255, 255, 255, 0.84)"),
-        backdropFilter: rawModalGlassStyle.backdropFilter || "blur(20px)",
-        WebkitBackdropFilter: rawModalGlassStyle.WebkitBackdropFilter || "blur(20px)",
+        backdropFilter: 'none',
+        WebkitBackdropFilter: 'none',
       }
     : {};
 

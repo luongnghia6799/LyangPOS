@@ -701,7 +701,7 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
           }}
           className={cn(
             "manga-pos-expanded-panel transform-gpu absolute inset-y-1 right-1 w-[352px] flex flex-col border rounded-[2rem] p-3.5 text-slate-800 dark:text-white z-20",
-            !isGlassTheme && "bg-white/45 dark:bg-slate-900/45 backdrop-blur-md border-[#8b6f47]/25 dark:border-white/15 shadow-xl"
+            !isGlassTheme && "bg-white/92 dark:bg-slate-900/92 border-[#8b6f47]/25 dark:border-white/15 shadow-xl"
           )}
         >
               {/* Collapse Button */}
@@ -1184,12 +1184,10 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                       initial={{ opacity: 0, scale: 0.72, y: -10 }}
                       animate={{ opacity: 1, scale: 1, y: 0 }}
                       exit={{ opacity: 0, scale: 0.72, y: -8 }}
-                      whileHover={{ scale: 1.08, rotate: 5, y: -2 }}
-                      whileTap={{ scale: 0.92 }}
-                      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                       onClick={onOpenQuickDebt}
                       style={{ ...buttonGlassStyle, ...getButtonComputedStyle(cartColorConfig, 'quick_debt') }}
-                      className={cn("w-12 h-12 text-primary dark:text-foreground rounded-2xl flex items-center justify-center border hover:border-primary/40 hover:bg-primary/5 transition-all group/qd relative overflow-hidden cursor-pointer", !isGlassTheme && "bg-white/45 dark:bg-slate-900/45 backdrop-blur-sm border-[#8b6f47]/25 dark:border-white/15 shadow-xs")}
+                      className={cn("w-12 h-12 text-primary dark:text-foreground rounded-2xl flex items-center justify-center border hover:border-primary/40 hover:bg-primary/5 active:scale-95 transition-colors duration-150 group/qd relative overflow-hidden cursor-pointer", !isGlassTheme && "bg-white/85 dark:bg-slate-900/85 border-[#8b6f47]/25 dark:border-white/15 shadow-xs")}
                       title="Ghi nợ nhanh"
                     >
                       <BookOpen size={20} strokeWidth={2.5} className="relative z-20" />
@@ -1202,12 +1200,10 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                       initial={{ opacity: 0, scale: 0.72, y: -10 }}
                       animate={{ opacity: 1, scale: 1, y: 0 }}
                       exit={{ opacity: 0, scale: 0.72, y: -8 }}
-                      whileHover={{ scale: 1.08, rotate: -5, y: -2 }}
-                      whileTap={{ scale: 0.92 }}
-                      transition={{ duration: 0.22, delay: 0.04, ease: [0.22, 1, 0.36, 1] }}
+                      transition={{ duration: 0.2, delay: 0.04, ease: [0.22, 1, 0.36, 1] }}
                       onClick={onOpenQuickVoucher}
                       style={{ ...buttonGlassStyle, ...getButtonComputedStyle(cartColorConfig, 'quick_voucher') }}
-                      className={cn("w-12 h-12 text-primary dark:text-foreground rounded-2xl flex items-center justify-center border hover:border-primary/40 hover:bg-primary/5 transition-all group/qv relative overflow-hidden cursor-pointer", !isGlassTheme && "bg-white/45 dark:bg-slate-900/45 backdrop-blur-sm border-[#8b6f47]/25 dark:border-white/15 shadow-xs")}
+                      className={cn("w-12 h-12 text-primary dark:text-foreground rounded-2xl flex items-center justify-center border hover:border-primary/40 hover:bg-primary/5 active:scale-95 transition-colors duration-150 group/qv relative overflow-hidden cursor-pointer", !isGlassTheme && "bg-white/85 dark:bg-slate-900/85 border-[#8b6f47]/25 dark:border-white/15 shadow-xs")}
                       title="Lập phiếu nhanh"
                     >
                       <ReceiptText size={20} strokeWidth={2.5} className="relative z-20" />
@@ -1216,17 +1212,15 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                 </AnimatePresence>
 
                 <div className="relative group/ship-mini">
-                  <m.button
-                    whileHover={{ scale: 1.08, rotate: 8, y: -2 }}
-                    whileTap={{ scale: 0.92 }}
-                    transition={{ type: "spring", stiffness: 480, damping: 25 }}
+                  <button
+                    type="button"
                     onClick={onOpenShippingPanel}
                     style={{ ...buttonGlassStyle, ...getButtonComputedStyle(cartColorConfig, 'shipping') }}
-                    className={cn("w-12 h-12 text-primary dark:text-emerald-400 rounded-2xl flex items-center justify-center border hover:border-primary/40 hover:bg-primary/5 transition-all group/ship relative overflow-hidden cursor-pointer", !isGlassTheme && "bg-white/45 dark:bg-slate-900/45 backdrop-blur-sm border-[#8b6f47]/25 dark:border-white/15 shadow-xs")}
+                    className={cn("w-12 h-12 text-primary dark:text-emerald-400 rounded-2xl flex items-center justify-center border hover:border-primary/40 hover:bg-primary/5 active:scale-95 transition-colors duration-150 group/ship relative overflow-hidden cursor-pointer", !isGlassTheme && "bg-white/85 dark:bg-slate-900/85 border-[#8b6f47]/25 dark:border-white/15 shadow-xs")}
                     title="Quản lý giao hàng"
                   >
                     <Truck size={20} strokeWidth={2.5} className="relative z-20" />
-                  </m.button>
+                  </button>
                   {shippingCount > 0 && (
                     <div className="absolute -top-1.5 -right-2 min-w-[20px] h-[20px] bg-gradient-to-tr from-[#2d5016] to-emerald-600 text-white text-[9px] font-black tracking-wider rounded-full border border-white/40 shadow-xs flex items-center justify-center px-1.5 z-20">
                       <span className="relative flex h-1.5 w-1.5 mr-0.5">
@@ -1240,42 +1234,36 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
 
               {/* Expand Toggle Button */}
               <div className="flex-1 flex items-center justify-center w-full min-h-[60px] relative">
-                <m.button
-                  whileHover={{ scale: 1.08, x: -3 }}
-                  whileTap={{ scale: 0.92 }}
-                  transition={{ type: "spring", stiffness: 480, damping: 25 }}
+                <button
+                  type="button"
                   onClick={() => onToggleSidebar(true)}
                   style={{ ...buttonGlassStyle, ...getButtonComputedStyle(cartColorConfig, 'toggle') }}
-                  className={cn("w-12 h-12 text-primary dark:text-foreground border hover:border-primary/40 hover:bg-primary/5 rounded-2xl flex items-center justify-center transition-all cursor-pointer", !isGlassTheme && "bg-white/45 dark:bg-slate-900/45 backdrop-blur-sm border-[#8b6f47]/25 dark:border-white/15 shadow-xs")}
+                  className={cn("w-12 h-12 text-primary dark:text-foreground border hover:border-primary/40 hover:bg-primary/5 active:scale-95 rounded-2xl flex items-center justify-center transition-colors duration-150 cursor-pointer", !isGlassTheme && "bg-white/85 dark:bg-slate-900/85 border-[#8b6f47]/25 dark:border-white/15 shadow-xs")}
                   title="Mở rộng bảng thanh toán"
                 >
                   <ChevronLeft size={24} strokeWidth={3.5} />
-                </m.button>
+                </button>
               </div>
 
               {/* Hold, Save, Print Icons */}
               <div className="flex flex-col items-center gap-2.5 pb-4 px-1">
-                <m.button
-                  whileHover={{ scale: 1.08, y: -2 }}
-                  whileTap={{ scale: 0.92 }}
-                  transition={{ type: "spring", stiffness: 480, damping: 25 }}
+                <button
+                  type="button"
                   onClick={onHoldOrder}
                   disabled={cart.length === 0}
                   style={{ ...buttonGlassStyle, ...getButtonComputedStyle(cartColorConfig, 'hold') }}
-                  className={cn("w-12 h-12 text-foreground rounded-2xl flex items-center justify-center border hover:border-primary/40 hover:text-primary hover:bg-primary/5 transition-all disabled:opacity-40 cursor-pointer", !isGlassTheme && "bg-white/45 dark:bg-slate-900/45 backdrop-blur-sm border-[#8b6f47]/25 dark:border-white/15 shadow-xs")}
+                  className={cn("w-12 h-12 text-foreground rounded-2xl flex items-center justify-center border hover:border-primary/40 hover:text-primary hover:bg-primary/5 active:scale-95 transition-colors duration-150 disabled:opacity-40 cursor-pointer", !isGlassTheme && "bg-white/85 dark:bg-slate-900/85 border-[#8b6f47]/25 dark:border-white/15 shadow-xs")}
                   title="Treo đơn"
                 >
                   <Pause size={18} strokeWidth={2.5} />
-                </m.button>
+                </button>
 
-                <m.button
-                  whileHover={{ scale: 1.08, y: -2 }}
-                  whileTap={{ scale: 0.92 }}
-                  transition={{ type: "spring", stiffness: 480, damping: 25 }}
+                <button
+                  type="button"
                   onClick={() => onSaveOrder(false)}
                   disabled={cart.length === 0 || isSaving}
                   style={{ ...buttonGlassStyle, ...getButtonComputedStyle(cartColorConfig, 'save') }}
-                  className={cn("w-12 h-12 text-primary dark:text-emerald-400 rounded-2xl flex items-center justify-center border hover:border-primary/40 hover:bg-primary/5 transition-all disabled:opacity-40 cursor-pointer", !isGlassTheme && "bg-white/45 dark:bg-slate-900/45 backdrop-blur-sm border-[#8b6f47]/25 dark:border-white/15 shadow-xs")}
+                  className={cn("w-12 h-12 text-primary dark:text-emerald-400 rounded-2xl flex items-center justify-center border hover:border-primary/40 hover:bg-primary/5 active:scale-95 transition-colors duration-150 disabled:opacity-40 cursor-pointer", !isGlassTheme && "bg-white/85 dark:bg-slate-900/85 border-[#8b6f47]/25 dark:border-white/15 shadow-xs")}
                   title="Lưu đơn"
                 >
                   {isSaving ? (
@@ -1283,16 +1271,14 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                   ) : (
                     <Save size={20} strokeWidth={2.5} />
                   )}
-                </m.button>
+                </button>
 
-                <m.button
-                  whileHover={{ scale: 1.08, y: -2 }}
-                  whileTap={{ scale: 0.92 }}
-                  transition={{ type: "spring", stiffness: 480, damping: 25 }}
+                <button
+                  type="button"
                   onClick={() => onSaveAndPrintOrder(true)}
                   disabled={cart.length === 0 || isSaving}
                   style={getButtonComputedStyle(cartColorConfig, 'save_print')}
-                  className="w-12 h-12 bg-gradient-to-br from-[#2d5016] via-[#3c6c1e] to-[#1a350c] hover:brightness-110 text-white rounded-2xl flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_10px_24px_-4px_rgba(45,80,22,0.5)] disabled:opacity-30 disabled:pointer-events-none transition-all relative overflow-hidden group/print-mini border border-[#5a8f36]/55 cursor-pointer"
+                  className="w-12 h-12 bg-gradient-to-br from-[#2d5016] via-[#3c6c1e] to-[#1a350c] hover:opacity-92 active:scale-95 text-white rounded-2xl flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_10px_24px_-4px_rgba(45,80,22,0.5)] disabled:opacity-30 disabled:pointer-events-none transition-opacity duration-150 relative overflow-hidden group/print-mini border border-[#5a8f36]/55 cursor-pointer"
                   title="Lưu & In đơn"
                 >
                   {isSaving ? (
@@ -1300,20 +1286,18 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                   ) : (
                     <Printer size={21} strokeWidth={2.5} className="relative z-10" />
                   )}
-                </m.button>
+                </button>
 
                 {onToggleTheme && (
-                  <m.button
-                    whileHover={{ scale: 1.08, rotate: 180 }}
-                    whileTap={{ scale: 0.92 }}
-                    transition={{ type: "spring", stiffness: 480, damping: 25 }}
+                  <button
+                    type="button"
                     onClick={onToggleTheme}
                     style={{ ...buttonGlassStyle, ...getButtonComputedStyle(cartColorConfig, 'theme') }}
-                    className={cn("w-12 h-12 text-primary dark:text-foreground border hover:border-primary/40 hover:bg-primary/5 transition-all cursor-pointer rounded-2xl flex items-center justify-center", !isGlassTheme && "bg-white/45 dark:bg-slate-900/45 backdrop-blur-sm border-[#8b6f47]/25 dark:border-white/15 shadow-xs")}
+                    className={cn("w-12 h-12 text-primary dark:text-foreground border hover:border-primary/40 hover:bg-primary/5 active:scale-95 transition-colors duration-150 cursor-pointer rounded-2xl flex items-center justify-center", !isGlassTheme && "bg-white/85 dark:bg-slate-900/85 border-[#8b6f47]/25 dark:border-white/15 shadow-xs")}
                     title="Chuyển đổi giao diện Sáng / Tối"
                   >
                     <ArrowLeftRight size={18} strokeWidth={2.5} />
-                  </m.button>
+                  </button>
                 )}
               </div>
         </div>

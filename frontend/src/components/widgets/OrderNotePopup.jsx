@@ -31,22 +31,19 @@ const OrderNotePopup = React.memo(function OrderNotePopup({
             opacity: 0,
             scale: 0.85,
             x: -8,
-            y: 16,
-            filter: "blur(6px)"
+            y: 16
           }}
           animate={{
             opacity: 1,
             scale: 1,
             x: 0,
-            y: 0,
-            filter: "blur(0px)"
+            y: 0
           }}
           exit={{
             opacity: 0,
             scale: 0.85,
             x: -8,
             y: 16,
-            filter: "blur(6px)",
             transition: {
               duration: 0.16,
               ease: "easeOut"
@@ -58,7 +55,7 @@ const OrderNotePopup = React.memo(function OrderNotePopup({
             damping: 26
           }}
           onClick={(e) => e.stopPropagation()}
-          className="luxury-popover-surface absolute bottom-full left-0 mb-3 w-[280px] bg-[#fbf9f4] dark:bg-[#1c1916] backdrop-blur-2xl p-4 rounded-3xl border-2 border-[#8b6f47]/40 dark:border-[#d4a574]/40 shadow-2xl z-[100]"
+          className="luxury-popover-surface absolute bottom-full left-0 mb-3 w-[280px] bg-[#fbf9f4] dark:bg-[#1c1916] p-4 rounded-3xl border-2 border-[#8b6f47]/40 dark:border-[#d4a574]/40 shadow-2xl z-[100]"
         >
           <div className="flex justify-between items-center mb-2">
             <div className="text-[10px] font-black text-[#8b6f47] dark:text-[#d4a574] uppercase tracking-widest">

@@ -661,7 +661,7 @@ export default function InventoryAudit() {
 
                             <div className="flex-1 overflow-y-auto no-scrollbar min-h-0">
                                 <table className="w-full text-left border-separate border-spacing-0">
-                                    <thead className="sticky top-0 z-20 bg-black/[0.025] dark:bg-white/[0.03] backdrop-blur-md">
+                                    <thead className="sticky top-0 z-20 bg-black/[0.025] dark:bg-white/[0.03] ">
                                         <tr>
                                             <th className="py-3 px-5 text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-black/[0.06] dark:border-white/[0.08]">Sản phẩm</th>
                                             <th className="py-3 px-5 text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-black/[0.06] dark:border-white/[0.08] text-center">Tồn hệ thống</th>
@@ -1152,13 +1152,13 @@ export default function InventoryAudit() {
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
                             onClick={() => setSelectedAudit(null)}
-                            className="absolute inset-0 bg-slate-950/60 backdrop-blur-md"
+                            className="absolute inset-0 bg-slate-950/60 "
                         />
                         <m.div
                             initial={{ scale: 0.95, opacity: 0, y: 16 }}
                             animate={{ scale: 1, opacity: 1, y: 0 }}
                             exit={{ scale: 0.95, opacity: 0, y: 16 }}
-                            className="relative w-full max-w-4xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl rounded-[24px] border border-black/[0.08] dark:border-white/[0.1] shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
+                            className="relative w-full max-w-4xl bg-white/95 dark:bg-slate-900/95 rounded-[24px] border border-black/[0.08] dark:border-white/[0.1] shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
                         >
                             <div className="px-6 py-4 border-b border-black/[0.06] dark:border-white/[0.08] flex justify-between items-center">
                                 <div className="flex items-center gap-3.5">
@@ -1181,7 +1181,7 @@ export default function InventoryAudit() {
 
                             <div className="p-6 pt-2 overflow-y-auto space-y-5 no-scrollbar">
                                 <table className="w-full text-left">
-                                    <thead className="sticky top-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md z-10 border-b border-black/[0.08] dark:border-white/[0.08]">
+                                    <thead className="sticky top-0 bg-white/95 dark:bg-slate-900/95 z-10 border-b border-black/[0.08] dark:border-white/[0.08]">
                                         <tr>
                                             <th className="py-3.5 text-[10.5px] font-extrabold uppercase text-slate-500 dark:text-slate-400 tracking-wider w-1/2">Mặt hàng</th>
                                             <th className="py-3.5 text-[10.5px] font-extrabold uppercase text-slate-500 dark:text-slate-400 tracking-wider text-center">Hệ thống</th>

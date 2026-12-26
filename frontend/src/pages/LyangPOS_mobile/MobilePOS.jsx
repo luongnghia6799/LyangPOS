@@ -698,7 +698,7 @@ export default function MobilePOS() {
             </div>
 
             {/* Sticky Search Input Bar & Categories (stays pinned when scrolling) */}
-            <div className="sticky top-0 z-30 -mx-3.5 px-3.5 pt-1 pb-1.5 bg-[#f6f7f5]/95 dark:bg-black/95 backdrop-blur-md">
+            <div className="sticky top-0 z-30 -mx-3.5 px-3.5 pt-1 pb-1.5 bg-[#f6f7f5]/95 dark:bg-black/95 ">
                 <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-2">
                 <div className="relative flex items-center">
                     <Search className="absolute left-3.5 text-slate-400" size={18} />
@@ -924,7 +924,7 @@ export default function MobilePOS() {
                             <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/35 to-transparent pointer-events-none" />
 
                             <div className="flex items-center gap-3 min-w-0">
-                                <div className="relative w-11 h-11 rounded-2xl bg-white/14 backdrop-blur-md border border-white/15 flex items-center justify-center shrink-0">
+                                <div className="relative w-11 h-11 rounded-2xl bg-white/14 border border-white/15 flex items-center justify-center shrink-0">
                                     <ShoppingCart size={20} className="text-white" strokeWidth={2.2} />
                                     <span className="absolute -top-1.5 -right-1.5 bg-[#f0c27b] text-[#1f3b11] font-black text-[10px] min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center shadow-sm ring-2 ring-[#234212]">
                                         {cart.reduce((sum, item) => sum + item.quantity, 0)}
@@ -1398,7 +1398,7 @@ export default function MobilePOS() {
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[100] flex items-center justify-center p-4 no-print android-webview"
+                        className="fixed inset-0 bg-slate-950/80 z-[100] flex items-center justify-center p-4 no-print android-webview"
                     >
                         <m.div
                             initial={{ scale: 0.9, y: 20 }}
@@ -1466,7 +1466,7 @@ export default function MobilePOS() {
             <AnimatePresence>
                 {qtyModalProduct && (
                     <Portal>
-                        <div className="fixed inset-0 z-[500000] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm android-webview">
+                        <div className="fixed inset-0 z-[500000] flex items-center justify-center p-4 bg-slate-950/70 android-webview">
                             <m.div
                                 initial={{ opacity: 0, scale: 0.95, y: 10 }}
                                 animate={{ opacity: 1, scale: 1, y: 0 }}

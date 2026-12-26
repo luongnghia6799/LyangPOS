@@ -98,7 +98,7 @@ export default function MobileWelcomeView({
                 {/* Left: Live Clock + Connection Pill */}
                 <div
                     className={cn(
-                        "h-10 px-3 rounded-full border backdrop-blur-xl flex items-center gap-2 shadow-xs",
+                        "h-10 px-3 rounded-full border flex items-center gap-2 shadow-xs",
                         activeStyles.borderClass,
                         isDark ? "bg-black/30" : "bg-white/65"
                     )}
@@ -121,7 +121,7 @@ export default function MobileWelcomeView({
                 {/* Right: Compact Glass Action Pill */}
                 <div
                     className={cn(
-                        "h-10 px-1.5 rounded-full border backdrop-blur-xl flex items-center gap-0.5 shadow-xs",
+                        "h-10 px-1.5 rounded-full border flex items-center gap-0.5 shadow-xs",
                         activeStyles.borderClass,
                         isDark ? "bg-black/30" : "bg-white/65"
                     )}
@@ -274,7 +274,7 @@ export default function MobileWelcomeView({
             <div className="w-full flex-1 flex flex-col justify-end px-3 pb-[max(1rem,env(safe-area-inset-bottom))] z-20">
                 <div
                     className={cn(
-                        "w-full max-w-md mx-auto flex flex-col rounded-[2rem] border backdrop-blur-2xl shadow-2xl relative",
+                        "w-full max-w-md mx-auto flex flex-col rounded-[2rem] border shadow-2xl relative",
                         activeStyles.borderClass,
                         isDark ? "bg-slate-950/75" : "bg-white/85"
                     )}

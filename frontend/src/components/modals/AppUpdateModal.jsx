@@ -266,7 +266,7 @@ export default function AppUpdateModal() {
                             key="app-update-modal-backdrop"
                             {...BACKDROP_MOTION}
                             style={BACKDROP_STYLE}
-                            className="fixed inset-0 bg-slate-950/55 backdrop-blur-sm transform-gpu"
+                            className="fixed inset-0 bg-slate-950/55 transform-gpu"
                             onClick={() => canClose && setIsOpen(false)}
                         />
                         <m.div

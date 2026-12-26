@@ -274,7 +274,7 @@ export default function MobileDashboard() {
       <m.div
         initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
-        className="rounded-2xl p-4 border border-[#2d5016]/15 dark:border-emerald-500/20 relative overflow-hidden bg-white/85 dark:bg-slate-900/80 backdrop-blur-xl shadow-[0_8px_28px_-12px_rgba(45,80,22,0.14)]"
+        className="rounded-2xl p-4 border border-[#2d5016]/15 dark:border-emerald-500/20 relative overflow-hidden bg-white/85 dark:bg-slate-900/80 shadow-[0_8px_28px_-12px_rgba(45,80,22,0.14)]"
         style={{
           backgroundImage:
             'radial-gradient(circle at 0% 0%, rgba(45, 80, 22, 0.13) 0%, transparent 55%), radial-gradient(circle at 100% 100%, rgba(212, 165, 116, 0.18) 0%, transparent 55%)',
@@ -415,7 +415,7 @@ export default function MobileDashboard() {
               triggerHaptic('light');
               navigate('/mobile-partners');
             }}
-            className="text-left bg-white/85 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl px-3.5 py-3 border border-blue-500/15 dark:border-blue-400/15 active:scale-[0.98] transition-transform flex items-center justify-between gap-2 relative overflow-hidden shadow-[0_6px_20px_-10px_rgba(37,99,235,0.14)]"
+            className="text-left bg-white/85 dark:bg-slate-900/80 rounded-2xl px-3.5 py-3 border border-blue-500/15 dark:border-blue-400/15 active:scale-[0.98] transition-transform flex items-center justify-between gap-2 relative overflow-hidden shadow-[0_6px_20px_-10px_rgba(37,99,235,0.14)]"
             style={{
               backgroundImage:
                 'radial-gradient(circle at 0% 0%, rgba(59, 130, 246, 0.11) 0%, transparent 60%), radial-gradient(circle at 100% 100%, rgba(212, 165, 116, 0.10) 0%, transparent 60%)',
@@ -436,7 +436,7 @@ export default function MobileDashboard() {
               triggerHaptic('light');
               navigate('/mobile-partners');
             }}
-            className="text-left bg-white/85 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl px-3.5 py-3 border border-amber-500/20 dark:border-amber-400/15 active:scale-[0.98] transition-transform flex items-center justify-between gap-2 relative overflow-hidden shadow-[0_6px_20px_-10px_rgba(217,119,6,0.14)]"
+            className="text-left bg-white/85 dark:bg-slate-900/80 rounded-2xl px-3.5 py-3 border border-amber-500/20 dark:border-amber-400/15 active:scale-[0.98] transition-transform flex items-center justify-between gap-2 relative overflow-hidden shadow-[0_6px_20px_-10px_rgba(217,119,6,0.14)]"
             style={{
               backgroundImage:
                 'radial-gradient(circle at 0% 0%, rgba(245, 158, 11, 0.12) 0%, transparent 60%), radial-gradient(circle at 100% 100%, rgba(212, 165, 116, 0.12) 0%, transparent 60%)',
@@ -456,7 +456,7 @@ export default function MobileDashboard() {
       {/* 4. INTERACTIVE 7-DAY REVENUE BAR CHART (Admin Only) */}
       {isAdmin && (
         <div
-          className="bg-white/85 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-3.5 border border-[#2d5016]/12 dark:border-emerald-500/15 relative overflow-hidden shadow-[0_8px_24px_-12px_rgba(45,80,22,0.12)]"
+          className="bg-white/85 dark:bg-slate-900/80 rounded-2xl p-3.5 border border-[#2d5016]/12 dark:border-emerald-500/15 relative overflow-hidden shadow-[0_8px_24px_-12px_rgba(45,80,22,0.12)]"
           style={{
             backgroundImage:
               'radial-gradient(circle at 100% 0%, rgba(45, 80, 22, 0.10) 0%, transparent 55%), radial-gradient(circle at 0% 100%, rgba(212, 165, 116, 0.13) 0%, transparent 55%)',
@@ -537,7 +537,7 @@ export default function MobileDashboard() {
 
       {/* 5. RECENT ORDERS FEED (Tap to Edit directly in MobilePOS / MobilePurchase) */}
       <div
-        className="bg-white/85 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-4 border border-[#2d5016]/12 dark:border-emerald-500/15 relative overflow-hidden shadow-[0_8px_24px_-12px_rgba(45,80,22,0.12)]"
+        className="bg-white/85 dark:bg-slate-900/80 rounded-2xl p-4 border border-[#2d5016]/12 dark:border-emerald-500/15 relative overflow-hidden shadow-[0_8px_24px_-12px_rgba(45,80,22,0.12)]"
         style={{
           backgroundImage:
             'radial-gradient(circle at 0% 0%, rgba(212, 165, 116, 0.14) 0%, transparent 50%), radial-gradient(circle at 100% 100%, rgba(45, 80, 22, 0.09) 0%, transparent 50%)',
@@ -638,7 +638,7 @@ export default function MobileDashboard() {
 
       {/* 6. LOW STOCK ALERT CARD */}
       <div
-        className="bg-white/85 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl p-4 border border-amber-500/20 dark:border-amber-500/15 relative overflow-hidden shadow-[0_8px_24px_-12px_rgba(217,119,6,0.14)]"
+        className="bg-white/85 dark:bg-slate-900/80 rounded-2xl p-4 border border-amber-500/20 dark:border-amber-500/15 relative overflow-hidden shadow-[0_8px_24px_-12px_rgba(217,119,6,0.14)]"
         style={{
           backgroundImage:
             'radial-gradient(circle at 100% 0%, rgba(245, 158, 11, 0.13) 0%, transparent 55%), radial-gradient(circle at 0% 100%, rgba(244, 63, 94, 0.08) 0%, transparent 55%)',

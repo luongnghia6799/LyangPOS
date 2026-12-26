@@ -74,11 +74,11 @@ const Toast = ({ message, type = 'success', onClose, duration = 3000 }) => {
                 transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
                 style={isGlassTheme ? {
                     ...glassStyle,
-                    backdropFilter: glassStyle.backdropFilter || 'blur(20px)',
-                    WebkitBackdropFilter: glassStyle.WebkitBackdropFilter || 'blur(20px)',
+                    backdropFilter: 'none',
+                    WebkitBackdropFilter: 'none',
                 } : undefined}
                 className={cn(
-                    "pos-manga-toast fixed top-6 right-6 z-[2000000] flex items-center gap-3.5 px-5 py-3.5 border backdrop-blur-2xl no-print overflow-hidden select-none",
+                    "pos-manga-toast fixed top-6 right-6 z-[2000000] flex items-center gap-3.5 px-5 py-3.5 border no-print overflow-hidden select-none",
                     isGlassTheme
                         ? "rounded-[1.375rem] text-slate-900 dark:text-slate-100"
                         : cn(

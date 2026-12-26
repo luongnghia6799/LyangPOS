@@ -566,6 +566,8 @@ pub async fn scan_purchase_invoice(
     State(pool): State<SqlitePool>,
     Json(data): Json<serde_json::Value>,
 ) -> Result<impl IntoResponse, AppError> {
+    let include_meta = data.get("include_meta").and_then(|v| v.as_bool()).unwrap_or(false);
+
     let mut api_keys: Vec<String> = Vec::new();
     let client_key = data.get("api_key").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
     if !client_key.is_empty() {
@@ -589,20 +591,49 @@ pub async fn scan_purchase_invoice(
     }
 
     if api_keys.is_empty() {
-        return Ok(Json(json!([])));
+        return Ok((
+            axum::http::StatusCode::BAD_REQUEST,
+            Json(json!({ "error": "Chưa cấu hình Gemini API Key. Vui lòng nhập API Key trong Cài đặt hoặc khung quét AI." })),
+        ).into_response());
     }
 
     let raw_images = match data.get("images").and_then(|v| v.as_array()) {
-        Some(imgs) => imgs,
-        None => return Ok(Json(json!([]))),
+        Some(imgs) if !imgs.is_empty() => imgs,
+        _ => {
+            return Ok((
+                axum::http::StatusCode::BAD_REQUEST,
+                Json(json!({ "error": "Chưa có hình ảnh nào để quét." })),
+            ).into_response());
+        }
     };
 
-    if raw_images.is_empty() {
-        return Ok(Json(json!([])));
-    }
-
     let mut parts: Vec<serde_json::Value> = Vec::new();
-    let prompt = r#"Bạn là chuyên gia bóc tách hóa đơn bán lẻ, hóa đơn VAT, phiếu xuất kho và toa hàng tại Việt Nam.
+    let prompt = if include_meta {
+        r#"Bạn là chuyên gia bóc tách hóa đơn bán lẻ, hóa đơn VAT, phiếu xuất kho và toa hàng tại Việt Nam.
+Hãy quan sát kỹ từng dòng của bảng sản phẩm trong hình ảnh hóa đơn từ TRÊN XUỐNG DƯỚI (đúng 100% theo thứ tự xuất hiện trên hóa đơn) và bóc tách danh sách sản phẩm cùng tổng tiền thanh toán ghi trên hóa đơn.
+
+QUY TẮC BẮT BUỘC:
+1. GIỮ NGUYÊN THỨ TỰ: Các mặt hàng trong mảng "items" phải đúng theo thứ tự dòng từ trên xuống dưới của hóa đơn gốc.
+2. PHÂN BIỆT RÕ CỘT SỐ LƯỢNG VÀ CÁC CỘT KHÁC:
+   - "quantity" (Số lượng): Lấy chính xác số lượng hàng ghi ở cột "Số lượng" (SL / Qty / Số lượng xuất). Không được nhầm lẫn số thứ tự (STT), số lô/hạn dùng, quy cách đóng gói (ví dụ 10 vỉ/hộp thì không lấy 10 trừ khi khách mua 10 hộp), đơn giá hay mã sản phẩm sang số lượng.
+   - Nếu có phép nhân hoặc số lượng là số lẻ (vd: 0.5, 1.5, 2.5), lấy đúng giá trị số thực.
+3. CỘT ĐƠN VỊ TÍNH ("unit"): Lấy đúng tên đơn vị tính ghi trên hóa đơn (Hộp, Chai, Gói, Vỉ, Tuýp, Viên, Thùng, Kg, Lọ, Cái,...).
+4. CỘT ĐƠN GIÁ ("price"): Lấy đơn giá của 1 đơn vị tính (trước hoặc sau thuế tùy hóa đơn).
+5. CỘT THÀNH TIỀN ("total"): Thành tiền tương ứng của dòng đó (quantity * price).
+6. TỔNG TIỀN HÓA ĐƠN ("invoice_total"): Đọc chính xác con số TỔNG CỘNG / TỔNG TIỀN THANH TOÁN cuối cùng in trên hóa đơn (dạng số thuần, ví dụ 92776000). Nếu hóa đơn có nhiều ảnh thì lấy tổng cộng cuối cùng, nếu không thấy ghi tổng tiền thì trả null.
+
+Định dạng trả về DUY NHẤT một chuỗi JSON object, KHÔNG kèm bất kỳ markdown giải thích nào:
+{
+  "invoice_total": 210000,
+  "items": [
+    {"product_name": "Tên sản phẩm 1", "quantity": 2, "unit": "Hộp", "price": 45000, "total": 90000},
+    {"product_name": "Tên sản phẩm 2", "quantity": 10, "unit": "Chai", "price": 12000, "total": 120000}
+  ]
+}
+
+Nếu ảnh không có dòng sản phẩm nào hoặc không đọc được, trả về: {"invoice_total": null, "items": []}"#
+    } else {
+        r#"Bạn là chuyên gia bóc tách hóa đơn bán lẻ, hóa đơn VAT, phiếu xuất kho và toa hàng tại Việt Nam.
 Hãy quan sát kỹ từng dòng của bảng sản phẩm trong hình ảnh hóa đơn từ TRÊN XUỐNG DƯỚI (đúng 100% theo thứ tự xuất hiện trên hóa đơn) và bóc tách danh sách sản phẩm.
 
 QUY TẮC BẮT BUỘC:
@@ -620,7 +651,8 @@ QUY TẮC BẮT BUỘC:
   {"product_name": "Tên sản phẩm 2", "quantity": 10, "unit": "Chai", "price": 12000, "total": 120000}
 ]
 
-Nếu ảnh không có dòng sản phẩm nào hoặc không đọc được, trả về: []"#;
+Nếu ảnh không có dòng sản phẩm nào hoặc không đọc được, trả về: []"#
+    };
 
     parts.push(json!({
         "text": prompt
@@ -656,7 +688,11 @@ Nếu ảnh không có dòng sản phẩm nào hoặc không đọc được, tr
         }
     });
 
-    let client = reqwest::Client::new();
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(60))
+        .build()
+        .unwrap_or_else(|_| reqwest::Client::new());
+
     let mut models: Vec<String> = Vec::new();
     if let Ok(row) = sqlx::query("SELECT setting_value FROM app_setting WHERE setting_key = 'gemini_selected_model'")
         .fetch_optional(&pool)
@@ -678,6 +714,10 @@ Nếu ảnh không có dòng sản phẩm nào hoặc không đọc được, tr
     }
 
     let mut response_text = String::new();
+    let mut saw_quota = false;
+    let mut saw_auth_error = false;
+    let mut saw_network_error = false;
+    let mut last_error_detail = String::new();
 
     'outer_scan: for api_key in &api_keys {
         for model in &models {
@@ -693,71 +733,144 @@ Nếu ảnh không có dòng sản phẩm nào hoặc không đọc được, tr
                 .send()
                 .await;
 
-            if let Ok(resp) = res {
-                if resp.status().is_success() {
-                    if let Ok(gemini_res) = resp.json::<serde_json::Value>().await {
-                        if let Some(text) = gemini_res
-                            .get("candidates")
-                            .and_then(|c| c.get(0))
-                            .and_then(|c0| c0.get("content"))
-                            .and_then(|cnt| cnt.get("parts"))
-                            .and_then(|p| p.get(0))
-                            .and_then(|p0| p0.get("text"))
-                            .and_then(|t| t.as_str())
-                        {
-                            response_text = text.trim().to_string();
-                            break 'outer_scan;
+            match res {
+                Ok(resp) => {
+                    let status = resp.status();
+                    if status.is_success() {
+                        if let Ok(gemini_res) = resp.json::<serde_json::Value>().await {
+                            if let Some(text) = gemini_res
+                                .get("candidates")
+                                .and_then(|c| c.get(0))
+                                .and_then(|c0| c0.get("content"))
+                                .and_then(|cnt| cnt.get("parts"))
+                                .and_then(|p| p.get(0))
+                                .and_then(|p0| p0.get("text"))
+                                .and_then(|t| t.as_str())
+                            {
+                                response_text = text.trim().to_string();
+                                break 'outer_scan;
+                            }
+                        }
+                    } else {
+                        let status_code = status.as_u16();
+                        let err_body = resp.text().await.unwrap_or_default();
+                        tracing::warn!("Gemini API error with model {}: status {} - {}", model, status, err_body);
+
+                        if status_code == 429 || err_body.contains("RESOURCE_EXHAUSTED") {
+                            saw_quota = true;
+                        } else if status_code == 400 || status_code == 401 || status_code == 403 {
+                            if err_body.contains("API_KEY_INVALID") || err_body.contains("API key not valid") || status_code == 401 || status_code == 403 {
+                                saw_auth_error = true;
+                            }
+                        }
+                        if last_error_detail.is_empty() {
+                            last_error_detail = format!("HTTP {}", status_code);
                         }
                     }
-                } else {
-                    tracing::warn!("Gemini API error with model {}: status {}", model, resp.status());
+                }
+                Err(e) => {
+                    tracing::warn!("Gemini network error with model {}: {}", model, e);
+                    saw_network_error = true;
+                    if last_error_detail.is_empty() {
+                        last_error_detail = if e.is_timeout() {
+                            "Quá thời gian phản hồi".to_string()
+                        } else {
+                            "Lỗi kết nối mạng".to_string()
+                        };
+                    }
                 }
             }
         }
     }
 
     if response_text.is_empty() {
-        return Ok(Json(json!([])));
+        let (status, msg) = if saw_auth_error && !saw_quota {
+            (
+                axum::http::StatusCode::UNAUTHORIZED,
+                "Gemini API Key không hợp lệ hoặc đã hết quyền truy cập. Vui lòng kiểm tra lại API Key trong Cài đặt.".to_string(),
+            )
+        } else if saw_quota {
+            (
+                axum::http::StatusCode::TOO_MANY_REQUESTS,
+                "Gemini API Key đã hết hạn mức (Quota/Rate Limit). Vui lòng đợi ít phút hoặc dùng API Key khác.".to_string(),
+            )
+        } else if saw_network_error {
+            (
+                axum::http::StatusCode::BAD_GATEWAY,
+                "Không thể kết nối tới Gemini (mất mạng hoặc quá thời gian chờ). Vui lòng kiểm tra Internet rồi thử lại.".to_string(),
+            )
+        } else {
+            (
+                axum::http::StatusCode::BAD_GATEWAY,
+                format!("Gemini không phản hồi kết quả đọc hóa đơn ({}). Vui lòng thử lại.", if last_error_detail.is_empty() { "không rõ nguyên nhân" } else { &last_error_detail }),
+            )
+        };
+        return Ok((status, Json(json!({ "error": msg }))).into_response());
     }
 
-    // Clean up potential markdown formatting: ```json ... ``` or extract JSON array substring
+    // Clean up markdown code fences if present
     let mut cleaned_json = response_text.trim();
-    if let Some(start_idx) = cleaned_json.find('[') {
-        if let Some(end_idx) = cleaned_json.rfind(']') {
-            if end_idx >= start_idx {
-                cleaned_json = &cleaned_json[start_idx..=end_idx];
-            }
-        }
-    } else if cleaned_json.starts_with("```json") {
-        cleaned_json = cleaned_json.strip_prefix("```json").unwrap_or(cleaned_json);
-        if cleaned_json.ends_with("```") {
-            cleaned_json = cleaned_json.strip_suffix("```").unwrap_or(cleaned_json);
-        }
-        cleaned_json = cleaned_json.trim();
+    if cleaned_json.starts_with("```json") {
+        cleaned_json = cleaned_json.strip_prefix("```json").unwrap_or(cleaned_json).trim();
     } else if cleaned_json.starts_with("```") {
-        cleaned_json = cleaned_json.strip_prefix("```").unwrap_or(cleaned_json);
-        if cleaned_json.ends_with("```") {
-            cleaned_json = cleaned_json.strip_suffix("```").unwrap_or(cleaned_json);
-        }
-        cleaned_json = cleaned_json.trim();
+        cleaned_json = cleaned_json.strip_prefix("```").unwrap_or(cleaned_json).trim();
+    }
+    if cleaned_json.ends_with("```") {
+        cleaned_json = cleaned_json.strip_suffix("```").unwrap_or(cleaned_json).trim();
     }
 
-    if let Ok(parsed) = serde_json::from_str::<serde_json::Value>(cleaned_json) {
+    let parsed_val: Option<serde_json::Value> = serde_json::from_str::<serde_json::Value>(cleaned_json).ok().or_else(|| {
+        // Fallback: extract first {...} or [...] block
+        if let (Some(obj_start), Some(obj_end)) = (cleaned_json.find('{'), cleaned_json.rfind('}')) {
+            if obj_end >= obj_start {
+                if let Ok(v) = serde_json::from_str::<serde_json::Value>(&cleaned_json[obj_start..=obj_end]) {
+                    return Some(v);
+                }
+            }
+        }
+        if let (Some(arr_start), Some(arr_end)) = (cleaned_json.find('['), cleaned_json.rfind(']')) {
+            if arr_end >= arr_start {
+                if let Ok(v) = serde_json::from_str::<serde_json::Value>(&cleaned_json[arr_start..=arr_end]) {
+                    return Some(v);
+                }
+            }
+        }
+        None
+    });
+
+    let mut items_arr: serde_json::Value = json!([]);
+    let mut invoice_total: serde_json::Value = serde_json::Value::Null;
+
+    if let Some(parsed) = parsed_val {
         if parsed.is_array() {
-            return Ok(Json(parsed));
-        }
-    }
-
-    // Fallback if it returned an object with items key
-    if let Ok(parsed) = serde_json::from_str::<serde_json::Value>(cleaned_json) {
-        if let Some(items) = parsed.get("items").or_else(|| parsed.get("products")) {
-            if items.is_array() {
-                return Ok(Json(items.clone()));
+            items_arr = parsed;
+        } else if parsed.is_object() {
+            if let Some(items) = parsed.get("items").or_else(|| parsed.get("products")) {
+                if items.is_array() {
+                    items_arr = items.clone();
+                }
+            }
+            if let Some(tot) = parsed.get("invoice_total").or_else(|| parsed.get("total_amount")) {
+                if tot.is_number() {
+                    invoice_total = tot.clone();
+                } else if let Some(s) = tot.as_str() {
+                    let digits: String = s.chars().filter(|c| c.is_ascii_digit()).collect();
+                    if let Ok(n) = digits.parse::<f64>() {
+                        invoice_total = json!(n);
+                    }
+                }
             }
         }
     }
 
-    Ok(Json(json!([])))
+    if include_meta {
+        Ok(Json(json!({
+            "items": items_arr,
+            "invoice_total": invoice_total
+        })).into_response())
+    } else {
+        Ok(Json(items_arr).into_response())
+    }
 }
 
 

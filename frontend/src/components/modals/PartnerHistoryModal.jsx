@@ -376,7 +376,7 @@ export default function PartnerHistoryModal({ isOpen, partner, onClose }) {
                         <m.div
                             {...BACKDROP_MOTION}
                             onClick={onClose}
-                            className="fixed inset-0 bg-slate-900/50 backdrop-blur-[3px] transform-gpu"
+                            className="fixed inset-0 bg-slate-900/50 -[3px] transform-gpu"
                             style={BACKDROP_STYLE}
                         />
                         <m.div

@@ -124,7 +124,7 @@ Event Info: ${JSON.stringify(this.state.eventError || {})}
         if (this.state.hasError) {
             return (
                 <div className="min-h-screen w-full flex items-center justify-center bg-[#faf8f3] dark:bg-[#06150a] p-6 font-sans">
-                    <div className="w-full max-w-2xl bg-transparent backdrop-blur-2xl rounded-[3rem] border-2 border-[#d4a574]/20 p-8 md:p-12 shadow-2xl relative overflow-hidden flex flex-col items-center text-center">
+                    <div className="w-full max-w-2xl bg-transparent rounded-[3rem] border-2 border-[#d4a574]/20 p-8 md:p-12 shadow-2xl relative overflow-hidden flex flex-col items-center text-center">
                         {/* Glow decorative */}
                         <div className="absolute top-[-20%] left-[-20%] w-[60%] h-[60%] bg-[#2d5016]/5 rounded-full blur-[100px] pointer-events-none" />
                         <div className="absolute bottom-[-20%] right-[-20%] w-[60%] h-[60%] bg-[#d4a574]/10 rounded-full blur-[100px] pointer-events-none" />

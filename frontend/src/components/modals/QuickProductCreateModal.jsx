@@ -40,7 +40,7 @@ const QuickProductCreateModal = React.memo(function QuickProductCreateModal({
           initial={{ scale: 0.95, opacity: 0, y: 10 }}
           animate={{ scale: 1, opacity: 1, y: 0 }}
           exit={{ scale: 0.95, opacity: 0, y: 10 }}
-          className="bg-[#faf8f3]/95 dark:bg-[#0f172a]/95 backdrop-blur-2xl w-full max-w-md rounded-2xl border border-[#8b6f47]/30 dark:border-white/15 shadow-2xl flex flex-col relative z-10 overflow-hidden"
+          className="bg-[#faf8f3]/95 dark:bg-[#0f172a]/95 w-full max-w-md rounded-2xl border border-[#8b6f47]/30 dark:border-white/15 shadow-2xl flex flex-col relative z-10 overflow-hidden"
         >
           {/* Header */}
           <div className="p-5 flex items-center justify-between border-b border-[#8b6f47]/15 dark:border-white/10 shrink-0">

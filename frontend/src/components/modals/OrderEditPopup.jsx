@@ -458,7 +458,7 @@ export default function OrderEditPopup({ isOpen, order, partner, onClose, onSave
                         )}
                         style={{ zIndex: 2000000, contain: 'layout style' }}
                     >
-                        {/* Backdrop — pure compositor opacity (no backdrop-blur readback lag) */}
+                        {/* Backdrop — pure compositor opacity (no readback lag) */}
                         <m.div
                             {...ORDER_POPUP_BACKDROP_MOTION}
                             onClick={onClose}

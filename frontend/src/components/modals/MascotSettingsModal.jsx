@@ -82,7 +82,7 @@ const MascotSettingsModal = ({ isOpen, onClose }) => {
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
               onClick={onClose}
-              className="fixed inset-0 bg-black/60 backdrop-blur-sm transform-gpu will-change-transform"
+              className="fixed inset-0 bg-black/60 transform-gpu will-change-transform"
             />
             <m.div
               initial={{ opacity: 0, scale: 0.95, y: 15 }}

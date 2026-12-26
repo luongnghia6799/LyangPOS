@@ -72,8 +72,8 @@ function POSPrintPreviewModalInner({
   const panelGlassStyle = {
     ...baseGlass,
     backgroundColor: baseGlass?.backgroundColor || (isDark ? 'rgba(14, 22, 16, 0.88)' : 'rgba(255, 255, 255, 0.88)'),
-    backdropFilter: 'blur(20px)',
-    WebkitBackdropFilter: 'blur(20px)',
+    backdropFilter: 'none',
+    WebkitBackdropFilter: 'none',
     borderColor: baseGlass?.borderColor || (isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)'),
   };
 
@@ -83,7 +83,7 @@ function POSPrintPreviewModalInner({
   return (
     <Portal>
       <div
-        className="fixed inset-0 z-[1000] flex bg-slate-950/45 dark:bg-black/65 backdrop-blur-[4px] animate-in fade-in duration-150 font-sans overflow-hidden"
+        className="fixed inset-0 z-[1000] flex bg-slate-950/45 dark:bg-black/65 -[4px] animate-in fade-in duration-150 font-sans overflow-hidden"
         style={{ contain: 'layout style' }}
         onClick={onClose}
       >

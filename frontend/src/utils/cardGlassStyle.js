@@ -48,7 +48,7 @@ export function syncGlassCssVars() {
     const opacity = Math.max(0.08, Math.min(0.95, (Number.isFinite(opacityNum) ? opacityNum : 40) / 100));
     const blur = Math.max(0, Math.min(32, Number.isFinite(blurNum) ? blurNum : 16));
     document.documentElement.style.setProperty("--glass-opacity", String(opacity));
-    document.documentElement.style.setProperty("--glass-blur", `${blur}px`);
+    document.documentElement.style.setProperty("--glass-blur", "0px");
   } catch {
     // ignore
   }
@@ -350,10 +350,6 @@ export const getDashboardCardGlassStyle = ({ opacityScale = 1, includeGlow = tru
       style.backgroundColor = isDark
         ? `rgba(14, 20, 17, ${Math.max(0.82, Math.min(0.95, opacity))})`
         : `rgba(255, 255, 255, ${Math.max(0.84, Math.min(0.95, opacity))})`;
-    }
-    if (blur > 0) {
-      style.backdropFilter = `blur(${blur}px) saturate(150%)`;
-      style.WebkitBackdropFilter = `blur(${blur}px) saturate(150%)`;
     }
   }
 

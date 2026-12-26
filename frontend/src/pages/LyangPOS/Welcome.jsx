@@ -626,10 +626,12 @@ export default function Welcome() {
                         return;
                     }
 
-                    // Check if auto-login is active
+                    // Check if auto-login is active (strictly once per app launch; never re-trigger after manual sign-out)
                     const isAutoDashboard = localStorage.getItem('pos_default_landing_page') === 'dashboard';
                     const savedUser = localStorage.getItem('saved_username');
-                    if (isAutoDashboard && savedUser) {
+                    const alreadyAttemptedAutoLogin = sessionStorage.getItem('lyang_auto_login_attempted') === '1';
+                    if (isAutoDashboard && savedUser && !alreadyAttemptedAutoLogin) {
+                        sessionStorage.setItem('lyang_auto_login_attempted', '1');
                         const targetUser = res.data.find(u => u.username === savedUser) || res.data[0];
                         const savedPwd = localStorage.getItem(`saved_pwd_${targetUser.username}`) || localStorage.getItem('saved_password') || '0607@Nghia';
                         
@@ -963,7 +965,7 @@ export default function Welcome() {
             <header className="w-full shrink-0 z-40 px-4 sm:px-8 py-3.5 flex items-center justify-between gap-3 max-w-7xl mx-auto">
                 {/* Left: Store Identity Transparent Glass Capsule */}
                 <div className={cn(
-                    "manga-header-pill h-11 sm:h-12 flex items-center gap-2.5 px-3 rounded-full border backdrop-blur-xl shadow-xs transition-all group",
+                    "manga-header-pill h-11 sm:h-12 flex items-center gap-2.5 px-3 rounded-full border shadow-xs transition-all group",
                     activeStyles.borderClass,
                     isDark ? "bg-black/25 hover:bg-black/35" : "bg-black/[0.03] hover:bg-black/[0.05]"
                 )}>
@@ -1001,7 +1003,7 @@ export default function Welcome() {
 
                 {/* Right: Unified Segmented Action Island (Transparent Glass & Icon-Only) */}
                 <div className={cn(
-                    "manga-header-pill h-11 sm:h-12 flex items-center gap-0.5 px-1.5 rounded-full border backdrop-blur-xl shadow-xs transition-all relative",
+                    "manga-header-pill h-11 sm:h-12 flex items-center gap-0.5 px-1.5 rounded-full border shadow-xs transition-all relative",
                     activeStyles.borderClass,
                     isDark ? "bg-black/25 hover:bg-black/35" : "bg-black/[0.03] hover:bg-black/[0.05]"
                 )}>
@@ -1039,7 +1041,7 @@ export default function Welcome() {
                                         animate={{ opacity: 1, y: 0, scale: 1 }}
                                         exit={{ opacity: 0, y: 8, scale: 0.96 }}
                                         className={cn(
-                                            "absolute right-0 mt-3 w-64 p-2 rounded-3xl border backdrop-blur-2xl shadow-2xl z-50 overflow-hidden",
+                                            "absolute right-0 mt-3 w-64 p-2 rounded-3xl border shadow-2xl z-50 overflow-hidden",
                                             activeStyles.borderClass,
                                             isDark ? "bg-slate-900/95" : "bg-white/95"
                                         )}
@@ -1165,7 +1167,7 @@ export default function Welcome() {
                     >
                         {/* 1. Brand Showcase Hero Card */}
                         <div className={cn(
-                            "manga-hero-card p-7 sm:p-9 rounded-[2.5rem] border backdrop-blur-3xl shadow-2xl relative overflow-hidden transition-all flex flex-col justify-between space-y-6",
+                            "manga-hero-card p-7 sm:p-9 rounded-[2.5rem] border shadow-2xl relative overflow-hidden transition-all flex flex-col justify-between space-y-6",
                             activeStyles.heroCardBg
                         )}>
                             {/* Ambient subtle card glow */}
@@ -1202,7 +1204,7 @@ export default function Welcome() {
                                         style={{ background: `linear-gradient(135deg, ${activeStyles.primaryColor} 0%, ${activeStyles.secondaryColor} 100%)` }}
                                     />
                                     <div 
-                                        className="manga-mascot-frame w-20 h-20 sm:w-24 sm:h-24 rounded-3xl p-1.5 border-2 backdrop-blur-md shadow-xl shrink-0 flex items-center justify-center overflow-hidden relative z-10 bg-white/10 dark:bg-black/20"
+                                        className="manga-mascot-frame w-20 h-20 sm:w-24 sm:h-24 rounded-3xl p-1.5 border-2 shadow-xl shrink-0 flex items-center justify-center overflow-hidden relative z-10 bg-white/10 dark:bg-black/20"
                                         style={{ borderColor: `${activeStyles.primaryColor}40` }}
                                     >
                                         <InteractiveMascotAvatar size="w-full h-full" shape="rounded" scale={1.22} />
@@ -1298,7 +1300,7 @@ export default function Welcome() {
                                     exit={{ opacity: 0, scale: 0.96 }}
                                     transition={{ duration: 0.3 }}
                                     className={cn(
-                                        "manga-auth-card p-4 sm:p-5 rounded-[2rem] border backdrop-blur-3xl shadow-2xl space-y-3 relative overflow-hidden transition-all",
+                                        "manga-auth-card p-4 sm:p-5 rounded-[2rem] border shadow-2xl space-y-3 relative overflow-hidden transition-all",
                                         activeStyles.borderClass,
                                         activeStyles.heroCardBg
                                     )}
@@ -1341,7 +1343,7 @@ export default function Welcome() {
                                                     whileTap={{ scale: 0.98 }}
                                                     onClick={() => handleSelectUser(u)}
                                                     className={cn(
-                                                        "manga-user-card p-2.5 sm:p-3 rounded-2xl border backdrop-blur-xl flex flex-col items-center justify-center text-center cursor-pointer transition-all duration-300 relative group overflow-hidden shadow-xs hover:shadow-lg",
+                                                        "manga-user-card p-2.5 sm:p-3 rounded-2xl border flex flex-col items-center justify-center text-center cursor-pointer transition-all duration-300 relative group overflow-hidden shadow-xs hover:shadow-lg",
                                                         activeStyles.borderClass,
                                                         isDark ? "bg-white/[0.04] hover:bg-white/[0.08]" : "bg-white/60 hover:bg-white/95"
                                                     )}
@@ -1412,7 +1414,7 @@ export default function Welcome() {
                                     exit={{ opacity: 0, scale: 0.96 }}
                                     transition={{ duration: 0.3 }}
                                     className={cn(
-                                        "manga-auth-card p-4 sm:p-5 rounded-[2rem] border backdrop-blur-3xl shadow-2xl space-y-3 relative overflow-hidden transition-all",
+                                        "manga-auth-card p-4 sm:p-5 rounded-[2rem] border shadow-2xl space-y-3 relative overflow-hidden transition-all",
                                         activeStyles.borderClass,
                                         activeStyles.heroCardBg
                                     )}
@@ -1552,7 +1554,7 @@ export default function Welcome() {
                                     exit={{ opacity: 0, scale: 0.96 }}
                                     transition={{ duration: 0.3 }}
                                     className={cn(
-                                        "manga-auth-card p-4 sm:p-5 rounded-[2rem] border backdrop-blur-3xl shadow-2xl space-y-3 relative overflow-hidden transition-all",
+                                        "manga-auth-card p-4 sm:p-5 rounded-[2rem] border shadow-2xl space-y-3 relative overflow-hidden transition-all",
                                         activeStyles.borderClass,
                                         activeStyles.heroCardBg
                                     )}
@@ -1717,7 +1719,7 @@ export default function Welcome() {
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
                             onClick={() => setShowLanModal(false)}
-                            className="absolute inset-0 bg-slate-950/60 backdrop-blur-md"
+                            className="absolute inset-0 bg-slate-950/60 "
                         />
                         <m.div
                             initial={{ scale: 0.95, opacity: 0, y: 20 }}

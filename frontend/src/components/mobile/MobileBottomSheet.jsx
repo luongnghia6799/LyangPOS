@@ -53,7 +53,7 @@ export default function MobileBottomSheet({
                         zIndexClass
                     )}
                 >
-                    {/* Pure-opacity scrim (no backdrop-blur = zero per-frame GPU repaints on mobile) */}
+                    {/* Pure-opacity scrim (no = zero per-frame GPU repaints on mobile) */}
                     <div
                         aria-hidden="true"
                         onClick={closeOnBackdrop ? onClose : undefined}

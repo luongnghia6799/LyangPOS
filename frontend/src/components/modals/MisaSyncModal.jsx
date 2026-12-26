@@ -483,7 +483,7 @@ export default function MisaSyncModal({ isOpen, onClose, onSyncSuccess }) {
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
                 onClick={onClose}
-                className="fixed inset-0 bg-slate-950/45 dark:bg-black/65 backdrop-blur-[3px] transform-gpu"
+                className="fixed inset-0 bg-slate-950/45 dark:bg-black/65 -[3px] transform-gpu"
             />
             <motion.div
                 initial={{ scale: 0.965, opacity: 0, y: 10 }}

@@ -1,4 +1,4 @@
-import {
+﻿import {
     LayoutDashboard,
     ShoppingCart,
     QrCode,
@@ -404,7 +404,7 @@ const ActivePillMascot = memo(({ isCollapsed }) => {
                             zIndex: 999999
                         }}
                         onClick={(e) => e.stopPropagation()}
-                        className="bg-zinc-950/95 dark:bg-[#1a1714]/95 text-white text-[11px] font-bold p-3 rounded-2xl shadow-2xl border border-white/20 dark:border-white/10 whitespace-nowrap backdrop-blur-xl flex flex-col gap-2 select-none animate-in fade-in zoom-in-95"
+                        className="bg-zinc-950/95 dark:bg-[#1a1714]/95 text-white text-[11px] font-bold p-3 rounded-2xl shadow-2xl border border-white/20 dark:border-white/10 whitespace-nowrap flex flex-col gap-2 select-none animate-in fade-in zoom-in-95"
                     >
                         <div className="flex items-center justify-between gap-4 text-emerald-400 font-black">
                             <span className="flex items-center gap-1.5">
@@ -901,7 +901,7 @@ const CollapsedTooltip = memo(({ label, active, liteTheme, anchorRef, isCollapse
                     ...(isLite ? { backgroundColor: liteTheme.surface, color: liteTheme.text, borderColor: liteTheme.border } : {})
                 }}
                 className={cn(
-                    "px-3.5 py-1.5 text-[11px] font-black rounded-2xl pointer-events-none whitespace-nowrap shadow-xl border uppercase tracking-[0.14em] backdrop-blur-xl flex items-center gap-1.5 animate-in fade-in duration-150 select-none",
+                    "px-3.5 py-1.5 text-[11px] font-black rounded-2xl pointer-events-none whitespace-nowrap shadow-xl border uppercase tracking-[0.14em] flex items-center gap-1.5 animate-in fade-in duration-150 select-none",
                     isLite
                         ? ""
                         : "bg-[#fbf9f4]/95 dark:bg-[#1c1916]/95 text-[#2d5016] dark:text-[#d4a574] border-[#8b6f47]/30 dark:border-white/15 shadow-[#8b6f47]/10 dark:shadow-black/60 ring-1 ring-black/5 dark:ring-white/5"
@@ -1041,14 +1041,12 @@ const NavItem = ({ icon: Icon, label, path, active, isCollapsed, onClick, liteTh
             hidden: {
                 opacity: 0,
                 x: -12,
-                y: -2,
-                filter: "blur(4px)"
+                y: -2
             },
             visible: {
                 opacity: 1,
                 x: 0,
                 y: 0,
-                filter: "blur(0px)",
                 transition: {
                     type: "spring",
                     stiffness: 450,
@@ -1059,7 +1057,6 @@ const NavItem = ({ icon: Icon, label, path, active, isCollapsed, onClick, liteTh
             exit: {
                 opacity: 0,
                 x: -10,
-                filter: "blur(3px)",
                 transition: {
                     duration: 0.12,
                     ease: "easeIn"
@@ -1290,14 +1287,12 @@ const NavGroup = memo(({ item, isActive, isCollapsed, liteTheme, customSidebarSt
                         hidden: {
                             opacity: 0,
                             x: -14,
-                            y: -2,
-                            filter: "blur(4px)"
+                            y: -2
                         },
                         visible: {
                             opacity: 1,
                             x: 0,
                             y: 0,
-                            filter: "blur(0px)",
                             transition: {
                                 type: "spring",
                                 stiffness: 450,
@@ -1308,7 +1303,6 @@ const NavGroup = memo(({ item, isActive, isCollapsed, liteTheme, customSidebarSt
                         exit: {
                             opacity: 0,
                             x: -10,
-                            filter: "blur(3px)",
                             transition: {
                                 duration: 0.12,
                                 ease: "easeIn"
@@ -1524,7 +1518,7 @@ const FloatingLiteMenu = ({ liteTheme, navigate, containerRef }) => {
                             exit={{ opacity: 0, scale: 0.95, y: menuPosition.positionAbove ? 10 : -10 }}
                             transition={{ duration: 0.15 }}
                             onPointerDown={(e) => e.stopPropagation()} // Stop dragging when interacting with menu
-                            className="fixed w-48 rounded-2xl shadow-2xl border p-2 backdrop-blur-md z-[10000] select-none"
+                            className="fixed w-48 rounded-2xl shadow-2xl border p-2 z-[10000] select-none"
                             style={{
                                 top: menuPosition.top,
                                 left: menuPosition.left,
@@ -2769,7 +2763,7 @@ export default function Layout({ children }) {
                             ? ""
                             : (isSidebarCollapsed
                                 ? "bg-transparent"
-                                : "bg-[#faf8f3]/88 dark:bg-[#0d140f]/88 backdrop-blur-2xl border-r border-[#2d5016]/15 dark:border-white/10 shadow-[8px_0_32px_rgba(45,80,22,0.12)] dark:shadow-[8px_0_32px_rgba(0,0,0,0.5)]")
+                                : "bg-[#faf8f3]/88 dark:bg-[#0d140f]/88 border-r border-[#2d5016]/15 dark:border-white/10 shadow-[8px_0_32px_rgba(45,80,22,0.12)] dark:shadow-[8px_0_32px_rgba(0,0,0,0.5)]")
                     )}
                 >
 
@@ -2938,7 +2932,7 @@ export default function Layout({ children }) {
                                     ? (customSidebarStyle.isLightText !== false
                                         ? "border-white/25 bg-white/10"
                                         : "border-black/15 bg-black/5")
-                                    : "border-white/65 dark:border-white/18 ring-1 ring-[#2d5016]/15 dark:ring-white/10 bg-white/60 dark:bg-slate-900/55 backdrop-blur-md shadow-[inset_0_1px_1px_rgba(255,255,255,0.75),0_6px_20px_rgba(45,80,22,0.10)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_6px_20px_rgba(0,0,0,0.36)]"
+                                    : "border-white/65 dark:border-white/18 ring-1 ring-[#2d5016]/15 dark:ring-white/10 bg-white/60 dark:bg-slate-900/55 shadow-[inset_0_1px_1px_rgba(255,255,255,0.75),0_6px_20px_rgba(45,80,22,0.10)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_6px_20px_rgba(0,0,0,0.36)]"
                             )}
                         >
                             {MENU_ITEMS.map((item) => (
@@ -2971,7 +2965,7 @@ export default function Layout({ children }) {
                     <div className={cn("w-full mb-3 shrink-0 flex justify-center relative z-20", isSidebarCollapsed ? "px-0" : "px-3")}>
                         <div
                             className={cn(
-                                "manga-sidebar-cluster backdrop-blur-md border border-white/20 dark:border-white/15 shadow-[inset_0_1px_1px_rgba(255,255,255,0.3),0_12px_32px_rgba(0,0,0,0.35),0_2px_8px_rgba(0,0,0,0.2)] text-white overflow-hidden",
+                                "manga-sidebar-cluster border border-white/20 dark:border-white/15 shadow-[inset_0_1px_1px_rgba(255,255,255,0.3),0_12px_32px_rgba(0,0,0,0.35),0_2px_8px_rgba(0,0,0,0.2)] text-white overflow-hidden",
                                 isSidebarCollapsed ? "w-[44px] rounded-[22px] p-1 flex flex-col items-center" : "w-full space-y-2 rounded-3xl p-2.5"
                             )}
                             style={hasCustomAccent ? {
@@ -3376,7 +3370,7 @@ export default function Layout({ children }) {
                                     whileHover={{ x: 6, scale: 1.02 }}
                                     whileTap={{ scale: 0.98 }}
                                     onClick={() => setIsSidebarHidden(false)}
-                                    className="group relative flex flex-col items-center gap-4 py-8 px-2.5 bg-[#faf8f3]/85 dark:bg-slate-950/60 backdrop-blur-xl text-primary rounded-r-3xl shadow-[8px_0_32px_rgba(0,0,0,0.08)] border border-primary/15 border-l-0 overflow-hidden transition-all duration-300 hover:border-primary/40"
+                                    className="group relative flex flex-col items-center gap-4 py-8 px-2.5 bg-[#faf8f3]/85 dark:bg-slate-950/60 text-primary rounded-r-3xl shadow-[8px_0_32px_rgba(0,0,0,0.08)] border border-primary/15 border-l-0 overflow-hidden transition-all duration-300 hover:border-primary/40"
                                 >
                                     {/* Hover reflection overlay */}
                                     <div className="absolute inset-0 bg-gradient-to-b from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
@@ -3456,7 +3450,7 @@ export default function Layout({ children }) {
                                     zIndex: 99999
                                 }}
                                 onClick={(e) => e.stopPropagation()}
-                                className="luxury-popover-surface w-[296px] p-3 rounded-2xl bg-[#fcfbf9]/95 dark:bg-[#0c1410]/95 backdrop-blur-2xl border-2 border-[var(--border-color)] shadow-[0_20px_50px_rgba(0,0,0,0.32)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.72)] flex flex-col gap-2.5 select-none text-slate-800 dark:text-slate-100"
+                                className="luxury-popover-surface w-[296px] p-3 rounded-2xl bg-[#fcfbf9]/95 dark:bg-[#0c1410]/95 border-2 border-[var(--border-color)] shadow-[0_20px_50px_rgba(0,0,0,0.32)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.72)] flex flex-col gap-2.5 select-none text-slate-800 dark:text-slate-100"
                             >
                                 {/* Header */}
                                 {(() => {

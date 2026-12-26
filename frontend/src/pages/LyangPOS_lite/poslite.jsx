@@ -1542,8 +1542,7 @@ const POSLite = () => {
           max-height: 460px;
           overflow-y: auto;
           background: rgba(251, 249, 244, 0.8);
-          backdrop-filter: blur(24px) saturate(180%);
-          -webkit-backdrop-filter: blur(24px) saturate(180%);
+
           border: 1px solid var(--lite-border);
           box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
           border-radius: 12px;
@@ -2510,7 +2509,7 @@ const POSLite = () => {
           <div className="fixed inset-0 z-[9998] flex justify-end no-print">
             {/* Backdrop */}
             <div 
-              className="absolute inset-0 bg-black/50 backdrop-blur-sm" 
+              className="absolute inset-0 bg-black/50 " 
               onClick={() => setIsHistoryDrawerOpen(false)}
             />
             {/* Drawer Body */}

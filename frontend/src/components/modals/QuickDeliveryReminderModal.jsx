@@ -60,8 +60,8 @@ export default function QuickDeliveryReminderModal({
           ? rawModalGlassStyle.backgroundColor
           : (isDarkDoc ? 'rgba(14, 22, 16, 0.88)' : 'rgba(255, 255, 255, 0.88)'),
         ...(rawModalGlassStyle.backgroundImage ? { backgroundImage: rawModalGlassStyle.backgroundImage } : {}),
-        backdropFilter: rawModalGlassStyle.backdropFilter || 'blur(20px)',
-        WebkitBackdropFilter: rawModalGlassStyle.WebkitBackdropFilter || 'blur(20px)',
+        backdropFilter: 'none',
+        WebkitBackdropFilter: 'none',
         transform: 'translateZ(0)',
         contain: 'strict',
       }
@@ -244,7 +244,7 @@ export default function QuickDeliveryReminderModal({
               exit={{ opacity: 0 }}
               transition={{ duration: 0.18 }}
               onClick={onClose}
-              className="fixed inset-0 bg-slate-950/45 dark:bg-black/65 backdrop-blur-[4px] transform-gpu"
+              className="fixed inset-0 bg-slate-950/45 dark:bg-black/65 -[4px] transform-gpu"
             />
 
             {/* Modal Dialog */}

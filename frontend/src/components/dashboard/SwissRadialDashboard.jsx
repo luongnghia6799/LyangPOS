@@ -522,8 +522,7 @@ export default function SwissRadialDashboard({
                 {/* Right Controls (uniform 32px height, unified border & radius) */}
                 <div className="flex flex-wrap items-center gap-2">
                     <div
-                        style={{ borderRadius: '4px' }}
-                        className="h-8 inline-flex items-stretch bg-[var(--swiss-surface-alt)] border border-[var(--swiss-rule-strong)] p-[2px]"
+                        className="h-8 inline-flex items-stretch rounded-full bg-[var(--swiss-surface-alt)] border border-[var(--swiss-rule-strong)] p-[2px]"
                     >
                         {[
                             { id: 'today', label: 'Hôm nay' },
@@ -534,9 +533,8 @@ export default function SwissRadialDashboard({
                                 key={r.id}
                                 type="button"
                                 onClick={() => onChangeTimeRange?.(r.id)}
-                                style={{ borderRadius: '2px' }}
                                 className={cn(
-                                    'h-full px-2.5 inline-flex items-center justify-center text-[10px] font-black uppercase tracking-[0.1em] leading-none cursor-pointer',
+                                    'h-full px-3 rounded-full inline-flex items-center justify-center text-[10px] font-black uppercase tracking-[0.1em] leading-none cursor-pointer',
                                     timeRange === r.id
                                         ? 'bg-[var(--swiss-deep)] text-white'
                                         : 'text-[var(--swiss-muted)]'
@@ -551,8 +549,7 @@ export default function SwissRadialDashboard({
                         type="button"
                         onClick={onToggleHideStats}
                         title={hideStats ? 'Hiện số liệu' : 'Ẩn số liệu'}
-                        style={{ borderRadius: '4px' }}
-                        className="w-8 h-8 inline-flex items-center justify-center bg-[var(--swiss-surface-alt)] border border-[var(--swiss-rule-strong)] text-[var(--swiss-ink)] cursor-pointer"
+                        className="w-8 h-8 rounded-full inline-flex items-center justify-center bg-[var(--swiss-surface-alt)] border border-[var(--swiss-rule-strong)] text-[var(--swiss-ink)] cursor-pointer"
                     >
                         {hideStats ? <EyeOff size={14} /> : <Eye size={14} />}
                     </button>
@@ -568,7 +565,7 @@ export default function SwissRadialDashboard({
                     {/* Block 01: FULL SOLID THEME-SYNCED HERO BLOCK */}
                     <div
                         onClick={() => navigate('/summary')}
-                        className="flex-1 min-h-0 p-4 sm:p-5 bg-[var(--swiss-deep)] text-white cursor-pointer flex flex-col justify-between border border-[var(--swiss-deep)]"
+                        className="flex-1 min-h-0 p-4 sm:p-5 rounded-[22px] bg-[var(--swiss-deep)] text-white cursor-pointer flex flex-col justify-between border border-[var(--swiss-deep)]"
                     >
                         <div className="flex items-center justify-between">
                             <span className="text-[11px] font-black uppercase tracking-[0.16em] text-[var(--swiss-accent-light)]">
@@ -602,7 +599,7 @@ export default function SwissRadialDashboard({
                     {/* Block 02: OPEN EDITORIAL DEBT LEDGER */}
                     <div
                         onClick={() => navigate('/partners')}
-                        className="flex-1 min-h-0 p-4 sm:p-5 bg-[var(--swiss-surface-alt)] border border-[var(--swiss-rule-strong)] cursor-pointer flex flex-col justify-between overflow-hidden"
+                        className="flex-1 min-h-0 p-4 sm:p-5 rounded-[22px] bg-[var(--swiss-surface-alt)] border border-[var(--swiss-rule-strong)] cursor-pointer flex flex-col justify-between overflow-hidden"
                     >
                         <div className="flex items-center justify-between pb-1.5 border-b border-[var(--swiss-rule-strong)]/50">
                             <span className="text-[11px] font-black uppercase tracking-[0.16em] text-[var(--swiss-muted)]">
@@ -658,7 +655,7 @@ export default function SwissRadialDashboard({
                     {/* Block 03: TONAL THEME-SYNCED PROFIT BLOCK */}
                     <div
                         onClick={() => navigate(isAdmin ? '/reports' : '/history')}
-                        className="flex-1 min-h-0 p-4 sm:p-5 bg-[var(--swiss-surface-mid)] border border-[var(--swiss-rule-strong)] cursor-pointer flex flex-col justify-between"
+                        className="flex-1 min-h-0 p-4 sm:p-5 rounded-[22px] bg-[var(--swiss-surface-mid)] border border-[var(--swiss-rule-strong)] cursor-pointer flex flex-col justify-between"
                     >
                         <div className="flex items-center justify-between">
                             <span className="text-[11px] font-black uppercase tracking-[0.16em] text-[var(--swiss-deep)] dark:text-[var(--swiss-accent-light)]">
@@ -688,7 +685,7 @@ export default function SwissRadialDashboard({
                     {/* Block 04: OPEN 3-COLUMN ARCHITECTURAL INVENTORY TELEMETRY */}
                     <div
                         onClick={() => navigate('/inventory')}
-                        className="flex-1 min-h-0 p-4 sm:p-5 bg-[var(--swiss-surface-alt)] border border-[var(--swiss-rule-strong)] cursor-pointer flex flex-col justify-between"
+                        className="flex-1 min-h-0 p-4 sm:p-5 rounded-[22px] bg-[var(--swiss-surface-alt)] border border-[var(--swiss-rule-strong)] cursor-pointer flex flex-col justify-between"
                     >
                         <div className="flex items-center justify-between pb-1.5 border-b border-[var(--swiss-rule-strong)]/50">
                             <span className="text-[11px] font-black uppercase tracking-[0.16em] text-[var(--swiss-muted)]">
@@ -769,7 +766,7 @@ export default function SwissRadialDashboard({
                                     type="button"
                                     onClick={() => navigate(item.path)}
                                     className={cn(
-                                        'px-3.5 py-2 flex items-center justify-between gap-2 cursor-pointer text-left border min-h-0',
+                                        'px-4 py-2 rounded-2xl flex items-center justify-between gap-2 cursor-pointer text-left border min-h-0',
                                         item.primary
                                             ? 'bg-[var(--swiss-deep)] border-[var(--swiss-deep)] text-white'
                                             : 'bg-[var(--swiss-surface-alt)] border-[var(--swiss-rule-strong)]/70 text-[var(--swiss-ink)]'

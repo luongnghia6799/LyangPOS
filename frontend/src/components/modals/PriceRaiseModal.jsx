@@ -89,7 +89,7 @@ export default function PriceRaiseModal({
     return (
         <Portal>
             <AnimatePresence>
-                <div className="fixed inset-0 z-[500000] flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-md overflow-y-auto">
+                <div className="fixed inset-0 z-[500000] flex items-center justify-center p-4 bg-slate-950/75 overflow-y-auto">
                     <m.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}

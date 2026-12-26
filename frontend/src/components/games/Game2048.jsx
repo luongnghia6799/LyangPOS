@@ -478,7 +478,7 @@ export default function Game2048({ soundEnabled = true }) {
                                 initial={{ opacity: 0, scale: 0.94 }}
                                 animate={{ opacity: 1, scale: 1 }}
                                 exit={{ opacity: 0, scale: 0.96 }}
-                                className="absolute inset-0 rounded-3xl bg-white/85 dark:bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center gap-4 z-20"
+                                className="absolute inset-0 rounded-3xl bg-white/85 dark:bg-slate-950/85 flex flex-col items-center justify-center p-6 text-center gap-4 z-20"
                             >
                                 <div className={`w-20 h-20 rounded-3xl border flex items-center justify-center font-black text-2xl ${milestoneBanner.tier.cls}`}>
                                     {milestoneBanner.val}
@@ -512,7 +512,7 @@ export default function Game2048({ soundEnabled = true }) {
                                 initial={{ opacity: 0, scale: 0.96 }}
                                 animate={{ opacity: 1, scale: 1 }}
                                 exit={{ opacity: 0 }}
-                                className="absolute inset-0 rounded-3xl bg-white/88 dark:bg-slate-950/88 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center gap-4 z-20"
+                                className="absolute inset-0 rounded-3xl bg-white/88 dark:bg-slate-950/88 flex flex-col items-center justify-center p-6 text-center gap-4 z-20"
                             >
                                 <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-rose-500 to-amber-500 text-white flex items-center justify-center shadow-lg">
                                     <Sparkles size={28} />

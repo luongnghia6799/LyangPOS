@@ -695,7 +695,7 @@ export default function InventoryTrendModal({
             <AnimatePresence>
                 {isOpen && (
                     <div className={cn(
-                        'fixed inset-0 z-[100] flex items-center justify-center bg-black/55 backdrop-blur-md transition-all',
+                        'fixed inset-0 z-[100] flex items-center justify-center bg-black/55 transition-all',
                         isMaximized ? 'p-2' : 'p-4'
                     )}>
                         <m.div
@@ -713,8 +713,8 @@ export default function InventoryTrendModal({
                             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                             style={isGlassTheme ? {
                                 ...glassStyle,
-                                backdropFilter: glassStyle.backdropFilter || 'blur(24px)',
-                                WebkitBackdropFilter: glassStyle.WebkitBackdropFilter || 'blur(24px)',
+                                backdropFilter: 'none',
+                                WebkitBackdropFilter: 'none',
                             } : undefined}
                             className={cn(
                                 'text-slate-900 dark:text-white flex flex-col relative z-20 border overflow-hidden transition-all duration-200',

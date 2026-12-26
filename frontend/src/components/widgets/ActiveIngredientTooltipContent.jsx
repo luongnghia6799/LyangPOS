@@ -554,14 +554,12 @@ export default function ActiveIngredientTooltip({ activeIngredient, children, cl
         hidden: {
             opacity: 0,
             scale: 0.92,
-            y: coords.placement === 'top' ? 6 : -6,
-            filter: "blur(4px)"
+            y: coords.placement === 'top' ? 6 : -6
         },
         visible: {
             opacity: 1,
             scale: 1,
             y: 0,
-            filter: "blur(0px)",
             transition: {
                 type: "spring",
                 stiffness: 400,
@@ -573,7 +571,6 @@ export default function ActiveIngredientTooltip({ activeIngredient, children, cl
             opacity: 0,
             scale: 0.94,
             y: coords.placement === 'top' ? 4 : -4,
-            filter: "blur(2px)",
             transition: {
                 duration: 0.12,
                 ease: "easeIn"
@@ -613,7 +610,7 @@ export default function ActiveIngredientTooltip({ activeIngredient, children, cl
                                 left: `${coords.left}px`,
                                 zIndex: 999999
                             }}
-                            className="no-print print:hidden print-hidden bg-[#faf8f3]/95 dark:bg-[#151c14]/95 backdrop-blur-xl border border-[#2d5016]/20 dark:border-emerald-500/25 rounded-2xl p-2.5 shadow-[0_12px_30px_-5px_rgba(45,80,22,0.2)] dark:shadow-[0_12px_30px_-5px_rgba(0,0,0,0.8)] pointer-events-auto"
+                            className="no-print print:hidden print-hidden bg-[#faf8f3]/95 dark:bg-[#151c14]/95 border border-[#2d5016]/20 dark:border-emerald-500/25 rounded-2xl p-2.5 shadow-[0_12px_30px_-5px_rgba(45,80,22,0.2)] dark:shadow-[0_12px_30px_-5px_rgba(0,0,0,0.8)] pointer-events-auto"
                         >
                             <ActiveIngredientTooltipBody activeIngredient={activeIngredient} />
                             {coords.placement === 'top' ? (

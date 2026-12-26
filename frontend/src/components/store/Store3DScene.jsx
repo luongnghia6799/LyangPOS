@@ -597,7 +597,7 @@ const ProductItem3D = memo(function ProductItem3D({
 
             {hovered && showLabels && (
                 <Html position={[0, size[1] * 0.85 + 0.22, 0]} center distanceFactor={16} zIndexRange={[100, 50]}>
-                    <div className="pointer-events-none select-none px-3 py-1.5 rounded-2xl bg-card/95 text-foreground border border-border shadow-xl whitespace-nowrap backdrop-blur-xl">
+                    <div className="pointer-events-none select-none px-3 py-1.5 rounded-2xl bg-card/95 text-foreground border border-border shadow-xl whitespace-nowrap ">
                         <div className="text-[11px] font-black text-foreground leading-tight">{product.name}</div>
                         <div className="text-[9.5px] font-bold text-primary mt-0.5 flex items-center gap-1.5">
                             <span className="inline-flex items-center gap-1">
@@ -1100,7 +1100,7 @@ const FixtureMesh3D = memo(function FixtureMesh3D({
                         </div>
 
                         {hovered && showLabels && assignedCount > 0 && (
-                            <div className="px-3 py-2 rounded-xl bg-card/95 border border-border text-foreground shadow-xl min-w-[170px] max-w-[240px] backdrop-blur-xl">
+                            <div className="px-3 py-2 rounded-xl bg-card/95 border border-border text-foreground shadow-xl min-w-[170px] max-w-[240px] ">
                                 <div className="space-y-1">
                                     {assignedProducts.slice(0, 6).map((p) => (
                                         <div key={p.id} className="text-[10px] font-bold text-foreground flex items-center justify-between gap-2 truncate">
@@ -1306,7 +1306,7 @@ export default function Store3DScene({
         >
             {/* 3D Camera Presets & Pan/Orbit Toggle Overlay (hidden while right stocking drawer is open) */}
             {!focusedFixture && (
-            <div className="absolute top-3 right-3 z-20 flex items-center gap-1 bg-card/85 backdrop-blur-xl p-1 rounded-2xl border border-border shadow-sm">
+            <div className="absolute top-3 right-3 z-20 flex items-center gap-1 bg-card/85 p-1 rounded-2xl border border-border shadow-sm">
                 {/* Orbit vs Pan Mode Switcher */}
                 <button
                     type="button"
@@ -1378,7 +1378,7 @@ export default function Store3DScene({
 
             {/* Subtle 3D Navigation Hint Pill */}
             {!focusedFixture && (
-                <div className="absolute bottom-3 left-3 z-20 hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-card/80 backdrop-blur-md border border-border/70 text-[10.5px] font-semibold text-muted-foreground shadow-xs pointer-events-none select-none">
+                <div className="absolute bottom-3 left-3 z-20 hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-card/80 border border-border/70 text-[10.5px] font-semibold text-muted-foreground shadow-xs pointer-events-none select-none">
                     <span>{effectivePanMode ? 'Chuột trái: Kéo map' : 'Chuột trái: Xoay'}</span>
                     <span className="opacity-40">·</span>
                     <span>{effectivePanMode ? 'Chuột phải: Xoay' : 'Chuột phải / Giữ Space: Kéo map'}</span>
@@ -1391,7 +1391,7 @@ export default function Store3DScene({
 
             {/* Live hovered product status pill */}
             {hoveredProductInfo && !focusedFixture && (
-                <div className="absolute top-14 right-3 z-20 px-3.5 py-2 rounded-2xl bg-card/92 text-foreground border border-border shadow-lg backdrop-blur-xl pointer-events-none">
+                <div className="absolute top-14 right-3 z-20 px-3.5 py-2 rounded-2xl bg-card/92 text-foreground border border-border shadow-lg pointer-events-none">
                     <p className="text-xs font-black text-foreground leading-snug">{hoveredProductInfo.product.name}</p>
                     <div className="text-[10px] font-bold text-primary mt-1 flex items-center gap-2">
                         <span className="inline-flex items-center gap-1">

@@ -373,7 +373,7 @@ const LoadingOverlay = ({
                                 exit={{ scale: 0.94, opacity: 0, y: -6 }}
                                 transition={{ duration: 0.18, ease: "easeOut" }}
                                 onClick={(e) => e.stopPropagation()}
-                                className="relative px-5 py-3.5 bg-white/95 dark:bg-[#101712]/95 rounded-2xl border border-emerald-900/15 dark:border-emerald-500/20 shadow-2xl shadow-black/25 flex items-center gap-3.5 max-w-sm mx-4 backdrop-blur-md"
+                                className="relative px-5 py-3.5 bg-white/95 dark:bg-[#101712]/95 rounded-2xl border border-emerald-900/15 dark:border-emerald-500/20 shadow-2xl shadow-black/25 flex items-center gap-3.5 max-w-sm mx-4 "
                             >
                                 <div className="relative w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 flex items-center justify-center border border-emerald-900/10 dark:border-white/5 shrink-0">
                                     <img src={logo} alt="LyangPOS" className="w-5 h-5 object-contain" />
@@ -440,7 +440,7 @@ const LoadingOverlay = ({
                                     <button
                                         type="button"
                                         onClick={onDismiss}
-                                        className="absolute top-6 right-6 z-20 p-2 rounded-full bg-white/40 dark:bg-black/40 backdrop-blur-md text-gray-700 dark:text-white border border-white/20 hover:scale-105 transition-all cursor-pointer"
+                                        className="absolute top-6 right-6 z-20 p-2 rounded-full bg-white/40 dark:bg-black/40 text-gray-700 dark:text-white border border-white/20 hover:scale-105 transition-all cursor-pointer"
                                         title="Đóng xem thử"
                                     >
                                         <X size={18} />
@@ -464,7 +464,7 @@ const LoadingOverlay = ({
                                                 rotate: [0, 2, -2, 0]
                                             }}
                                             transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-                                            className="relative z-10 w-32 h-32 md:w-40 md:h-40 flex items-center justify-center p-4 bg-white/40 dark:bg-white/5 backdrop-blur-2xl rounded-[2.5rem] shadow-2xl border border-white/20"
+                                            className="relative z-10 w-32 h-32 md:w-40 md:h-40 flex items-center justify-center p-4 bg-white/40 dark:bg-white/5 rounded-[2.5rem] shadow-2xl border border-white/20"
                                         >
                                             <img 
                                                 src={logo} 
@@ -517,7 +517,7 @@ const LoadingOverlay = ({
                                         </div>
 
                                         <m.div 
-                                            className="px-6 py-3 bg-white/30 dark:bg-white/5 backdrop-blur-md rounded-2xl border border-white/20 shadow-xl inline-flex items-center gap-3"
+                                            className="px-6 py-3 bg-white/30 dark:bg-white/5 rounded-2xl border border-white/20 shadow-xl inline-flex items-center gap-3"
                                             animate={{ scale: [1, 1.02, 1] }}
                                             transition={{ duration: 2, repeat: Infinity }}
                                         >
@@ -546,7 +546,7 @@ const LoadingOverlay = ({
                                     </div>
 
                                     {/* Modern Progress Line */}
-                                    <div className="mt-12 w-64 md:w-80 h-1.5 bg-gray-200/50 dark:bg-white/10 rounded-full overflow-hidden backdrop-blur-sm">
+                                    <div className="mt-12 w-64 md:w-80 h-1.5 bg-gray-200/50 dark:bg-white/10 rounded-full overflow-hidden ">
                                         <m.div
                                             className="h-full bg-gradient-to-r from-[#2d5016] via-[#f4c430] to-[#4a7c59]"
                                             animate={{

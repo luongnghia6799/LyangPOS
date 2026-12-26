@@ -24,7 +24,7 @@ export default function MasterDataHub({ products = [], onUpdate, onToast, onOpen
     return (
         <div className="space-y-6">
             {/* SUB-TAB NAVIGATOR */}
-            <div className="bg-stone-200/50 dark:bg-[#142018]/60 backdrop-blur-xl p-1.5 rounded-2xl flex flex-wrap items-center justify-between gap-2 shadow-xs">
+            <div className="bg-stone-200/50 dark:bg-[#142018]/60 p-1.5 rounded-2xl flex flex-wrap items-center justify-between gap-2 shadow-xs">
                 <div className="flex items-center gap-1 flex-wrap">
                     {CATALOG_TABS.map(tab => {
                         const Icon = tab.icon;

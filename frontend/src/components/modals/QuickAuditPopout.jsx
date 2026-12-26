@@ -208,8 +208,8 @@ const QuickAuditPopout = ({
         exit="exit"
         style={isGlassTheme ? {
           ...glassStyle,
-          backdropFilter: glassStyle.backdropFilter || "blur(20px)",
-          WebkitBackdropFilter: glassStyle.WebkitBackdropFilter || "blur(20px)",
+          backdropFilter: 'none',
+          WebkitBackdropFilter: 'none',
         } : undefined}
         className={cn(
           "manga-audit-popout w-72 flex flex-col relative z-10 overflow-hidden",

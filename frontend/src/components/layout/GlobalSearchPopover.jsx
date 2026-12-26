@@ -342,8 +342,8 @@ export default function GlobalSearchPopover({ isOpen, onClose, navigate, onOpenO
             backgroundColor: rawGlassStyle.backdropFilter
                 ? rawGlassStyle.backgroundColor
                 : (isDarkDoc ? 'rgba(14, 20, 17, 0.92)' : 'rgba(255, 255, 255, 0.92)'),
-            backdropFilter: rawGlassStyle.backdropFilter || 'blur(22px)',
-            WebkitBackdropFilter: rawGlassStyle.WebkitBackdropFilter || 'blur(22px)',
+            backdropFilter: 'none',
+            WebkitBackdropFilter: 'none',
         }
         : {};
 
@@ -1204,7 +1204,7 @@ export default function GlobalSearchPopover({ isOpen, onClose, navigate, onOpenO
                             exit={{ opacity: 0, transition: { duration: 0.2, ease: [0.4, 0, 1, 1] } }}
                             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
                             onClick={() => onClose?.()}
-                            className="fixed inset-0 bg-slate-950/30 dark:bg-black/55 backdrop-blur-[2px] transform-gpu"
+                            className="fixed inset-0 bg-slate-950/30 dark:bg-black/55 -[2px] transform-gpu"
                             style={{ willChange: 'opacity' }}
                         />
 

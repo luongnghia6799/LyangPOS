@@ -1326,7 +1326,7 @@ export default function Reports() {
             <Portal>
                 <AnimatePresence>
                     {showClosing && (
-                        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 overflow-y-auto bg-slate-900/40 backdrop-blur-sm">
+                        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 overflow-y-auto bg-slate-900/40 ">
                             <m.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0" onClick={() => setShowClosing(false)} />
                             <m.div
                                 initial={{ opacity: 0, scale: 0.94, y: 12 }}
@@ -1386,7 +1386,7 @@ export default function Reports() {
             <Portal>
                 <AnimatePresence>
                     {showItemOrders && (
-                        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+                        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-slate-900/40 ">
                             <m.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0" onClick={() => setShowItemOrders(false)} />
                             <m.div
                                 initial={{ opacity: 0, scale: 0.94, y: 12 }}

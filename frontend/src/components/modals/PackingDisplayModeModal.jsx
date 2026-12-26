@@ -50,12 +50,12 @@ const PackingDisplayModeModal = React.memo(function PackingDisplayModeModal({
 
   return (
     <Portal>
-      <div className="fixed inset-0 z-[300000] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+      <div className="fixed inset-0 z-[300000] flex items-center justify-center bg-slate-900/60 p-4 animate-in fade-in duration-200">
         <m.div
           initial={{ scale: 0.9, opacity: 0, y: 20 }}
           animate={{ scale: 1, opacity: 1, y: 0 }}
           exit={{ scale: 0.9, opacity: 0, y: 20 }}
-          className="bg-white dark:bg-slate-900 backdrop-blur-2xl w-full max-w-sm rounded-[2rem] border border-white dark:border-white/10 overflow-hidden relative p-6 space-y-4"
+          className="bg-white dark:bg-slate-900 w-full max-w-sm rounded-[2rem] border border-white dark:border-white/10 overflow-hidden relative p-6 space-y-4"
         >
           <div className="flex justify-between items-start">
             <div className="flex items-center gap-2 text-primary dark:text-[#d4a574]">

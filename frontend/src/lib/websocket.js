@@ -106,6 +106,12 @@ class WebSocketService {
       }
     }
 
+    if (data.type === 'BANK_BALANCE_NOTIFY') {
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('pos_bank_notify', { detail: data.payload || data }));
+      }
+    }
+
     // 2. Notify all registered custom listeners (e.g., POS terminal cart mirror, notifications)
     this.notifyListeners(data);
   }

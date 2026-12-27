@@ -9,9 +9,14 @@ import {
     Info, User, Plus, Edit2, Activity, Filter, RotateCcw,
     ArrowUpRight, ArrowDownLeft, Wallet, FileSpreadsheet,
     SlidersHorizontal, X, CalendarRange, CalendarDays,
-    BarChart3, TrendingUp, Clock, Camera, List, FileText
+    BarChart3, TrendingUp, Clock, Camera, List, FileText, QrCode
 } from 'lucide-react';
 import { cn, formatNumber, formatDebt, formatDate } from '../../lib/utils';
+import {
+    getIncludeBankQrPreference,
+    setIncludeBankQrPreference,
+    hasConfiguredBankInfo,
+} from '../../lib/vietqr';
 import LoadingOverlay from '../../components/layout/LoadingOverlay';
 import Toast from '../../components/widgets/Toast';
 import PrintTemplate from '../../components/panels/PrintTemplate';
@@ -150,6 +155,7 @@ export default function PartnerProfile() {
     const [exportingPdf, setExportingPdf] = useState(false);
     const [showPdfMenu, setShowPdfMenu] = useState(false);
     const pdfMenuRef = useRef(null);
+    const [includeBankQr, setIncludeBankQr] = useState(() => getIncludeBankQrPreference());
     const [toast, setToast] = useState(null);
     const [searching, setSearching] = useState(false);
     const [printTemplate, setPrintTemplate] = useState(null);
@@ -299,6 +305,14 @@ export default function PartnerProfile() {
         return () => document.removeEventListener('mousedown', onOutside);
     }, [showCopyImgMenu, showPdfMenu]);
 
+    const handleToggleBankQr = () => {
+        setIncludeBankQr((prev) => {
+            const next = !prev;
+            setIncludeBankQrPreference(next);
+            return next;
+        });
+    };
+
     const handleExportPdf = async (includeDetails) => {
         if (!selectedPartner || exportingPdf) return;
         setShowPdfMenu(false);
@@ -312,6 +326,8 @@ export default function PartnerProfile() {
                 currentBalance: stats.current_balance,
                 filterLabel: activeFilterSummary,
                 includeDetails,
+                includeBankQr,
+                bankSettings: printSettings,
             });
             const modeLabel = includeDetails ? 'kèm chi tiết hàng hóa' : 'chỉ nội dung chính';
             setToast({ message: `Đã xuất file PDF sổ giao dịch (${modeLabel})!`, type: 'success' });
@@ -336,6 +352,8 @@ export default function PartnerProfile() {
                 currentBalance: stats.current_balance,
                 filterLabel: activeFilterSummary,
                 includeDetails,
+                includeBankQr,
+                bankSettings: printSettings,
             });
             const modeLabel = includeDetails ? 'kèm chi tiết hàng hóa' : 'chỉ nội dung chính';
             setToast({
@@ -722,7 +740,7 @@ export default function PartnerProfile() {
                                             )}
                                             title="Copy ảnh sổ chi tiết giao dịch gửi khách"
                                         >
-                                            <Camera size={13} className={copyingImage ? "animate-pulse" : ""} />
+                                            <Camera size={13} className={copyingImage ? "" : ""} />
                                             <span className="hidden sm:inline">{copyingImage ? 'Đang chụp...' : 'Copy ảnh'}</span>
                                             <ChevronDown size={11} className={cn("transition-transform", showCopyImgMenu && "rotate-180")} />
                                         </button>
@@ -773,6 +791,35 @@ export default function PartnerProfile() {
                                                             </p>
                                                         </div>
                                                     </button>
+                                                    {selectedPartner?.type !== 'Supplier' && (
+                                                        <div className="mt-1 pt-1 border-t border-border/60">
+                                                            <button
+                                                                type="button"
+                                                                onClick={handleToggleBankQr}
+                                                                className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl hover:bg-primary/10 text-left transition-colors"
+                                                            >
+                                                                <div className="flex items-center gap-2 min-w-0">
+                                                                    <QrCode size={14} className={cn("shrink-0", includeBankQr ? "text-emerald-600 dark:text-emerald-400" : "text-slate-400")} />
+                                                                    <div className="min-w-0">
+                                                                        <p className="text-[11px] font-bold text-slate-800 dark:text-slate-100 truncate">
+                                                                            Kèm STK & mã QR
+                                                                        </p>
+                                                                        <p className="text-[9.5px] font-medium text-slate-400 truncate">
+                                                                            {hasConfiguredBankInfo(printSettings)
+                                                                                ? `${printSettings.shop_bank || 'NH'} • ${printSettings.shop_bank_account}`
+                                                                                : 'Chưa cài STK ở Cài đặt'}
+                                                                        </p>
+                                                                    </div>
+                                                                </div>
+                                                                <span className={cn(
+                                                                    "w-8 h-4.5 rounded-full p-0.5 transition-colors shrink-0 flex items-center",
+                                                                    includeBankQr ? "bg-emerald-500 justify-end" : "bg-slate-300 dark:bg-white/20 justify-start"
+                                                                )}>
+                                                                    <span className="w-3.5 h-3.5 rounded-full bg-white shadow-xs" />
+                                                                </span>
+                                                            </button>
+                                                        </div>
+                                                    )}
                                                 </m.div>
                                             )}
                                         </AnimatePresence>
@@ -790,7 +837,7 @@ export default function PartnerProfile() {
                                             )}
                                             title="Xuất file PDF sổ chi tiết giao dịch"
                                         >
-                                            <FileText size={13} className={exportingPdf ? "animate-pulse" : ""} />
+                                            <FileText size={13} className={exportingPdf ? "" : ""} />
                                             <span className="hidden sm:inline">{exportingPdf ? 'Đang xuất...' : 'Xuất PDF'}</span>
                                             <ChevronDown size={11} className={cn("transition-transform", showPdfMenu && "rotate-180")} />
                                         </button>
@@ -841,6 +888,35 @@ export default function PartnerProfile() {
                                                             </p>
                                                         </div>
                                                     </button>
+                                                    {selectedPartner?.type !== 'Supplier' && (
+                                                        <div className="mt-1 pt-1 border-t border-border/60">
+                                                            <button
+                                                                type="button"
+                                                                onClick={handleToggleBankQr}
+                                                                className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl hover:bg-primary/10 text-left transition-colors"
+                                                            >
+                                                                <div className="flex items-center gap-2 min-w-0">
+                                                                    <QrCode size={14} className={cn("shrink-0", includeBankQr ? "text-emerald-600 dark:text-emerald-400" : "text-slate-400")} />
+                                                                    <div className="min-w-0">
+                                                                        <p className="text-[11px] font-bold text-slate-800 dark:text-slate-100 truncate">
+                                                                            Kèm STK & mã QR
+                                                                        </p>
+                                                                        <p className="text-[9.5px] font-medium text-slate-400 truncate">
+                                                                            {hasConfiguredBankInfo(printSettings)
+                                                                                ? `${printSettings.shop_bank || 'NH'} • ${printSettings.shop_bank_account}`
+                                                                                : 'Chưa cài STK ở Cài đặt'}
+                                                                        </p>
+                                                                    </div>
+                                                                </div>
+                                                                <span className={cn(
+                                                                    "w-8 h-4.5 rounded-full p-0.5 transition-colors shrink-0 flex items-center",
+                                                                    includeBankQr ? "bg-emerald-500 justify-end" : "bg-slate-300 dark:bg-white/20 justify-start"
+                                                                )}>
+                                                                    <span className="w-3.5 h-3.5 rounded-full bg-white shadow-xs" />
+                                                                </span>
+                                                            </button>
+                                                        </div>
+                                                    )}
                                                 </m.div>
                                             )}
                                         </AnimatePresence>
@@ -1279,7 +1355,7 @@ export default function PartnerProfile() {
                                     <tbody className="divide-y divide-border/60">
                                         {loadingDetails && ledger.length === 0 ? (
                                             <tr>
-                                                <td colSpan="7" className="p-12 text-center text-slate-400 font-bold animate-pulse text-xs">
+                                                <td colSpan="7" className="p-12 text-center text-slate-400 font-bold text-xs">
                                                     Đang tải lịch sử giao dịch...
                                                 </td>
                                             </tr>

@@ -394,6 +394,27 @@ async fn main() -> anyhow::Result<()> {
             "/api/bank-transactions/:id",
             axum::routing::delete(routes::bank::delete_bank_transaction),
         )
+        // Bank Balance Notification (Android LyangNotify Webhook & Pairing)
+        .route(
+            "/api/bank-notify/config",
+            get(routes::bank_notify::get_bank_notify_config),
+        )
+        .route(
+            "/api/bank-notify/regenerate-secret",
+            post(routes::bank_notify::regenerate_bank_notify_secret),
+        )
+        .route(
+            "/api/bank-notify/logs",
+            get(routes::bank_notify::get_bank_notify_logs),
+        )
+        .route(
+            "/api/bank-notify/webhook",
+            post(routes::bank_notify::receive_bank_webhook),
+        )
+        .route(
+            "/api/bank-notify/test",
+            post(routes::bank_notify::trigger_test_bank_notify),
+        )
         // MISA AMIS Integration
         .route(
             "/api/misa/config",

@@ -2,6 +2,7 @@ import { formatNumber, formatDebt } from './utils';
 import { openZaloDesktop } from './copyOrderImage';
 import { getAppPaletteById } from '../utils/appPalettes';
 import { colorToRgba } from '../utils/chartTheme';
+import { prepareBankQrExportData, drawBankQrPaymentCard } from './vietqr';
 
 function getActiveAppFont() {
     try {
@@ -281,6 +282,8 @@ export async function renderPartnerLedgerCanvas({
     currentBalance = 0,
     filterLabel = 'Toàn bộ lịch sử',
     includeDetails = false,
+    includeBankQr = null,
+    bankSettings = null,
 }) {
     if (!partner) throw new Error('Chưa chọn đối tác');
 
@@ -452,6 +455,24 @@ export async function renderPartnerLedgerCanvas({
         });
         breakPoints.push(calcY);
         calcY += GRAND_TOTAL_H;
+    }
+
+    const isSupplier = String(partner.type || '').toLowerCase() === 'supplier';
+    const closingBalForQr = Math.max(0, Number(summary.closingBalance ?? currentBalance ?? 0));
+    const qrData = !isSupplier
+        ? await prepareBankQrExportData({
+            includeBankQr,
+            bankSettings,
+            amount: closingBalForQr,
+            transferNote: `TT CONG NO ${partner.name || ''}`,
+        })
+        : null;
+    const BANK_QR_H = qrData ? 132 : 0;
+
+    if (BANK_QR_H > 0) {
+        calcY += 14;
+        breakPoints.push(calcY - 7);
+        calcY += BANK_QR_H;
     }
 
     const TOTAL_H = calcY + FOOTER_NOTE_H + PAD;
@@ -1028,6 +1049,23 @@ export async function renderPartnerLedgerCanvas({
         drawGlassCardBorder(ctx, PAD, y, INNER_W, TABLE_H, 15, theme);
 
         y += TABLE_H;
+    }
+
+    // 5.5 Optional Bank STK & VietQR Payment Card (right-corner QR for instant Zalo transfer)
+    if (BANK_QR_H > 0 && qrData) {
+        y += 14;
+        drawBankQrPaymentCard(ctx, {
+            x: PAD,
+            y,
+            w: INNER_W,
+            h: BANK_QR_H,
+            theme,
+            fontFamily,
+            qrData,
+            drawCardSurface: drawGlassCardSurface,
+            drawCardBorder: drawGlassCardBorder,
+        });
+        y += BANK_QR_H;
     }
 
     // 6. Bottom Subtle Footer Note

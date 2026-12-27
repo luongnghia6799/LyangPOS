@@ -1,6 +1,7 @@
 import { formatCurrency, formatDate, formatNumber, normalizeUOM } from './utils';
 import { getAppPaletteById } from '../utils/appPalettes';
 import { colorToRgba } from '../utils/chartTheme';
+import { prepareBankQrExportData, drawBankQrPaymentCard } from './vietqr';
 
 /**
  * Launch or bring Zalo Desktop to the foreground (uses Tauri Rust command `open_zalo`).
@@ -311,10 +312,13 @@ function drawUserIcon(ctx, x, cy, color = '#2d5016') {
 }
 
 /**
- * Render a pixel-perfect, customer-safe PNG of a Sale or Purchase order directly on HiDPI Canvas 2D
- * with Botanical Frosted Glass aesthetic (no edge/top stripes).
+ * Render a pixel-perfect, customer-safe HiDPI Canvas 2D of a Sale or Purchase order
+ * with Botanical Frosted Glass aesthetic and optional Bank STK + VietQR payment card.
  */
-export async function copyOrderImageToClipboard(order, { partner = null, orderType = null } = {}) {
+export async function renderOrderCanvas(
+    order,
+    { partner = null, orderType = null, includeBankQr = null, bankSettings = null } = {}
+) {
     if (!order) throw new Error('Không có dữ liệu hóa đơn');
 
     if (document.fonts && document.fonts.ready) {
@@ -362,6 +366,18 @@ export async function copyOrderImageToClipboard(order, { partner = null, orderTy
         order.payment_method === 'Debt' && (Number(order.amount_paid) || 0) > 0;
     const amountPaid = Number(order.amount_paid) || 0;
     const remainingDebt = Math.max(0, (Number(order.total_amount) || 0) - amountPaid);
+
+    // Prepare optional Bank STK + VietQR payment card for Sale invoices
+    const qrTransferAmount = hasPartialDebt ? remainingDebt : (Number(order.total_amount) || 0);
+    const qrData = !isPurchase
+        ? await prepareBankQrExportData({
+            includeBankQr,
+            bankSettings,
+            amount: qrTransferAmount,
+            transferNote: `TT HD ${order.display_id || order.id}`,
+        })
+        : null;
+    const BANK_QR_H = qrData ? 132 : 0;
 
     // Layout metrics
     const W = 780;
@@ -432,6 +448,7 @@ export async function copyOrderImageToClipboard(order, { partner = null, orderTy
         (NOTE_H > 0 ? 12 + NOTE_H : 0) +
         14 +
         SUMMARY_H +
+        (BANK_QR_H > 0 ? 12 + BANK_QR_H : 0) +
         12 +
         FOOTER_H +
         14;
@@ -800,8 +817,26 @@ export async function copyOrderImageToClipboard(order, { partner = null, orderTy
 
     drawGlassCardBorder(ctx, PAD, curY, INNER_W, SUMMARY_H, 18, theme, { elevated: true });
 
+    // 6.5 Optional Bank STK & VietQR Payment Card (bottom-right QR for instant Zalo transfer)
+    curY += SUMMARY_H;
+    if (BANK_QR_H > 0 && qrData) {
+        curY += 12;
+        drawBankQrPaymentCard(ctx, {
+            x: PAD,
+            y: curY,
+            w: INNER_W,
+            h: BANK_QR_H,
+            theme,
+            fontFamily,
+            qrData,
+            drawCardSurface: drawGlassCardSurface,
+            drawCardBorder: drawGlassCardBorder,
+        });
+        curY += BANK_QR_H;
+    }
+
     // 7. Subtle bottom footer
-    curY += SUMMARY_H + 12;
+    curY += 12;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = theme.textMuted;
@@ -812,7 +847,20 @@ export async function copyOrderImageToClipboard(order, { partner = null, orderTy
         curY + FOOTER_H / 2
     );
 
-    // Export PNG Blob & copy to clipboard
+    canvas._pdfMeta = {
+        scale: SCALE,
+        bg: theme.bgBase,
+    };
+    return canvas;
+}
+
+/**
+ * Copy a pixel-perfect PNG of a Sale or Purchase order to clipboard (and open Zalo Desktop),
+ * or download PNG as fallback.
+ */
+export async function copyOrderImageToClipboard(order, options = {}) {
+    const canvas = await renderOrderCanvas(order, options);
+
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
     if (!blob) throw new Error('Không tạo được ảnh PNG');
 
@@ -837,6 +885,65 @@ export async function copyOrderImageToClipboard(order, { partner = null, orderTy
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     return { ok: true, mode: 'download' };
+}
+
+/**
+ * Export a Sale or Purchase order as a crisp A4 PDF (with optional Bank STK & VietQR card).
+ */
+export async function exportOrderPdf(order, options = {}) {
+    const canvas = await renderOrderCanvas(order, options);
+    const { jsPDF } = await import('jspdf');
+    const { saveOrOpenFile } = await import('../utils/downloadHelper');
+
+    const pdf = new jsPDF({
+        orientation: 'portrait',
+        unit: 'mm',
+        format: 'a4',
+    });
+
+    const PAGE_W = 210;
+    const PAGE_H = 297;
+    const MARGIN = 8;
+    const CONTENT_W = PAGE_W - MARGIN * 2;
+    const CONTENT_H = PAGE_H - MARGIN * 2;
+
+    const pxPerMm = canvas.width / CONTENT_W;
+    const maxPageSlicePx = Math.floor(CONTENT_H * pxPerMm);
+    const bgColor = canvas._pdfMeta?.bg || '#f3f5f1';
+
+    let offsetY = 0;
+    let pageIdx = 0;
+
+    while (offsetY < canvas.height) {
+        const nextY = Math.min(offsetY + maxPageSlicePx, canvas.height);
+        const sliceH = Math.max(1, nextY - offsetY);
+
+        const pageCanvas = document.createElement('canvas');
+        pageCanvas.width = canvas.width;
+        pageCanvas.height = sliceH;
+        const pctx = pageCanvas.getContext('2d');
+        pctx.fillStyle = bgColor;
+        pctx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
+        pctx.drawImage(canvas, 0, offsetY, canvas.width, sliceH, 0, 0, canvas.width, sliceH);
+
+        const imgData = pageCanvas.toDataURL('image/png');
+        const renderedH = sliceH / pxPerMm;
+
+        if (pageIdx > 0) pdf.addPage();
+        pdf.addImage(imgData, 'PNG', MARGIN, MARGIN, CONTENT_W, renderedH);
+
+        offsetY = nextY;
+        pageIdx += 1;
+    }
+
+    const type = options.orderType || order.type || 'Sale';
+    const prefix = type === 'Purchase' ? 'phieu_nhap' : 'hoa_don';
+    const safeId = String(order.display_id || order.id).replace(/[^a-zA-Z0-9_-]/g, '_');
+    const fileName = `${prefix}_${safeId}.pdf`;
+
+    const pdfBlob = pdf.output('blob');
+    await saveOrOpenFile(pdfBlob, fileName);
+    return { ok: true, fileName };
 }
 
 /**

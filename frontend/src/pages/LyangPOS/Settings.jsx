@@ -2,6 +2,9 @@ import React, { useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
 import { AnimatePresence, m } from 'framer-motion';
 import CustomSelect from '../../components/forms/CustomSelect';
+import VietQrBankSelect from '../../components/forms/VietQrBankSelect';
+import BankNotifySettingsCard from '../../components/panels/BankNotifySettingsCard';
+import { invalidateBankSettingsCache } from '../../lib/vietqr';
 import {
     Save, Building, Cloud, Download, RefreshCcw, RefreshCw, Check, Info, Settings as SettingsIcon,
     Database, Keyboard, Monitor, Layout, Tractor, Wheat, Droplets, Leaf, Bot,
@@ -810,6 +813,7 @@ export default function Settings() {
                 window.dispatchEvent(new CustomEvent('pos_order_switch_anim_changed', { detail: settings.pos_order_switch_animation }));
             }
             await axios.post('/api/settings', settings);
+            invalidateBankSettingsCache();
             setToast({ message: 'Đã lưu cấu hình thành công!', type: 'success' });
         } catch (err) {
             setToast({ message: 'Lỗi khi lưu cài đặt', type: 'error' });
@@ -893,7 +897,7 @@ export default function Settings() {
                                 <Download size={14} />
                                 <span>Kiểm tra cập nhật</span>
                                 {hasAvailableUpdate && (
-                                    <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
+                                    <span className="w-2 h-2 rounded-full bg-rose-500 " />
                                 )}
                             </button>
                         </div>
@@ -1027,7 +1031,7 @@ export default function Settings() {
 
                                                     {/* Virtual ATM Card Mock */}
                                                     <div className="relative h-34 w-full bg-gradient-to-br from-[#173812] via-[#244b1c] to-[#0e250b] rounded-2xl p-4 text-white shadow-md shadow-emerald-950/20 overflow-hidden border border-white/10 flex flex-col justify-between mb-4 group">
-                                                        <div className="absolute -right-12 -top-12 w-32 h-32 bg-emerald-400/15 rounded-full blur-xl group-hover:scale-110 transition-transform pointer-events-none" />
+                                                        <div className="absolute -right-12 -top-12 w-32 h-32 bg-emerald-400/15 rounded-full blur-xl transition-transform pointer-events-none" />
 
                                                         <div className="flex justify-between items-start relative z-10">
                                                             <div>
@@ -1054,13 +1058,11 @@ export default function Settings() {
                                                     {/* Bank Input fields */}
                                                     <div className="space-y-3">
                                                         <div className="space-y-1">
-                                                            <label className="text-[10px] font-black text-stone-600 dark:text-stone-400 uppercase tracking-wider ml-0.5">Tên Ngân Hàng (Viết tắt)</label>
-                                                            <input
-                                                                name="shop_bank"
+                                                            <label className="text-[10px] font-black text-stone-600 dark:text-stone-400 uppercase tracking-wider ml-0.5">Ngân Hàng (Danh sách VietQR)</label>
+                                                            <VietQrBankSelect
                                                                 value={settings.shop_bank}
-                                                                onChange={handleChange}
-                                                                placeholder="Ví dụ: VietinBank, MB Bank, Vietcombank..."
-                                                                className="w-full px-3.5 py-2.5 bg-white/80 dark:bg-slate-950/60 border border-stone-300/80 dark:border-slate-700 rounded-xl font-bold text-xs text-stone-900 dark:text-emerald-50 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/30 outline-none transition-all shadow-2xs placeholder:text-stone-400"
+                                                                onChange={(bankShort) => setSettings(prev => ({ ...prev, shop_bank: bankShort }))}
+                                                                placeholder="Chọn ngân hàng VietQR (VD: Vietcombank, MB Bank, LPBank...)"
                                                             />
                                                         </div>
                                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1094,6 +1096,9 @@ export default function Settings() {
                                                 </div>
                                             </div>
                                         </div>
+
+                                        {/* MIDDLE ROW: Android Bank Balance Notification Pairing (LyangNotify) */}
+                                        <BankNotifySettingsCard />
 
                                         {/* BOTTOM ROW: Dedicated AI Intelligence Center (Full Width, 2 Columns) */}
                                         <div className="p-5 md:p-6 rounded-3xl border border-emerald-500/25 dark:border-emerald-500/30 bg-gradient-to-br from-emerald-500/[0.04] via-white/70 to-teal-500/[0.04] dark:from-slate-900/80 dark:via-slate-900/60 dark:to-emerald-950/30 shadow-xs space-y-4">
@@ -1144,7 +1149,7 @@ export default function Settings() {
                                                             type="button"
                                                             onClick={handleFetchGeminiModels}
                                                             disabled={isFetchingGeminiModels}
-                                                            className="px-3.5 py-1.5 bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 disabled:opacity-60 text-white rounded-xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-sm shadow-emerald-700/20 transition-all cursor-pointer whitespace-nowrap active:scale-95 ml-auto"
+                                                            className="px-3.5 py-1.5 bg-gradient-to-r from-emerald-600 to-teal-700 disabled:opacity-60 text-white rounded-xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-sm shadow-emerald-700/20 transition-all cursor-pointer whitespace-nowrap active:scale-95 ml-auto"
                                                         >
                                                             <RefreshCw size={13} className={cn(isFetchingGeminiModels && "animate-spin")} />
                                                             <span>{isFetchingGeminiModels ? 'Đang lấy từ Google...' : 'Lấy Danh Sách Model Mới Nhất'}</span>
@@ -1438,7 +1443,7 @@ export default function Settings() {
                                                         </h3>
                                                     </div>
                                                     <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold border border-emerald-500/20">
-                                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
+                                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 " />
                                                         {localStorage.getItem('server_ip') === null ? "Máy Chủ Chính (Host)" : "Máy Trạm (Client)"}
                                                     </span>
                                                 </div>
@@ -1597,7 +1602,7 @@ export default function Settings() {
                                                             <div className="text-right flex flex-col items-end gap-1">
                                                                 <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-[10px] font-bold">
                                                                     <span className="relative flex h-2 w-2">
-                                                                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                                                                        <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                                                                         <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
                                                                     </span>
                                                                     Online
@@ -1649,7 +1654,7 @@ export default function Settings() {
                                                     <span className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">Máy chủ dịch vụ</span>
                                                     <div className="mt-1.5 flex">
                                                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-primary/10 dark:bg-emerald-500/15 text-primary dark:text-emerald-300 text-[10px] font-black rounded-lg uppercase tracking-wider border border-primary/20">
-                                                            <span className="w-1.5 h-1.5 rounded-full bg-primary dark:bg-emerald-400 animate-pulse" />
+                                                            <span className="w-1.5 h-1.5 rounded-full bg-primary dark:bg-emerald-400 " />
                                                             Đang hoạt động (OK)
                                                         </span>
                                                     </div>
@@ -1957,7 +1962,7 @@ export default function Settings() {
                                                                 className={cn(
                                                                     "px-4 py-2.5 rounded-2xl font-black text-xs uppercase tracking-wider transition-all flex items-center gap-2 shadow-sm cursor-pointer",
                                                                     editMode
-                                                                        ? "bg-amber-500 text-white shadow-amber-500/30 animate-pulse"
+                                                                        ? "bg-amber-500 text-white shadow-amber-500/30 "
                                                                         : "bg-[#2d5016] hover:bg-[#3d6b20] dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white"
                                                                 )}
                                                             >
@@ -2338,7 +2343,7 @@ export default function Settings() {
                                                                                     window.dispatchEvent(new Event('cursor_color_changed'));
                                                                                 }}
                                                                                 className={cn(
-                                                                                    "w-6 h-6 rounded-full transition-all duration-200 border-2 relative hover:scale-110 shadow-sm cursor-color-btn",
+                                                                                    "w-6 h-6 rounded-full transition-all duration-200 border-2 relative shadow-sm cursor-color-btn",
                                                                                     (settings.ui_custom_cursor_color || '#10b981') === c.color ? "border-transparent ring-2 ring-emerald-500 ring-offset-2 ring-offset-transparent scale-110" : "border-transparent"
                                                                                 )}
                                                                                 style={{ backgroundColor: c.color }}
@@ -2358,7 +2363,7 @@ export default function Settings() {
                                                                                 className="w-6 h-6 rounded-full cursor-pointer opacity-0 absolute inset-0 z-10"
                                                                             />
                                                                             <div
-                                                                                className="w-6 h-6 rounded-full border-2 border-dashed border-gray-400 dark:border-slate-500 flex items-center justify-center text-[10px] font-black text-gray-700 dark:text-gray-200 group-hover:scale-110 transition-all overflow-hidden shadow-sm"
+                                                                                className="w-6 h-6 rounded-full border-2 border-dashed border-gray-400 dark:border-slate-500 flex items-center justify-center text-[10px] font-black text-gray-700 dark:text-gray-200 transition-all overflow-hidden shadow-sm"
                                                                                 style={{ backgroundColor: settings.ui_custom_cursor_color || '#10b981' }}
                                                                             >
                                                                                 +

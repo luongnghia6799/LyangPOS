@@ -5,6 +5,7 @@ pub mod ai_analytics;
 pub mod auth;
 pub mod backup;
 pub mod bank;
+pub mod bank_notify;
 pub mod category;
 pub mod event;
 pub mod inventory;

@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">LyangNotify</string>
+    <string name="listener_service_name">LyangNotify — Đọc biến động số dư</string>
+</resources>

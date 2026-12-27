@@ -3,12 +3,18 @@ import axios from 'axios';
 import { m, AnimatePresence } from 'framer-motion';
 import {
     X, SquarePen, Eye, EyeOff, User, FileText,
-    Printer, Package, TrendingUp, Camera, Check, Loader2, Coins
+    Printer, Package, TrendingUp, Camera, Check, Loader2, Coins, QrCode, FileDown
 } from 'lucide-react';
 import Portal from '../widgets/Portal';
 import { formatCurrency, formatDate, cn } from '../../lib/utils';
 import { checkIsAdmin } from '../../lib/auth';
-import { copyOrderImageToClipboard } from '../../lib/copyOrderImage';
+import { copyOrderImageToClipboard, exportOrderPdf } from '../../lib/copyOrderImage';
+import {
+    fetchBankSettings,
+    hasConfiguredBankInfo,
+    getIncludeBankQrPreference,
+    setIncludeBankQrPreference,
+} from '../../lib/vietqr';
 import { useCardGlassStyle, useGlassTheme } from '../../utils/cardGlassStyle';
 
 const ActionTooltip = ({ text, children, position = "top", className = "" }) => (
@@ -17,12 +23,14 @@ const ActionTooltip = ({ text, children, position = "top", className = "" }) => 
         <div className={cn(
             "absolute pointer-events-none invisible group-hover/tip:visible px-2.5 py-1 rounded-xl text-[10px] font-extrabold tracking-wide whitespace-nowrap shadow-lg border transition-[opacity,transform,visibility] duration-150 opacity-0 group-hover/tip:opacity-100 z-[999999]",
             "bg-slate-900/95 text-white border-white/10 dark:bg-white/95 dark:text-slate-900 dark:border-black/10",
-            position === "top" && "bottom-full mb-2 left-1/2 -translate-x-1/2 translate-y-1 group-hover/tip:translate-y-0",
-            position === "bottom" && "top-full mt-2 left-1/2 -translate-x-1/2 -translate-y-1 group-hover/tip:translate-y-0",
-            position === "bottom-left" && "top-full mt-2 right-0 -translate-y-1 group-hover/tip:translate-y-0",
-            position === "bottom-right" && "top-full mt-2 left-0 -translate-y-1 group-hover/tip:translate-y-0",
-            position === "left" && "right-full mr-2 top-1/2 -translate-y-1/2 translate-x-1 group-hover/tip:translate-x-0",
-            position === "right" && "left-full ml-2 top-1/2 -translate-y-1/2 -translate-x-1 group-hover/tip:translate-x-0"
+            position === "top" && "bottom-full mb-2 left-1/2 -translate-x-1/2 translate-y-1 ",
+            position === "top-right" && "bottom-full mb-2 left-0 translate-y-1 ",
+            position === "top-left" && "bottom-full mb-2 right-0 translate-y-1 ",
+            position === "bottom" && "top-full mt-2 left-1/2 -translate-x-1/2 -translate-y-1 ",
+            position === "bottom-left" && "top-full mt-2 right-0 -translate-y-1 ",
+            position === "bottom-right" && "top-full mt-2 left-0 -translate-y-1 ",
+            position === "left" && "right-full mr-2 top-1/2 -translate-y-1/2 translate-x-1 ",
+            position === "right" && "left-full ml-2 top-1/2 -translate-y-1/2 -translate-x-1 "
         )}>
             {text}
         </div>
@@ -72,6 +80,9 @@ export default function OrderDetailViewModal({
     const [detailOrder, setDetailOrder] = useState(order);
     const [showDetailProfit, setShowDetailProfit] = useState(true);
     const [copyState, setCopyState] = useState('idle'); // 'idle' | 'copying' | 'copied' | 'downloaded' | 'error'
+    const [pdfState, setPdfState] = useState('idle'); // 'idle' | 'exporting' | 'done' | 'error'
+    const [includeBankQr, setIncludeBankQr] = useState(() => getIncludeBankQrPreference());
+    const [bankSettings, setBankSettings] = useState(null);
 
     const isAdmin = useMemo(() => {
         try {
@@ -127,6 +138,29 @@ export default function OrderDetailViewModal({
     const orderType = propType || activeOrder?.type || 'Sale';
     const resolvedPartnerName = activeOrder?.partner_name || activeOrder?.partner?.name || partner?.name || (orderType === 'Purchase' ? 'NCC vãng lai' : 'Khách lẻ');
     const resolvedPartnerPhone = activeOrder?.partner_phone || activeOrder?.partner?.phone || partner?.phone;
+    const hasBankConfigured = hasConfiguredBankInfo(bankSettings);
+
+    useEffect(() => {
+        if (!isOpen || orderType === 'Purchase') return;
+        let cancelled = false;
+        setIncludeBankQr(getIncludeBankQrPreference());
+        fetchBankSettings()
+            .then((bs) => {
+                if (!cancelled) setBankSettings(bs);
+            })
+            .catch(() => {});
+        return () => {
+            cancelled = true;
+        };
+    }, [isOpen, orderType]);
+
+    const handleToggleBankQr = () => {
+        setIncludeBankQr((prev) => {
+            const next = !prev;
+            setIncludeBankQrPreference(next);
+            return next;
+        });
+    };
 
     const handleCopyOrderImage = async () => {
         if (!activeOrder || copyState === 'copying') return;
@@ -134,7 +168,9 @@ export default function OrderDetailViewModal({
         try {
             const res = await copyOrderImageToClipboard(activeOrder, {
                 partner: activeOrder.partner || partner,
-                orderType
+                orderType,
+                includeBankQr: orderType !== 'Purchase' ? includeBankQr : false,
+                bankSettings,
             });
             setCopyState(res?.mode === 'download' ? 'downloaded' : 'copied');
             setTimeout(() => setCopyState('idle'), 2400);
@@ -142,6 +178,25 @@ export default function OrderDetailViewModal({
             console.error('Copy order image failed:', err);
             setCopyState('error');
             setTimeout(() => setCopyState('idle'), 2400);
+        }
+    };
+
+    const handleExportOrderPdf = async () => {
+        if (!activeOrder || pdfState === 'exporting') return;
+        setPdfState('exporting');
+        try {
+            await exportOrderPdf(activeOrder, {
+                partner: activeOrder.partner || partner,
+                orderType,
+                includeBankQr: orderType !== 'Purchase' ? includeBankQr : false,
+                bankSettings,
+            });
+            setPdfState('done');
+            setTimeout(() => setPdfState('idle'), 2400);
+        } catch (err) {
+            console.error('Export order PDF failed:', err);
+            setPdfState('error');
+            setTimeout(() => setPdfState('idle'), 2400);
         }
     };
 
@@ -401,36 +456,102 @@ export default function OrderDetailViewModal({
                                         </ActionTooltip>
                                     )}
 
-                                    <ActionTooltip text={
-                                        copyState === 'copied'
-                                            ? 'Đã copy ảnh! Dán (Ctrl+V) gửi khách'
-                                            : copyState === 'downloaded'
-                                                ? 'Đã tải ảnh toa hàng'
-                                                : copyState === 'error'
-                                                    ? 'Lỗi chụp ảnh toa'
-                                                    : 'Copy ảnh toa hàng'
-                                    }>
+                                    {orderType === 'Sale' && (
+                                        <ActionTooltip
+                                            position="top-right"
+                                            text={
+                                                !hasBankConfigured
+                                                    ? 'Chưa cài STK (vào Cài đặt → QR Pay)'
+                                                    : includeBankQr
+                                                        ? `Kèm QR: ${bankSettings?.shop_bank ? `${bankSettings.shop_bank} - ` : ''}${bankSettings?.shop_bank_account} (Bấm tắt)`
+                                                        : 'Bật kèm STK & mã QR khi xuất ảnh/PDF'
+                                            }
+                                        >
+                                            <button
+                                                type="button"
+                                                onClick={handleToggleBankQr}
+                                                className={cn(
+                                                    "w-9 h-9 rounded-xl transition-all active:scale-95 flex items-center justify-center cursor-pointer border relative",
+                                                    includeBankQr && hasBankConfigured
+                                                        ? "bg-emerald-500/15 border-emerald-500/35 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/22"
+                                                        : includeBankQr && !hasBankConfigured
+                                                            ? "bg-amber-500/12 border-amber-500/30 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20"
+                                                            : "bg-black/[0.045] dark:bg-white/[0.06] border-transparent text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-200"
+                                                )}
+                                            >
+                                                <QrCode size={16} strokeWidth={2.3} />
+                                                {includeBankQr && hasBankConfigured && (
+                                                    <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#141816]" />
+                                                )}
+                                            </button>
+                                        </ActionTooltip>
+                                    )}
+
+                                    <ActionTooltip
+                                        position="top-right"
+                                        text={
+                                            copyState === 'copied'
+                                                ? 'Đã copy ảnh! Dán (Ctrl+V) gửi khách'
+                                                : copyState === 'downloaded'
+                                                    ? 'Đã tải ảnh toa hàng'
+                                                    : copyState === 'error'
+                                                        ? 'Lỗi chụp ảnh toa'
+                                                        : (orderType === 'Sale' && includeBankQr && hasBankConfigured
+                                                            ? 'Copy ảnh hóa đơn kèm QR gửi Zalo'
+                                                            : 'Copy ảnh toa hàng')
+                                        }
+                                    >
                                         <button
                                             type="button"
                                             onClick={handleCopyOrderImage}
                                             disabled={copyState === 'copying'}
                                             className={cn(
-                                                "h-9 px-3 rounded-xl transition-all active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer font-extrabold text-[11px] uppercase tracking-wider whitespace-nowrap",
+                                                "w-9 h-9 rounded-xl transition-all active:scale-95 flex items-center justify-center cursor-pointer",
                                                 copyState === 'copied' || copyState === 'downloaded'
                                                     ? "bg-emerald-600 text-white shadow-sm"
-                                                    : "bg-black/[0.045] dark:bg-white/[0.06] hover:bg-sky-500/15 text-slate-700 dark:text-slate-200 hover:text-sky-600 dark:hover:text-sky-400"
+                                                    : "bg-black/[0.045] dark:bg-white/[0.06] hover:bg-sky-500/15 text-slate-600 dark:text-slate-300 hover:text-sky-600 dark:hover:text-sky-400"
                                             )}
                                         >
                                             {copyState === 'copying' ? (
-                                                <Loader2 size={15} className="animate-spin shrink-0" />
+                                                <Loader2 size={16} className="animate-spin" />
                                             ) : copyState === 'copied' || copyState === 'downloaded' ? (
-                                                <Check size={15} strokeWidth={2.8} className="shrink-0" />
+                                                <Check size={16} strokeWidth={2.8} />
                                             ) : (
-                                                <Camera size={15} strokeWidth={2.2} className="shrink-0" />
+                                                <Camera size={16} strokeWidth={2.2} />
                                             )}
-                                            <span className="hidden sm:inline">
-                                                {copyState === 'copied' ? 'Đã copy' : copyState === 'downloaded' ? 'Đã tải' : 'Copy ảnh'}
-                                            </span>
+                                        </button>
+                                    </ActionTooltip>
+
+                                    <ActionTooltip
+                                        position="top-right"
+                                        text={
+                                            pdfState === 'done'
+                                                ? 'Đã xuất file PDF hóa đơn'
+                                                : pdfState === 'error'
+                                                    ? 'Lỗi xuất file PDF'
+                                                    : (orderType === 'Sale' && includeBankQr && hasBankConfigured
+                                                        ? 'Xuất PDF hóa đơn kèm QR & STK'
+                                                        : 'Xuất file PDF hóa đơn (A4)')
+                                        }
+                                    >
+                                        <button
+                                            type="button"
+                                            onClick={handleExportOrderPdf}
+                                            disabled={pdfState === 'exporting'}
+                                            className={cn(
+                                                "w-9 h-9 rounded-xl transition-all active:scale-95 flex items-center justify-center cursor-pointer",
+                                                pdfState === 'done'
+                                                    ? "bg-emerald-600 text-white shadow-sm"
+                                                    : "bg-black/[0.045] dark:bg-white/[0.06] hover:bg-blue-500/15 text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400"
+                                            )}
+                                        >
+                                            {pdfState === 'exporting' ? (
+                                                <Loader2 size={16} className="animate-spin" />
+                                            ) : pdfState === 'done' ? (
+                                                <Check size={16} strokeWidth={2.8} />
+                                            ) : (
+                                                <FileDown size={16} strokeWidth={2.2} />
+                                            )}
                                         </button>
                                     </ActionTooltip>
 
@@ -451,9 +572,9 @@ export default function OrderDetailViewModal({
                                                     onEditOrder(enrichedOrder);
                                                     onClose?.();
                                                 }}
-                                                className="h-9 px-3.5 bg-primary hover:opacity-95 text-white rounded-xl shadow-sm transition-all active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer font-extrabold text-[11px] uppercase tracking-wider"
+                                                className="h-9 px-3.5 bg-primary hover:opacity-95 text-white rounded-xl shadow-sm transition-all active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer font-extrabold text-[11px] uppercase tracking-wider whitespace-nowrap"
                                             >
-                                                <SquarePen size={14} strokeWidth={2.5} />
+                                                <SquarePen size={14} strokeWidth={2.5} className="shrink-0" />
                                                 <span className="hidden sm:inline">Sửa đơn</span>
                                             </button>
                                         </ActionTooltip>

@@ -11,6 +11,7 @@ import FontLoader from './components/layout/FontLoader';
 import LoadingOverlay from './components/layout/LoadingOverlay';
 import CustomCursor from './components/layout/CustomCursor';
 import GlobalReminderAlert from './components/modals/GlobalReminderAlert';
+import GlobalBankNotifyAlert from './components/modals/GlobalBankNotifyAlert';
 import ReminderModal from './components/modals/ReminderModal';
 import NativePrintModal from './components/modals/NativePrintModal';
 import AppUpdateModal from './components/modals/AppUpdateModal';
@@ -882,6 +883,7 @@ function App() {
 
             {/* Global Reminder Banner & Sound Alert across all tabs */}
             <GlobalReminderAlert onOpenManager={() => setShowReminderModal(true)} />
+            <GlobalBankNotifyAlert />
             <ReminderModal 
               isOpen={showReminderModal} 
               initialData={reminderInitialData}

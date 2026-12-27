@@ -3,9 +3,10 @@ import axios from 'axios';
 import { m, AnimatePresence } from 'framer-motion';
 import {
     X, SquarePen, Eye, EyeOff, User, FileText,
-    Printer, Package, TrendingUp, Camera, Check, Loader2, Coins, QrCode, FileDown
+    Printer, Package, TrendingUp, Camera, Check, Loader2, Coins, QrCode, FileDown, ScanQrCode
 } from 'lucide-react';
 import Portal from '../widgets/Portal';
+import InvoiceQrModal from './InvoiceQrModal';
 import { formatCurrency, formatDate, cn } from '../../lib/utils';
 import { checkIsAdmin } from '../../lib/auth';
 import { copyOrderImageToClipboard, exportOrderPdf } from '../../lib/copyOrderImage';
@@ -83,6 +84,7 @@ export default function OrderDetailViewModal({
     const [pdfState, setPdfState] = useState('idle'); // 'idle' | 'exporting' | 'done' | 'error'
     const [includeBankQr, setIncludeBankQr] = useState(() => getIncludeBankQrPreference());
     const [bankSettings, setBankSettings] = useState(null);
+    const [showQrModal, setShowQrModal] = useState(false);
 
     const isAdmin = useMemo(() => {
         try {
@@ -457,6 +459,18 @@ export default function OrderDetailViewModal({
                                     )}
 
                                     {orderType === 'Sale' && (
+                                        <ActionTooltip position="top-right" text="Hiện mã VietQR to cho khách quét">
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowQrModal(true)}
+                                                className="w-9 h-9 bg-emerald-500/12 hover:bg-emerald-500/22 text-emerald-600 dark:text-emerald-400 rounded-xl transition-colors active:scale-95 flex items-center justify-center cursor-pointer"
+                                            >
+                                                <ScanQrCode size={16} strokeWidth={2.3} />
+                                            </button>
+                                        </ActionTooltip>
+                                    )}
+
+                                    {orderType === 'Sale' && (
                                         <ActionTooltip
                                             position="top-right"
                                             text={
@@ -635,6 +649,19 @@ export default function OrderDetailViewModal({
                     </m.div>
                 )}
             </AnimatePresence>
+            {orderType === 'Sale' && activeOrder && (
+                <InvoiceQrModal
+                    isOpen={showQrModal}
+                    onClose={() => setShowQrModal(false)}
+                    amount={
+                        activeOrder.payment_method === 'Debt' && (Number(activeOrder.amount_paid) || 0) > 0
+                            ? Math.max(0, (Number(activeOrder.total_amount) || 0) - (Number(activeOrder.amount_paid) || 0))
+                            : (Number(activeOrder.total_amount) || 0)
+                    }
+                    orderId={activeOrder.display_id || activeOrder.id}
+                    partnerName={resolvedPartnerName}
+                />
+            )}
         </Portal>
     );
 }

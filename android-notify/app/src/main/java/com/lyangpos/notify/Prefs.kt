@@ -25,7 +25,7 @@ object Prefs {
     fun isEnabled(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_ENABLED, true)
     fun setEnabled(ctx: Context, value: Boolean) = prefs(ctx).edit().putBoolean(KEY_ENABLED, value).apply()
 
-    fun isIncomingOnly(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_INCOMING_ONLY, true)
+    fun isIncomingOnly(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_INCOMING_ONLY, false)
     fun setIncomingOnly(ctx: Context, value: Boolean) = prefs(ctx).edit().putBoolean(KEY_INCOMING_ONLY, value).apply()
 
     @Synchronized

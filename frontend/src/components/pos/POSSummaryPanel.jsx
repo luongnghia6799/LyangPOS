@@ -25,8 +25,10 @@ import {
   Package,
   History,
   Activity,
-  ShoppingBag
+  ShoppingBag,
+  QrCode
 } from 'lucide-react';
+import InvoiceQrModal from '@/components/modals/InvoiceQrModal';
 import { cn, formatNumber, formatCurrency, formatDate } from '@/lib/utils';
 import MarqueeText from '@/components/widgets/MarqueeText';
 import DynamicIcon from '@/components/widgets/DynamicIcon';
@@ -41,6 +43,7 @@ import AnimatedNumber from '@/components/widgets/AnimatedNumber';
  */
 const POSSummaryPanel = React.memo(function POSSummaryPanel({
   mode = 'sidebar', // 'sidebar' | 'bottom'
+  orderId = null,
   isSidebarExpanded = true,
   onToggleSidebar,
   bottomHeight = 105,
@@ -130,6 +133,7 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
   topRailContent = null
 }) {
   const isBottom = mode === 'bottom';
+  const [showQrModal, setShowQrModal] = React.useState(false);
   const isGlassTheme = useGlassTheme();
   const panelGlassStyle = useCardGlassStyle();
   const buttonGlassStyle = useCardGlassStyle({ opacityScale: 1.15, includeGlow: false, disableBlur: true });
@@ -237,7 +241,7 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                           onOpenDeliveryReminder?.();
                         }}
                         style={deliverySt}
-                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-primary hover:bg-primary/90 text-white text-[8px] font-black uppercase tracking-wider shadow-xs transition-all duration-150 hover:scale-105 active:scale-95 cursor-pointer"
+                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-primary hover:bg-primary/90 text-white text-[8px] font-black uppercase tracking-wider shadow-xs transition-all duration-150 active:scale-95 cursor-pointer"
                         title={`Có mua phân bón (${fertilizerItems.length} loại)! Bấm để tạo nhắc chở phân`}
                       >
                         <Truck size={10} strokeWidth={2.6} style={deliverySt?.color ? { color: deliverySt.color } : undefined} />
@@ -280,7 +284,7 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                 type="button"
                 onClick={onOpenQuickDebt}
                 style={getButtonComputedStyle(cartColorConfig, 'buttons')}
-                className="relative overflow-hidden flex-1 h-full flex items-center justify-center rounded-xl border border-[#d4a574]/30 dark:border-white/10 bg-gradient-to-b from-white via-[#fdfcf9] to-[#f2ece0] dark:from-slate-800/90 dark:to-slate-900 text-foreground text-[9.5px] font-black hover:from-[#f6f8f2] hover:via-[#f1f5ec] hover:to-[#e9f0e2] hover:border-primary/40 hover:text-primary transition-all text-center tracking-wider shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_4px_10px_-3px_rgba(139,111,71,0.16)] active:scale-[0.98] cursor-pointer"
+                className="relative overflow-hidden flex-1 h-full flex items-center justify-center rounded-xl border border-[#d4a574]/30 dark:border-white/10 bg-gradient-to-b from-white via-[#fdfcf9] to-[#f2ece0] dark:from-slate-800/90 dark:to-slate-900 text-foreground text-[9.5px] font-black hover:border-primary/40 hover:text-primary transition-all text-center tracking-wider shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_4px_10px_-3px_rgba(139,111,71,0.16)] active:scale-[0.98] cursor-pointer"
                 title="Sổ ghi nợ"
               >
                 <span className="relative z-10">SỔ NỢ</span>
@@ -289,7 +293,7 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                 type="button"
                 onClick={onOpenQuickVoucher}
                 style={getButtonComputedStyle(cartColorConfig, 'buttons')}
-                className="relative overflow-hidden flex-1 h-full flex items-center justify-center rounded-xl border border-[#d4a574]/30 dark:border-white/10 bg-gradient-to-b from-white via-[#fdfcf9] to-[#f2ece0] dark:from-slate-800/90 dark:to-slate-900 text-foreground text-[9.5px] font-black hover:from-[#f6f8f2] hover:via-[#f1f5ec] hover:to-[#e9f0e2] hover:border-primary/40 hover:text-primary transition-all text-center tracking-wider shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_4px_10px_-3px_rgba(139,111,71,0.16)] active:scale-[0.98] cursor-pointer"
+                className="relative overflow-hidden flex-1 h-full flex items-center justify-center rounded-xl border border-[#d4a574]/30 dark:border-white/10 bg-gradient-to-b from-white via-[#fdfcf9] to-[#f2ece0] dark:from-slate-800/90 dark:to-slate-900 text-foreground text-[9.5px] font-black hover:border-primary/40 hover:text-primary transition-all text-center tracking-wider shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_4px_10px_-3px_rgba(139,111,71,0.16)] active:scale-[0.98] cursor-pointer"
                 title="Thu / Chi"
               >
                 <span className="relative z-10">THU/CHI</span>
@@ -318,13 +322,18 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                 className={cn(
                   "flex-1 h-full rounded-xl flex items-center justify-center text-[9.5px] font-black tracking-wider transition-all active:scale-95 cursor-pointer border",
                   effectivePayMethod === "Cash"
-                    ? "bg-gradient-to-br from-[#2d5016] via-[#3b6a1e] to-[#1e3a0f] text-white border-[#4a7c2c]/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_16px_-4px_rgba(45,80,22,0.45)]"
+                    ? "bg-primary text-white border-primary/55 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_16px_-4px_rgba(var(--primary-rgb,45,80,22),0.42)]"
                     : "bg-gradient-to-b from-white via-[#fdfcf9] to-[#f2ece0] dark:from-slate-800/90 dark:to-slate-900 text-foreground border-[#d4a574]/30 dark:border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_4px_10px_-3px_rgba(139,111,71,0.14)] hover:border-primary/40 hover:text-primary"
                 )}
-                style={effectivePayMethod === 'Cash' && cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default'
+                style={effectivePayMethod === 'Cash'
                   ? {
-                    backgroundColor: cartColorConfig.accentColor,
-                    borderColor: cartColorConfig.accentColor,
+                    backgroundImage: 'var(--button-gradient)',
+                    ...(cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default'
+                      ? {
+                        backgroundColor: cartColorConfig.accentColor,
+                        borderColor: cartColorConfig.accentColor,
+                      }
+                      : {}),
                   }
                   : undefined}
               >
@@ -539,8 +548,9 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
               onTouchStart={isAdmin ? onMouseDownProfit : undefined}
               onTouchEnd={onMouseUpProfit}
               onClick={() => effectivePartner ? onOpenPartnerHistory?.(effectivePartner) : null}
-              className="flex-1 h-full p-1.5 px-3.5 rounded-2xl bg-gradient-to-br from-[#2d5016] via-[#3a681d] to-[#1a350c] text-white flex flex-col justify-between relative overflow-hidden select-none active:scale-[0.98] transition-all cursor-pointer min-h-0 border border-[#5a8f36]/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_10px_24px_-6px_rgba(45,80,22,0.45)] hover:opacity-95 group/total-main"
+              className="flex-1 h-full p-1.5 px-3.5 rounded-2xl bg-primary text-white flex flex-col justify-between relative overflow-hidden select-none active:scale-[0.98] transition-all cursor-pointer min-h-0 border border-primary/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_10px_24px_-6px_rgba(var(--primary-rgb,45,80,22),0.42)] hover:opacity-95 group/total-main"
               style={{
+                backgroundImage: 'var(--button-gradient)',
                 ...getBubbleComputedStyle(cartColorConfig, 'total'),
                 ...(cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default'
                   ? {
@@ -601,10 +611,20 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
 
                 <m.button
                   whileTap={{ scale: 0.95 }}
+                  disabled={effectiveTotal <= 0}
+                  onClick={() => setShowQrModal(true)}
+                  className="flex-1 h-full bg-emerald-500/12 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 rounded-xl flex items-center justify-center border border-emerald-500/30 transition-all disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                  title="Hiện mã VietQR thanh toán"
+                >
+                  <QrCode size={16} strokeWidth={2.5} />
+                </m.button>
+
+                <m.button
+                  whileTap={{ scale: 0.95 }}
                   disabled={effectiveCartLength === 0 || isSaving}
                   onClick={() => onSaveOrder(false)}
                   style={getButtonComputedStyle(cartColorConfig, 'save')}
-                  className="flex-1 h-full bg-gradient-to-b from-white via-[#fdfcf9] to-[#f2ece0] dark:from-slate-800/90 dark:to-slate-900 text-primary dark:text-emerald-300 rounded-xl flex items-center justify-center border border-[#d4a574]/30 dark:border-white/10 hover:border-primary/40 hover:from-[#f6f8f2] hover:via-[#f1f5ec] hover:to-[#e9f0e2] transition-all shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_4px_10px_-3px_rgba(139,111,71,0.16)] disabled:opacity-35 cursor-pointer"
+                  className="flex-1 h-full bg-gradient-to-b from-white via-[#fdfcf9] to-[#f2ece0] dark:from-slate-800/90 dark:to-slate-900 text-primary dark:text-emerald-300 rounded-xl flex items-center justify-center border border-[#d4a574]/30 dark:border-white/10 hover:border-primary/40 transition-all shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_4px_10px_-3px_rgba(139,111,71,0.16)] disabled:opacity-35 cursor-pointer"
                   title="Lưu đơn [Ctrl+S]"
                 >
                   {isSaving ? (
@@ -615,12 +635,11 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                 </m.button>
 
                 <m.button
-                  whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.95 }}
                   disabled={effectiveCartLength === 0 || isSaving}
                   onClick={() => onSaveAndPrintOrder(true)}
-                  style={getButtonComputedStyle(cartColorConfig, 'save_print')}
-                  className="flex-1 h-full bg-gradient-to-br from-[#2d5016] via-[#3c6c1e] to-[#1a350c] hover:brightness-110 text-white rounded-xl flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_8px_20px_-4px_rgba(45,80,22,0.48)] border border-[#5a8f36]/50 transition-all disabled:opacity-35 cursor-pointer"
+                  style={{ backgroundImage: 'var(--button-gradient)', ...getButtonComputedStyle(cartColorConfig, 'save_print') }}
+                  className="flex-1 h-full bg-primary hover:brightness-110 text-white rounded-xl flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_8px_20px_-4px_rgba(var(--primary-rgb,45,80,22),0.45)] border border-primary/50 transition-all disabled:opacity-35 cursor-pointer"
                   title="Lưu và In hóa đơn [F9]"
                 >
                   {isSaving ? (
@@ -659,6 +678,14 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
             </div>
           </m.div>
         </div>
+        <InvoiceQrModal
+          isOpen={showQrModal}
+          onClose={() => setShowQrModal(false)}
+          amount={effectiveTotal}
+          oldDebt={debtBeforeOrder}
+          orderId={orderId}
+          partnerName={effectivePartnerName}
+        />
       </div>
     );
   }
@@ -706,11 +733,10 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
         >
               {/* Collapse Button */}
               <m.button
-                whileHover={{ scale: 1.1, x: 2 }}
                 whileTap={{ scale: 0.92 }}
                 onClick={() => onToggleSidebar(false)}
                 style={getButtonComputedStyle(cartColorConfig, 'toggle')}
-                className="absolute -left-4.5 top-7 w-8 h-8 bg-gradient-to-b from-white via-[#fdfcf9] to-[#f2ece0] dark:from-slate-800 dark:via-slate-800 dark:to-slate-900 hover:from-[#2d5016] hover:via-[#3c6c1e] hover:to-[#1a350c] hover:border-[#5a8f36]/60 hover:text-white rounded-full flex items-center justify-center text-primary dark:text-[#d4a574] border border-[#d4a574]/35 dark:border-[#d4a574]/30 z-[60] shadow-md transition-all cursor-pointer"
+                className="absolute -left-4.5 top-7 w-8 h-8 bg-gradient-to-b from-white via-[#fdfcf9] to-[#f2ece0] dark:from-slate-800 dark:via-slate-800 dark:to-slate-900 hover:border-[#5a8f36]/60 hover:text-white rounded-full flex items-center justify-center text-primary dark:text-[#d4a574] border border-[#d4a574]/35 dark:border-[#d4a574]/30 z-[60] shadow-md transition-all cursor-pointer"
                 title="Thu gọn bảng thanh toán"
               >
                 <ChevronRight size={16} strokeWidth={3} />
@@ -799,6 +825,7 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                   onMouseLeave={onMouseUpProfit}
                   onClick={() => partner ? onOpenPartnerHistory?.(partner) : null}
                   style={{
+                    backgroundImage: 'var(--button-gradient)',
                     ...getBubbleComputedStyle(cartColorConfig, 'total'),
                     ...(cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default' ? {
                       background: `linear-gradient(135deg, ${cartColorConfig.accentColor}, ${cartColorConfig.borderColor !== 'default' ? cartColorConfig.borderColor : cartColorConfig.accentColor}dd)`,
@@ -806,7 +833,7 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                     } : {}),
                     boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.22)'
                   }}
-                  className="shrink-0 bg-gradient-to-br from-[#2d5016] via-[#3c6c1e] to-[#1a350c] text-white py-3 px-4 rounded-2xl border border-[#5a8f36]/45 relative overflow-hidden flex flex-col gap-1 cursor-pointer hover:opacity-95 transition-all select-none"
+                  className="shrink-0 bg-primary text-white py-3 px-4 rounded-2xl border border-primary/45 relative overflow-hidden flex flex-col gap-1 cursor-pointer hover:opacity-95 transition-all select-none"
                   title={isAdmin ? "Bấm để xem lịch sử, bấm giữ để xem lợi nhuận đơn" : "Xem lịch sử đơn hàng"}
                 >
                   <div className="flex items-center justify-between">
@@ -955,10 +982,11 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                         onSelectPaymentMethod("Cash");
                         onChangeAmountPaid(totalAmount);
                       }}
+                      style={paymentMethod === "Cash" ? { backgroundImage: 'var(--button-gradient)' } : undefined}
                       className={cn(
                         "flex-1 py-1.5 rounded-full text-[10px] font-black transition-all cursor-pointer",
                         paymentMethod === "Cash"
-                          ? "bg-gradient-to-br from-[#2d5016] via-[#3c6c1e] to-[#1a350c] text-white shadow-sm"
+                          ? "bg-primary text-white shadow-sm"
                           : "text-[#8b6f47] dark:text-slate-400 hover:text-primary"
                       )}
                     >
@@ -1106,7 +1134,6 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                 <div className="flex flex-col gap-2">
                   <div className="flex gap-2">
                     <m.button
-                      whileHover={{ scale: 1.01 }}
                       whileTap={{ scale: 0.96 }}
                       disabled={cart.length === 0}
                       onClick={onHoldOrder}
@@ -1117,7 +1144,16 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                       <span>TẠM</span>
                     </m.button>
                     <m.button
-                      whileHover={{ scale: 1.01 }}
+                      whileTap={{ scale: 0.96 }}
+                      disabled={effectiveTotal <= 0}
+                      onClick={() => setShowQrModal(true)}
+                      className="px-3 bg-emerald-500/12 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 rounded-xl font-black py-2.5 text-xs uppercase tracking-wider flex items-center justify-center gap-1 transition-all disabled:opacity-40 cursor-pointer shrink-0"
+                      title="Hiện mã VietQR thanh toán"
+                    >
+                      <QrCode size={16} strokeWidth={2.5} />
+                      <span>QR</span>
+                    </m.button>
+                    <m.button
                       whileTap={{ scale: 0.96 }}
                       disabled={cart.length === 0 || isSaving}
                       onClick={() => onSaveOrder(false)}
@@ -1130,12 +1166,11 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                   </div>
 
                   <m.button
-                    whileHover={{ scale: 1.01 }}
                     whileTap={{ scale: 0.98 }}
                     disabled={cart.length === 0 || isSaving}
                     onClick={() => onSaveAndPrintOrder(true)}
-                    style={{ ...getButtonComputedStyle(cartColorConfig, 'save_print'), boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.22)' }}
-                    className="w-full bg-gradient-to-br from-[#2d5016] via-[#3c6c1e] to-[#1a350c] hover:brightness-110 text-white rounded-[1.375rem] flex items-center justify-center py-3 h-12 text-lg font-black uppercase tracking-widest gap-2 border border-[#5a8f36]/45 transition-all disabled:opacity-40 cursor-pointer"
+                    style={{ backgroundImage: 'var(--button-gradient)', ...getButtonComputedStyle(cartColorConfig, 'save_print'), boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.22)' }}
+                    className="w-full bg-primary hover:brightness-110 text-white rounded-[1.375rem] flex items-center justify-center py-3 h-12 text-lg font-black uppercase tracking-widest gap-2 border border-primary/45 transition-all disabled:opacity-40 cursor-pointer"
                   >
                     {isSaving ? (
                       <div className="w-6 h-6 border-3 border-white/30 border-t-white rounded-full animate-spin" />
@@ -1260,6 +1295,16 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
 
                 <button
                   type="button"
+                  onClick={() => setShowQrModal(true)}
+                  disabled={effectiveTotal <= 0}
+                  className="w-12 h-12 bg-emerald-500/12 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 rounded-2xl flex items-center justify-center border border-emerald-500/30 active:scale-95 transition-colors duration-150 disabled:opacity-40 cursor-pointer"
+                  title="Hiện mã VietQR thanh toán"
+                >
+                  <QrCode size={19} strokeWidth={2.5} />
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => onSaveOrder(false)}
                   disabled={cart.length === 0 || isSaving}
                   style={{ ...buttonGlassStyle, ...getButtonComputedStyle(cartColorConfig, 'save') }}
@@ -1277,8 +1322,8 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                   type="button"
                   onClick={() => onSaveAndPrintOrder(true)}
                   disabled={cart.length === 0 || isSaving}
-                  style={getButtonComputedStyle(cartColorConfig, 'save_print')}
-                  className="w-12 h-12 bg-gradient-to-br from-[#2d5016] via-[#3c6c1e] to-[#1a350c] hover:opacity-92 active:scale-95 text-white rounded-2xl flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_10px_24px_-4px_rgba(45,80,22,0.5)] disabled:opacity-30 disabled:pointer-events-none transition-opacity duration-150 relative overflow-hidden group/print-mini border border-[#5a8f36]/55 cursor-pointer"
+                  style={{ backgroundImage: 'var(--button-gradient)', ...getButtonComputedStyle(cartColorConfig, 'save_print') }}
+                  className="w-12 h-12 bg-primary hover:opacity-92 active:scale-95 text-white rounded-2xl flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_10px_24px_-4px_rgba(var(--primary-rgb,45,80,22),0.45)] disabled:opacity-30 disabled:pointer-events-none transition-opacity duration-150 relative overflow-hidden group/print-mini border border-primary/55 cursor-pointer"
                   title="Lưu & In đơn"
                 >
                   {isSaving ? (
@@ -1302,6 +1347,14 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
               </div>
         </div>
       </div>
+      <InvoiceQrModal
+        isOpen={showQrModal}
+        onClose={() => setShowQrModal(false)}
+        amount={effectiveTotal}
+        oldDebt={debtBeforeOrder}
+        orderId={orderId}
+        partnerName={effectivePartnerName}
+      />
     </div>
   );
 });

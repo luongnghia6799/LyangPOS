@@ -1,5 +1,5 @@
 use axum::{
-    extract::{Query, State},
+    extract::{Path, Query, State},
     http::HeaderMap,
     response::IntoResponse,
     Json,
@@ -29,6 +29,7 @@ async fn ensure_table(pool: &SqlitePool) -> Result<(), sqlx::Error> {
             matched_order_id TEXT,
             device_name TEXT NOT NULL DEFAULT '',
             is_test INTEGER NOT NULL DEFAULT 0,
+            balance_after REAL,
             dedup_hash TEXT UNIQUE,
             created_at TEXT NOT NULL
         )
@@ -36,6 +37,10 @@ async fn ensure_table(pool: &SqlitePool) -> Result<(), sqlx::Error> {
     )
     .execute(pool)
     .await?;
+    // Auto-migrate older tables that were created before balance_after existed
+    let _ = sqlx::query("ALTER TABLE bank_notification_log ADD COLUMN balance_after REAL")
+        .execute(pool)
+        .await;
     Ok(())
 }
 
@@ -142,6 +147,7 @@ pub async fn regenerate_bank_notify_secret(
 #[derive(Deserialize)]
 pub struct LogQuery {
     pub limit: Option<i64>,
+    pub date: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -151,6 +157,7 @@ pub struct BankNotifyLogItem {
     pub package_name: String,
     pub amount: f64,
     pub direction: String,
+    pub balance_after: Option<f64>,
     pub content: String,
     pub raw_title: String,
     pub raw_text: String,
@@ -165,32 +172,63 @@ pub async fn get_bank_notify_logs(
     Query(q): Query<LogQuery>,
 ) -> Result<impl IntoResponse, AppError> {
     ensure_table(&pool).await?;
-    let limit = q.limit.unwrap_or(40).clamp(1, 200);
+    let limit = q.limit.unwrap_or(40).clamp(1, 500);
 
-    let rows = sqlx::query(
-        "SELECT id, bank_name, package_name, amount, direction, content, raw_title, raw_text, \
-         matched_order_id, device_name, is_test, created_at \
-         FROM bank_notification_log ORDER BY id DESC LIMIT ?",
-    )
-    .bind(limit)
-    .fetch_all(&pool)
-    .await?;
+    let rows = if let Some(ref date_str) = q.date {
+        let clean_date = date_str.trim();
+        if !clean_date.is_empty() {
+            let prefix = format!("{}%", clean_date);
+            sqlx::query(
+                "SELECT id, bank_name, package_name, amount, direction, balance_after, content, raw_title, raw_text, \
+                 matched_order_id, device_name, is_test, created_at \
+                 FROM bank_notification_log WHERE created_at LIKE ? ORDER BY id DESC LIMIT ?",
+            )
+            .bind(prefix)
+            .bind(limit)
+            .fetch_all(&pool)
+            .await?
+        } else {
+            sqlx::query(
+                "SELECT id, bank_name, package_name, amount, direction, balance_after, content, raw_title, raw_text, \
+                 matched_order_id, device_name, is_test, created_at \
+                 FROM bank_notification_log ORDER BY id DESC LIMIT ?",
+            )
+            .bind(limit)
+            .fetch_all(&pool)
+            .await?
+        }
+    } else {
+        sqlx::query(
+            "SELECT id, bank_name, package_name, amount, direction, balance_after, content, raw_title, raw_text, \
+             matched_order_id, device_name, is_test, created_at \
+             FROM bank_notification_log ORDER BY id DESC LIMIT ?",
+        )
+        .bind(limit)
+        .fetch_all(&pool)
+        .await?
+    };
 
     let items: Vec<BankNotifyLogItem> = rows
         .into_iter()
-        .map(|r| BankNotifyLogItem {
-            id: r.get("id"),
-            bank_name: r.get("bank_name"),
-            package_name: r.get("package_name"),
-            amount: r.get("amount"),
-            direction: r.get("direction"),
-            content: r.get("content"),
-            raw_title: r.get("raw_title"),
-            raw_text: r.get("raw_text"),
-            matched_order_id: r.get("matched_order_id"),
-            device_name: r.get("device_name"),
-            is_test: r.get::<i64, _>("is_test") != 0,
-            created_at: r.get("created_at"),
+        .map(|r| {
+            let raw_text: String = r.get("raw_text");
+            let db_bal: Option<f64> = r.try_get("balance_after").ok().flatten();
+            let balance_after = db_bal.or_else(|| parse_balance_after(&raw_text));
+            BankNotifyLogItem {
+                id: r.get("id"),
+                bank_name: r.get("bank_name"),
+                package_name: r.get("package_name"),
+                amount: r.get("amount"),
+                direction: r.get("direction"),
+                balance_after,
+                content: r.get("content"),
+                raw_title: r.get("raw_title"),
+                raw_text,
+                matched_order_id: r.get("matched_order_id"),
+                device_name: r.get("device_name"),
+                is_test: r.get::<i64, _>("is_test") != 0,
+                created_at: r.get("created_at"),
+            }
         })
         .collect();
 
@@ -337,6 +375,62 @@ fn parse_amount_and_direction(text: &str) -> (f64, String) {
     (0.0, direction)
 }
 
+/// Parse ending balance ("Số dư: 12,500,000", "So du: 45.200.000 VND", "SD: 10,000,000", etc.)
+fn parse_balance_after(text: &str) -> Option<f64> {
+    let lower = text.to_lowercase();
+    let markers = [
+        "số dư khả dụng",
+        "so du kha dung",
+        "số dư hiện tại",
+        "so du hien tai",
+        "số dư cuối",
+        "so du cuoi",
+        "số dư tk",
+        "so du tk",
+        "số dư",
+        "so du",
+        "sd hien tai",
+        "sd tk",
+        "sd:",
+        "sd ",
+    ];
+
+    for marker in markers {
+        if let Some(pos) = lower.find(marker) {
+            let after = &text[pos + marker.len()..];
+            let mut started = false;
+            let mut digits = String::new();
+            for ch in after.chars() {
+                if !started {
+                    if ch.is_ascii_digit() {
+                        started = true;
+                        digits.push(ch);
+                    } else if ch == ':' || ch == ' ' || ch == '=' || ch == '-' || ch == '+' {
+                        continue;
+                    } else if ch.is_alphabetic() {
+                        // Allow short label words like "TK" or "VND" before the number
+                        continue;
+                    } else {
+                        break;
+                    }
+                } else if ch.is_ascii_digit() {
+                    digits.push(ch);
+                } else if ch == ',' || ch == '.' {
+                    continue;
+                } else {
+                    break;
+                }
+            }
+            if !digits.is_empty() {
+                if let Ok(val) = digits.parse::<f64>() {
+                    return Some(val);
+                }
+            }
+        }
+    }
+    None
+}
+
 /// Extract invoice ID if the transfer note contains "HD 123", "HD#123", "TT HD 123", etc.
 fn extract_matched_order_id(text: &str) -> Option<String> {
     let upper = text.to_uppercase();
@@ -427,27 +521,31 @@ pub async fn receive_bank_webhook(
         });
 
     let matched_order_id = extract_matched_order_id(&format!("{} {}", content, raw_text));
+    let balance_after = parse_balance_after(&format!("{} {}", raw_title, raw_text));
     let now_str = Local::now().format("%Y-%m-%d %H:%M:%S").to_string();
 
-    // Deduplicate identical notifications within the same minute (unless it's a manual test)
-    let minute_bucket = chrono::Utc::now().timestamp() / 60;
+    // Deduplicate identical bank notifications across the entire day (since real bank notifications
+    // include exact timestamp & ending balance in raw_text, Android re-posting an un-dismissed
+    // notification 10 minutes later will produce the exact same raw_text and be ignored cleanly).
+    let day_bucket = Local::now().format("%Y-%m-%d").to_string();
     let dedup_hash = if is_test {
         format!("test-{}", chrono::Utc::now().timestamp_nanos_opt().unwrap_or(0))
     } else {
         let mut h = Sha256::new();
-        h.update(format!("{}|{}|{}|{}|{}", pkg, amount as i64, direction, raw_text, minute_bucket));
+        h.update(format!("{}|{}|{}|{}|{}", pkg, amount as i64, direction, raw_text, day_bucket));
         hex::encode(h.finalize())
     };
 
     let insert_res = sqlx::query(
         "INSERT OR IGNORE INTO bank_notification_log \
-         (bank_name, package_name, amount, direction, content, raw_title, raw_text, matched_order_id, device_name, is_test, dedup_hash, created_at) \
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+         (bank_name, package_name, amount, direction, balance_after, content, raw_title, raw_text, matched_order_id, device_name, is_test, dedup_hash, created_at) \
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     )
     .bind(&bank_name)
     .bind(&pkg)
     .bind(amount)
     .bind(&direction)
+    .bind(&balance_after)
     .bind(&content)
     .bind(&raw_title)
     .bind(&raw_text)
@@ -476,6 +574,7 @@ pub async fn receive_bank_webhook(
         "package_name": pkg,
         "amount": amount,
         "direction": direction,
+        "balance_after": balance_after,
         "content": content,
         "raw_title": raw_title,
         "raw_text": raw_text,
@@ -550,5 +649,48 @@ pub async fn trigger_test_bank_notify(
     Ok(Json(json!({
         "status": "ok",
         "data": event_payload
+    })))
+}
+
+#[derive(Deserialize)]
+pub struct DeleteLogsQuery {
+    pub only_test: Option<bool>,
+}
+
+pub async fn clear_bank_notify_logs(
+    State(pool): State<SqlitePool>,
+    Query(q): Query<DeleteLogsQuery>,
+) -> Result<impl IntoResponse, AppError> {
+    ensure_table(&pool).await?;
+    let only_test = q.only_test.unwrap_or(true);
+    let res = if only_test {
+        sqlx::query("DELETE FROM bank_notification_log WHERE is_test = 1")
+            .execute(&pool)
+            .await?
+    } else {
+        sqlx::query("DELETE FROM bank_notification_log")
+            .execute(&pool)
+            .await?
+    };
+
+    Ok(Json(json!({
+        "status": "ok",
+        "deleted": res.rows_affected()
+    })))
+}
+
+pub async fn delete_bank_notify_log_item(
+    State(pool): State<SqlitePool>,
+    Path(id): Path<i64>,
+) -> Result<impl IntoResponse, AppError> {
+    ensure_table(&pool).await?;
+    let res = sqlx::query("DELETE FROM bank_notification_log WHERE id = ?")
+        .bind(id)
+        .execute(&pool)
+        .await?;
+
+    Ok(Json(json!({
+        "status": "ok",
+        "deleted": res.rows_affected()
     })))
 }

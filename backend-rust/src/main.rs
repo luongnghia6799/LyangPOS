@@ -405,7 +405,12 @@ async fn main() -> anyhow::Result<()> {
         )
         .route(
             "/api/bank-notify/logs",
-            get(routes::bank_notify::get_bank_notify_logs),
+            get(routes::bank_notify::get_bank_notify_logs)
+                .delete(routes::bank_notify::clear_bank_notify_logs),
+        )
+        .route(
+            "/api/bank-notify/logs/:id",
+            axum::routing::delete(routes::bank_notify::delete_bank_notify_log_item),
         )
         .route(
             "/api/bank-notify/webhook",

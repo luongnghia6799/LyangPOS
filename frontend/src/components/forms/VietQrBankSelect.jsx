@@ -105,7 +105,17 @@ export default function VietQrBankSelect({ value = '', onChange, placeholder = '
             </button>
 
             {open && (
-                <div className="absolute left-0 right-0 top-full mt-1.5 z-[120] rounded-2xl border border-stone-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden">
+                <div
+                    className="absolute left-0 right-0 top-full mt-1.5 z-[120] rounded-2xl border border-stone-200 dark:border-slate-700 shadow-2xl overflow-hidden"
+                    style={{
+                        backgroundColor:
+                            typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
+                                ? 'rgba(15, 23, 20, 0.98)'
+                                : 'rgba(255, 255, 255, 0.98)',
+                        backdropFilter: 'blur(18px)',
+                        WebkitBackdropFilter: 'blur(18px)',
+                    }}
+                >
                     <div className="p-2 border-b border-stone-200/80 dark:border-slate-800">
                         <div className="relative">
                             <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-stone-400" />

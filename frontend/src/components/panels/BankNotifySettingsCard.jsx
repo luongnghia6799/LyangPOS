@@ -3,15 +3,24 @@ import axios from 'axios';
 import { QRCodeCanvas } from 'qrcode.react';
 import {
     Smartphone, RefreshCw, Copy, Check, BellRing, Volume2, VolumeX,
-    KeyRound, ArrowDownLeft, ArrowUpRight, Loader2, Wifi, Sparkles
+    KeyRound, ArrowDownLeft, ArrowUpRight, Loader2, Wifi, Sparkles, Trash2, Play
 } from 'lucide-react';
-import { cn, formatCurrency } from '../../lib/utils';
+import { cn, formatCurrency, speakCurrencySpliced } from '../../lib/utils';
 import {
     getBankNotifySoundEnabled,
     setBankNotifySoundEnabled,
     getBankNotifyVoiceEnabled,
     setBankNotifyVoiceEnabled,
+    getBankNotifyVoiceTemplate,
+    setBankNotifyVoiceTemplate,
 } from '../modals/GlobalBankNotifyAlert';
+
+const VOICE_TEMPLATE_PRESETS = [
+    { label: 'Đã nhận + tiền', value: 'Đã nhận {amount} đồng' },
+    { label: 'Đã nhận được + tiền', value: 'Đã nhận được {amount} đồng' },
+    { label: 'Ting ting + tiền', value: 'Ting ting, đã nhận {amount} đồng' },
+    { label: 'Khách CK + tiền', value: 'Khách chuyển khoản {amount} đồng' },
+];
 
 export default function BankNotifySettingsCard() {
     const [config, setConfig] = useState(null);
@@ -19,10 +28,13 @@ export default function BankNotifySettingsCard() {
     const [logs, setLogs] = useState([]);
     const [loading, setLoading] = useState(true);
     const [testing, setTesting] = useState(false);
+    const [clearingTests, setClearingTests] = useState(false);
     const [regenerating, setRegenerating] = useState(false);
     const [copiedField, setCopiedField] = useState('');
     const [soundOn, setSoundOn] = useState(() => getBankNotifySoundEnabled());
     const [voiceOn, setVoiceOn] = useState(() => getBankNotifyVoiceEnabled());
+    const [voiceTemplate, setVoiceTemplate] = useState(() => getBankNotifyVoiceTemplate());
+    const [voiceSaved, setVoiceSaved] = useState(false);
 
     const fetchAll = useCallback(async () => {
         try {
@@ -105,6 +117,30 @@ export default function BankNotifySettingsCard() {
         }
     };
 
+    const handleClearTestLogs = async () => {
+        if (clearingTests) return;
+        setClearingTests(true);
+        try {
+            await axios.delete('/api/bank-notify/logs?only_test=true');
+            setLogs((prev) => prev.filter((item) => !item.is_test));
+        } catch (err) {
+            console.error('Clear test bank logs failed:', err);
+        } finally {
+            setClearingTests(false);
+        }
+    };
+
+    const handleDeleteLog = async (id) => {
+        try {
+            await axios.delete(`/api/bank-notify/logs/${id}`);
+            setLogs((prev) => prev.filter((item) => item.id !== id));
+        } catch (err) {
+            console.error('Delete bank log failed:', err);
+        }
+    };
+
+    const hasTestLogs = useMemo(() => logs.some((l) => l.is_test), [logs]);
+
     const toggleSound = () => {
         setSoundOn((prev) => {
             const next = !prev;
@@ -119,6 +155,21 @@ export default function BankNotifySettingsCard() {
             setBankNotifyVoiceEnabled(next);
             return next;
         });
+    };
+
+    const handleSaveVoiceTemplate = (tpl = voiceTemplate) => {
+        const saved = setBankNotifyVoiceTemplate(tpl);
+        setVoiceTemplate(saved);
+        setVoiceSaved(true);
+        setTimeout(() => setVoiceSaved(false), 1600);
+        return saved;
+    };
+
+    const handlePreviewVoice = () => {
+        const saved = handleSaveVoiceTemplate(voiceTemplate);
+        try {
+            speakCurrencySpliced(250000, saved);
+        } catch {}
     };
 
     return (
@@ -290,21 +341,88 @@ export default function BankNotifySettingsCard() {
                                 </button>
                             </div>
                         </div>
+                        <div className="space-y-1">
+                            <label className="text-[10px] font-black text-stone-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1">
+                                <Volume2 size={11} className="text-sky-600" />
+                                Câu đọc khi tiền về (dùng <code className="text-primary">{'{amount}'}</code> cho số tiền)
+                            </label>
+                            <div className="flex items-center gap-1.5">
+                                <input
+                                    type="text"
+                                    value={voiceTemplate}
+                                    onChange={(e) => setVoiceTemplate(e.target.value)}
+                                    onBlur={() => handleSaveVoiceTemplate(voiceTemplate)}
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Enter') {
+                                            e.preventDefault();
+                                            handlePreviewVoice();
+                                        }
+                                    }}
+                                    placeholder="Đã nhận {amount} đồng"
+                                    className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-stone-100/90 dark:bg-slate-900 border border-stone-200 dark:border-slate-700 text-[11px] font-bold text-slate-800 dark:text-slate-100 outline-none focus:border-emerald-500"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={handlePreviewVoice}
+                                    className="h-8 px-2.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-700 dark:text-sky-300 font-extrabold text-[10.5px] flex items-center gap-1 shrink-0 cursor-pointer transition-colors"
+                                    title="Lưu & nghe thử câu đọc"
+                                >
+                                    {voiceSaved ? <Check size={12} /> : <Play size={12} />}
+                                    <span>Nghe thử</span>
+                                </button>
+                            </div>
+                            <div className="flex flex-wrap gap-1 pt-0.5">
+                                {VOICE_TEMPLATE_PRESETS.map((p) => (
+                                    <button
+                                        key={p.value}
+                                        type="button"
+                                        onClick={() => {
+                                            handleSaveVoiceTemplate(p.value);
+                                            try {
+                                                speakCurrencySpliced(250000, p.value);
+                                            } catch {}
+                                        }}
+                                        className={cn(
+                                            'px-2 py-0.5 rounded-lg text-[9.5px] font-bold border transition-all cursor-pointer',
+                                            voiceTemplate === p.value
+                                                ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
+                                                : 'bg-stone-100 dark:bg-slate-800/80 border-transparent text-slate-500 dark:text-slate-400 hover:border-emerald-500/30'
+                                        )}
+                                    >
+                                        {p.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
                     </div>
 
                     {/* Right: Recent Live Logs */}
                     <div className="lg:col-span-4 p-4 rounded-2xl bg-white/80 dark:bg-slate-950/50 border border-stone-200/80 dark:border-slate-800 space-y-2.5">
-                        <div className="flex items-center justify-between">
+                        <div className="flex items-center justify-between gap-2">
                             <span className="text-[10px] font-black text-stone-500 dark:text-slate-400 uppercase tracking-wider">
                                 Biến động gần nhất
                             </span>
-                            <button
-                                type="button"
-                                onClick={fetchAll}
-                                className="text-[10px] font-bold text-emerald-600 hover:underline flex items-center gap-1 cursor-pointer"
-                            >
-                                <RefreshCw size={11} /> Làm mới
-                            </button>
+                            <div className="flex items-center gap-2.5">
+                                {hasTestLogs && (
+                                    <button
+                                        type="button"
+                                        onClick={handleClearTestLogs}
+                                        disabled={clearingTests}
+                                        className="text-[10px] font-bold text-rose-500 hover:text-rose-600 hover:underline flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                                        title="Xóa tất cả thông báo thử nghiệm (Test)"
+                                    >
+                                        <Trash2 size={11} />
+                                        <span>Xóa test</span>
+                                    </button>
+                                )}
+                                <button
+                                    type="button"
+                                    onClick={fetchAll}
+                                    className="text-[10px] font-bold text-emerald-600 hover:underline flex items-center gap-1 cursor-pointer"
+                                >
+                                    <RefreshCw size={11} /> Làm mới
+                                </button>
+                            </div>
                         </div>
 
                         {logs.length === 0 ? (
@@ -318,7 +436,7 @@ export default function BankNotifySettingsCard() {
                                     return (
                                         <div
                                             key={log.id}
-                                            className="p-2 rounded-xl bg-stone-50 dark:bg-slate-900/70 border border-stone-200/60 dark:border-slate-800 flex items-start gap-2"
+                                            className="group p-2 rounded-xl bg-stone-50 dark:bg-slate-900/70 border border-stone-200/60 dark:border-slate-800 flex items-start gap-2"
                                         >
                                             <div
                                                 className={cn(
@@ -332,18 +450,35 @@ export default function BankNotifySettingsCard() {
                                             </div>
                                             <div className="min-w-0 flex-1">
                                                 <div className="flex items-center justify-between gap-1">
-                                                    <span className="text-[10.5px] font-black text-slate-700 dark:text-slate-200 truncate">
-                                                        {log.bank_name}
-                                                        {log.matched_order_id ? ` • HĐ #${log.matched_order_id}` : ''}
-                                                    </span>
-                                                    <span
-                                                        className={cn(
-                                                            'text-[11px] font-black tabular-nums shrink-0',
-                                                            isIn ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
+                                                    <span className="text-[10.5px] font-black text-slate-700 dark:text-slate-200 truncate flex items-center gap-1">
+                                                        <span className="truncate">
+                                                            {log.bank_name}
+                                                            {log.matched_order_id ? ` • HĐ #${log.matched_order_id}` : ''}
+                                                        </span>
+                                                        {log.is_test && (
+                                                            <span className="text-[8.5px] font-black px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 shrink-0">
+                                                                TEST
+                                                            </span>
                                                         )}
-                                                    >
-                                                        {log.amount > 0 ? `${isIn ? '+' : '-'}${formatCurrency(log.amount)}` : '—'}
                                                     </span>
+                                                    <div className="flex items-center gap-1.5 shrink-0">
+                                                        <span
+                                                            className={cn(
+                                                                'text-[11px] font-black tabular-nums',
+                                                                isIn ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
+                                                            )}
+                                                        >
+                                                            {log.amount > 0 ? `${isIn ? '+' : '-'}${formatCurrency(log.amount)}` : '—'}
+                                                        </span>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleDeleteLog(log.id)}
+                                                            className="opacity-0 group-hover:opacity-100 w-5 h-5 rounded-md hover:bg-rose-500/15 text-slate-400 hover:text-rose-500 flex items-center justify-center transition-all cursor-pointer"
+                                                            title="Xóa dòng này"
+                                                        >
+                                                            <Trash2 size={11} />
+                                                        </button>
+                                                    </div>
                                                 </div>
                                                 <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
                                                     {log.content || log.raw_text}

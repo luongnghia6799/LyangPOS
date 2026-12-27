@@ -11,6 +11,7 @@ import kotlinx.coroutines.launch
 class BankNotificationListenerService : NotificationListenerService() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val recentlySentKeys = LinkedHashSet<String>()
 
     companion object {
         // Known Vietnamese banking & e-wallet app package keywords -> display name
@@ -46,8 +47,10 @@ class BankNotificationListenerService : NotificationListenerService() {
 
         private val BALANCE_KEYWORDS = listOf(
             "vnd", "vnđ", "số dư", "so du", "biến động", "bien dong",
-            "ghi có", "ghi co", "nhận được", "nhan duoc", "chuyển khoản",
-            "chuyen khoan", "cộng ", "cong ", "tài khoản", "tai khoan", "+"
+            "ghi có", "ghi co", "ghi nợ", "ghi no", "nhận được", "nhan duoc",
+            "chuyển khoản", "chuyen khoan", "cộng ", "cong ", "trừ ", "tru ",
+            "rút ", "rut ", "thanh toán", "thanh toan", "tài khoản", "tai khoan",
+            "số tiền gd", "so tien gd", "+", "-"
         )
 
         private val OUTGOING_KEYWORDS = listOf(
@@ -84,6 +87,10 @@ class BankNotificationListenerService : NotificationListenerService() {
         if (sbn == null) return
         if (!Prefs.isEnabled(applicationContext)) return
 
+        // Skip Android group summary notifications (prevents re-firing old notifications when a new one arrives)
+        val flags = sbn.notification?.flags ?: 0
+        if ((flags and Notification.FLAG_GROUP_SUMMARY) != 0) return
+
         val pkg = sbn.packageName ?: return
         if (pkg == applicationContext.packageName) return
 
@@ -100,6 +107,20 @@ class BankNotificationListenerService : NotificationListenerService() {
 
         if (Prefs.isIncomingOnly(applicationContext) && isOutgoingOnly(title, text)) {
             return
+        }
+
+        // Local in-memory dedup so re-posted un-dismissed notifications are never re-sent
+        val dedupKey = "$pkg|$title|$text"
+        synchronized(recentlySentKeys) {
+            if (recentlySentKeys.contains(dedupKey)) return
+            recentlySentKeys.add(dedupKey)
+            if (recentlySentKeys.size > 100) {
+                val iter = recentlySentKeys.iterator()
+                if (iter.hasNext()) {
+                    iter.next()
+                    iter.remove()
+                }
+            }
         }
 
         serviceScope.launch {

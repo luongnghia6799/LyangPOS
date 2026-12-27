@@ -6,7 +6,7 @@ import {
     Calendar, RefreshCcw, ShoppingBag, Printer, Package,
     ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight,
     Maximize2, Minimize2, TrendingUp, Coins, Banknote, CreditCard, AlertCircle,
-    Camera, Check, Loader2
+    Camera, Check, Loader2, Landmark, ArrowDownLeft, ArrowUpRight, Wallet
 } from 'lucide-react';
 import Portal from '../widgets/Portal';
 import OrderDetailViewModal from './OrderDetailViewModal';
@@ -25,12 +25,12 @@ const ActionTooltip = ({ text, children, position = "top", className = "" }) => 
         <div className={cn(
             "swiss-action-tooltip absolute pointer-events-none invisible group-hover/tip:visible px-2.5 py-1 rounded-xl text-[10px] font-extrabold tracking-wide whitespace-nowrap shadow-lg border transition-[opacity,transform,visibility] duration-150 opacity-0 group-hover/tip:opacity-100 z-[999999]",
             "bg-slate-900/95 text-white border-white/10 dark:bg-white/95 dark:text-slate-900 dark:border-black/10",
-            position === "top" && "bottom-full mb-2 left-1/2 -translate-x-1/2 translate-y-1 group-hover/tip:translate-y-0",
-            position === "bottom" && "top-full mt-2 left-1/2 -translate-x-1/2 -translate-y-1 group-hover/tip:translate-y-0",
-            position === "bottom-left" && "top-full mt-2 right-0 -translate-y-1 group-hover/tip:translate-y-0",
-            position === "bottom-right" && "top-full mt-2 left-0 -translate-y-1 group-hover/tip:translate-y-0",
-            position === "left" && "right-full mr-2 top-1/2 -translate-y-1/2 translate-x-1 group-hover/tip:translate-x-0",
-            position === "right" && "left-full ml-2 top-1/2 -translate-y-1/2 -translate-x-1 group-hover/tip:translate-x-0"
+            position === "top" && "bottom-full mb-2 left-1/2 -translate-x-1/2 translate-y-1 ",
+            position === "bottom" && "top-full mt-2 left-1/2 -translate-x-1/2 -translate-y-1 ",
+            position === "bottom-left" && "top-full mt-2 right-0 -translate-y-1 ",
+            position === "bottom-right" && "top-full mt-2 left-0 -translate-y-1 ",
+            position === "left" && "right-full mr-2 top-1/2 -translate-y-1/2 translate-x-1 ",
+            position === "right" && "left-full ml-2 top-1/2 -translate-y-1/2 -translate-x-1 "
         )}>
             {text}
         </div>
@@ -38,6 +38,18 @@ const ActionTooltip = ({ text, children, position = "top", className = "" }) => 
 );
 
 // Helper to calculate total gross profit for an order based on sell price and cost price
+const extractBalanceAfter = (log) => {
+    if (log?.balance_after !== null && log?.balance_after !== undefined) {
+        return Number(log.balance_after);
+    }
+    const text = String(log?.raw_text || log?.content || '');
+    const m = text.match(/(?:số\s*dư(?:\s*(?:khả\s*dụng|hiện\s*tại|cuối|tk))?|so\s*du(?:\s*(?:kha\s*dung|hien\s*tai|cuoi|tk))?|sd(?:\s*(?:hien\s*tai|tk))?)\s*[:=\-]?\s*([0-9][0-9.,]*)/i);
+    if (!m) return null;
+    const digits = m[1].replace(/[.,]/g, '');
+    const num = Number(digits);
+    return Number.isFinite(num) && digits.length > 0 ? num : null;
+};
+
 const calculateOrderProfit = (order) => {
     if (!order || !order.details || !Array.isArray(order.details) || order.details.length === 0) return 0;
     return order.details.reduce((sum, item) => {
@@ -79,6 +91,8 @@ export default function DailyOrderHistoryModal({
         : {};
 
     const [orders, setOrders] = useState([]);
+    const [bankLogs, setBankLogs] = useState([]);
+    const [loadingBankLogs, setLoadingBankLogs] = useState(false);
     const [loading, setLoading] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedPaymentMethod, setSelectedPaymentMethod] = useState('ALL');
@@ -181,8 +195,33 @@ export default function DailyOrderHistoryModal({
         }
     };
 
+    const fetchDailyBankLogs = async () => {
+        if (type !== 'Sale') return;
+        setLoadingBankLogs(true);
+        try {
+            const res = await axios.get('/api/bank-notify/logs', {
+                params: { date: selectedDate, limit: 200 }
+            });
+            setBankLogs(Array.isArray(res.data) ? res.data : []);
+        } catch {
+            setBankLogs([]);
+        } finally {
+            setLoadingBankLogs(false);
+        }
+    };
+
+    const handleDeleteBankLog = async (id) => {
+        try {
+            await axios.delete(`/api/bank-notify/logs/${id}`);
+            setBankLogs((prev) => prev.filter((item) => item.id !== id));
+        } catch (err) {
+            console.error('Delete bank log failed:', err);
+        }
+    };
+
     useEffect(() => {
         if (!isOpen) return;
+        fetchDailyBankLogs();
         // Defer background refresh until open animation settles when we already have cached orders
         if (orders.length > 0) {
             const timer = setTimeout(() => {
@@ -192,6 +231,13 @@ export default function DailyOrderHistoryModal({
         }
         fetchDailyOrders();
     }, [isOpen, selectedDate]);
+
+    useEffect(() => {
+        if (!isOpen || type !== 'Sale') return;
+        const onBankNotify = () => fetchDailyBankLogs();
+        window.addEventListener('pos_bank_notify', onBankNotify);
+        return () => window.removeEventListener('pos_bank_notify', onBankNotify);
+    }, [isOpen, selectedDate, type]);
 
     // Live Sync via BroadcastChannel
     useEffect(() => {
@@ -499,7 +545,8 @@ export default function DailyOrderHistoryModal({
                                 </div>
                             </div>
 
-                            {/* Bento Executive KPI Strip */}
+                            {/* Bento Executive KPI Strip (hidden on Biến động số dư tab) */}
+                            {selectedPaymentMethod !== 'BankNotify' && (
                             <div className="relative z-10 px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08] shrink-0">
                                 <div className={cn(
                                     "grid gap-2.5",
@@ -618,6 +665,7 @@ export default function DailyOrderHistoryModal({
                                     </div>
                                 </div>
                             </div>
+                            )}
 
                             {/* Unified Segmented Filters & Search Toolbar */}
                             <div className="relative z-10 px-5 py-3 flex flex-col sm:flex-row items-center justify-between gap-3 border-b border-black/[0.06] dark:border-white/[0.08] shrink-0">
@@ -627,20 +675,32 @@ export default function DailyOrderHistoryModal({
                                         { key: 'ALL', label: 'Tất cả' },
                                         { key: 'Cash', label: 'Tiền mặt' },
                                         { key: 'Debt', label: type === 'Purchase' ? 'Nợ NCC' : 'Ghi nợ' },
-                                        { key: 'Transfer', label: 'Chuyển khoản' }
+                                        { key: 'Transfer', label: 'Chuyển khoản' },
+                                        ...(type === 'Sale' ? [{ key: 'BankNotify', label: 'Biến động số dư', count: bankLogs.length }] : [])
                                     ].map(filter => (
                                         <button
                                             key={filter.key}
                                             type="button"
                                             onClick={() => setSelectedPaymentMethod(filter.key)}
                                             className={cn(
-                                                "px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-all shrink-0 cursor-pointer",
+                                                "px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-all shrink-0 cursor-pointer flex items-center gap-1.5",
                                                 selectedPaymentMethod === filter.key
                                                     ? "bg-primary text-white shadow-sm"
                                                     : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
                                             )}
                                         >
-                                            {filter.label}
+                                            {filter.key === 'BankNotify' && <Landmark size={12} strokeWidth={2.5} />}
+                                            <span>{filter.label}</span>
+                                            {filter.key === 'BankNotify' && filter.count > 0 && (
+                                                <span className={cn(
+                                                    "px-1.5 py-0.2 rounded-full text-[10px] font-black tabular-nums",
+                                                    selectedPaymentMethod === 'BankNotify'
+                                                        ? "bg-white/25 text-white"
+                                                        : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                                                )}>
+                                                    {filter.count}
+                                                </span>
+                                            )}
                                         </button>
                                     ))}
                                 </div>
@@ -695,7 +755,182 @@ export default function DailyOrderHistoryModal({
                                 className="relative z-10 flex-1 overflow-y-auto overscroll-contain px-5 py-3.5 space-y-2.5 custom-scrollbar"
                                 style={{ willChange: 'scroll-position', transform: 'translateZ(0)', contain: 'layout paint style' }}
                             >
-                                {loading && orders.length === 0 ? (
+                                {selectedPaymentMethod === 'BankNotify' ? (() => {
+                                    const q = removeAccents(String(searchTerm || '').trim().toLowerCase());
+                                    const filteredBankLogs = bankLogs.filter((log) => {
+                                        if (!q) return true;
+                                        const hay = removeAccents(
+                                            `${log.bank_name || ''} ${log.content || ''} ${log.raw_text || ''} ${log.matched_order_id || ''} ${log.amount || ''}`.toLowerCase()
+                                        );
+                                        return hay.includes(q);
+                                    });
+                                    const totalBankIn = filteredBankLogs
+                                        .filter((l) => l.direction !== 'OUT' && !l.is_test)
+                                        .reduce((sum, l) => sum + (Number(l.amount) || 0), 0);
+                                    const totalBankOut = filteredBankLogs
+                                        .filter((l) => l.direction === 'OUT' && !l.is_test)
+                                        .reduce((sum, l) => sum + (Number(l.amount) || 0), 0);
+                                    const countIn = filteredBankLogs.filter((l) => l.direction !== 'OUT' && !l.is_test).length;
+                                    const countOut = filteredBankLogs.filter((l) => l.direction === 'OUT' && !l.is_test).length;
+                                    const latestBalanceEntry = bankLogs
+                                        .map((l) => ({ log: l, bal: extractBalanceAfter(l) }))
+                                        .find((x) => x.bal !== null);
+                                    const latestBalanceLog = latestBalanceEntry?.log || null;
+                                    const latestBalanceVal = latestBalanceEntry?.bal ?? null;
+
+                                    return (
+                                        <div className="space-y-3">
+                                            {/* Bank Balance 3-Column Summary Strip */}
+                                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                                <div className="rounded-2xl px-4 py-2.5 bg-gradient-to-br from-emerald-500/[0.10] via-white/80 to-white/65 dark:from-emerald-500/[0.16] dark:via-white/[0.05] dark:to-white/[0.03] border border-emerald-500/20 flex items-center justify-between gap-2">
+                                                    <div className="min-w-0">
+                                                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300 block">
+                                                            Tổng tiền vào (+)
+                                                        </span>
+                                                        <div className="text-lg font-black text-emerald-600 dark:text-emerald-400 tabular-nums mt-0.5 truncate">
+                                                            +{formatCurrency(totalBankIn)}
+                                                        </div>
+                                                    </div>
+                                                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-black tabular-nums shrink-0">
+                                                        {countIn} GD
+                                                    </span>
+                                                </div>
+
+                                                <div className="rounded-2xl px-4 py-2.5 bg-gradient-to-br from-rose-500/[0.09] via-white/80 to-white/65 dark:from-rose-500/[0.14] dark:via-white/[0.05] dark:to-white/[0.03] border border-rose-500/20 flex items-center justify-between gap-2">
+                                                    <div className="min-w-0">
+                                                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-rose-600 dark:text-rose-400 block">
+                                                            Tổng tiền ra (-)
+                                                        </span>
+                                                        <div className="text-lg font-black text-rose-600 dark:text-rose-400 tabular-nums mt-0.5 truncate">
+                                                            {totalBankOut > 0 ? `-${formatCurrency(totalBankOut)}` : '0 đ'}
+                                                        </div>
+                                                    </div>
+                                                    <span className="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400 text-[10px] font-black tabular-nums shrink-0">
+                                                        {countOut} GD
+                                                    </span>
+                                                </div>
+
+                                                <div className="rounded-2xl px-4 py-2.5 bg-gradient-to-br from-primary/[0.10] via-white/80 to-white/65 dark:from-primary/[0.18] dark:via-white/[0.05] dark:to-white/[0.03] border border-primary/20 flex items-center justify-between gap-2">
+                                                    <div className="min-w-0">
+                                                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-primary dark:text-emerald-300 flex items-center gap-1">
+                                                            <Wallet size={11} />
+                                                            Số dư cuối mới nhất
+                                                        </span>
+                                                        <div className="text-lg font-black text-slate-900 dark:text-white tabular-nums mt-0.5 truncate">
+                                                            {latestBalanceVal !== null ? formatCurrency(latestBalanceVal) : 'Chưa có'}
+                                                        </div>
+                                                    </div>
+                                                    {latestBalanceLog && (
+                                                        <div className="text-right shrink-0">
+                                                            <span className="text-[9.5px] font-black uppercase px-2 py-0.5 rounded-full bg-primary/12 text-primary block">
+                                                                {latestBalanceLog.bank_name}
+                                                            </span>
+                                                            <span className="text-[10px] font-bold text-slate-400 tabular-nums block mt-0.5">
+                                                                {String(latestBalanceLog.created_at || '').slice(11, 16)}
+                                                            </span>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+
+                                            {loadingBankLogs && bankLogs.length === 0 ? (
+                                                <div className="min-h-[200px] flex flex-col items-center justify-center gap-2 text-slate-400">
+                                                    <RefreshCcw size={24} className="animate-spin text-primary" />
+                                                    <p className="text-xs font-bold uppercase tracking-wider">Đang tải biến động số dư...</p>
+                                                </div>
+                                            ) : filteredBankLogs.length === 0 ? (
+                                                <div className="min-h-[200px] flex flex-col items-center justify-center gap-2 text-slate-400/75">
+                                                    <Landmark size={38} strokeWidth={1.5} />
+                                                    <p className="text-xs font-bold uppercase tracking-widest">Chưa có biến động số dư trong ngày này</p>
+                                                </div>
+                                            ) : (
+                                                <div className="rounded-2xl border border-black/[0.07] dark:border-white/[0.08] bg-white/80 dark:bg-white/[0.04] overflow-hidden shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)]">
+                                                    <div className="overflow-x-auto">
+                                                        <table className="w-full text-left border-collapse">
+                                                            <thead>
+                                                                <tr className="bg-black/[0.03] dark:bg-white/[0.05] border-b border-black/[0.06] dark:border-white/[0.08] text-[10px] font-extrabold uppercase text-slate-500 dark:text-slate-400 tracking-wider">
+                                                                    <th className="py-2.5 px-3 w-[72px] whitespace-nowrap">Giờ</th>
+                                                                    <th className="py-2.5 px-3 w-[120px] whitespace-nowrap">Ngân hàng</th>
+                                                                    <th className="py-2.5 px-3">Nội dung giao dịch</th>
+                                                                    <th className="py-2.5 px-3 text-right w-[124px] whitespace-nowrap">Tiền vào (+)</th>
+                                                                    <th className="py-2.5 px-3 text-right w-[124px] whitespace-nowrap">Tiền ra (-)</th>
+                                                                    <th className="py-2.5 px-3 text-right w-[138px] whitespace-nowrap">Số dư cuối</th>
+                                                                    <th className="py-2.5 px-2 text-center w-[42px]"></th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.06] text-xs">
+                                                                {filteredBankLogs.map((log) => {
+                                                                    const isIn = log.direction !== 'OUT';
+                                                                    const timeText = String(log.created_at || '').slice(11, 16) || '--:--';
+                                                                    const rowBalance = extractBalanceAfter(log);
+                                                                    return (
+                                                                        <tr
+                                                                            key={log.id}
+                                                                            className="hover:bg-primary/[0.035] dark:hover:bg-white/[0.03] transition-colors"
+                                                                        >
+                                                                            <td className="py-2.5 px-3 font-bold text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap align-top">
+                                                                                {timeText}
+                                                                            </td>
+                                                                            <td className="py-2.5 px-3 align-top whitespace-nowrap">
+                                                                                <div className="flex flex-col items-start gap-1">
+                                                                                    <span className={cn(
+                                                                                        "px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider inline-flex items-center gap-1",
+                                                                                        isIn
+                                                                                            ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
+                                                                                            : "bg-rose-500/12 text-rose-700 dark:text-rose-300"
+                                                                                    )}>
+                                                                                        {isIn ? <ArrowDownLeft size={10} /> : <ArrowUpRight size={10} />}
+                                                                                        {log.bank_name || 'Ngân hàng'}
+                                                                                    </span>
+                                                                                    <div className="flex items-center gap-1">
+                                                                                        {log.matched_order_id && (
+                                                                                            <span className="px-1.5 py-0.2 rounded bg-primary/12 text-primary text-[9.5px] font-black uppercase">
+                                                                                                HĐ #{log.matched_order_id}
+                                                                                            </span>
+                                                                                        )}
+                                                                                        {log.is_test && (
+                                                                                            <span className="px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[9px] font-black uppercase">
+                                                                                                TEST
+                                                                                            </span>
+                                                                                        )}
+                                                                                    </div>
+                                                                                </div>
+                                                                            </td>
+                                                                            <td className="py-2.5 px-3 text-[11.5px] font-semibold text-slate-700 dark:text-slate-200 leading-snug align-top break-words max-w-[340px]">
+                                                                                {log.raw_text || log.content}
+                                                                            </td>
+                                                                            <td className="py-2.5 px-3 text-right font-black tabular-nums whitespace-nowrap align-top text-emerald-600 dark:text-emerald-400">
+                                                                                {isIn && log.amount > 0 ? `+${formatCurrency(log.amount)}` : <span className="text-slate-300 dark:text-slate-600 font-semibold">—</span>}
+                                                                            </td>
+                                                                            <td className="py-2.5 px-3 text-right font-black tabular-nums whitespace-nowrap align-top text-rose-600 dark:text-rose-400">
+                                                                                {!isIn && log.amount > 0 ? `-${formatCurrency(log.amount)}` : <span className="text-slate-300 dark:text-slate-600 font-semibold">—</span>}
+                                                                            </td>
+                                                                            <td className="py-2.5 px-3 text-right font-black tabular-nums whitespace-nowrap align-top text-slate-900 dark:text-white">
+                                                                                {rowBalance !== null
+                                                                                    ? formatCurrency(rowBalance)
+                                                                                    : <span className="text-slate-300 dark:text-slate-600 font-semibold">—</span>}
+                                                                            </td>
+                                                                            <td className="py-2.5 px-2 text-center align-top">
+                                                                                <button
+                                                                                    type="button"
+                                                                                    onClick={() => handleDeleteBankLog(log.id)}
+                                                                                    className="w-7 h-7 rounded-lg hover:bg-rose-500/15 text-slate-400 hover:text-rose-500 inline-flex items-center justify-center transition-colors cursor-pointer"
+                                                                                    title="Xóa dòng này"
+                                                                                >
+                                                                                    <Trash2 size={13} />
+                                                                                </button>
+                                                                            </td>
+                                                                        </tr>
+                                                                    );
+                                                                })}
+                                                            </tbody>
+                                                        </table>
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
+                                    );
+                                })() : loading && orders.length === 0 ? (
                                     <div className="h-full min-h-[260px] flex flex-col items-center justify-center gap-3 text-slate-400">
                                         <RefreshCcw size={26} className="animate-spin text-primary" />
                                         <p className="text-xs font-bold uppercase tracking-wider">{type === 'Purchase' ? "Đang tải danh sách đơn nhập..." : "Đang tải danh sách hóa đơn..."}</p>
@@ -727,7 +962,7 @@ export default function DailyOrderHistoryModal({
                                         return (
                                             <div
                                                 key={order.id}
-                                                className="p-3.5 px-4 bg-white/78 dark:bg-white/[0.045] hover:bg-white/95 dark:hover:bg-white/[0.08] rounded-[20px] border border-white/70 dark:border-white/[0.07] hover:border-primary/25 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)] transition-[background-color,border-color,box-shadow] duration-150 flex flex-col md:flex-row md:items-center justify-between gap-3 hover:shadow-md group"
+                                                className="p-3.5 px-4 bg-white/78 dark:bg-white/[0.045] hover:bg-white/95 dark:hover:bg-white/[0.08] rounded-[20px] border border-white/70 dark:border-white/[0.07] hover:border-primary/25 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)] transition-[background-color,border-color,box-shadow] duration-150 flex flex-col md:flex-row md:items-center justify-between gap-3 group"
                                             >
                                                 {/* Left: Status Bar + Order Info */}
                                                 <div className="flex items-stretch gap-3 flex-1 min-w-0">

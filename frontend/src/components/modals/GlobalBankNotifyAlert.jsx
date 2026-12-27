@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { m, AnimatePresence } from 'framer-motion';
 import { Landmark, X, ArrowDownLeft, ArrowUpRight, Volume2, ReceiptText } from 'lucide-react';
 import Portal from '../widgets/Portal';
-import { formatCurrency, speakVi, cn } from '../../lib/utils';
+import { formatCurrency, speakCurrencySpliced, precacheQuickPhrase, cn } from '../../lib/utils';
 import { playToneFrequency } from '../../lib/reminderSound';
 
 const VOICE_PREF_KEY = 'lyang_bank_notify_voice_enabled';
@@ -61,17 +61,21 @@ function playTingTingChime(isIncoming = true) {
     } catch {}
 }
 
-function formatAmountForSpeech(amount) {
-    const num = Math.round(Number(amount) || 0);
-    if (num <= 0) return '';
-    return `${num.toLocaleString('vi-VN')} đồng`;
-}
-
 export default function GlobalBankNotifyAlert() {
     const [alerts, setAlerts] = useState([]);
 
     const dismissAlert = useCallback((id) => {
         setAlerts((prev) => prev.filter((item) => item._uid !== id));
+    }, []);
+
+    // Warm up the "Đã nhận được" prefix clip into the shared TTS cache on mount
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            if (getBankNotifyVoiceEnabled()) {
+                precacheQuickPhrase('Đã nhận được');
+            }
+        }, 2500);
+        return () => clearTimeout(timer);
     }, []);
 
     useEffect(() => {
@@ -90,14 +94,13 @@ export default function GlobalBankNotifyAlert() {
             }
 
             if (getBankNotifyVoiceEnabled() && amount > 0) {
-                const actionWord = isIncoming ? 'Đã nhận' : 'Đã chi';
-                const bankPart = data.bank_name ? ` từ ${data.bank_name}` : '';
-                const orderPart = data.matched_order_id ? `, hóa đơn ${data.matched_order_id}` : '';
-                const speech = `${actionWord} ${formatAmountForSpeech(amount)}${isIncoming ? bankPart : ''}${orderPart}`;
+                const template = isIncoming ? 'Đã nhận được {amount} đồng' : 'Đã chi {amount} đồng';
                 setTimeout(() => {
                     try {
-                        speakVi(speech);
-                    } catch {}
+                        speakCurrencySpliced(amount, template);
+                    } catch (err) {
+                        console.warn('Bank notify TTS error:', err);
+                    }
                 }, 420);
             }
 

@@ -82,6 +82,24 @@
                         app:cornerRadius="12dp" />
                 </LinearLayout>
 
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnAppDetails"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="Mở khóa quyền bị ẩn (Android 13+)"
+                    android:textSize="11sp"
+                    app:cornerRadius="12dp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Nếu Android báo 'Cài đặt bị hạn chế': bấm nút trên → dấu 3 chấm (⋮) góc trên phải → Cho phép cài đặt bị hạn chế → quay lại bật quyền đọc TB."
+                    android:textColor="@color/text_muted"
+                    android:textSize="11sp" />
+
                 <com.google.android.material.switchmaterial.SwitchMaterial
                     android:id="@+id/swEnabled"
                     android:layout_width="match_parent"

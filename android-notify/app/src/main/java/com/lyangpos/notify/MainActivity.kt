@@ -30,6 +30,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvPermissionStatus: TextView
     private lateinit var btnGrantPermission: MaterialButton
     private lateinit var btnBatteryOptimize: MaterialButton
+    private lateinit var btnAppDetails: MaterialButton
     private lateinit var swEnabled: SwitchMaterial
     private lateinit var swIncomingOnly: SwitchMaterial
     private lateinit var btnScanQr: MaterialButton
@@ -69,6 +70,7 @@ class MainActivity : AppCompatActivity() {
         tvPermissionStatus = findViewById(R.id.tvPermissionStatus)
         btnGrantPermission = findViewById(R.id.btnGrantPermission)
         btnBatteryOptimize = findViewById(R.id.btnBatteryOptimize)
+        btnAppDetails = findViewById(R.id.btnAppDetails)
         swEnabled = findViewById(R.id.swEnabled)
         swIncomingOnly = findViewById(R.id.swIncomingOnly)
         btnScanQr = findViewById(R.id.btnScanQr)
@@ -97,6 +99,13 @@ class MainActivity : AppCompatActivity() {
 
         btnBatteryOptimize.setOnClickListener {
             requestIgnoreBatteryOptimization()
+        }
+
+        btnAppDetails.setOnClickListener {
+            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = Uri.parse("package:$packageName")
+            }
+            startActivity(intent)
         }
 
         btnScanQr.setOnClickListener {

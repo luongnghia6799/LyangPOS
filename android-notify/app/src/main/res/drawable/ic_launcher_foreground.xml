@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Crisp white notification bell centered in 66dp safe zone -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,28c-1.9,0 -3.5,1.5 -3.5,3.4v1.1C42.2,34.1 36,41.4 36,50.2V62l-4.2,4.2c-1.1,1.1 -0.3,3 1.2,3h42c1.5,0 2.3,-1.9 1.2,-3L72,62V50.2c0,-8.8 -6.2,-16.1 -14.5,-17.7v-1.1c0,-1.9 -1.6,-3.4 -3.5,-3.4z" />
+
+    <!-- Bell clapper -->
+    <path
+        android:fillColor="#A7F3D0"
+        android:pathData="M47.8,72.5c0.9,3.2 3.3,5.5 6.2,5.5s5.3,-2.3 6.2,-5.5h-12.4z" />
+
+    <!-- Subtle emerald coin/spark badge at top-right of bell -->
+    <path
+        android:fillColor="#10B981"
+        android:strokeColor="#1A3C14"
+        android:strokeWidth="2.5"
+        android:pathData="M71,36m-9,0a9,9 0,1 1,18 0a9,9 0,1 1,-18 0" />
+
+    <!-- White plus sign (+) inside badge for incoming money -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M69.6,31.5h2.8v3.1h3.1v2.8h-3.1v3.1h-2.8v-3.1h-3.1v-2.8h3.1z" />
+</vector>

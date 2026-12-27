@@ -45,13 +45,71 @@ class BankNotificationListenerService : NotificationListenerService() {
             listOf("zalopay") to "ZaloPay"
         )
 
-        private val BALANCE_KEYWORDS = listOf(
-            "vnd", "vnđ", "số dư", "so du", "biến động", "bien dong",
-            "ghi có", "ghi co", "ghi nợ", "ghi no", "nhận được", "nhan duoc",
-            "chuyển khoản", "chuyen khoan", "cộng ", "cong ", "trừ ", "tru ",
-            "rút ", "rut ", "thanh toán", "thanh toan", "tài khoản", "tai khoan",
-            "số tiền gd", "so tien gd", "+", "-"
+        // Hard structural signals that only appear in genuine bank balance notifications
+        private val HARD_BALANCE_SIGNALS = listOf(
+            "biến động số dư", "bien dong so du",
+            "số dư:", "so du:",
+            "số dư hiện tại", "so du hien tai",
+            "số dư khả dụng", "so du kha dung",
+            "số dư cuối", "so du cuoi",
+            "số dư tk", "so du tk",
+            "|sd:", " sd:", "sd hien tai", "sd tk",
+            "ghi có", "ghi co", "ghi nợ", "ghi no",
+            "số tiền gd", "so tien gd", "|gd:", " gd:"
         )
+
+        // Soft transaction signals for e-wallets / banks that omit "Số dư"
+        private val SOFT_TX_SIGNALS = listOf(
+            "bạn vừa nhận", "ban vua nhan",
+            "bạn đã nhận", "ban da nhan",
+            "nhận được", "nhan duoc",
+            "nhận tiền", "nhan tien",
+            "chuyển khoản thành công", "chuyen khoan thanh cong",
+            "chuyển tiền thành công", "chuyen tien thanh cong",
+            "thanh toán thành công", "thanh toan thanh cong",
+            "giao dịch thành công", "giao dich thanh cong",
+            "thay đổi +", "thay doi +", "thay đổi -", "thay doi -"
+        )
+
+        // Promotional / marketing / credit-card / loan / OTP indicators
+        private val PROMO_KEYWORDS = listOf(
+            "ưu đãi", "uu dai",
+            "khuyến mãi", "khuyen mai", "khuyến mại",
+            "thẻ tín dụng", "the tin dung",
+            "miễn phí thường niên", "mien phi thuong nien",
+            "hoàn tới", "hoan toi",
+            "hoàn tiền lên đến", "hoan tien len den",
+            "hoàn lên đến", "hoan len den",
+            "nhân đôi lợi ích", "nhan doi loi ich",
+            "chi tiêu đạt điều kiện", "chi tieu dat dieu kien",
+            "mở thẻ", "mo the",
+            "hạn mức", "han muc",
+            "tặng ngay", "tang ngay",
+            "nhận ngay", "nhan ngay",
+            "giảm ngay", "giam ngay",
+            "giảm tới", "giam toi",
+            "giảm đến", "giam den",
+            "voucher", "mã giảm giá", "ma giam gia",
+            "quà tặng", "qua tang",
+            "cơ hội trúng", "co hoi trung",
+            "mua sắm", "mua sam",
+            "shopee xu", "shopeefood",
+            "vay tiêu dùng", "vay tieu dung",
+            "vay nhanh", "giải ngân", "giai ngan",
+            "lãi suất ưu đãi", "lai suat uu dai",
+            "gửi tiết kiệm", "gui tiet kiem",
+            "đăng ký ngay", "dang ky ngay",
+            "khám phá ngay", "kham pha ngay",
+            "tìm hiểu ngay", "tim hieu ngay",
+            "trải nghiệm ngay", "trai nghiem ngay",
+            "săn deal", "san deal", "flash sale", "hot deal",
+            "tích điểm", "tich diem", "đổi quà", "doi qua",
+            "chương trình", "chuong trinh",
+            "mã otp", "ma otp", "otp là", "otp la",
+            "không chia sẻ mã", "khong chia se ma"
+        )
+
+        private val SIGNED_AMOUNT_REGEX = Regex("(?<![a-z0-9])[+-]\\s*(\\d{1,3}([.,]\\d{3})+|\\d{4,10})")
 
         private val OUTGOING_KEYWORDS = listOf(
             "ghi nợ", "ghi no", "trừ ", "tru ", "rút ", "rut ", "thanh toán", "thanh toan"
@@ -71,9 +129,17 @@ class BankNotificationListenerService : NotificationListenerService() {
     private fun looksLikeBalanceChange(title: String, text: String): Boolean {
         val combined = "$title $text".lowercase()
         val hasDigits = Regex("\\d{1,3}([.,]\\d{3})+").containsMatchIn(combined) ||
-            Regex("[+-]\\s*\\d{4,}").containsMatchIn(combined)
+            SIGNED_AMOUNT_REGEX.containsMatchIn(combined)
         if (!hasDigits) return false
-        return BALANCE_KEYWORDS.any { combined.contains(it) }
+
+        val hasHardBalance = HARD_BALANCE_SIGNALS.any { combined.contains(it) }
+        val hasPromo = PROMO_KEYWORDS.any { combined.contains(it) }
+
+        if (hasPromo && !hasHardBalance) return false
+        if (hasHardBalance) return true
+
+        return SOFT_TX_SIGNALS.any { combined.contains(it) } ||
+            SIGNED_AMOUNT_REGEX.containsMatchIn(combined)
     }
 
     private fun isOutgoingOnly(title: String, text: String): Boolean {

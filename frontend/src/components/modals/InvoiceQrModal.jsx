@@ -267,7 +267,7 @@ export default function InvoiceQrModal({
                             {/* Header */}
                             <div className="relative z-10 px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between">
                                 <div className="flex items-center gap-2.5">
-                                    <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                                    <div className="w-9 h-9 rounded-xl bg-primary/12 dark:bg-primary/20 text-primary flex items-center justify-center">
                                         <QrCode size={18} strokeWidth={2.4} />
                                     </div>
                                     <div>

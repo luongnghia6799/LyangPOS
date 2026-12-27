@@ -613,7 +613,8 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                   whileTap={{ scale: 0.95 }}
                   disabled={effectiveTotal <= 0}
                   onClick={() => setShowQrModal(true)}
-                  className="flex-1 h-full bg-emerald-500/12 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 rounded-xl flex items-center justify-center border border-emerald-500/30 transition-all disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                  style={getButtonComputedStyle(cartColorConfig, 'save')}
+                  className="flex-1 h-full bg-gradient-to-b from-white via-[#fdfcf9] to-[#f2ece0] dark:from-slate-800/90 dark:to-slate-900 text-primary dark:text-primary rounded-xl flex items-center justify-center border border-[#d4a574]/30 dark:border-white/10 hover:border-primary/40 hover:bg-primary/5 transition-all shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_4px_10px_-3px_rgba(139,111,71,0.16)] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
                   title="Hiện mã VietQR thanh toán"
                 >
                   <QrCode size={16} strokeWidth={2.5} />
@@ -1147,7 +1148,8 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                       whileTap={{ scale: 0.96 }}
                       disabled={effectiveTotal <= 0}
                       onClick={() => setShowQrModal(true)}
-                      className="px-3 bg-emerald-500/12 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 rounded-xl font-black py-2.5 text-xs uppercase tracking-wider flex items-center justify-center gap-1 transition-all disabled:opacity-40 cursor-pointer shrink-0"
+                      style={{ ...getButtonComputedStyle(cartColorConfig, 'save'), boxShadow: 'none' }}
+                      className="px-3 bg-white/60 hover:bg-white/85 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] text-primary border border-primary/15 dark:border-white/10 hover:border-primary/45 rounded-xl font-black py-2.5 text-xs uppercase tracking-wider flex items-center justify-center gap-1 transition-all disabled:opacity-40 cursor-pointer shrink-0"
                       title="Hiện mã VietQR thanh toán"
                     >
                       <QrCode size={16} strokeWidth={2.5} />
@@ -1297,7 +1299,8 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                   type="button"
                   onClick={() => setShowQrModal(true)}
                   disabled={effectiveTotal <= 0}
-                  className="w-12 h-12 bg-emerald-500/12 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 rounded-2xl flex items-center justify-center border border-emerald-500/30 active:scale-95 transition-colors duration-150 disabled:opacity-40 cursor-pointer"
+                  style={{ ...buttonGlassStyle, ...getButtonComputedStyle(cartColorConfig, 'save') }}
+                  className={cn("w-12 h-12 text-primary rounded-2xl flex items-center justify-center border hover:border-primary/40 hover:bg-primary/5 active:scale-95 transition-colors duration-150 disabled:opacity-40 cursor-pointer", !isGlassTheme && "bg-white/85 dark:bg-slate-900/85 border-[#8b6f47]/25 dark:border-white/15 shadow-xs")}
                   title="Hiện mã VietQR thanh toán"
                 >
                   <QrCode size={19} strokeWidth={2.5} />

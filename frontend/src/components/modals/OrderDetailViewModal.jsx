@@ -463,7 +463,7 @@ export default function OrderDetailViewModal({
                                             <button
                                                 type="button"
                                                 onClick={() => setShowQrModal(true)}
-                                                className="w-9 h-9 bg-emerald-500/12 hover:bg-emerald-500/22 text-emerald-600 dark:text-emerald-400 rounded-xl transition-colors active:scale-95 flex items-center justify-center cursor-pointer"
+                                                className="w-9 h-9 bg-black/[0.045] dark:bg-white/[0.06] hover:bg-primary/15 text-slate-600 dark:text-slate-300 hover:text-primary rounded-xl transition-colors active:scale-95 flex items-center justify-center cursor-pointer"
                                             >
                                                 <ScanQrCode size={16} strokeWidth={2.3} />
                                             </button>

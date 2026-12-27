@@ -21,6 +21,23 @@ export function getBankNotifyVoiceTemplate() {
     }
 }
 
+function precacheTemplateParts(template) {
+    const parts = String(template || '').split('{amount}');
+    const prefix = (parts[0] || '').trim();
+    if (prefix) precacheQuickPhrase(prefix);
+
+    const rawSuffix = (parts[1] || '').trim();
+    if (rawSuffix) {
+        const unitMatch = rawSuffix.match(/^(?:đồng|vnd|vnđ)\b[\s,.;:!–—-]*(.*)$/i);
+        const tail = unitMatch
+            ? (unitMatch[1] || '').trim()
+            : (rawSuffix.replace(/^[\s,.;:!–—-]+/, '').split(/\s+/).length >= 2
+                ? rawSuffix.replace(/^[\s,.;:!–—-]+/, '').trim()
+                : '');
+        if (tail) precacheQuickPhrase(tail);
+    }
+}
+
 export function setBankNotifyVoiceTemplate(template) {
     try {
         const clean = String(template || '').trim();
@@ -28,8 +45,7 @@ export function setBankNotifyVoiceTemplate(template) {
             ? (clean.includes('{amount}') ? clean : `${clean} {amount} đồng`)
             : DEFAULT_BANK_VOICE_TEMPLATE;
         localStorage.setItem(VOICE_TEMPLATE_KEY, normalized);
-        const prefix = normalized.split('{amount}')[0]?.trim();
-        if (prefix) precacheQuickPhrase(prefix);
+        precacheTemplateParts(normalized);
         return normalized;
     } catch {
         return DEFAULT_BANK_VOICE_TEMPLATE;
@@ -99,13 +115,11 @@ export default function GlobalBankNotifyAlert() {
         setAlerts((prev) => prev.filter((item) => item._uid !== id));
     }, []);
 
-    // Warm up the configured prefix clip into the shared TTS cache on mount
+    // Warm up the configured prefix & tail clips into the shared TTS cache on mount
     useEffect(() => {
         const timer = setTimeout(() => {
             if (getBankNotifyVoiceEnabled()) {
-                const tpl = getBankNotifyVoiceTemplate();
-                const prefix = tpl.split('{amount}')[0]?.trim();
-                if (prefix) precacheQuickPhrase(prefix);
+                precacheTemplateParts(getBankNotifyVoiceTemplate());
             }
         }, 1500);
         return () => clearTimeout(timer);

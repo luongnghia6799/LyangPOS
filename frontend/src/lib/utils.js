@@ -2191,8 +2191,25 @@ export const speakCurrencySpliced = async (amount, template = "dạ {amount} đ�
       .trim();
 
   const prefix = replacePartner(parts[0]);
-  const suffix = replacePartner(parts[1]);
-  const pureAmountText = `${cleanNumberToViText(roundedAmount)}${suffix ? ` ${suffix}` : ""}`.trim();
+  const rawSuffix = replacePartner(parts[1]);
+
+  // Split suffix into currency unit ("đồng" -> hits precached `so_tien`) + optional tail phrase (e.g. "cảm ơn quý khách" -> cached once in `he_thong`)
+  let currencyUnit = "";
+  let tailPhrase = "";
+  if (rawSuffix) {
+    const unitMatch = rawSuffix.match(/^(đồng|vnd|vnđ)\b[\s,.;:!–—-]*(.*)$/i);
+    if (unitMatch) {
+      currencyUnit = unitMatch[1].trim();
+      tailPhrase = (unitMatch[2] || "").trim();
+    } else if (rawSuffix.replace(/^[\s,.;:!–—-]+/, "").split(/\s+/).length >= 2) {
+      currencyUnit = "đồng";
+      tailPhrase = rawSuffix.replace(/^[\s,.;:!–—-]+/, "").trim();
+    } else {
+      currencyUnit = rawSuffix;
+    }
+  }
+
+  const pureAmountText = `${cleanNumberToViText(roundedAmount)}${currencyUnit ? ` ${currencyUnit}` : ""}`.trim();
   if (!pureAmountText) return;
 
   stopAllTTS();
@@ -2219,22 +2236,27 @@ export const speakCurrencySpliced = async (amount, template = "dạ {amount} đ�
   const prefixCategory = prefix.toLowerCase() === 'dạ' ? 'so_luong' : 'he_thong';
   const prefixRes = prefix ? resolveClip(prefix, prefixCategory) : null;
   const amountRes = resolveClip(pureAmountText, 'so_tien');
+  const tailRes = tailPhrase ? resolveClip(tailPhrase, 'he_thong') : null;
 
   let prefixBuffer = null;
   let pureAmountBuffer = null;
+  let tailBuffer = null;
 
-  // Zero-await fast path when both AudioBuffers are already in RAM
+  // Zero-await fast path when all AudioBuffers are already in RAM
   const prefixReady = !prefix || (prefixRes && !(prefixRes instanceof Promise));
   const amountReady = amountRes && !(amountRes instanceof Promise);
+  const tailReady = !tailPhrase || (tailRes && !(tailRes instanceof Promise));
 
-  if (prefixReady && amountReady) {
+  if (prefixReady && amountReady && tailReady) {
     prefixBuffer = prefix ? prefixRes : null;
     pureAmountBuffer = amountRes;
+    tailBuffer = tailPhrase ? tailRes : null;
   } else {
-    // Load prefix & pure amount in PARALLEL (no waterfall)
-    [prefixBuffer, pureAmountBuffer] = await Promise.all([
+    // Load prefix, pure amount & tail in PARALLEL (no waterfall)
+    [prefixBuffer, pureAmountBuffer, tailBuffer] = await Promise.all([
       prefix ? Promise.resolve(prefixRes) : Promise.resolve(null),
       Promise.resolve(amountRes),
+      tailPhrase ? Promise.resolve(tailRes) : Promise.resolve(null),
     ]);
   }
 
@@ -2249,9 +2271,10 @@ export const speakCurrencySpliced = async (amount, template = "dạ {amount} đ�
   const clips = [];
   if (prefixBuffer) clips.push(prefixBuffer);
   clips.push(pureAmountBuffer);
+  if (tailBuffer) clips.push(tailBuffer);
 
   // trimAudioBuffer keeps 80ms tail + 40ms head (120ms silence total),
-  // so overlap slightly (-70ms for "dạ", -45ms for longer prefixes like "Dạ thối lại")
+  // so overlap slightly (-70ms for "dạ", -45ms for longer prefixes/tails)
   // for a tight, natural flow without robotic pause.
   const spliceOverlap = prefix && prefix.toLowerCase() === 'dạ' ? -0.07 : -0.045;
 
@@ -2277,8 +2300,10 @@ export const speakCurrencySpliced = async (amount, template = "dạ {amount} đ�
       };
       source.start(startTime);
 
-      const nextStep = i === 0 && clips.length > 1
-        ? Math.max(0.05, buf.duration + spliceOverlap)
+      const isLast = i === clips.length - 1;
+      const overlap = i === 0 ? spliceOverlap : -0.04;
+      const nextStep = !isLast
+        ? Math.max(0.05, buf.duration + overlap)
         : buf.duration;
       startTime += nextStep;
     }

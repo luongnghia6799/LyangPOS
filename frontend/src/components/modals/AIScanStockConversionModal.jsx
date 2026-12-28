@@ -592,7 +592,7 @@ export default function AIScanStockConversionModal({
                                             onClick={() => fileInputRef.current?.click()}
                                             className="flex flex-col items-center justify-center cursor-pointer space-y-4 w-full h-full py-8"
                                         >
-                                            <div className="w-16 h-16 bg-primary/12 dark:bg-primary/20 text-primary rounded-2xl flex items-center justify-center border border-primary/15 group-hover:scale-105 transition-transform">
+                                            <div className="w-16 h-16 bg-primary/12 dark:bg-primary/20 text-primary rounded-2xl flex items-center justify-center border border-primary/15 transition-transform">
                                                 <Camera size={32} />
                                             </div>
                                             <div className="text-center space-y-1.5">

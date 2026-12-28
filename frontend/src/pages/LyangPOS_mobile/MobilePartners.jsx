@@ -162,7 +162,7 @@ export default function MobilePartners() {
             {/* Partner Items List */}
             <div className="space-y-2">
                 {loading ? (
-                    <div className="text-center py-10 text-xs font-bold text-slate-400 uppercase animate-pulse">Đang tải đối tác...</div>
+                    <div className="text-center py-10 text-xs font-bold text-slate-400 uppercase ">Đang tải đối tác...</div>
                 ) : partners.length === 0 ? (
                     <div className="text-center py-12 text-xs font-semibold text-slate-400">Không tìm thấy đối tác nào</div>
                 ) : (

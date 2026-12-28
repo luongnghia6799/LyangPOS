@@ -54,7 +54,6 @@ const TabButton = ({ active, onClick, icon, label }) => (
 
 const KPICard = ({ title, value, isMoney = true, icon }) => (
     <m.div
-        whileHover={{ y: -1 }}
         initial={{ opacity: 0, scale: 0.98 }}
         animate={{ opacity: 1, scale: 1 }}
         className={cn(
@@ -1934,7 +1933,7 @@ const ProductMovementReport = ({ onEditOrder }) => {
                         <tbody className="divide-y divide-border/60">
                             {loading ? (
                                 Array.from({ length: 10 }).map((_, i) => (
-                                    <tr key={i} className="animate-pulse">
+                                    <tr key={i} className="">
                                         {Array.from({ length: 8 }).map((_, j) => (
                                             <td key={j} className="px-3.5 py-2.5"><div className="h-3.5 bg-slate-200/60 dark:bg-slate-800/60 rounded w-full" /></td>
                                         ))}

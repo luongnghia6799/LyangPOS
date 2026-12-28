@@ -432,7 +432,7 @@ const ActionMenuItem = ({ icon: Icon, label, onClick, danger, highlight, accent,
       <ChevronRight
         size={13}
         className={cn(
-          "opacity-0 -translate-x-1 group-hover:opacity-70 group-hover:translate-x-0 transition-all shrink-0",
+          "opacity-0 -translate-x-1 group-hover:opacity-70 transition-all shrink-0",
           accent
             ? "opacity-70 translate-x-0 text-primary"
             : highlight

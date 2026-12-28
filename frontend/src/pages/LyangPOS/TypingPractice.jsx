@@ -1048,7 +1048,7 @@ export default function TypingPractice() {
                         >
                             {/* Animated Smooth Caret (Hardware Accelerated with translate3d) */}
                             <div
-                                className="absolute w-[3.5px] bg-[#2d5016] dark:bg-emerald-400 rounded-full z-10 pointer-events-none shadow-sm will-change-transform animate-pulse"
+                                className="absolute w-[3.5px] bg-[#2d5016] dark:bg-emerald-400 rounded-full z-10 pointer-events-none shadow-sm will-change-transform "
                                 style={{
                                     transform: `translate3d(${caretPos.left}px, ${caretPos.top}px, 0)`,
                                     height: `${fontSize * 1.25}px`,
@@ -1474,7 +1474,7 @@ export default function TypingPractice() {
                             >
                                 {/* Decorative badge icon */}
                                 <div className="w-16 h-16 rounded-3xl bg-[#2d5016] text-white flex items-center justify-center shadow-xl shadow-[#2d5016]/30">
-                                    <Award size={36} className="text-amber-300 animate-bounce" />
+                                    <Award size={36} className="text-amber-300 " />
                                 </div>
 
                                 <div className="text-center">
@@ -1528,7 +1528,6 @@ export default function TypingPractice() {
                                 {/* Action Buttons */}
                                 <div className="w-full flex flex-col sm:flex-row items-center gap-3">
                                     <m.button
-                                        whileHover={{ scale: 1.02 }}
                                         whileTap={{ scale: 0.98 }}
                                         onClick={() => resetGame()}
                                         className="w-full py-3.5 rounded-2xl bg-[#2d5016] hover:bg-[#233f11] text-white font-black uppercase tracking-wider text-xs shadow-lg shadow-[#2d5016]/25 flex items-center justify-center gap-2 cursor-pointer transition-all"

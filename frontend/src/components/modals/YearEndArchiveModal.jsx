@@ -320,7 +320,7 @@ export default function YearEndArchiveModal({ isOpen, onClose, onSuccess }) {
                                         className={cn(
                                             "px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 shadow-md border border-white/10",
                                             confirmText.trim() === 'CHỐT SỔ' && !submitting
-                                                ? "bg-gradient-to-r from-emerald-600 to-[#2d5016] hover:from-emerald-700 hover:to-[#203c0e] text-white active:scale-95 cursor-pointer"
+                                                ? "bg-gradient-to-r from-emerald-600 to-[#2d5016] text-white active:scale-95 cursor-pointer"
                                                 : "bg-slate-300 dark:bg-slate-800 text-slate-500 cursor-not-allowed shadow-none"
                                         )}
                                     >

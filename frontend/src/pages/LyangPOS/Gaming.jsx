@@ -929,13 +929,13 @@ function TetrisInfinite({ soundEnabled }) {
             @keyframes tetrisClearFlash {
               0% { 
                 transform: scale(1) rotate(0deg); 
-                filter: brightness(1.4) saturate(1.4) drop-shadow(0 0 4px #f59e0b); 
+                filter: brightness(1.4) saturate(1.4) (0 0 4px #f59e0b); 
                 opacity: 1; 
                 z-index: 50;
               }
               30% { 
                 transform: scale(1.18) rotate(3deg); 
-                filter: brightness(2) saturate(2) drop-shadow(0 0 12px #ef4444) blur(0.5px); 
+                filter: brightness(2) saturate(2) (0 0 12px #ef4444) blur(0.5px); 
                 background-color: #f97316; 
                 box-shadow: 0 0 16px #ef4444, inset 0 0 8px #fff; 
                 opacity: 1; 
@@ -3671,7 +3671,7 @@ export default function Gaming() {
                               {d.desc}
                             </div>
                           </div>
-                          <div className={`w-8 h-8 rounded-xl bg-gradient-to-br ${d.bar} text-white flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform`}>
+                          <div className={`w-8 h-8 rounded-xl bg-gradient-to-br ${d.bar} text-white flex items-center justify-center shrink-0 shadow-xs transition-transform`}>
                             <Play size={14} fill="white" />
                           </div>
                         </button>
@@ -3693,7 +3693,7 @@ export default function Gaming() {
                           64 ô trống • Chỉ còn 17 số gợi ý ban đầu — độ khó cực đại
                         </div>
                       </div>
-                      <div className="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                      <div className="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center shrink-0 transition-transform">
                         <Play size={14} fill="white" />
                       </div>
                     </button>
@@ -4024,7 +4024,7 @@ export default function Gaming() {
             className="pos-card w-full max-w-md rounded-3xl p-8 text-center flex flex-col items-center gap-5 relative overflow-hidden"
           >
             <div className="p-4 rounded-3xl bg-rose-500/10 border border-rose-500/20 text-rose-500">
-              <AlertTriangle size={56} className="animate-pulse" />
+              <AlertTriangle size={56} className="" />
             </div>
 
             <div>
@@ -4036,7 +4036,6 @@ export default function Gaming() {
 
             <div className="w-full flex flex-col gap-2">
               <m.button
-                whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={() => startNewGame(difficulty)}
                 className="w-full py-4 rounded-2xl bg-emerald-600 dark:bg-emerald-500 hover:bg-emerald-700 hover:dark:bg-emerald-600 text-white font-black uppercase tracking-wider shadow-lg shadow-emerald-500/20"

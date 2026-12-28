@@ -1089,7 +1089,7 @@ function SoundVoiceSettingsContent({ onClose, products = [] }) {
             }}
             className="px-3.5 py-2 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] hover:bg-primary/12 text-primary text-xs font-black flex items-center gap-1.5 transition-colors cursor-pointer"
           >
-            <Volume2 size={14} className={isTestingPacking && activeTab === 'packing' ? 'animate-bounce' : ''} />
+            <Volume2 size={14} className={isTestingPacking && activeTab === 'packing' ? '' : ''} />
             <span>{activeTab === 'packing' ? (isTestingPacking ? 'Dừng thử' : 'Nghe thử soạn') : 'Nghe thử'}</span>
           </button>
 

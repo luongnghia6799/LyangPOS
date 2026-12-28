@@ -299,7 +299,7 @@ const QuickDebtModal = ({ isOpen, onClose, partner, onSave, initialData = null }
                                     type="button"
                                     onClick={onClose}
                                     className={cn(
-                                        "w-8 h-8 flex items-center justify-center rounded-full transition-all duration-200 hover:rotate-90 active:scale-90 shrink-0 cursor-pointer border",
+                                        "w-8 h-8 flex items-center justify-center rounded-full transition-all duration-200 active:scale-90 shrink-0 cursor-pointer border",
                                         isGlassTheme
                                             ? "bg-black/[0.04] dark:bg-white/[0.06] border-transparent hover:bg-rose-500/15 hover:text-rose-500 text-slate-500 dark:text-slate-400"
                                             : "bg-white/80 dark:bg-white/[0.05] border-[#8b6f47]/20 dark:border-[#d4a574]/20 hover:bg-rose-500/12 hover:text-rose-600 text-[#6e5d45] dark:text-[#c4b49a]"

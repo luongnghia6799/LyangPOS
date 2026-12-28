@@ -200,7 +200,7 @@ export default function MobileProducts() {
             {/* Product Items List */}
             <div className="space-y-2">
                 {loading ? (
-                    <div className="text-center py-10 text-xs font-bold text-slate-400 uppercase animate-pulse">Đang tải danh sách...</div>
+                    <div className="text-center py-10 text-xs font-bold text-slate-400 uppercase ">Đang tải danh sách...</div>
                 ) : products.length === 0 ? (
                     <div className="text-center py-12 text-xs font-semibold text-slate-400">Không tìm thấy sản phẩm nào</div>
                 ) : (

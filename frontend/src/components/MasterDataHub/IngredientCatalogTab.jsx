@@ -448,7 +448,7 @@ export default function IngredientCatalogTab({ products = [], onUpdate, onToast,
                         type="button"
                         onClick={handleOpenBatchModal}
                         disabled={isSyncingResearch}
-                        className="px-3.5 py-2 bg-gradient-to-r from-sky-600 to-indigo-700 hover:from-sky-500 hover:to-indigo-600 text-white rounded-2xl text-xs font-black uppercase tracking-wider flex items-center gap-1.5 shadow-sm hover:scale-[1.02] transition-transform cursor-pointer disabled:opacity-50"
+                        className="px-3.5 py-2 bg-gradient-to-r from-sky-600 to-indigo-700 text-white rounded-2xl text-xs font-black uppercase tracking-wider flex items-center gap-1.5 shadow-sm transition-transform cursor-pointer disabled:opacity-50"
                         title="Quét hoạt chất trong kho và thực hiện nghiên cứu chuyên sâu bằng AI Gemini"
                     >
                         <RefreshCw size={13} className={cn(isSyncingResearch && "animate-spin")} />
@@ -481,7 +481,7 @@ export default function IngredientCatalogTab({ products = [], onUpdate, onToast,
                     <button
                         type="button"
                         onClick={handleAdd}
-                        className="px-4 py-2 bg-gradient-to-r from-emerald-600 to-[#2d5016] text-white rounded-2xl text-xs font-black uppercase tracking-wider flex items-center gap-1.5 shadow-sm hover:scale-[1.02] transition-transform cursor-pointer"
+                        className="px-4 py-2 bg-gradient-to-r from-emerald-600 to-[#2d5016] text-white rounded-2xl text-xs font-black uppercase tracking-wider flex items-center gap-1.5 shadow-sm transition-transform cursor-pointer"
                     >
                         <Plus size={14} strokeWidth={3} /> Thêm Hoạt Chất
                     </button>
@@ -658,7 +658,7 @@ export default function IngredientCatalogTab({ products = [], onUpdate, onToast,
                             className={cn(
                                 "p-4 rounded-3xl border transition-all flex flex-col justify-between group cursor-pointer",
                                 productCount > 0
-                                    ? "bg-white/80 dark:bg-[#141f17]/80 border-stone-300/60 dark:border-white/10 hover:border-emerald-500/50 hover:shadow-md"
+                                    ? "bg-white/80 dark:bg-[#141f17]/80 border-stone-300/60 dark:border-white/10 hover:border-emerald-500/50 "
                                     : "bg-black/[0.01] dark:bg-white/[0.01] border-stone-300/40 dark:border-white/5 hover:border-stone-400 opacity-80"
                             )}
                         >
@@ -997,7 +997,7 @@ export default function IngredientCatalogTab({ products = [], onUpdate, onToast,
                                         .map(p => (
                                             <div
                                                 key={p.id}
-                                                className="p-3.5 rounded-2xl bg-white/90 dark:bg-[#19271e]/90 border border-stone-200/90 dark:border-white/10 hover:border-emerald-500/60 hover:shadow-md transition-all group flex items-center justify-between gap-3"
+                                                className="p-3.5 rounded-2xl bg-white/90 dark:bg-[#19271e]/90 border border-stone-200/90 dark:border-white/10 hover:border-emerald-500/60 transition-all group flex items-center justify-between gap-3"
                                             >
                                                 <div className="min-w-0 flex-1">
                                                     <p className="font-bold text-xs text-stone-900 dark:text-stone-100 group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors line-clamp-1">
@@ -1241,7 +1241,7 @@ export default function IngredientCatalogTab({ products = [], onUpdate, onToast,
                                                     type="button"
                                                     disabled={(batchMode === 'unresearched' ? unresearchedList.length : warehouseActivesList.length) === 0}
                                                     onClick={startBatchAiResearch}
-                                                    className="px-5 py-2 bg-gradient-to-r from-emerald-600 via-teal-600 to-indigo-700 hover:scale-[1.02] text-white rounded-2xl text-xs font-black uppercase tracking-wider flex items-center gap-2 shadow-md transition-all cursor-pointer disabled:opacity-50"
+                                                    className="px-5 py-2 bg-gradient-to-r from-emerald-600 via-teal-600 to-indigo-700 text-white rounded-2xl text-xs font-black uppercase tracking-wider flex items-center gap-2 shadow-md transition-all cursor-pointer disabled:opacity-50"
                                                 >
                                                     <Play size={13} fill="currentColor" />
                                                     <span>

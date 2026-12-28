@@ -746,7 +746,7 @@ export default function IconPickerModal({
                                                         "group relative flex flex-col items-center justify-center p-2 rounded-2xl border transition-all duration-150 cursor-pointer text-center",
                                                         isCurrent
                                                             ? "bg-primary/12 dark:bg-primary/20 border-primary text-primary shadow-xs ring-1 ring-primary/35"
-                                                            : "bg-white/75 dark:bg-white/[0.045] border-white/70 dark:border-white/[0.07] hover:bg-white dark:hover:bg-white/[0.09] hover:border-primary/35 hover:scale-[1.03]"
+                                                            : "bg-white/75 dark:bg-white/[0.045] border-white/70 dark:border-white/[0.07] hover:bg-white dark:hover:bg-white/[0.09] hover:border-primary/35 "
                                                     )}
                                                 >
                                                     {isCurrent && (

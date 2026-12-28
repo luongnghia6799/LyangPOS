@@ -1228,7 +1228,7 @@ export default function DailyInvoiceTracker() {
                     <button
                         type="button"
                         onClick={() => handleSetAllItemsStatus(true)}
-                        className="px-4 py-2 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white rounded-xl font-black text-xs transition-all cursor-pointer flex items-center gap-1.5 shadow-lg shadow-emerald-500/20 border border-emerald-400/20"
+                        className="px-4 py-2 bg-gradient-to-r from-emerald-500 to-teal-600 text-white rounded-xl font-black text-xs transition-all cursor-pointer flex items-center gap-1.5 shadow-lg shadow-emerald-500/20 border border-emerald-400/20"
                     >
                         <Check size={13} />
                         <span>Đánh Dấu Xuất Đủ Tất Cả</span>
@@ -1347,11 +1347,11 @@ export default function DailyInvoiceTracker() {
                                             className="cursor-pointer"
                                         >
                                             {isDone ? (
-                                                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/30 hover:scale-105 transition-transform">
+                                                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/30 transition-transform">
                                                     <Check size={11} /> ĐÃ XUẤT ĐỦ
                                                 </span>
                                             ) : (
-                                                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[10px] font-black bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-300 dark:border-rose-500/30 hover:scale-105 transition-transform">
+                                                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[10px] font-black bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-300 dark:border-rose-500/30 transition-transform">
                                                     <Hourglass size={11} /> CẦN XUẤT THÊM
                                                 </span>
                                             )}
@@ -1381,10 +1381,9 @@ export default function DailyInvoiceTracker() {
                         Đóng
                     </button>
                     <motion.button
-                        whileHover={{ scale: 1.02, y: -1 }}
                         whileTap={{ scale: 0.98 }}
                         onClick={handleSavePartnerItems}
-                        className="px-6 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white rounded-2xl font-black text-xs uppercase tracking-wider shadow-lg shadow-emerald-500/25 border border-emerald-400/20 cursor-pointer flex items-center gap-2"
+                        className="px-6 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-600 text-white rounded-2xl font-black text-xs uppercase tracking-wider shadow-lg shadow-emerald-500/25 border border-emerald-400/20 cursor-pointer flex items-center gap-2"
                     >
                         <Check size={16} />
                         <span>Lưu Trạng Thái Món Hàng</span>
@@ -1480,7 +1479,7 @@ document.body
                     </button>
                     <button
                         type="submit"
-                        className="px-6 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white rounded-xl font-black text-xs uppercase tracking-wider shadow-lg shadow-emerald-500/20 border border-emerald-400/20 cursor-pointer"
+                        className="px-6 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-600 text-white rounded-xl font-black text-xs uppercase tracking-wider shadow-lg shadow-emerald-500/20 border border-emerald-400/20 cursor-pointer"
                     >
                         Lưu Thay Đổi
                     </button>
@@ -1622,7 +1621,7 @@ document.body
                                 <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex justify-end shrink-0">
                                     <button
                                         onClick={() => setShowGuideModal(false)}
-                                        className="px-6 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-black text-xs uppercase tracking-wider rounded-xl shadow-lg shadow-emerald-500/20 cursor-pointer"
+                                        className="px-6 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-black text-xs uppercase tracking-wider rounded-xl shadow-lg shadow-emerald-500/20 cursor-pointer"
                                     >
                                         Đã Hiểu & Đóng
                                     </button>

@@ -646,7 +646,6 @@ export default function InventoryAudit() {
                                 </div>
 
                                 <m.button
-                                    whileHover={{ y: -1 }}
                                     whileTap={{ scale: 0.98 }}
                                     onClick={() => {
                                         setEditingProduct(null);
@@ -743,7 +742,6 @@ export default function InventoryAudit() {
                                                                 </td>
                                                                 <td className="py-3.5 px-5 text-center">
                                                                     <m.button
-                                                                        whileHover={{ y: -1 }}
                                                                         whileTap={{ scale: 0.98 }}
                                                                         onClick={() => addToAudit(product)}
                                                                         className="px-4 py-1.5 bg-primary/10 text-primary border border-primary/20 rounded-xl font-black text-[10px] uppercase tracking-wider hover:bg-primary hover:text-white transition-all"
@@ -950,7 +948,6 @@ export default function InventoryAudit() {
                                     </div>
 
                                     <m.button
-                                        whileHover={{ scale: auditItems.length === 0 ? 1 : 1.01 }}
                                         whileTap={{ scale: auditItems.length === 0 ? 1 : 0.99 }}
                                         disabled={auditItems.length === 0 || isSubmitting}
                                         onClick={handleSubmitAudit}

@@ -210,7 +210,7 @@ export default function CategoryManager({ onToast }) {
                             <button
                                 onClick={handleSave}
                                 disabled={loading || !formData.name.trim()}
-                                className="w-full py-4.5 bg-gradient-to-r from-emerald-600 to-emerald-700 text-white rounded-[1.5rem] font-black uppercase tracking-[0.2em] shadow-xl shadow-emerald-500/30 hover:shadow-emerald-500/40 active:scale-[0.98] transition-all flex items-center justify-center gap-3 disabled:opacity-50"
+                                className="w-full py-4.5 bg-gradient-to-r from-emerald-600 to-emerald-700 text-white rounded-[1.5rem] font-black uppercase tracking-[0.2em] shadow-xl shadow-emerald-500/30 active:scale-[0.98] transition-all flex items-center justify-center gap-3 disabled:opacity-50"
                             >
                                 <Check size={20} />
                                 {editingId ? 'XÁC NHẬN CẬP NHẬT' : 'TẠO PHÂN LOẠI'}

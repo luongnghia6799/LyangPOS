@@ -523,7 +523,7 @@ const MenuItem = ({ icon: Icon, label, onClick, active, danger, highlight, accen
             </span>
         ) : (
             <ChevronRight size={13} className={cn(
-                "opacity-0 -translate-x-1 group-hover:opacity-70 group-hover:translate-x-0 transition-all shrink-0",
+                "opacity-0 -translate-x-1 group-hover:opacity-70 transition-all shrink-0",
                 active ? "opacity-80 translate-x-0 text-primary" :
                 highlight ? "opacity-70 translate-x-0 text-sky-600 dark:text-sky-400" :
                 danger ? "text-rose-500" : "text-slate-400 group-hover:text-primary"

@@ -417,7 +417,7 @@ export default function RoleManager() {
                                                     className="relative group/avatar cursor-pointer shrink-0"
                                                     title="Bấm để đổi Avatar"
                                                 >
-                                                    <div className="w-14 h-14 rounded-2xl p-0.5 bg-gradient-to-tr from-primary via-emerald-400 to-[#d4a574] shadow-sm group-hover/avatar:scale-105 transition-transform">
+                                                    <div className="w-14 h-14 rounded-2xl p-0.5 bg-gradient-to-tr from-primary via-emerald-400 to-[#d4a574] shadow-sm transition-transform">
                                                         <div className="w-full h-full rounded-[14px] bg-white/80 dark:bg-slate-900 overflow-hidden flex items-center justify-center relative">
                                                             <img
                                                                 src={getUserAvatar(user)}

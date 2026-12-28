@@ -32,7 +32,7 @@ const ThemeCheckbox = ({ checked, indeterminate, onChange, title, className }) =
                 ? "bg-primary border-primary text-white shadow-xs scale-105"
                 : indeterminate
                     ? "bg-primary/15 border-primary text-primary"
-                    : "bg-white dark:bg-slate-800 border-black/20 dark:border-white/20 hover:border-primary hover:scale-105",
+                    : "bg-white dark:bg-slate-800 border-black/20 dark:border-white/20 hover:border-primary ",
             className
         )}
     >
@@ -642,7 +642,7 @@ export default function PartnerManager() {
                         </thead>
                         <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
                             {loading ? (
-                                <tr><td colSpan="7" className="p-20 text-center text-slate-400 font-bold text-xs uppercase tracking-wider animate-pulse">Đang tải danh sách đối tác...</td></tr>
+                                <tr><td colSpan="7" className="p-20 text-center text-slate-400 font-bold text-xs uppercase tracking-wider ">Đang tải danh sách đối tác...</td></tr>
                             ) : partners.length > 0 ? (
                                 partners.map((p) => {
                                     const isSelected = selectedIds.includes(p.id);

@@ -1134,7 +1134,7 @@ export default function CartColorCustomizerModal({
                                     onClick={() => onChange(color)}
                                     className={cn(
                                         "w-6 h-6 rounded-lg transition-all flex items-center justify-center cursor-pointer shadow-xs",
-                                        isSelected ? "scale-115 ring-2 ring-emerald-500 ring-offset-1 dark:ring-offset-slate-900 z-10" : "hover:scale-110 opacity-85 hover:opacity-100"
+                                        isSelected ? "scale-115 ring-2 ring-emerald-500 ring-offset-1 dark:ring-offset-slate-900 z-10" : "opacity-85 hover:opacity-100"
                                     )}
                                     style={{ 
                                         backgroundColor: color,
@@ -1157,7 +1157,7 @@ export default function CartColorCustomizerModal({
 
                 {/* Hex input & native color picker */}
                 <div className="flex items-center gap-2 pt-1 border-t border-black/5 dark:border-white/5">
-                    <label className="relative w-8 h-8 rounded-xl overflow-hidden cursor-pointer border border-black/15 dark:border-white/20 shrink-0 shadow-xs hover:scale-105 transition-transform" title="Bấm để chọn màu tùy biến">
+                    <label className="relative w-8 h-8 rounded-xl overflow-hidden cursor-pointer border border-black/15 dark:border-white/20 shrink-0 shadow-xs transition-transform" title="Bấm để chọn màu tùy biến">
                         <input
                             type="color"
                             value={isCustom ? value : '#8b6f47'}
@@ -1382,7 +1382,7 @@ export default function CartColorCustomizerModal({
                                                                     applyCartThemeToDom(newCfg);
                                                                 }}
                                                                 className={cn(
-                                                                    "flex items-center gap-2 p-2 rounded-xl border text-left transition-all cursor-pointer shadow-2xs hover:scale-[1.02] active:scale-98",
+                                                                    "flex items-center gap-2 p-2 rounded-xl border text-left transition-all cursor-pointer shadow-2xs active:scale-98",
                                                                     isSelected
                                                                         ? "bg-white dark:bg-slate-900 border-emerald-500 dark:border-emerald-400 ring-2 ring-emerald-500/30"
                                                                         : "bg-white/60 dark:bg-white/5 border-black/10 dark:border-white/10 hover:border-black/20"
@@ -1406,7 +1406,7 @@ export default function CartColorCustomizerModal({
                                             {/* Custom HEX & Native Color Picker */}
                                             <div className="flex items-center gap-3 pt-1">
                                                 <div className="flex items-center gap-2 flex-1">
-                                                    <label className="relative w-8 h-8 rounded-xl overflow-hidden cursor-pointer border border-emerald-500/40 shrink-0 shadow-xs hover:scale-105 transition-transform" title="Chọn màu tự do">
+                                                    <label className="relative w-8 h-8 rounded-xl overflow-hidden cursor-pointer border border-emerald-500/40 shrink-0 shadow-xs transition-transform" title="Chọn màu tự do">
                                                         <input
                                                             type="color"
                                                             value={(!currentConfig.pageBgColor || currentConfig.pageBgColor === 'default') ? '#faf8f3' : currentConfig.pageBgColor}
@@ -1465,7 +1465,7 @@ export default function CartColorCustomizerModal({
                                                             setPresetNameInput(`Theme #${customPresets.length + 1}`);
                                                             setIsSavingPreset(prev => !prev);
                                                         }}
-                                                        className="flex items-center gap-1 px-3 py-1 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-400 border border-amber-500/30 text-[10.5px] font-black uppercase tracking-wider transition-all cursor-pointer shadow-2xs hover:scale-105 active:scale-95"
+                                                        className="flex items-center gap-1 px-3 py-1 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-400 border border-amber-500/30 text-[10.5px] font-black uppercase tracking-wider transition-all cursor-pointer shadow-2xs active:scale-95"
                                                     >
                                                         <Plus size={12} strokeWidth={3} />
                                                         <span>Lưu Phối Màu Hiện Tại</span>
@@ -1516,7 +1516,7 @@ export default function CartColorCustomizerModal({
                                                             <button
                                                                 type="button"
                                                                 onClick={handleSaveCustomPreset}
-                                                                className="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black uppercase tracking-wider shadow-xs flex items-center gap-1.5 cursor-pointer transition-all hover:scale-105 active:scale-95"
+                                                                className="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black uppercase tracking-wider shadow-xs flex items-center gap-1.5 cursor-pointer transition-all active:scale-95"
                                                             >
                                                                 <Check size={13} strokeWidth={3} />
                                                                 <span>Lưu Mẫu</span>
@@ -1543,7 +1543,7 @@ export default function CartColorCustomizerModal({
                                                                     key={preset.id}
                                                                     onClick={() => handleApplyPreset(preset)}
                                                                     className={cn(
-                                                                        "group relative flex flex-col p-3 rounded-2xl border text-left transition-all cursor-pointer shadow-xs hover:scale-[1.02] active:scale-98",
+                                                                        "group relative flex flex-col p-3 rounded-2xl border text-left transition-all cursor-pointer shadow-xs active:scale-98",
                                                                         isSelected
                                                                             ? "border-amber-500 dark:border-amber-400 bg-amber-50/60 dark:bg-amber-950/40 ring-2 ring-amber-500/30"
                                                                             : "border-amber-500/20 dark:border-amber-500/20 bg-amber-500/5 dark:bg-amber-950/20 hover:border-amber-500/40"
@@ -1615,7 +1615,7 @@ export default function CartColorCustomizerModal({
                                                                 type="button"
                                                                 onClick={() => handleApplyPreset(preset)}
                                                                 className={cn(
-                                                                    "relative flex flex-col p-3 rounded-2xl border text-left transition-all cursor-pointer shadow-xs hover:scale-[1.02] active:scale-98 group",
+                                                                    "relative flex flex-col p-3 rounded-2xl border text-left transition-all cursor-pointer shadow-xs active:scale-98 group",
                                                                     isSelected
                                                                         ? "border-emerald-500 dark:border-emerald-400 bg-emerald-50/50 dark:bg-emerald-950/30 ring-2 ring-emerald-500/20"
                                                                         : "border-black/10 dark:border-white/10 bg-white/60 dark:bg-slate-900/40 hover:border-black/20 dark:hover:border-white/20"
@@ -2419,7 +2419,7 @@ export default function CartColorCustomizerModal({
                                 <button
                                     type="button"
                                     onClick={onClose}
-                                    className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-black text-xs uppercase tracking-wider shadow-md shadow-emerald-950/20 transition-all cursor-pointer hover:scale-105 active:scale-95"
+                                    className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-black text-xs uppercase tracking-wider shadow-md shadow-emerald-950/20 transition-all cursor-pointer active:scale-95"
                                     style={currentConfig.accentColor !== 'default' ? { backgroundColor: currentConfig.accentColor } : undefined}
                                 >
                                     Hoàn tất & Đóng

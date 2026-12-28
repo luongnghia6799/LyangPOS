@@ -218,7 +218,7 @@ const CartTableRow = React.memo(function CartTableRow({
         "relative transition-[background-color,border-color] duration-150 group cursor-pointer last:border-b-0",
         cartColorConfig?.enableBorder !== false ? "border-b border-[var(--border-color)] dark:border-white/[0.06]" : "border-b-0",
         item.isPacked && "line-through decoration-emerald-500/35",
-        isSearchFocused ? "z-[3500] bg-primary/[0.08] dark:bg-primary/[0.14]" : "z-[10] hover:z-[9999] group-hover:z-[9999] focus-within:z-[9999] bg-transparent hover:bg-primary/[0.045] dark:hover:bg-white/[0.04]"
+        isSearchFocused ? "z-[3500] bg-primary/[0.08] dark:bg-primary/[0.14]" : "z-[10] hover:z-[9999] group-hover:z-[9999] focus-within:z-[9999] bg-transparent"
       )}
       style={{
         '--cascade-delay': `${cascadeDelayMs}ms`,
@@ -242,7 +242,7 @@ const CartTableRow = React.memo(function CartTableRow({
         <div
           style={cartColorConfig?.enableTextPills ? getCartTextPillStyle(cartColorConfig, 'index') : undefined}
           className={cn(
-            "w-7 h-7 mx-auto rounded-lg flex items-center justify-center font-black text-xs text-slate-400 dark:text-slate-500 group-hover/index-td:text-emerald-600 dark:group-hover/index-td:text-emerald-400 group-hover/index-td:bg-emerald-500/15 group-hover/index-td:border group-hover/index-td:border-emerald-500/20 group-hover/index-td:scale-110 group-hover/index-td:shadow-xs active:scale-95 transition-all duration-200",
+            "w-7 h-7 mx-auto rounded-lg flex items-center justify-center font-black text-xs text-slate-400 dark:text-slate-500 group-hover/index-td:text-emerald-600 dark:group-hover/index-td:text-emerald-400 group-hover/index-td:bg-emerald-500/15 group-hover/index-td:border group-hover/index-td:border-emerald-500/20 active:scale-95 transition-all duration-200",
             cartColorConfig?.enableTextPills && "border shadow-xs"
           )}
         >
@@ -263,7 +263,7 @@ const CartTableRow = React.memo(function CartTableRow({
             "manga-pack-check w-8 h-8 mx-auto rounded-xl flex items-center justify-center transition-all duration-200 border-2 cursor-pointer",
             item.isPacked
               ? "bg-emerald-500 border-emerald-500 text-white shadow-md shadow-emerald-500/25 scale-105"
-              : "bg-transparent border-slate-300/80 dark:border-white/20 text-slate-400/80 dark:text-slate-500 hover:border-emerald-500 hover:text-emerald-500 hover:bg-emerald-500/10 hover:scale-110 active:scale-95 shadow-none hover:shadow-xs"
+              : "bg-transparent border-slate-300/80 dark:border-white/20 text-slate-400/80 dark:text-slate-500 hover:border-emerald-500 hover:text-emerald-500 hover:bg-emerald-500/10 active:scale-95 shadow-none "
           )}
         >
           <Check size={16} strokeWidth={3.5} className="transition-transform duration-200" />
@@ -353,11 +353,11 @@ const CartTableRow = React.memo(function CartTableRow({
                     <button
                       type="button"
                       onClick={handleOpenAI}
-                      className="group/ai-btn opacity-0 group-hover:opacity-100 group-hover/marquee-wrap:opacity-100 focus:opacity-100 inline-flex items-center justify-center w-7 h-7 rounded-xl bg-gradient-to-tr from-emerald-500/20 via-teal-400/20 to-cyan-500/20 hover:from-emerald-500 hover:via-teal-500 hover:to-cyan-500 text-emerald-700 hover:text-white dark:from-emerald-400/20 dark:via-teal-300/20 dark:to-cyan-400/20 dark:text-emerald-300 dark:hover:from-emerald-400 dark:hover:via-teal-400 dark:hover:to-cyan-400 dark:hover:text-slate-950 border border-emerald-500/30 hover:border-emerald-400 shadow-sm hover:shadow-[0_0_15px_rgba(16,185,129,0.5)] transition-all duration-200 hover:scale-110 hover:-translate-y-0.5 active:scale-95 shrink-0 cursor-pointer select-none ml-1 relative overflow-hidden"
+                      className="group/ai-btn opacity-0 group-hover:opacity-100 group-hover/marquee-wrap:opacity-100 focus:opacity-100 inline-flex items-center justify-center w-7 h-7 rounded-xl bg-gradient-to-tr from-emerald-500/20 via-teal-400/20 to-cyan-500/20 text-emerald-700 hover:text-white dark:from-emerald-400/20 dark:via-teal-300/20 dark:to-cyan-400/20 dark:text-emerald-300 dark:hover:text-slate-950 border border-emerald-500/30 hover:border-emerald-400 shadow-sm transition-all duration-200 active:scale-95 shrink-0 cursor-pointer select-none ml-1 relative overflow-hidden"
                       title="Hỏi AI: Tra cứu nhanh công dụng, liều dùng & phối hợp thuốc"
                     >
                       <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent -translate-x-full group-hover/ai-btn:animate-[shimmer_1.2s_infinite] pointer-events-none" />
-                      <Sparkles size={14} strokeWidth={2.6} className="text-emerald-600 dark:text-emerald-300 group-hover/ai-btn:text-white dark:group-hover/ai-btn:text-slate-950 transition-all duration-300 group-hover/ai-btn:rotate-12 group-hover/ai-btn:scale-110 drop-shadow-sm" />
+                      <Sparkles size={14} strokeWidth={2.6} className="text-emerald-600 dark:text-emerald-300 group-hover/ai-btn:text-white dark:group-hover/ai-btn:text-slate-950 transition-all duration-300 " />
                     </button>
                   </div>
                 </div>
@@ -793,7 +793,7 @@ const CartTableRow = React.memo(function CartTableRow({
               type="button"
               tabIndex={-1}
               onMouseDown={(e) => e.preventDefault()}
-              className="absolute top-1/2 -translate-y-1/2 left-full ml-1.5 w-6 h-6 flex items-center justify-center bg-white/90 dark:bg-slate-800/90 text-[#8b6f47] dark:text-[#d4a574] rounded-full border border-[#8b6f47]/25 dark:border-white/15 shadow-sm hover:bg-rose-500 hover:text-white hover:border-rose-500 active:scale-90 z-[70] transition-all hover:scale-110 opacity-0 group-hover/qty:opacity-100 group-focus-within/qty:opacity-100 cursor-pointer before:content-[''] before:absolute before:-left-2.5 before:inset-y-[-4px] before:w-3"
+              className="absolute top-1/2 -translate-y-1/2 left-full ml-1.5 w-6 h-6 flex items-center justify-center bg-white/90 dark:bg-slate-800/90 text-[#8b6f47] dark:text-[#d4a574] rounded-full border border-[#8b6f47]/25 dark:border-white/15 shadow-sm hover:bg-rose-500 hover:text-white hover:border-rose-500 active:scale-90 z-[70] transition-all opacity-0 group-hover/qty:opacity-100 group-focus-within/qty:opacity-100 cursor-pointer before:content-[''] before:absolute before:-left-2.5 before:inset-y-[-4px] before:w-3"
               onClick={() => onUpdateField?.(index, "quantity", item.quantity * -1)}
               title="Đổi thành Trả Hàng (Âm)"
             >
@@ -961,10 +961,10 @@ const CartTableRow = React.memo(function CartTableRow({
               e.stopPropagation();
               onRemove?.(index);
             }}
-            className="group/del-btn w-8 h-8 mx-auto rounded-xl flex items-center justify-center text-slate-400/80 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 bg-transparent hover:bg-rose-500/15 dark:hover:bg-rose-500/20 border border-transparent hover:border-rose-500/30 dark:hover:border-rose-500/40 hover:shadow-[0_0_12px_rgba(244,63,94,0.25)] hover:scale-110 active:scale-95 transition-all duration-200 opacity-0 group-hover:opacity-100 cursor-pointer"
+            className="group/del-btn w-8 h-8 mx-auto rounded-xl flex items-center justify-center text-slate-400/80 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 bg-transparent hover:bg-rose-500/15 dark:hover:bg-rose-500/20 border border-transparent hover:border-rose-500/30 dark:hover:border-rose-500/40 active:scale-95 transition-all duration-200 opacity-0 group-hover:opacity-100 cursor-pointer"
             title="Xóa dòng"
           >
-            <Trash2 size={17} strokeWidth={2.2} className="transition-transform duration-200 group-hover/del-btn:-rotate-12 group-hover/del-btn:scale-110" />
+            <Trash2 size={17} strokeWidth={2.2} className="transition-transform duration-200 " />
           </button>
         )}
       </td>

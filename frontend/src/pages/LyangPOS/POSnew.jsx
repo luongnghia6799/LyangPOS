@@ -1147,6 +1147,12 @@ function POSPage({
     return () => window.removeEventListener("manga_theme_changed", onThemeSync);
   }, []);
 
+  i.useEffect(() => {
+    if (!p && I === "Debt" && g !== "remote_inspect") {
+      ge("Cash");
+    }
+  }, [p, I, g]);
+
   const markCartRowAdded = (id, type = "new") => {
     if (Ya || !id) return;
     const seq = ++cartAddAnimSeqRef.current;
@@ -6420,9 +6426,13 @@ function POSPage({
     }}
     paymentMethod={I}
     onSelectPaymentMethod={method => {
+      if (isOrderLocked) {
+        G({ message: "Hóa đơn đang khóa sửa. Vui lòng bấm nút 'SỬA ĐƠN' để thay đổi!", type: "warning" });
+        return;
+      }
       ge(method);
-      if (method === "Cash") re($);
-      else re(0);
+      if (method === "Debt") re(0);
+      else re($);
     }}
     amountPaid={oe}
     onChangeAmountPaid={(amt) => { if (isOrderLocked) return; re(amt); }}

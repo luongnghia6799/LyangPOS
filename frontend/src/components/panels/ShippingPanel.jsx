@@ -212,7 +212,7 @@ export default function ShippingPanel({ isOpen, onClose, onViewOrder }) {
                                         </div>
                                         <div className="flex items-center gap-2 mt-1.5">
                                             <div className="flex items-center gap-1.5 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wider">
-                                                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                                                <span className="w-2 h-2 rounded-full bg-emerald-500 " />
                                                 {shippingCount} ĐANG GIAO
                                             </div>
                                             <div className="flex items-center gap-1.5 bg-blue-500/10 text-blue-700 dark:text-blue-300 px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wider">
@@ -345,7 +345,7 @@ export default function ShippingPanel({ isOpen, onClose, onViewOrder }) {
                                                 animate={{ opacity: 1, y: 0 }}
                                                 transition={{ delay: idx * 0.03 }}
                                                 className={cn(
-                                                    "rounded-3xl border transition-all group/card flex flex-col relative overflow-hidden p-4 gap-3 shadow-[0_4px_20px_rgba(0,0,0,0.03)] hover:shadow-[0_8px_30px_rgba(0,0,0,0.06)] dark:shadow-black/20",
+                                                    "rounded-3xl border transition-all group/card flex flex-col relative overflow-hidden p-4 gap-3 shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-black/20",
                                                     isGlassTheme
                                                         ? "bg-white/65 dark:bg-white/[0.04] "
                                                         : "bg-white dark:bg-[#181d17]",
@@ -543,14 +543,14 @@ export default function ShippingPanel({ isOpen, onClose, onViewOrder }) {
                                                         className="h-10 px-3 bg-slate-100 dark:bg-white/5 hover:bg-emerald-600 hover:text-white dark:hover:bg-emerald-600 text-slate-600 dark:text-slate-300 rounded-2xl flex items-center justify-center transition-all cursor-pointer group shadow-2xs"
                                                         title="Chỉnh sửa đơn hàng (OrderEditPopup)"
                                                     >
-                                                        <ExternalLink size={15} className="group-hover:scale-110 transition-transform" />
+                                                        <ExternalLink size={15} className="transition-transform" />
                                                     </button>
 
                                                     {!isDelivered ? (
                                                         <button
                                                             type="button"
                                                             onClick={() => updateStatus(order.id, 'Delivered')}
-                                                            className="flex-1 h-10 px-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-2xl text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all shadow-md shadow-emerald-600/20 cursor-pointer active:scale-98"
+                                                            className="flex-1 h-10 px-3 bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-2xl text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all shadow-md shadow-emerald-600/20 cursor-pointer active:scale-98"
                                                         >
                                                             <CheckCircle2 size={14} strokeWidth={2.5} /> XONG (ĐÃ GIAO)
                                                         </button>

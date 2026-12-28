@@ -99,7 +99,7 @@ export default function MobileOrders() {
             {/* Orders List */}
             <div className="space-y-2">
                 {loading && orders.length === 0 && (
-                    <div className="text-center py-12 text-xs font-bold text-slate-400 uppercase animate-pulse">Đang tải danh sách đơn...</div>
+                    <div className="text-center py-12 text-xs font-bold text-slate-400 uppercase ">Đang tải danh sách đơn...</div>
                 )}
 
                 {!loading && filteredOrders.length === 0 && (

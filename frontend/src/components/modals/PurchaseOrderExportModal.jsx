@@ -467,7 +467,7 @@ export default function PurchaseOrderExportModal({
                     <div className="relative z-10 p-4 px-6 border-t border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3 shrink-0">
                         <div className="flex items-center gap-2">
                             {exportStatus && (
-                                <span className="text-xs font-extrabold text-primary flex items-center gap-1.5 animate-pulse">
+                                <span className="text-xs font-extrabold text-primary flex items-center gap-1.5 ">
                                     <Sparkles size={14} />
                                     {exportStatus}
                                 </span>
@@ -477,7 +477,6 @@ export default function PurchaseOrderExportModal({
                         <div className="flex items-center gap-2 flex-wrap">
                             {/* Copy Image Button */}
                             <m.button
-                                whileHover={{ scale: 1.02 }}
                                 whileTap={{ scale: 0.98 }}
                                 disabled={cart.length === 0 || isExporting}
                                 onClick={handleCopyImage}
@@ -490,7 +489,6 @@ export default function PurchaseOrderExportModal({
 
                             {/* Download PNG Button */}
                             <m.button
-                                whileHover={{ scale: 1.02 }}
                                 whileTap={{ scale: 0.98 }}
                                 disabled={cart.length === 0 || isExporting}
                                 onClick={handleDownloadImage}
@@ -502,7 +500,6 @@ export default function PurchaseOrderExportModal({
 
                             {/* Download PDF Button */}
                             <m.button
-                                whileHover={{ scale: 1.02 }}
                                 whileTap={{ scale: 0.98 }}
                                 disabled={cart.length === 0 || isExporting}
                                 onClick={handleDownloadPDF}
@@ -514,7 +511,6 @@ export default function PurchaseOrderExportModal({
 
                             {/* Quick Print Button */}
                             <m.button
-                                whileHover={{ scale: 1.02 }}
                                 whileTap={{ scale: 0.98 }}
                                 disabled={cart.length === 0 || isExporting}
                                 onClick={handleQuickPrint}

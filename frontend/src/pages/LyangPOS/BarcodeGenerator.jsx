@@ -770,7 +770,6 @@ const BarcodeGenerator = () => {
                                 </select>
                                 
                                 <motion.button 
-                                    whileHover={{ y: -2 }}
                                     whileTap={{ scale: 0.98 }}
                                     onClick={handlePrint}
                                     disabled={activePrintList.length === 0}
@@ -896,7 +895,6 @@ const BarcodeGenerator = () => {
                                 {selectedProductIds.length > 0 && (
                                     <div className="flex items-center gap-1.5">
                                         <motion.button 
-                                            whileHover={{ scale: 1.02 }}
                                             whileTap={{ scale: 0.98 }}
                                             onClick={handleBatchGenerate}
                                             disabled={generateBarcodeMutation.isPending}
@@ -907,7 +905,6 @@ const BarcodeGenerator = () => {
                                             Sinh mã
                                         </motion.button>
                                         <motion.button 
-                                            whileHover={{ scale: 1.02 }}
                                             whileTap={{ scale: 0.98 }}
                                             onClick={handleBatchDelete}
                                             disabled={deleteBarcodeMutation.isPending}

@@ -158,12 +158,11 @@ export default function GoogleFontPickerModal({
                                 return (
                                     <m.div
                                         key={font.name}
-                                        whileHover={{ y: -2 }}
                                         onClick={() => handlePick(font.name)}
                                         className={`relative p-4 rounded-2xl border cursor-pointer transition-all flex flex-col justify-between group ${
                                             isSelected
                                                 ? 'bg-[#2d5016]/10 border-[#2d5016] dark:border-[#4ade80] shadow-sm ring-2 ring-[#2d5016]/20'
-                                                : 'bg-transparent dark:bg-slate-900/30 border-[#8b6f47]/20 dark:border-white/10 hover:border-primary dark:hover:border-primary hover:shadow-md'
+                                                : 'bg-transparent dark:bg-slate-900/30 border-[#8b6f47]/20 dark:border-white/10 hover:border-primary dark:hover:border-primary '
                                         }`}
                                     >
                                         {/* Top Info */}

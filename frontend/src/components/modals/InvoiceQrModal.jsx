@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { m, AnimatePresence } from 'framer-motion';
 import { QRCodeCanvas } from 'qrcode.react';
 import {
-    X, QrCode, Copy, Check, Landmark, CheckCircle2, Camera, AlertCircle
+    X, QrCode, Copy, Check, Landmark, CheckCircle2, Camera, AlertCircle, Loader2
 } from 'lucide-react';
 import Portal from '../widgets/Portal';
 import { formatCurrency, cn } from '../../lib/utils';
@@ -10,10 +10,10 @@ import {
     fetchBankSettings,
     hasConfiguredBankInfo,
     buildVietQrPayload,
+    buildDefaultVietQrNote,
     formatBankAccountDisplay,
-    sanitizeVietQrNote,
 } from '../../lib/vietqr';
-import { openZaloDesktop } from '../../lib/copyOrderImage';
+import { copyOrderImageToClipboard } from '../../lib/copyOrderImage';
 import { useCardGlassStyle, useGlassTheme } from '../../utils/cardGlassStyle';
 
 export default function InvoiceQrModal({
@@ -23,6 +23,8 @@ export default function InvoiceQrModal({
     oldDebt = 0,
     orderId = null,
     partnerName = '',
+    order = null,
+    partner = null,
 }) {
     const isGlassTheme = useGlassTheme();
     const rawGlass = useCardGlassStyle({ opacityScale: 1.55, includeGlow: false });
@@ -33,7 +35,7 @@ export default function InvoiceQrModal({
     const [includeOldDebt, setIncludeOldDebt] = useState(false);
     const [customNote, setCustomNote] = useState('');
     const [copiedStk, setCopiedStk] = useState(false);
-    const [copiedQr, setCopiedQr] = useState(false);
+    const [copyInvoiceState, setCopyInvoiceState] = useState('idle'); // 'idle' | 'copying' | 'copied' | 'error'
     const [paidNotification, setPaidNotification] = useState(null);
     const qrWrapRef = useRef(null);
 
@@ -49,7 +51,11 @@ export default function InvoiceQrModal({
             return;
         }
         setIncludeOldDebt(false);
-        const defaultNote = orderId ? `TT HD ${orderId}` : 'TT HOA DON';
+        const defaultNote = buildDefaultVietQrNote({
+            partner: partner || order?.partner || null,
+            partnerName: partnerName || order?.partner_name || '',
+            orderId: orderId || order?.display_id || order?.id || null,
+        });
         setCustomNote(defaultNote);
         setLoading(true);
 
@@ -114,112 +120,42 @@ export default function InvoiceQrModal({
         } catch {}
     };
 
-    const handleCopyQrImage = async () => {
-        const srcCanvas = qrWrapRef.current?.querySelector('canvas');
-        if (!srcCanvas) return;
-
-        // Compose a neat standalone card PNG with QR + Bank + STK + Amount
-        const W = 440;
-        const H = 560;
-        const SCALE = 2;
-        const c = document.createElement('canvas');
-        c.width = W * SCALE;
-        c.height = H * SCALE;
-        const ctx = c.getContext('2d');
-        ctx.scale(SCALE, SCALE);
-
-        const font = '"Be Vietnam Pro", "Segoe UI", system-ui, sans-serif';
-
-        // Background
-        const grad = ctx.createLinearGradient(0, 0, W, H);
-        grad.addColorStop(0, '#eef5ec');
-        grad.addColorStop(1, '#f8f6ef');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, W, H);
-
-        // White card
-        const pad = 22;
-        const cw = W - pad * 2;
-        const ch = H - pad * 2;
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.roundRect(pad, pad, cw, ch, 22);
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(45, 80, 22, 0.16)';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-
-        // Top badge
-        ctx.fillStyle = '#2d5016';
-        ctx.font = `800 11px ${font}`;
-        ctx.fillText('QUÉT MÃ VIETQR • CHUYỂN KHOẢN NHANH', W / 2, pad + 26);
-
-        // Big Amount
-        ctx.fillStyle = '#0f172a';
-        ctx.font = `900 28px ${font}`;
-        ctx.fillText(finalAmount > 0 ? formatCurrency(finalAmount) : 'Chuyển khoản', W / 2, pad + 60);
-
-        // QR box
-        const qrSize = 248;
-        const qrX = (W - qrSize) / 2;
-        const qrY = pad + 88;
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.roundRect(qrX - 10, qrY - 10, qrSize + 20, qrSize + 20, 16);
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(45, 80, 22, 0.22)';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-
-        ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(srcCanvas, qrX, qrY, qrSize, qrSize);
-
-        // Bank & STK
-        const infoY = qrY + qrSize + 34;
-        ctx.fillStyle = '#64748b';
-        ctx.font = `800 12px ${font}`;
-        ctx.fillText(String(bankSettings?.shop_bank || '').toUpperCase(), W / 2, infoY);
-
-        ctx.fillStyle = '#0f172a';
-        ctx.font = `900 21px ${font}`;
-        ctx.fillText(formatBankAccountDisplay(bankSettings?.shop_bank_account || ''), W / 2, infoY + 26);
-
-        if (bankSettings?.shop_bank_user) {
-            ctx.fillStyle = '#334155';
-            ctx.font = `800 13px ${font}`;
-            ctx.fillText(String(bankSettings.shop_bank_user).toUpperCase(), W / 2, infoY + 52);
-        }
-
-        if (customNote) {
-            ctx.fillStyle = '#64748b';
-            ctx.font = `600 11.5px ${font}`;
-            ctx.fillText(`Nội dung: ${sanitizeVietQrNote(customNote, 40)}`, W / 2, infoY + 76);
-        }
-
-        const blob = await new Promise((resolve) => c.toBlob(resolve, 'image/png'));
-        if (!blob) return;
-
+    const handleCopyInvoiceWithQr = async () => {
+        if (copyInvoiceState === 'copying') return;
+        setCopyInvoiceState('copying');
         try {
-            if (navigator.clipboard && window.ClipboardItem) {
-                await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blob })]);
-                setCopiedQr(true);
-                setTimeout(() => openZaloDesktop(), 120);
-                setTimeout(() => setCopiedQr(false), 2400);
-                return;
-            }
-        } catch {}
-
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `vietqr-${orderId || 'hoadon'}.png`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+            const baseOrder = order || {
+                id: orderId || 'TAM',
+                display_id: orderId || 'TAM',
+                date: new Date().toISOString(),
+                partner_name: partnerName || partner?.name || 'Khách lẻ',
+                partner_phone: partner?.phone || '',
+                partner: partner || null,
+                total_amount: baseAmount,
+                amount_paid: 0,
+                old_debt: includeOldDebt ? oldDebt : 0,
+                payment_method: 'Transfer',
+                type: 'Sale',
+                note: customNote || '',
+                details: [],
+            };
+            const orderForExport = {
+                ...baseOrder,
+                old_debt: includeOldDebt && hasOldDebt ? oldDebt : (baseOrder.old_debt ?? 0),
+            };
+            await copyOrderImageToClipboard(orderForExport, {
+                partner: orderForExport.partner || partner,
+                orderType: orderForExport.type || 'Sale',
+                includeBankQr: true,
+                bankSettings,
+            });
+            setCopyInvoiceState('copied');
+            setTimeout(() => setCopyInvoiceState('idle'), 2400);
+        } catch (err) {
+            console.error('Copy invoice with QR failed:', err);
+            setCopyInvoiceState('error');
+            setTimeout(() => setCopyInvoiceState('idle'), 2400);
+        }
     };
 
     const modalBackdropStyle = isGlassTheme
@@ -402,7 +338,7 @@ export default function InvoiceQrModal({
                                                 type="text"
                                                 value={customNote}
                                                 onChange={(e) => setCustomNote(e.target.value)}
-                                                placeholder="Nội dung chuyển khoản..."
+                                                placeholder="Để trống (app NH tự điền tên người chuyển)..."
                                                 className="w-full mt-1 px-2.5 py-1.5 rounded-xl bg-black/[0.035] dark:bg-white/[0.06] border border-black/[0.06] dark:border-white/[0.08] text-[11px] font-bold text-slate-700 dark:text-slate-200 outline-none focus:border-primary"
                                             />
                                         </div>
@@ -411,12 +347,26 @@ export default function InvoiceQrModal({
                                         <div className="w-full flex items-center gap-2">
                                             <button
                                                 type="button"
-                                                onClick={handleCopyQrImage}
-                                                disabled={!qrPayload}
+                                                onClick={handleCopyInvoiceWithQr}
+                                                disabled={!qrPayload || copyInvoiceState === 'copying'}
                                                 className="flex-1 h-10 px-4 rounded-2xl bg-primary hover:brightness-110 active:scale-[0.98] text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer disabled:opacity-40"
                                             >
-                                                {copiedQr ? <Check size={15} strokeWidth={2.8} /> : <Camera size={15} strokeWidth={2.3} />}
-                                                <span>{copiedQr ? 'Đã copy QR!' : 'Copy ảnh QR gửi Zalo'}</span>
+                                                {copyInvoiceState === 'copying' ? (
+                                                    <Loader2 size={15} className="animate-spin" />
+                                                ) : copyInvoiceState === 'copied' ? (
+                                                    <Check size={15} strokeWidth={2.8} />
+                                                ) : (
+                                                    <Camera size={15} strokeWidth={2.3} />
+                                                )}
+                                                <span>
+                                                    {copyInvoiceState === 'copying'
+                                                        ? 'Đang tạo ảnh hóa đơn...'
+                                                        : copyInvoiceState === 'copied'
+                                                            ? 'Đã copy ảnh HĐ kèm QR!'
+                                                            : copyInvoiceState === 'error'
+                                                                ? 'Lỗi tạo ảnh, thử lại'
+                                                                : 'Copy ảnh hóa đơn kèm QR'}
+                                                </span>
                                             </button>
                                         </div>
                                     </>

@@ -254,7 +254,7 @@ function POSPrintPreviewModalInner({
               onClick={() => onConfirmPrint?.(isPurchase ? 'Purchase' : invoiceType)}
               className="group w-full py-3 bg-primary hover:brightness-110 active:scale-[0.98] text-white rounded-2xl font-black uppercase tracking-wider text-xs shadow-md flex items-center justify-center gap-2 cursor-pointer transition-all"
             >
-              <Printer size={16} strokeWidth={2.4} className="group-hover:rotate-6 transition-transform" />
+              <Printer size={16} strokeWidth={2.4} className="transition-transform" />
               <span>
                 {!isPurchase && invoiceType === 'Delivery' ? 'Lưu & In Xuất Kho' : 'Lưu & In Ngay'}
               </span>

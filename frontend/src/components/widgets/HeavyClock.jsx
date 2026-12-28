@@ -112,11 +112,26 @@ function getCalendarTheme(config, isDark = false) {
   const hasCustomBorder = Boolean(config?.borderColor && config.borderColor !== 'default');
   const hasCustomHeader = Boolean(config?.headerBg && config.headerBg !== 'default');
 
-  // Base primary
-  let primary = hasCustomAccent ? config.accentColor : (isDark ? '#10b981' : '#2d5016');
+  // Read active Full Palette CSS variables from <html> so Lịch Vạn Niên follows the selected palette
+  let domPrimary = '';
+  let domAccent = '';
+  if (typeof document !== 'undefined') {
+    try {
+      const cs = getComputedStyle(document.documentElement);
+      const p = cs.getPropertyValue('--primary-color').trim();
+      const a = cs.getPropertyValue('--accent-color').trim();
+      if (/^#[0-9a-fA-F]{3,6}$/.test(p)) domPrimary = p;
+      if (/^#[0-9a-fA-F]{3,6}$/.test(a)) domAccent = a;
+    } catch {
+      // ignore
+    }
+  }
+
+  // Base primary (explicit accentColor > active Full Palette --primary-color > default)
+  let primary = hasCustomAccent ? config.accentColor : (domPrimary || (isDark ? '#10b981' : '#2d5016'));
   let secondary = hasCustomBorder 
     ? config.borderColor 
-    : (hasCustomAccent ? adjustColor(primary, 24) : (isDark ? '#d4a574' : '#8b6f47'));
+    : (domAccent || (hasCustomAccent ? adjustColor(primary, 24) : (isDark ? '#d4a574' : '#8b6f47')));
   let headerBg = hasCustomHeader ? config.headerBg : null;
 
   const primaryDark = adjustColor(primary, -22);
@@ -226,24 +241,30 @@ const CalendarModal = ({ isOpen, onClose, initialDate, cartColorConfig: propConf
     };
   }, []);
 
-  // Monitor Dark mode
+  // Monitor Dark mode & active Full Palette changes
+  const [paletteTick, setPaletteTick] = useState(0);
+
   useEffect(() => {
     if (!isOpen) return;
-    const checkDark = () => {
+    const syncDom = () => {
       const dark = document.documentElement.classList.contains('dark') || localStorage.getItem('theme') === 'dark';
       setIsDark(dark);
+      setPaletteTick((t) => t + 1);
     };
-    checkDark();
-    const observer = new MutationObserver(checkDark);
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-    window.addEventListener('storage', checkDark);
+    syncDom();
+    const observer = new MutationObserver(syncDom);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style', 'data-app-palette'] });
+    window.addEventListener('storage', syncDom);
     return () => {
       observer.disconnect();
-      window.removeEventListener('storage', checkDark);
+      window.removeEventListener('storage', syncDom);
     };
   }, [isOpen]);
 
-  const theme = useMemo(() => getCalendarTheme(cartColorConfig, isDark), [cartColorConfig, isDark]);
+  const theme = useMemo(() => {
+    void paletteTick;
+    return getCalendarTheme(cartColorConfig, isDark);
+  }, [cartColorConfig, isDark, paletteTick]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -697,7 +718,7 @@ const CalendarModal = ({ isOpen, onClose, initialDate, cartColorConfig: propConf
                           "manga-cal-cell relative overflow-hidden flex flex-col justify-between p-1.5 rounded-2xl transition-all duration-150 cursor-pointer select-none border text-left box-border h-full active:scale-95",
                           isSelected && "manga-cal-selected",
                           !isSelected && isToday && "manga-cal-today",
-                          isCurrent && !isSelected && !isToday && "bg-[#f6f7f5]/85 dark:bg-slate-800/55 border-slate-200/55 dark:border-slate-800 hover:bg-white dark:hover:bg-slate-800 hover:border-primary/25 hover:shadow-xs",
+                          isCurrent && !isSelected && !isToday && "bg-[#f6f7f5]/85 dark:bg-slate-800/55 border-slate-200/55 dark:border-slate-800 hover:bg-white dark:hover:bg-slate-800 hover:border-primary/25 ",
                           !isCurrent && !isSelected && "bg-transparent border-transparent text-slate-400/45 dark:text-slate-600/60 opacity-45 hover:opacity-80",
                           isToday && !isSelected && "shadow-xs",
                           isSelected && "text-white scale-[1.02] z-10"
@@ -896,17 +917,17 @@ const HeavyClock = ({ variant = 'posnew', gpuDisabled = false, className = '', e
             embedded
               ? "h-full px-3 hover:opacity-85"
               : cn(
-                  "h-[26px] manga-clock-pill bg-gradient-to-r from-[#2d5016] via-[#38631e] to-[#2d5016] dark:from-[#0b261b] dark:via-[#113828] dark:to-[#0b261b]",
+                  "h-[26px] manga-clock-pill bg-primary dark:bg-primary/90",
                   "hover:brightness-110 active:scale-98",
-                  "border border-[#2d5016]/50 dark:border-emerald-500/40",
-                  "rounded-lg px-2.5 shadow-sm shadow-[#2d5016]/20 hover:scale-[1.02]"
+                  "border border-primary/50 dark:border-primary/40",
+                  "rounded-lg px-2.5 shadow-sm shadow-primary/20 "
                 ),
             className
           )}
         >
           {/* Watermark Icon */}
           {!embedded && (
-            <div className="absolute -right-1 -bottom-1 text-white/10 dark:text-emerald-400/10 pointer-events-none transition-transform duration-300 group-hover/clock:scale-110">
+            <div className="absolute -right-1 -bottom-1 text-white/10 dark:text-emerald-400/10 pointer-events-none transition-transform duration-300 ">
               <Clock size={18} strokeWidth={2.3} />
             </div>
           )}
@@ -943,7 +964,7 @@ const HeavyClock = ({ variant = 'posnew', gpuDisabled = false, className = '', e
           {/* Right: Time */}
           <div className={cn(
             "flex items-baseline font-black text-[13px] tabular-nums tracking-tight leading-none relative z-10",
-            embedded ? "text-primary dark:text-emerald-200" : "text-white dark:text-emerald-200 drop-shadow-xs"
+            embedded ? "text-primary dark:text-emerald-200" : "text-white dark:text-emerald-200 "
           )}>
             <span>{hours}</span>
             <span className={cn("px-px font-black", embedded ? "text-amber-600 dark:text-amber-400" : "text-amber-300 dark:text-amber-400")}>:</span>
@@ -973,21 +994,21 @@ const HeavyClock = ({ variant = 'posnew', gpuDisabled = false, className = '', e
           onClick={handleOpenCalendar}
           title="Bấm để xem lịch vạn niên & âm lịch chi tiết"
           className={cn(
-            "manga-clock-pill flex items-center gap-2.5 bg-white/90 dark:bg-slate-900/90 rounded-2xl px-3 py-1.5 border border-[#2d5016]/15 dark:border-emerald-500/20 hover:border-primary/40 dark:hover:border-emerald-400/40 shadow-xs relative overflow-hidden group/clock transition-colors cursor-pointer active:scale-98",
+            "manga-clock-pill flex items-center gap-2.5 bg-white/90 dark:bg-slate-900/90 rounded-2xl px-3 py-1.5 border border-primary/15 dark:border-primary/25 hover:border-primary/40 shadow-xs relative overflow-hidden group/clock transition-colors cursor-pointer active:scale-98",
             className
           )}
         >
           <div className="flex flex-col items-end leading-tight pr-2.5 border-r border-[#8b6f47]/20 dark:border-white/10">
             <div className="flex items-center gap-1">
-              <span className="text-[9px] font-black text-[#2d5016] dark:text-emerald-400 uppercase tracking-wider">{currentTime.toLocaleDateString("vi-VN", { weekday: "short" })}</span>
+              <span className="text-[9px] font-black text-primary dark:text-primary uppercase tracking-wider">{currentTime.toLocaleDateString("vi-VN", { weekday: "short" })}</span>
               <span className="text-[10px] font-black text-[#8b6f47] dark:text-[#d4a574] tabular-nums">{currentTime.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" })}</span>
             </div>
-            <span className="text-[7.5px] font-extrabold text-[#8b6f47] dark:text-emerald-400 tracking-tight">ÂL {lunarDay}/{lunarMonth}</span>
+            <span className="text-[7.5px] font-extrabold text-[#8b6f47] dark:text-primary tracking-tight">ÂL {lunarDay}/{lunarMonth}</span>
           </div>
           <div className="flex items-baseline font-black text-lg tracking-tight tabular-nums gap-0.5">
-            <span className="text-[#2d5016] dark:text-white">{currentTime.getHours().toString().padStart(2, "0")}</span>
+            <span className="text-primary dark:text-white">{currentTime.getHours().toString().padStart(2, "0")}</span>
             <span className="text-[#8b6f47] dark:text-[#d4a574]">:</span>
-            <span className="text-[#2d5016] dark:text-white">{currentTime.getMinutes().toString().padStart(2, "0")}</span>
+            <span className="text-primary dark:text-white">{currentTime.getMinutes().toString().padStart(2, "0")}</span>
           </div>
         </div>
 
@@ -1008,12 +1029,12 @@ const HeavyClock = ({ variant = 'posnew', gpuDisabled = false, className = '', e
           onClick={handleOpenCalendar}
           title="Bấm để xem lịch vạn niên & âm lịch"
           className={cn(
-            "manga-clock-pill group/clock flex items-center gap-2.5 bg-[#8b6f47]/5 hover:bg-primary/10 dark:bg-slate-900/40 dark:hover:bg-slate-900/60 rounded-full px-3 py-1 border border-[#8b6f47]/20 dark:border-white/10 hover:border-primary/40 dark:hover:border-emerald-400/40 shadow-xs select-none cursor-pointer transition-all hover:scale-[1.02] active:scale-98",
+            "manga-clock-pill group/clock flex items-center gap-2.5 bg-[#8b6f47]/5 hover:bg-primary/10 dark:bg-slate-900/40 dark:hover:bg-slate-900/60 rounded-full px-3 py-1 border border-[#8b6f47]/20 dark:border-white/10 hover:border-primary/40 dark:hover:border-emerald-400/40 shadow-xs select-none cursor-pointer transition-all active:scale-98",
             className
           )}
         >
           <div className="flex flex-col items-end leading-none">
-            <span className="text-[8.5px] font-black text-[#2d5016] dark:text-emerald-400 uppercase tracking-wider mb-0.5">
+            <span className="text-[8.5px] font-black text-primary uppercase tracking-wider mb-0.5">
               {currentTime.toLocaleDateString("vi-VN", { weekday: "short" })}
             </span>
             <span className="text-[10px] font-black text-[#8b6f47] dark:text-[#d4a574] tabular-nums">
@@ -1024,11 +1045,11 @@ const HeavyClock = ({ variant = 'posnew', gpuDisabled = false, className = '', e
           <div className="w-px h-5 bg-[#8b6f47]/20 dark:bg-white/10" />
 
           <div className="flex items-baseline font-black text-lg tracking-tight tabular-nums gap-0.5">
-            <span className="text-[#2d5016] dark:text-white">
+            <span className="text-primary dark:text-white">
               {currentTime.getHours().toString().padStart(2, "0")}
             </span>
             <span className="text-[#8b6f47] dark:text-[#d4a574] font-bold">:</span>
-            <span className="text-[#2d5016] dark:text-white">
+            <span className="text-primary dark:text-white">
               {currentTime.getMinutes().toString().padStart(2, "0")}
             </span>
           </div>

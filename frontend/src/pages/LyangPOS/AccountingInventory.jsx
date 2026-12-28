@@ -1430,8 +1430,8 @@ export default function AccountingInventory() {
                                         className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
                                     />
                                     <div className="border-2 border-dashed border-black/[0.12] dark:border-white/[0.14] group-hover:border-primary/60 rounded-2xl p-8 md:p-10 transition-all bg-black/[0.02] dark:bg-white/[0.025] group-hover:bg-primary/[0.045] text-center">
-                                        <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto mb-3.5 group-hover:scale-105 transition-transform">
-                                            <Upload className={cn(analyzing && "animate-bounce")} size={24} strokeWidth={2.3} />
+                                        <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto mb-3.5 transition-transform">
+                                            <Upload className={cn(analyzing && "")} size={24} strokeWidth={2.3} />
                                         </div>
                                         <p className="text-xs md:text-sm font-black text-slate-800 dark:text-white uppercase tracking-wider">
                                             {analyzing ? "Đang đọc dữ liệu..." : "Kéo thả hoặc bấm để chọn file Excel"}
@@ -1452,7 +1452,7 @@ export default function AccountingInventory() {
                                         className="w-full p-4 rounded-2xl bg-primary/[0.06] hover:bg-primary/[0.11] dark:bg-primary/[0.12] dark:hover:bg-primary/[0.18] border border-primary/20 hover:border-primary/40 flex items-center justify-between gap-3 transition-all group cursor-pointer active:scale-[0.99]"
                                     >
                                         <div className="flex items-center gap-3.5 text-left min-w-0">
-                                            <div className="w-11 h-11 rounded-2xl bg-primary text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform shrink-0">
+                                            <div className="w-11 h-11 rounded-2xl bg-primary text-white flex items-center justify-center shadow-sm transition-transform shrink-0">
                                                 <Cloud size={21} strokeWidth={2.2} />
                                             </div>
                                             <div className="min-w-0">
@@ -1464,7 +1464,7 @@ export default function AccountingInventory() {
                                                 </div>
                                             </div>
                                         </div>
-                                        <ArrowRight size={18} className="text-primary group-hover:translate-x-1 transition-transform shrink-0" />
+                                        <ArrowRight size={18} className="text-primary transition-transform shrink-0" />
                                     </button>
                                 </div>
                             </div>
@@ -1738,7 +1738,6 @@ export default function AccountingInventory() {
                                         Chọn file khác
                                     </button>
                                     <motion.button
-                                        whileHover={{ scale: 1.03 }}
                                         whileTap={{ scale: 0.97 }}
                                         onClick={startMatching}
                                         className="px-8 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-black text-xs uppercase tracking-wider flex items-center gap-2 shadow-lg shadow-emerald-600/20 cursor-pointer"
@@ -1833,7 +1832,7 @@ export default function AccountingInventory() {
                                     <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200/80 dark:border-blue-900/40 rounded-2xl text-xs font-bold text-blue-900 dark:text-blue-200">
                                         <div className="flex flex-wrap items-center gap-3">
                                             <div className="flex items-center gap-2">
-                                                <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
+                                                <span className="w-2 h-2 rounded-full bg-blue-500 " />
                                                 <span className="text-blue-700 dark:text-blue-400 uppercase text-[10px] tracking-wider font-black">Nguồn:</span>
                                                 <span className="font-extrabold text-blue-800 dark:text-blue-300">MISA AMIS Kế Toán (API)</span>
                                             </div>
@@ -2022,7 +2021,6 @@ export default function AccountingInventory() {
                                                                     </div>
                                                                 ) : (
                                                                     <motion.button
-                                                                        whileHover={{ scale: 1.02 }}
                                                                         whileTap={{ scale: 0.98 }}
                                                                         onClick={() => {
                                                                             setSelectedMatchDataId(item.id);
@@ -2044,7 +2042,7 @@ export default function AccountingInventory() {
 
                                     {paginatedImportData.length === 0 && (
                                         <div className="flex-1 flex flex-col items-center justify-center py-20 text-slate-400">
-                                            <Search size={40} className="mb-3 opacity-30 animate-pulse" />
+                                            <Search size={40} className="mb-3 opacity-30 " />
                                             <p className="font-black uppercase tracking-widest text-sm">Không có dữ liệu thỏa điều kiện lọc</p>
                                         </div>
                                     )}
@@ -2293,7 +2291,7 @@ export default function AccountingInventory() {
                                 <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex justify-end shrink-0">
                                     <button
                                         onClick={() => setShowGuideModal(false)}
-                                        className="px-6 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-black text-xs uppercase tracking-wider rounded-xl shadow-lg shadow-emerald-500/20 cursor-pointer"
+                                        className="px-6 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-black text-xs uppercase tracking-wider rounded-xl shadow-lg shadow-emerald-500/20 cursor-pointer"
                                     >
                                         Đã Hiểu & Đóng
                                     </button>

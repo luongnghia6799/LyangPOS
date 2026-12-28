@@ -130,7 +130,7 @@ Event Info: ${JSON.stringify(this.state.eventError || {})}
                         <div className="absolute bottom-[-20%] right-[-20%] w-[60%] h-[60%] bg-[#d4a574]/10 rounded-full blur-[100px] pointer-events-none" />
 
                         {/* Pulsing warning icon */}
-                        <div className="w-24 h-24 rounded-[2rem] bg-rose-500/10 dark:bg-rose-500/20 border-2 border-rose-500/30 flex items-center justify-center text-rose-500 mb-6 relative animate-pulse">
+                        <div className="w-24 h-24 rounded-[2rem] bg-rose-500/10 dark:bg-rose-500/20 border-2 border-rose-500/30 flex items-center justify-center text-rose-500 mb-6 relative ">
                             <ShieldAlert size={48} strokeWidth={2} />
                         </div>
 
@@ -170,9 +170,9 @@ Event Info: ${JSON.stringify(this.state.eventError || {})}
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full">
                             <button
                                 onClick={this.handleReset}
-                                className="bg-gradient-to-r from-[#2d5016] to-[#4a7c59] text-white font-black uppercase tracking-wider py-4 px-6 rounded-2xl shadow-xl shadow-[#2d5016]/20 hover:shadow-primary/40 active:scale-[0.98] transition-all flex items-center justify-center gap-2 group text-xs"
+                                className="bg-gradient-to-r from-[#2d5016] to-[#4a7c59] text-white font-black uppercase tracking-wider py-4 px-6 rounded-2xl shadow-xl shadow-[#2d5016]/20 active:scale-[0.98] transition-all flex items-center justify-center gap-2 group text-xs"
                             >
-                                <RefreshCw size={16} className="group-hover:rotate-180 transition-transform duration-700" />
+                                <RefreshCw size={16} className="transition-transform duration-700" />
                                 <span>Thử Tải Lại</span>
                             </button>
 

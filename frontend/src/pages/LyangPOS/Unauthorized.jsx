@@ -16,7 +16,7 @@ const Unauthorized = () => {
                     className="mb-8 flex justify-center"
                 >
                     <div className="relative">
-                        <div className="absolute inset-0 bg-rose-500 blur-3xl opacity-20 animate-pulse" />
+                        <div className="absolute inset-0 bg-rose-500 blur-3xl opacity-20 " />
                         <div className="w-32 h-32 bg-rose-500/10 rounded-full flex items-center justify-center border-4 border-rose-500/30 relative z-10">
                             <Lock size={64} className="text-rose-500" />
                         </div>
@@ -38,7 +38,6 @@ const Unauthorized = () => {
 
                 <div className="grid grid-cols-2 gap-4">
                     <m.button
-                        whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.95 }}
                         onClick={() => navigate(-1)}
                         className="flex items-center justify-center gap-2 px-6 py-4 bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-2xl font-black uppercase tracking-wider text-xs transition-colors hover:bg-slate-300 dark:hover:bg-slate-700"
@@ -46,10 +45,9 @@ const Unauthorized = () => {
                         <ArrowLeft size={18} /> Quay lại
                     </m.button>
                     <m.button
-                        whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.95 }}
                         onClick={() => navigate('/')}
-                        className="flex items-center justify-center gap-2 px-6 py-4 bg-emerald-600 text-white rounded-2xl font-black uppercase tracking-wider text-xs transition-all shadow-lg shadow-emerald-600/20 hover:shadow-emerald-600/40"
+                        className="flex items-center justify-center gap-2 px-6 py-4 bg-emerald-600 text-white rounded-2xl font-black uppercase tracking-wider text-xs transition-all shadow-lg shadow-emerald-600/20 "
                     >
                         <Home size={18} /> Trang chủ
                     </m.button>

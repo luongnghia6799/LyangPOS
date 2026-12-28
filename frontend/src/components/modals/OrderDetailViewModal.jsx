@@ -660,6 +660,8 @@ export default function OrderDetailViewModal({
                     }
                     orderId={activeOrder.display_id || activeOrder.id}
                     partnerName={resolvedPartnerName}
+                    order={activeOrder}
+                    partner={activeOrder.partner || partner}
                 />
             )}
         </Portal>

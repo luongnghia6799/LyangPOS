@@ -449,7 +449,7 @@ export default function ConsignmentPanel({ isOpen, onClose, onImportSuccess, par
                                             initial={{ opacity: 0, y: 12 }}
                                             animate={{ opacity: 1, y: 0 }}
                                             transition={{ delay: idx * 0.03 }}
-                                            className="bg-card p-4 rounded-2xl border border-border shadow-sm hover:border-amber-500/50 hover:shadow-md transition-all flex flex-col gap-3 group relative"
+                                            className="bg-card p-4 rounded-2xl border border-border shadow-sm hover:border-amber-500/50 transition-all flex flex-col gap-3 group relative"
                                         >
                                             <div className="flex justify-between items-start gap-2">
                                                 <div className="min-w-0 flex-1">
@@ -564,7 +564,7 @@ export default function ConsignmentPanel({ isOpen, onClose, onImportSuccess, par
                                             initial={{ opacity: 0, y: 12 }}
                                             animate={{ opacity: 1, y: 0 }}
                                             transition={{ delay: idx * 0.04 }}
-                                            className="bg-card p-4 rounded-2xl border border-border shadow-sm hover:border-amber-500/50 hover:shadow-md transition-all flex flex-col group relative"
+                                            className="bg-card p-4 rounded-2xl border border-border shadow-sm hover:border-amber-500/50 transition-all flex flex-col group relative"
                                         >
                                             <div 
                                                 className="flex justify-between items-start cursor-pointer select-none"
@@ -703,7 +703,7 @@ export default function ConsignmentPanel({ isOpen, onClose, onImportSuccess, par
                                                             whileTap={{ scale: 0.98 }}
                                                             disabled={submitting}
                                                             onClick={() => handleImportSubmit(order)}
-                                                            className="w-full mt-2 py-2.5 bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white text-xs font-black uppercase tracking-wider rounded-xl transition-all shadow-md shadow-amber-900/10 flex items-center justify-center gap-2 border border-white/10 disabled:opacity-50"
+                                                            className="w-full mt-2 py-2.5 bg-gradient-to-r from-amber-600 to-amber-700 text-white text-xs font-black uppercase tracking-wider rounded-xl transition-all shadow-md shadow-amber-900/10 flex items-center justify-center gap-2 border border-white/10 disabled:opacity-50"
                                                         >
                                                             {submitting ? (
                                                                 <>

@@ -56,6 +56,75 @@ fn save_installed_update_meta(app: &tauri::AppHandle, meta: &InstalledUpdateMeta
   }
 }
 
+#[derive(Debug, Serialize, Deserialize)]
+struct UiZoomPrefs {
+  zoom: f64,
+}
+
+struct ZoomStateInner {
+  zoom: f64,
+  suppress_until: std::time::Instant,
+}
+
+struct ZoomState(Mutex<ZoomStateInner>);
+
+fn sanitize_zoom(raw: f64) -> f64 {
+  if !raw.is_finite() || raw <= 0.0 {
+    return 1.0;
+  }
+  let clamped = raw.clamp(0.25, 3.0);
+  (clamped * 10000.0).round() / 10000.0
+}
+
+fn zoom_prefs_path(app: &tauri::AppHandle) -> Option<std::path::PathBuf> {
+  app.path().app_data_dir().ok().map(|d| d.join("ui_zoom.json"))
+}
+
+fn load_saved_zoom(app: &tauri::AppHandle) -> f64 {
+  zoom_prefs_path(app)
+    .and_then(|p| std::fs::read_to_string(p).ok())
+    .and_then(|s| serde_json::from_str::<UiZoomPrefs>(&s).ok())
+    .map(|p| sanitize_zoom(p.zoom))
+    .unwrap_or(1.0)
+}
+
+fn save_zoom_pref(app: &tauri::AppHandle, zoom: f64) {
+  if let Some(path) = zoom_prefs_path(app) {
+    if let Some(parent) = path.parent() {
+      let _ = std::fs::create_dir_all(parent);
+    }
+    if let Ok(json) = serde_json::to_string(&UiZoomPrefs { zoom: sanitize_zoom(zoom) }) {
+      let _ = std::fs::write(path, json);
+    }
+  }
+}
+
+#[tauri::command]
+fn get_app_zoom(app: tauri::AppHandle) -> f64 {
+  if let Some(state) = app.try_state::<ZoomState>() {
+    if let Ok(guard) = state.0.lock() {
+      return guard.zoom;
+    }
+  }
+  load_saved_zoom(&app)
+}
+
+#[tauri::command]
+fn set_app_zoom(app: tauri::AppHandle, window: tauri::WebviewWindow, zoom: f64) -> Result<f64, String> {
+  let clean = sanitize_zoom(zoom);
+  if let Some(state) = app.try_state::<ZoomState>() {
+    if let Ok(mut guard) = state.0.lock() {
+      guard.zoom = clean;
+      guard.suppress_until = std::time::Instant::now() + std::time::Duration::from_millis(300);
+    }
+  }
+  save_zoom_pref(&app, clean);
+  window
+    .set_zoom(clean)
+    .map_err(|e| format!("Không thể đặt tỷ lệ thu phóng: {}", e))?;
+  Ok(clean)
+}
+
 /// Parse ISO-8601 UTC timestamp like "2026-12-20T03:44:44Z" into Unix seconds.
 fn parse_iso8601_utc_to_unix_secs(s: &str) -> Option<u64> {
   let s = s.trim().trim_end_matches('Z');
@@ -1190,11 +1259,106 @@ pub fn run() {
       print_webview_silent,
       get_app_version,
       check_app_update,
-      download_and_install_update
+      download_and_install_update,
+      get_app_zoom,
+      set_app_zoom
     ])
+    .on_page_load(|webview, payload| {
+      if webview.label() != "main" {
+        return;
+      }
+      let app_handle = webview.app_handle();
+      if let Some(state) = app_handle.try_state::<ZoomState>() {
+        let saved_zoom = if let Ok(mut guard) = state.0.lock() {
+          match payload.event() {
+            tauri::webview::PageLoadEvent::Started => {
+              guard.suppress_until =
+                std::time::Instant::now() + std::time::Duration::from_millis(1500);
+            }
+            tauri::webview::PageLoadEvent::Finished => {
+              guard.suppress_until =
+                std::time::Instant::now() + std::time::Duration::from_millis(350);
+            }
+          }
+          guard.zoom
+        } else {
+          return;
+        };
+
+        if (saved_zoom - 1.0).abs() > 0.001
+          || matches!(payload.event(), tauri::webview::PageLoadEvent::Finished)
+        {
+          let _ = webview.set_zoom(saved_zoom);
+        }
+      }
+    })
     .setup(|app| {
       // Manage state for sidecar process
       app.manage(SidecarState(Mutex::new(None)));
+
+      // Load and restore persisted UI zoom ratio for the main window
+      let initial_zoom = load_saved_zoom(app.handle());
+      app.manage(ZoomState(Mutex::new(ZoomStateInner {
+        zoom: initial_zoom,
+        suppress_until: std::time::Instant::now() + std::time::Duration::from_millis(1500),
+      })));
+
+      if let Some(main_window) = app.get_webview_window("main") {
+        if (initial_zoom - 1.0).abs() > 0.001 {
+          let _ = main_window.set_zoom(initial_zoom);
+        }
+
+        #[cfg(target_os = "windows")]
+        {
+          let app_handle_zoom = app.handle().clone();
+          let _ = main_window.with_webview(move |webview| {
+            use webview2_com::ZoomFactorChangedEventHandler;
+            let controller = webview.controller();
+            let app_cb = app_handle_zoom.clone();
+            let handler = ZoomFactorChangedEventHandler::create(Box::new(move |ctrl_opt, _| {
+              if let Some(ctrl) = ctrl_opt {
+                let mut factor = 1.0_f64;
+                if unsafe { ctrl.ZoomFactor(&mut factor) }.is_ok() {
+                  let clean = sanitize_zoom(factor);
+                  if let Some(state) = app_cb.try_state::<ZoomState>() {
+                    let mut should_save = false;
+                    let mut restore_target: Option<f64> = None;
+
+                    if let Ok(mut guard) = state.0.lock() {
+                      if std::time::Instant::now() < guard.suppress_until {
+                        // During startup or F5 reload, ignore WebView2 resets and restore saved zoom
+                        if (clean - guard.zoom).abs() > 0.001 {
+                          restore_target = Some(guard.zoom);
+                        }
+                      } else if (clean - guard.zoom).abs() > 0.001 {
+                        guard.zoom = clean;
+                        should_save = true;
+                      }
+                    }
+
+                    if let Some(target) = restore_target {
+                      unsafe {
+                        let _ = ctrl.SetZoomFactor(target);
+                      }
+                    } else if should_save {
+                      save_zoom_pref(&app_cb, clean);
+                    }
+                  }
+                }
+              }
+              Ok(())
+            }));
+
+            let mut token: i64 = 0;
+            unsafe {
+              let _ = controller.add_ZoomFactorChanged(&handler, &mut token);
+              if (initial_zoom - 1.0).abs() > 0.001 {
+                let _ = controller.SetZoomFactor(initial_zoom);
+              }
+            }
+          });
+        }
+      }
 
       if cfg!(debug_assertions) {
         app.handle().plugin(

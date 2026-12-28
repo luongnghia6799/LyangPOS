@@ -207,7 +207,7 @@ const LoadingOverlay = ({
                                                 <img
                                                     src={logo}
                                                     alt="LyangPOS Mascot"
-                                                    className="w-full h-full object-contain filter drop-shadow-sm"
+                                                    className="w-full h-full object-contain filter "
                                                     draggable="false"
                                                 />
                                             </div>
@@ -222,7 +222,7 @@ const LoadingOverlay = ({
                                 </div>
 
                                 {/* Rounded White Pill Capsule with Active Status */}
-                                <div className="px-7 py-3 rounded-full bg-white dark:bg-[#111a14] shadow-sm hover:shadow border border-emerald-900/10 dark:border-emerald-500/20 max-w-sm sm:max-w-md w-full transition-all">
+                                <div className="px-7 py-3 rounded-full bg-white dark:bg-[#111a14] shadow-sm border border-emerald-900/10 dark:border-emerald-500/20 max-w-sm sm:max-w-md w-full transition-all">
                                     <p className="text-xs sm:text-sm font-black text-[#1e5128] dark:text-emerald-300 tracking-wider uppercase truncate text-center">
                                         {activeMessage}
                                     </p>
@@ -314,7 +314,7 @@ const LoadingOverlay = ({
                                             <img 
                                                 src={logo} 
                                                 alt="LyangPOS Logo" 
-                                                className="w-full h-full object-contain filter drop-shadow-xs"
+                                                className="w-full h-full object-contain filter "
                                             />
                                         </div>
                                     </m.div>
@@ -351,7 +351,7 @@ const LoadingOverlay = ({
 
                                 {/* Footer micro status */}
                                 <div className="mt-3 flex items-center justify-center gap-1.5 text-[9px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 " />
                                     <span>Giao diện siêu nhẹ • Tối ưu 60fps</span>
                                 </div>
 
@@ -381,7 +381,7 @@ const LoadingOverlay = ({
                                 <div className="flex flex-col text-left min-w-0 pr-1">
                                     <div className="flex items-center gap-1.5">
                                         <span className="text-[10px] font-black uppercase text-[#2d5016] dark:text-emerald-400 tracking-wider">LyangPOS</span>
-                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping inline-block" />
+                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" />
                                     </div>
                                     <span className="text-xs font-bold text-gray-800 dark:text-gray-100 truncate mt-0.5">
                                         {activeMessage}
@@ -440,7 +440,7 @@ const LoadingOverlay = ({
                                     <button
                                         type="button"
                                         onClick={onDismiss}
-                                        className="absolute top-6 right-6 z-20 p-2 rounded-full bg-white/40 dark:bg-black/40 text-gray-700 dark:text-white border border-white/20 hover:scale-105 transition-all cursor-pointer"
+                                        className="absolute top-6 right-6 z-20 p-2 rounded-full bg-white/40 dark:bg-black/40 text-gray-700 dark:text-white border border-white/20 transition-all cursor-pointer"
                                         title="Đóng xem thử"
                                     >
                                         <X size={18} />
@@ -469,7 +469,7 @@ const LoadingOverlay = ({
                                             <img 
                                                 src={logo} 
                                                 alt="LyangPOS Logo" 
-                                                className="w-full h-full object-contain filter drop-shadow-lg"
+                                                className="w-full h-full object-contain filter "
                                             />
                                         </m.div>
 
@@ -557,7 +557,7 @@ const LoadingOverlay = ({
                                                 repeat: Infinity,
                                                 ease: "easeInOut"
                                             }}
-                                            style={{ width: "60%", filter: "drop-shadow(0 0 8px rgba(244,196,48,0.5))" }}
+                                            style={{ width: "60%", filter: "(0 0 8px rgba(244,196,48,0.5))" }}
                                         />
                                     </div>
 

@@ -359,7 +359,7 @@ export default function StandbyScreensaver({
                                                 "h-5 rounded-full border-0 outline-none transition-all duration-300 cursor-pointer relative flex items-center justify-center cursor-color-btn",
                                                 isSelected
                                                     ? "w-8 opacity-100 scale-105"
-                                                    : "w-5 opacity-45 hover:opacity-85 hover:scale-110"
+                                                    : "w-5 opacity-45 hover:opacity-85 "
                                             )}
                                             style={{
                                                 background: `linear-gradient(135deg, ${themeOpt.color} 0%, ${themeOpt.secondary} 100%)`,
@@ -369,7 +369,7 @@ export default function StandbyScreensaver({
                                             }}
                                         >
                                             {isSelected && (
-                                                <Check size={11} strokeWidth={3.5} className="text-white drop-shadow-sm" />
+                                                <Check size={11} strokeWidth={3.5} className="text-white " />
                                             )}
                                         </button>
                                     );

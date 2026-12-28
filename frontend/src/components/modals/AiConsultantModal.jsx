@@ -761,7 +761,7 @@ const renderFormattedMarkdown = (text, fontSize) => {
                     </div>
                     <h4
                         style={{ fontSize: `${Math.round(fontSize * 1.08)}px` }}
-                        className="font-black tracking-tight drop-shadow-2xs"
+                        className="font-black tracking-tight -2xs"
                     >
                         {renderBoldSpans(headerClean)}
                     </h4>
@@ -1163,7 +1163,7 @@ const SpotlightStudio = React.memo(function SpotlightStudio({
                                             title="Xóa ảnh này"
                                             className="absolute inset-0 bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
                                         >
-                                            <X size={13} className="text-white drop-shadow-sm" />
+                                            <X size={13} className="text-white " />
                                         </button>
                                     </div>
                                 ))}
@@ -1213,7 +1213,6 @@ const SpotlightStudio = React.memo(function SpotlightStudio({
                                     initial={{ scale: 0, opacity: 0 }}
                                     animate={{ scale: 1, opacity: 1 }}
                                     exit={{ scale: 0, opacity: 0 }}
-                                    whileHover={{ scale: 1.1 }}
                                     whileTap={{ scale: 0.9 }}
                                     onClick={() => { setInput(''); inputRef.current?.focus(); }}
                                     title="Xóa câu hỏi để nhập lại"
@@ -1250,7 +1249,6 @@ const SpotlightStudio = React.memo(function SpotlightStudio({
                                     <m.button
                                         type="submit"
                                         disabled={isLoading}
-                                        whileHover={!isLoading ? { scale: 1.02 } : {}}
                                         whileTap={!isLoading ? { scale: 0.96 } : {}}
                                         style={{
                                             border: 'none',
@@ -1285,7 +1283,7 @@ const SpotlightStudio = React.memo(function SpotlightStudio({
 
                                         {/* Tia sáng ngọc lướt qua khi rê chuột (Hardware-accelerated CSS transform) */}
                                         {hasContent && (
-                                            <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 bg-gradient-to-r from-transparent via-white/25 to-transparent skew-x-12 pointer-events-none" />
+                                            <div className="absolute inset-0 -translate-x-full transition-transform duration-1000 bg-gradient-to-r from-transparent via-white/25 to-transparent skew-x-12 pointer-events-none" />
                                         )}
 
                                         <span className="relative z-10 transition-colors duration-200">
@@ -1321,9 +1319,9 @@ const SpotlightStudio = React.memo(function SpotlightStudio({
                             key={tIdx}
                             type="button"
                             onClick={tile.onClick}
-                            className="ai-quick-card p-3 sm:p-3.5 rounded-2xl bg-white/65 dark:bg-slate-900/55 hover:bg-white/90 dark:hover:bg-slate-800/75 border border-primary/12 dark:border-white/10 hover:border-primary/35 text-left transition-all group cursor-pointer shadow-2xs hover:shadow-sm flex items-start gap-3 active:scale-[0.99]"
+                            className="ai-quick-card p-3 sm:p-3.5 rounded-2xl bg-white/65 dark:bg-slate-900/55 hover:bg-white/90 dark:hover:bg-slate-800/75 border border-primary/12 dark:border-white/10 hover:border-primary/35 text-left transition-all group cursor-pointer shadow-2xs flex items-start gap-3 active:scale-[0.99]"
                         >
-                            <div className={cn("w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 shadow-2xs mt-0.5", tile.badgeStyle)}>
+                            <div className={cn("w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 transition-transform shadow-2xs mt-0.5", tile.badgeStyle)}>
                                 <IconComponent size={17} className={tile.iconColor} />
                             </div>
                             <div className="min-w-0 flex-1">
@@ -1788,7 +1786,7 @@ const CockpitLeftPanel = React.memo(function CockpitLeftPanel({
                         <div>
                             <h3 className="font-extrabold text-xs sm:text-sm text-stone-900 dark:text-white tracking-tight flex items-center gap-1.5">
                                 <span>Kho Hoạt Chất & Thuốc</span>
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 " />
                             </h3>
                             <p className="text-[10px] text-stone-500 dark:text-stone-400 font-medium">
                                 Chạm để AI đối chiếu & kê đơn
@@ -1866,7 +1864,7 @@ const CockpitLeftPanel = React.memo(function CockpitLeftPanel({
                                         ? "bg-white/40 hover:bg-white/65 dark:bg-black/30 dark:hover:bg-black/50 border-white/50 dark:border-white/10"
                                         : "bg-white/80 hover:bg-white dark:bg-white/[0.06] dark:hover:bg-white/[0.1] border-black/[0.06] dark:border-white/10",
                                     "hover:border-emerald-500/50 dark:hover:border-emerald-500/40",
-                                    "shadow-2xs hover:shadow-md hover:shadow-black/5 dark:hover:shadow-black/20 active:scale-[0.99]",
+                                    "shadow-2xs active:scale-[0.99]",
                                     isLoading && "opacity-60 cursor-not-allowed"
                                 )}
                             >
@@ -1874,7 +1872,7 @@ const CockpitLeftPanel = React.memo(function CockpitLeftPanel({
                                     <span className={cn("text-[9px] font-black uppercase px-1.5 py-0.5 rounded-md border", item.badgeColor)}>
                                         {item.badge}
                                     </span>
-                                    <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 group-hover:translate-x-0.5 transition-transform flex items-center gap-0.5 opacity-85 group-hover:opacity-100">
+                                    <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 transition-transform flex items-center gap-0.5 opacity-85 group-hover:opacity-100">
                                         Hỏi AI <ArrowRight size={10} />
                                     </span>
                                 </div>
@@ -2025,7 +2023,7 @@ const CockpitRightPanel = React.memo(function CockpitRightPanel({
                             className="p-2 rounded-2xl bg-amber-500/[0.06] hover:bg-amber-500/15 dark:bg-amber-500/[0.08] dark:hover:bg-amber-500/20 border border-amber-500/25 hover:border-amber-500/40 flex items-center gap-2.5 transition-all shadow-2xs group cursor-pointer active:scale-[0.98]"
                             title="Nhấp để hỏi AI cách pha thuốc dạng bột"
                         >
-                            <div className="w-6 h-6 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-stone-950 font-black text-[10px] flex items-center justify-center shrink-0 shadow-xs border border-amber-300/40 group-hover:scale-105 transition-transform">
+                            <div className="w-6 h-6 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-stone-950 font-black text-[10px] flex items-center justify-center shrink-0 shadow-xs border border-amber-300/40 transition-transform">
                                 1.W
                             </div>
                             <div className="min-w-0 flex-1">
@@ -2049,7 +2047,7 @@ const CockpitRightPanel = React.memo(function CockpitRightPanel({
                             className="p-2 rounded-2xl bg-blue-500/[0.06] hover:bg-blue-500/15 dark:bg-blue-500/[0.08] dark:hover:bg-blue-500/20 border border-blue-500/25 hover:border-blue-500/40 flex items-center gap-2.5 transition-all shadow-2xs group cursor-pointer active:scale-[0.98]"
                             title="Nhấp để hỏi AI cách pha huyền phù SC"
                         >
-                            <div className="w-6 h-6 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white font-black text-[10px] flex items-center justify-center shrink-0 shadow-xs border border-blue-400/40 group-hover:scale-105 transition-transform">
+                            <div className="w-6 h-6 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white font-black text-[10px] flex items-center justify-center shrink-0 shadow-xs border border-blue-400/40 transition-transform">
                                 2.S
                             </div>
                             <div className="min-w-0 flex-1">
@@ -2073,7 +2071,7 @@ const CockpitRightPanel = React.memo(function CockpitRightPanel({
                             className="p-2 rounded-2xl bg-teal-500/[0.06] hover:bg-teal-500/15 dark:bg-teal-500/[0.08] dark:hover:bg-teal-500/20 border border-teal-500/25 hover:border-teal-500/40 flex items-center gap-2.5 transition-all shadow-2xs group cursor-pointer active:scale-[0.98]"
                             title="Nhấp để hỏi AI cách pha dung dịch SL"
                         >
-                            <div className="w-6 h-6 rounded-xl bg-gradient-to-br from-teal-400 to-emerald-600 text-white font-black text-[10px] flex items-center justify-center shrink-0 shadow-xs border border-teal-300/40 group-hover:scale-105 transition-transform">
+                            <div className="w-6 h-6 rounded-xl bg-gradient-to-br from-teal-400 to-emerald-600 text-white font-black text-[10px] flex items-center justify-center shrink-0 shadow-xs border border-teal-300/40 transition-transform">
                                 3.S
                             </div>
                             <div className="min-w-0 flex-1">
@@ -2097,7 +2095,7 @@ const CockpitRightPanel = React.memo(function CockpitRightPanel({
                             className="p-2 rounded-2xl bg-purple-500/[0.06] hover:bg-purple-500/15 dark:bg-purple-500/[0.08] dark:hover:bg-purple-500/20 border border-purple-500/25 hover:border-purple-500/40 flex items-center gap-2.5 transition-all shadow-2xs group cursor-pointer active:scale-[0.98]"
                             title="Nhấp để hỏi AI cách pha nhũ dầu EC"
                         >
-                            <div className="w-6 h-6 rounded-xl bg-gradient-to-br from-purple-500 to-fuchsia-600 text-white font-black text-[10px] flex items-center justify-center shrink-0 shadow-xs border border-purple-400/40 group-hover:scale-105 transition-transform">
+                            <div className="w-6 h-6 rounded-xl bg-gradient-to-br from-purple-500 to-fuchsia-600 text-white font-black text-[10px] flex items-center justify-center shrink-0 shadow-xs border border-purple-400/40 transition-transform">
                                 4.E
                             </div>
                             <div className="min-w-0 flex-1">
@@ -2121,7 +2119,7 @@ const CockpitRightPanel = React.memo(function CockpitRightPanel({
                             className="p-2 rounded-2xl bg-emerald-500/[0.06] hover:bg-emerald-500/15 dark:bg-emerald-500/[0.08] dark:hover:bg-emerald-500/20 border border-emerald-500/25 hover:border-emerald-500/40 flex items-center gap-2.5 transition-all shadow-2xs group cursor-pointer active:scale-[0.98]"
                             title="Nhấp để hỏi AI cách pha chất bám dính Silicon"
                         >
-                            <div className="w-6 h-6 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white font-black text-[10px] flex items-center justify-center shrink-0 shadow-xs border border-emerald-400/40 group-hover:scale-105 transition-transform">
+                            <div className="w-6 h-6 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white font-black text-[10px] flex items-center justify-center shrink-0 shadow-xs border border-emerald-400/40 transition-transform">
                                 5.A
                             </div>
                             <div className="min-w-0 flex-1">
@@ -2158,10 +2156,10 @@ const CockpitRightPanel = React.memo(function CockpitRightPanel({
                             if (isLoading) return;
                             onQuickAsk("Hướng dẫn chi tiết thứ tự pha thuốc vào phuy 200L theo quy tắc W-S-S-E-A và cách phòng ngừa kết tủa nghẹt béc?");
                         }}
-                        className="mt-3 w-full py-2.5 px-3 rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-black shadow-sm shadow-emerald-950/20 hover:shadow-md flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-[0.98] group"
+                        className="mt-3 w-full py-2.5 px-3 rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 text-white text-xs font-black shadow-sm shadow-emerald-950/20 flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-[0.98] group"
                     >
                         <span>Hỏi AI chi tiết về W-S-S-E-A</span>
-                        <ArrowRight size={13} className="transition-transform group-hover:translate-x-1" />
+                        <ArrowRight size={13} className="transition-transform " />
                     </button>
                 </div>
 
@@ -2287,11 +2285,11 @@ const CockpitRightPanel = React.memo(function CockpitRightPanel({
                             if (isLoading) return;
                             onQuickAsk("Hướng dẫn cách chia liều thuốc chính xác từ chai 240ml, chai 500ml và gói 100g sang bình 25L và bình 16L?");
                         }}
-                        className="mt-3 w-full py-2.5 px-3 rounded-2xl bg-gradient-to-r from-sky-600 via-teal-600 to-sky-700 hover:from-sky-500 hover:to-teal-500 text-white text-xs font-black shadow-sm shadow-sky-950/20 hover:shadow-md flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-[0.98] group"
+                        className="mt-3 w-full py-2.5 px-3 rounded-2xl bg-gradient-to-r from-sky-600 via-teal-600 to-sky-700 text-white text-xs font-black shadow-sm shadow-sky-950/20 flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-[0.98] group"
                     >
                         <Calculator size={13} className="shrink-0" />
                         <span>Nhờ AI tính liều lượng</span>
-                        <ArrowRight size={13} className="transition-transform group-hover:translate-x-1" />
+                        <ArrowRight size={13} className="transition-transform " />
                     </button>
                 </div>
 
@@ -2352,10 +2350,10 @@ const CockpitRightPanel = React.memo(function CockpitRightPanel({
                             if (isLoading) return;
                             onQuickAsk("Kiểm tra tương tác thuốc: Những loại thuốc BVTV và phân bón lá nào tuyệt đối không được pha chung với nhau vì gây kết tủa hoặc cháy lá?");
                         }}
-                        className="mt-3 w-full py-2.5 px-3 rounded-2xl bg-gradient-to-r from-rose-600 via-rose-700 to-rose-600 hover:brightness-105 text-white text-xs font-black shadow-sm shadow-rose-950/20 hover:shadow-md flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-[0.98] group"
+                        className="mt-3 w-full py-2.5 px-3 rounded-2xl bg-gradient-to-r from-rose-600 via-rose-700 to-rose-600 hover:brightness-105 text-white text-xs font-black shadow-sm shadow-rose-950/20 flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-[0.98] group"
                     >
                         <span>Hỏi AI kiểm tra tương tác thuốc</span>
-                        <ArrowRight size={13} className="transition-transform group-hover:translate-x-1" />
+                        <ArrowRight size={13} className="transition-transform " />
                     </button>
                 </div>
             </div>
@@ -2440,7 +2438,7 @@ const ChatMessageBubble = React.memo(function ChatMessageBubble({
             {msg.role === 'model' && (
                 <div className="relative shrink-0 mt-0.5 select-none">
                     <div
-                        className="w-8.5 h-8.5 sm:w-9.5 sm:h-9.5 rounded-2xl overflow-hidden bg-gradient-to-tr from-amber-200 via-emerald-100 to-teal-200 dark:from-[#0d2218] dark:via-[#133022] dark:to-[#1a4430] border border-emerald-500/40 flex items-center justify-center shadow-md shadow-emerald-950/20 ring-2 ring-emerald-500/20 ring-offset-1 ring-offset-transparent transition-transform duration-300 hover:scale-105"
+                        className="w-8.5 h-8.5 sm:w-9.5 sm:h-9.5 rounded-2xl overflow-hidden bg-gradient-to-tr from-amber-200 via-emerald-100 to-teal-200 dark:from-[#0d2218] dark:via-[#133022] dark:to-[#1a4430] border border-emerald-500/40 flex items-center justify-center shadow-md shadow-emerald-950/20 ring-2 ring-emerald-500/20 ring-offset-1 ring-offset-transparent transition-transform duration-300 "
                     >
                         <div
                             style={{
@@ -2459,7 +2457,7 @@ const ChatMessageBubble = React.memo(function ChatMessageBubble({
                     {/* Glowing active indicator dot */}
                     <span
                         title="Bác Sĩ Cây Trồng Lí An online"
-                        className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white dark:border-[#07130d] shadow-[0_0_8px_rgba(16,185,129,0.9)] animate-pulse"
+                        className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white dark:border-[#07130d] shadow-[0_0_8px_rgba(16,185,129,0.9)] "
                     />
                 </div>
             )}
@@ -2523,10 +2521,10 @@ const ChatMessageBubble = React.memo(function ChatMessageBubble({
                                 <img
                                     src={img}
                                     alt="Uploaded crop/leaf"
-                                    className="w-20 h-20 object-cover transition-transform duration-300 group-hover/img:scale-108"
+                                    className="w-20 h-20 object-cover transition-transform duration-300 "
                                 />
                                 <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover/img:opacity-100 transition-opacity flex items-end p-1.5 pointer-events-none">
-                                    <span className="text-[9px] font-black text-white drop-shadow-xs">Ảnh #{imgIdx + 1}</span>
+                                    <span className="text-[9px] font-black text-white ">Ảnh #{imgIdx + 1}</span>
                                 </div>
                             </div>
                         ))}
@@ -2538,7 +2536,7 @@ const ChatMessageBubble = React.memo(function ChatMessageBubble({
                     {msg.role === 'user' ? (
                         <p
                             style={{ fontSize: `${Math.max(13, fontSize)}px`, lineHeight: 1.6 }}
-                            className="font-medium whitespace-pre-wrap leading-relaxed drop-shadow-2xs select-text cursor-text text-white"
+                            className="font-medium whitespace-pre-wrap leading-relaxed -2xs select-text cursor-text text-white"
                         >
                             {msg.text}
                         </p>
@@ -4966,7 +4964,7 @@ Nếu không có sản phẩm phù hợp trong kho, xuất:
                                                             className="w-5 h-5 rounded-lg shadow-2xs border border-black/10 flex items-center justify-center bg-gradient-to-tr from-rose-500 via-amber-400 to-cyan-400 relative"
                                                             style={chatTheme === 'custom' ? { backgroundColor: customChatColor, backgroundImage: 'none' } : {}}
                                                         >
-                                                            <Palette size={11} className="text-white drop-shadow-xs" />
+                                                            <Palette size={11} className="text-white " />
                                                         </div>
                                                         <span className="text-[9px] font-bold truncate max-w-full text-stone-700 dark:text-stone-300">
                                                             Tự chọn
@@ -5384,7 +5382,7 @@ Nếu không có sản phẩm phù hợp trong kho, xuất:
                                                                         title="Xóa ảnh này"
                                                                         className="absolute inset-0 bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
                                                                     >
-                                                                        <X size={14} className="text-white drop-shadow-sm" />
+                                                                        <X size={14} className="text-white " />
                                                                     </button>
                                                                 </div>
                                                             ))}
@@ -5456,7 +5454,6 @@ Nếu không có sản phẩm phù hợp trong kho, xuất:
                                                                         initial={{ scale: 0, opacity: 0 }}
                                                                         animate={{ scale: 1, opacity: 1 }}
                                                                         exit={{ scale: 0, opacity: 0 }}
-                                                                        whileHover={{ scale: 1.1 }}
                                                                         whileTap={{ scale: 0.9 }}
                                                                         onClick={() => { setInput(''); inputRef.current?.focus(); }}
                                                                         title="Xóa câu hỏi để nhập lại"
@@ -5475,7 +5472,6 @@ Nếu không có sản phẩm phù hợp trong kho, xuất:
                                                                     <m.button
                                                                         type="submit"
                                                                         disabled={isLoading || !hasContent}
-                                                                        whileHover={hasContent && !isLoading ? { scale: 1.03 } : {}}
                                                                         whileTap={hasContent && !isLoading ? { scale: 0.96 } : {}}
                                                                         style={{
                                                                             border: 'none',
@@ -5502,7 +5498,7 @@ Nếu không có sản phẩm phù hợp trong kho, xuất:
 
                                                                         {/* Hiệu ứng chùm sáng nhẹ chạy qua khi rê chuột */}
                                                                         {hasContent && !isLoading && (
-                                                                            <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 bg-gradient-to-r from-transparent via-white/25 to-transparent skew-x-12 pointer-events-none" />
+                                                                            <div className="absolute inset-0 -translate-x-full transition-transform duration-1000 bg-gradient-to-r from-transparent via-white/25 to-transparent skew-x-12 pointer-events-none" />
                                                                         )}
 
                                                                         <span className="relative z-10 transition-colors duration-200">

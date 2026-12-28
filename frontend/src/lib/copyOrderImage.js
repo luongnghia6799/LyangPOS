@@ -1,7 +1,7 @@
 import { formatCurrency, formatDate, formatNumber, normalizeUOM } from './utils';
 import { getAppPaletteById } from '../utils/appPalettes';
 import { colorToRgba } from '../utils/chartTheme';
-import { prepareBankQrExportData, drawBankQrPaymentCard } from './vietqr';
+import { prepareBankQrExportData, drawBankQrPaymentCard, buildDefaultVietQrNote } from './vietqr';
 
 /**
  * Launch or bring Zalo Desktop to the foreground (uses Tauri Rust command `open_zalo`).
@@ -374,7 +374,11 @@ export async function renderOrderCanvas(
             includeBankQr,
             bankSettings,
             amount: qrTransferAmount,
-            transferNote: `TT HD ${order.display_id || order.id}`,
+            transferNote: buildDefaultVietQrNote({
+                partner: partner || order?.partner || null,
+                partnerName,
+                orderId: order.display_id || order.id,
+            }),
         })
         : null;
     const BANK_QR_H = qrData ? 132 : 0;

@@ -1110,7 +1110,7 @@ export default function BubbleCustomizerTab({ config, onChangeConfig }) {
                                 type="button"
                                 onClick={() => handleApplyPreset(preset)}
                                 className={cn(
-                                    "flex flex-col p-2.5 rounded-2xl border text-left transition-all cursor-pointer shadow-xs hover:scale-[1.02] active:scale-98 group",
+                                    "flex flex-col p-2.5 rounded-2xl border text-left transition-all cursor-pointer shadow-xs active:scale-98 group",
                                     isSelected
                                         ? "border-emerald-500 dark:border-emerald-400 bg-emerald-50/50 dark:bg-emerald-950/30 ring-2 ring-emerald-500/20"
                                         : "border-black/10 dark:border-white/10 bg-white/50 dark:bg-slate-900/40 hover:border-black/20 dark:hover:border-white/20"
@@ -1361,7 +1361,7 @@ export default function BubbleCustomizerTab({ config, onChangeConfig }) {
                                     key={col}
                                     type="button"
                                     onClick={() => onChangeConfig({ ...currentConfig, [fieldNames.bg]: col })}
-                                    className="w-5 h-5 rounded-full border border-black/20 hover:scale-125 transition-transform shadow-xs cursor-pointer shrink-0"
+                                    className="w-5 h-5 rounded-full border border-black/20 transition-transform shadow-xs cursor-pointer shrink-0"
                                     style={{ backgroundColor: col }}
                                     title={col}
                                 />
@@ -1420,7 +1420,7 @@ export default function BubbleCustomizerTab({ config, onChangeConfig }) {
                                     key={col}
                                     type="button"
                                     onClick={() => handleTextColorChange(col)}
-                                    className="w-5 h-5 rounded-full border border-black/20 hover:scale-125 transition-transform shadow-xs cursor-pointer shrink-0"
+                                    className="w-5 h-5 rounded-full border border-black/20 transition-transform shadow-xs cursor-pointer shrink-0"
                                     style={{ backgroundColor: col }}
                                     title={col}
                                 />
@@ -1479,7 +1479,7 @@ export default function BubbleCustomizerTab({ config, onChangeConfig }) {
                                     key={col}
                                     type="button"
                                     onClick={() => onChangeConfig({ ...currentConfig, [fieldNames.border]: col })}
-                                    className="w-5 h-5 rounded-full border border-black/20 hover:scale-125 transition-transform shadow-xs cursor-pointer shrink-0"
+                                    className="w-5 h-5 rounded-full border border-black/20 transition-transform shadow-xs cursor-pointer shrink-0"
                                     style={{ backgroundColor: col }}
                                     title={col}
                                 />
@@ -1546,7 +1546,7 @@ export default function BubbleCustomizerTab({ config, onChangeConfig }) {
                 <div className="p-4 rounded-2xl bg-amber-500/5 dark:bg-amber-500/10 border border-amber-500/20 space-y-3.5">
                     <div className="flex items-center justify-between">
                         <h4 className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
-                            <ArrowDown size={15} className="text-amber-500 animate-bounce" />
+                            <ArrowDown size={15} className="text-amber-500 " />
                             Đổ Bóng Hướng Xuống Dưới (Downward Cast Shadow)
                         </h4>
                         <span className="text-[10px] text-amber-700 dark:text-amber-400 font-bold bg-amber-500/15 px-2 py-0.5 rounded-lg border border-amber-500/30">
@@ -1698,7 +1698,7 @@ export default function BubbleCustomizerTab({ config, onChangeConfig }) {
                                                 "w-6 h-6 rounded-lg border-2 transition-all cursor-pointer shadow-xs",
                                                 currentConfig[fieldNames.glow] === col
                                                     ? "scale-115 border-transparent ring-2 ring-emerald-500 ring-offset-2 ring-offset-transparent"
-                                                    : "border-black/20 hover:scale-110"
+                                                    : "border-black/20 "
                                             )}
                                             style={{ backgroundColor: col }}
                                             title={col}

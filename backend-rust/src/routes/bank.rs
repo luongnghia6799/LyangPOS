@@ -4,9 +4,9 @@ use axum::{
     response::IntoResponse,
     Json,
 };
-use chrono::Datelike;
+use chrono::{Datelike, Local};
 use serde_json::json;
-use sqlx::SqlitePool;
+use sqlx::{Row, SqlitePool};
 use std::collections::HashMap;
 
 use crate::error::AppError;
@@ -18,6 +18,77 @@ use crate::models::partner::Partner;
 use crate::routes::partner::recalculate_partner_debt_internal;
 
 pub async fn get_bank_accounts(State(pool): State<SqlitePool>) -> Result<impl IntoResponse, AppError> {
+    // 1. Auto-discover bank accounts from Settings (VietQR) & real bank notifications
+    let shop_settings = sqlx::query(
+        "SELECT setting_key, setting_value FROM app_setting \
+         WHERE setting_key IN ('shop_bank', 'shop_bank_account', 'shop_bank_user')"
+    )
+    .fetch_all(&pool)
+    .await
+    .unwrap_or_default();
+
+    let mut s_bank = String::new();
+    let mut s_acc = String::new();
+    let mut s_user = String::new();
+    for r in shop_settings {
+        let k: String = r.try_get("setting_key").unwrap_or_default();
+        let v: String = r
+            .try_get::<Option<String>, _>("setting_value")
+            .ok()
+            .flatten()
+            .unwrap_or_default()
+            .trim()
+            .trim_matches('"')
+            .to_string();
+        match k.as_str() {
+            "shop_bank" => s_bank = v,
+            "shop_bank_account" => s_acc = v,
+            "shop_bank_user" => s_user = v,
+            _ => {}
+        }
+    }
+    if !s_acc.is_empty() && !s_bank.is_empty() {
+        crate::routes::bank_notify::auto_register_bank_account(
+            &pool,
+            &s_bank,
+            &s_acc,
+            if s_user.is_empty() { None } else { Some(s_user.as_str()) },
+            None,
+        )
+        .await;
+    }
+
+    // Pull recent real bank notification logs (also used to auto-register newly seen accounts)
+    let today_prefix = format!("{}%", Local::now().format("%Y-%m-%d"));
+    let notify_rows = sqlx::query(
+        "SELECT bank_name, raw_text, amount, direction, balance_after, created_at \
+         FROM bank_notification_log WHERE is_test = 0 ORDER BY id DESC LIMIT 300"
+    )
+    .fetch_all(&pool)
+    .await
+    .unwrap_or_default();
+
+    // Auto-register any unmasked account number found in recent real notifications
+    let mut seen_acc_register: HashMap<String, bool> = HashMap::new();
+    for r in &notify_rows {
+        let raw_text: String = r.try_get("raw_text").unwrap_or_default();
+        if let Some(acc_no) = crate::routes::bank_notify::parse_account_number(&raw_text) {
+            if !seen_acc_register.contains_key(&acc_no) {
+                seen_acc_register.insert(acc_no.clone(), true);
+                let b_name: String = r.try_get("bank_name").unwrap_or_default();
+                let bal: Option<f64> = r.try_get("balance_after").ok().flatten();
+                crate::routes::bank_notify::auto_register_bank_account(
+                    &pool,
+                    &b_name,
+                    &acc_no,
+                    None,
+                    bal,
+                )
+                .await;
+            }
+        }
+    }
+
     let accounts: Vec<BankAccount> = sqlx::query_as(
         "SELECT id, bank_name, account_number, account_holder, \
          CAST(balance AS REAL) as balance, created_at FROM bank_account ORDER BY id ASC"
@@ -25,15 +96,79 @@ pub async fn get_bank_accounts(State(pool): State<SqlitePool>) -> Result<impl In
     .fetch_all(&pool)
     .await?;
 
+    let norm_bank = |s: &str| -> String {
+        s.to_lowercase()
+            .chars()
+            .filter(|c| c.is_alphanumeric())
+            .collect()
+    };
+    let norm_acc = |s: &str| -> String {
+        s.chars().filter(|c| c.is_ascii_alphanumeric()).collect()
+    };
+
     let response: Vec<BankAccountResponse> = accounts
         .into_iter()
-        .map(|a| BankAccountResponse {
-            id: a.id,
-            bank_name: a.bank_name,
-            account_number: a.account_number,
-            account_holder: a.account_holder,
-            balance: a.balance.unwrap_or(0.0),
-            created_at: a.created_at.map(|dt| dt.format("%Y-%m-%dT%H:%M:%S").to_string()),
+        .map(|a| {
+            let acc_norm = norm_bank(&a.bank_name);
+            let acc_num_norm = norm_acc(&a.account_number);
+            let mut latest_notify_balance: Option<f64> = None;
+            let mut latest_notify_at: Option<String> = None;
+            let mut today_notify_in = 0.0;
+            let mut today_notify_out = 0.0;
+
+            let today_date = &today_prefix[..today_prefix.len() - 1];
+            for r in &notify_rows {
+                let raw_text: String = r.try_get("raw_text").unwrap_or_default();
+                let log_acc_opt = crate::routes::bank_notify::parse_account_number(&raw_text);
+                let log_bank: String = r.try_get("bank_name").unwrap_or_default();
+                let log_bank_norm = norm_bank(&log_bank);
+
+                let matched = if let Some(ref log_acc) = log_acc_opt {
+                    let log_acc_digits: String = log_acc.chars().filter(|c| c.is_ascii_digit()).collect();
+                    if !acc_num_norm.is_empty() && !log_acc_digits.is_empty() {
+                        acc_num_norm == log_acc_digits
+                            || (log_acc_digits.len() >= 4 && acc_num_norm.ends_with(&log_acc_digits))
+                    } else {
+                        false
+                    }
+                } else {
+                    !acc_norm.is_empty()
+                        && !log_bank_norm.is_empty()
+                        && (log_bank_norm.contains(&acc_norm) || acc_norm.contains(&log_bank_norm))
+                };
+
+                if !matched {
+                    continue;
+                }
+                let created_at: String = r.try_get("created_at").unwrap_or_default();
+                let bal: Option<f64> = r.try_get("balance_after").ok().flatten();
+                if latest_notify_balance.is_none() && bal.is_some() {
+                    latest_notify_balance = bal;
+                    latest_notify_at = Some(created_at.clone());
+                }
+                if created_at.starts_with(today_date) {
+                    let amt: f64 = r.try_get("amount").unwrap_or(0.0);
+                    let dir: String = r.try_get("direction").unwrap_or_else(|_| "IN".into());
+                    if dir == "OUT" {
+                        today_notify_out += amt;
+                    } else {
+                        today_notify_in += amt;
+                    }
+                }
+            }
+
+            BankAccountResponse {
+                id: a.id,
+                bank_name: a.bank_name,
+                account_number: a.account_number,
+                account_holder: a.account_holder,
+                balance: a.balance.unwrap_or(0.0),
+                created_at: a.created_at.map(|dt| dt.format("%Y-%m-%dT%H:%M:%S").to_string()),
+                latest_notify_balance,
+                latest_notify_at,
+                today_notify_in,
+                today_notify_out,
+            }
         })
         .collect();
 
@@ -163,6 +298,23 @@ pub async fn get_bank_transactions(
     .fetch_all(&pool)
     .await?;
 
+    // Map order_id -> display_id for linked orders
+    let order_ids: Vec<i64> = txs.iter().filter_map(|t| t.order_id).collect();
+    let mut order_display_map: HashMap<i64, String> = HashMap::new();
+    if !order_ids.is_empty() {
+        let rows = sqlx::query("SELECT id, display_id FROM \"order\" WHERE id IN (SELECT DISTINCT order_id FROM bank_transaction WHERE order_id IS NOT NULL)")
+            .fetch_all(&pool)
+            .await
+            .unwrap_or_default();
+        for r in rows {
+            let oid: i64 = r.try_get("id").unwrap_or(0);
+            let did: String = r.try_get::<Option<String>, _>("display_id").ok().flatten().unwrap_or_else(|| oid.to_string());
+            if oid > 0 {
+                order_display_map.insert(oid, did);
+            }
+        }
+    }
+
     let mut response_list = Vec::new();
     for t in txs {
         if let Some(acc_id) = params.account_id {
@@ -249,6 +401,13 @@ pub async fn get_bank_transactions(
             .map(|dt| dt.format("%Y-%m-%dT%H:%M:%S").to_string())
             .unwrap_or_default();
 
+        let order_display_id = t.order_id.map(|oid| {
+            order_display_map
+                .get(&oid)
+                .cloned()
+                .unwrap_or_else(|| oid.to_string())
+        });
+
         response_list.push(BankTransactionResponse {
             id: t.id,
             account_id: t.account_id,
@@ -257,8 +416,10 @@ pub async fn get_bank_transactions(
             date: date_str,
             r#type: t.r#type.unwrap_or_else(|| "Deposit".into()),
             note: t.note,
+            partner_id: t.partner_id,
             partner_name: p_name,
             order_id: t.order_id,
+            order_display_id,
         });
     }
 

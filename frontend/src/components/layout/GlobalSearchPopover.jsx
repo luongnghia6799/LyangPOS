@@ -1421,7 +1421,7 @@ export default function GlobalSearchPopover({ isOpen, onClose, navigate, onOpenO
                                                                 onClick={() => handleSelectItem({ kind: 'page', data: { path: item.path, label: item.label, section: 'Nhanh' } })}
                                                                 className="flex flex-col p-3.5 rounded-2xl bg-white/70 dark:bg-white/[0.04] hover:bg-primary/10 dark:hover:bg-primary/18 border border-black/[0.06] dark:border-white/[0.08] hover:border-primary/30 text-left transition-all group cursor-pointer"
                                                             >
-                                                                <div className="w-8 h-8 rounded-xl bg-primary/10 dark:bg-primary/20 text-primary flex items-center justify-center mb-2.5 group-hover:scale-105 transition-transform">
+                                                                <div className="w-8 h-8 rounded-xl bg-primary/10 dark:bg-primary/20 text-primary flex items-center justify-center mb-2.5 transition-transform">
                                                                     <Icon size={16} strokeWidth={2.3} />
                                                                 </div>
                                                                 <span className="font-black uppercase tracking-wide text-[11.5px] text-slate-900 dark:text-white group-hover:text-primary transition-colors">

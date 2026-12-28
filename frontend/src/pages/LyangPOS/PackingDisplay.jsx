@@ -12,7 +12,7 @@ const BlossomItem = React.memo(({ accentColor, secondaryColor }) => {
     }), []);
 
     return (
-        <div className="absolute animate-pulse" style={style}>
+        <div className="absolute " style={style}>
             <svg width="24" height="24" viewBox="0 0 20 20">
                 <circle cx="10" cy="10" r="3" fill={accentColor} />
                 {[...Array(5)].map((_, j) => (
@@ -42,7 +42,7 @@ const TetDecorations = ({ theme }) => {
                         0%, 100% { transform: translateY(0); }
                         50% { transform: translateY(-20px); }
                     }
-                    .animate-bounce-slow {
+                    .-slow {
                         animation: bounce-slow 4s ease-in-out infinite;
                     }
                     @keyframes spin-very-slow {
@@ -66,12 +66,12 @@ const TetDecorations = ({ theme }) => {
                     }
                     .animate-shake { animation: shake 2s infinite; }
                     .animate-float { animation: float 3s ease-in-out infinite; }
-                    .animate-pulse-slow { animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+                    .-slow { animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
                 `}
             </style>
 
             {/* Hanging Lanterns */}
-            <div className="absolute top-0 left-10 animate-bounce-slow">
+            <div className="absolute top-0 left-10 -slow">
                 <svg width="40" height="120" viewBox="0 0 40 100">
                     <line x1="20" y1="0" x2="20" y2="30" stroke={accentColor} strokeWidth="2" />
                     <ellipse cx="20" cy="50" rx="15" ry="20" fill={secondaryColor} />
@@ -80,7 +80,7 @@ const TetDecorations = ({ theme }) => {
                     <path d="M18 75 L15 100 M20 75 L20 100 M22 75 L25 100" stroke={accentColor} strokeWidth="1" />
                 </svg>
             </div>
-            <div className="absolute top-0 right-1/4 animate-bounce-slow" style={{ animationDelay: '1.5s' }}>
+            <div className="absolute top-0 right-1/4 -slow" style={{ animationDelay: '1.5s' }}>
                 <svg width="30" height="100" viewBox="0 0 40 100">
                     <line x1="20" y1="0" x2="20" y2="30" stroke={accentColor} strokeWidth="2" />
                     <circle cx="20" cy="50" r="15" fill={secondaryColor} />
@@ -104,7 +104,7 @@ const TetDecorations = ({ theme }) => {
                             <rect x="21" y="4" width="14" height="6" fill={secondaryColor} rx="1" />
                         </g>
                     ))}
-                    <circle cx="20" cy="115" r="4" fill={accentColor} className="animate-ping" />
+                    <circle cx="20" cy="115" r="4" fill={accentColor} className="" />
                 </svg>
             </div>
 
@@ -839,7 +839,7 @@ const PackingDisplay = () => {
                             </button>
                             <button
                                 onClick={() => setShowSettings(false)}
-                                className="flex-[2] py-3 bg-gradient-to-br from-[#2d5016] to-[#4a7c59] hover:from-[#1e3a0f] hover:to-[#3a6320] text-white rounded-lg font-bold uppercase text-sm shadow-lg transition-all active:scale-95"
+                                className="flex-[2] py-3 bg-gradient-to-br from-[#2d5016] to-[#4a7c59] text-white rounded-lg font-bold uppercase text-sm shadow-lg transition-all active:scale-95"
                             >
                                 Đóng
                             </button>
@@ -864,7 +864,7 @@ const PackingDisplay = () => {
                             <div className="flex items-center gap-6 animate-fade-in-right">
                                 <div className="flex flex-col">
                                     <div className="flex items-center gap-4">
-                                        <h1 className={`text-5xl font-[900] leading-none tracking-tight ${colors.text} drop-shadow-sm`}>
+                                        <h1 className={`text-5xl font-[900] leading-none tracking-tight ${colors.text} `}>
                                             ĐƠN #{orders[0].id}
                                         </h1>
                                     </div>
@@ -885,10 +885,10 @@ const PackingDisplay = () => {
                     {displaySettings.headerTitle && (
                         <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 pointer-events-none flex items-center justify-center">
                             {/* Left Decoration */}
-                            <div className="absolute left-[-60px] top-1/2 -translate-y-1/2 text-4xl opacity-80 animate-bounce" style={{ animationDuration: '2s' }}>🧧</div>
+                            <div className="absolute left-[-60px] top-1/2 -translate-y-1/2 text-4xl opacity-80 " style={{ animationDuration: '2s' }}>🧧</div>
 
                             <div
-                                className={`relative font-[900] uppercase tracking-[0.15em] shadow-2xl px-16 py-3 rounded-2xl overflow-hidden group transform hover:scale-105 transition-transform duration-500`}
+                                className={`relative font-[900] uppercase tracking-[0.15em] shadow-2xl px-16 py-3 rounded-2xl overflow-hidden group transform transition-transform duration-500`}
                                 style={{
                                     fontSize: `${displaySettings.headerFontSize}px`,
                                     color: displaySettings.headerTitleColor || 'white',
@@ -906,9 +906,9 @@ const PackingDisplay = () => {
                                 <div className="absolute inset-0 w-full h-full bg-gradient-to-r from-transparent via-white/30 to-transparent -translate-x-full animate-[shimmer_2.5s_infinite] skew-x-12"></div>
 
                                 <span className="relative z-10 flex items-center gap-4">
-                                    <span className={displaySettings.colorTheme === 'tet' ? "text-[#fbbf24] animate-pulse" : ""}>✨</span>
+                                    <span className={displaySettings.colorTheme === 'tet' ? "text-[#fbbf24] " : ""}>✨</span>
                                     {displaySettings.headerTitle}
-                                    <span className={displaySettings.colorTheme === 'tet' ? "text-[#fbbf24] animate-pulse" : ""}>✨</span>
+                                    <span className={displaySettings.colorTheme === 'tet' ? "text-[#fbbf24] " : ""}>✨</span>
                                 </span>
 
                                 {/* Corner Accents for Tet */}
@@ -923,7 +923,7 @@ const PackingDisplay = () => {
                             </div>
 
                             {/* Right Decoration */}
-                            <div className="absolute right-[-60px] top-1/2 -translate-y-1/2 text-4xl opacity-80 animate-bounce" style={{ animationDuration: '2.5s' }}>🧨</div>
+                            <div className="absolute right-[-60px] top-1/2 -translate-y-1/2 text-4xl opacity-80 " style={{ animationDuration: '2.5s' }}>🧨</div>
                         </div>
                     )}
 
@@ -931,9 +931,9 @@ const PackingDisplay = () => {
                         {/* Clock */}
                         <div className={`
                             flex items-center gap-4 px-2 py-2 select-none 
-                            ${colors.text} transition-transform hover:scale-105
+                            ${colors.text} transition-transform 
                         `}>
-                            <div className={`text-6xl font-[900] leading-none tracking-tight drop-shadow-md tabular-nums ${colors.accentText}`}>
+                            <div className={`text-6xl font-[900] leading-none tracking-tight tabular-nums ${colors.accentText}`}>
                                 {currentTime.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
                             </div>
                             <div className={`flex flex-col justify-center border-l-2 pl-4 h-12 opacity-90 ${displaySettings.colorTheme === 'tet' ? 'border-[#f59e0b]' : 'border-current'}`}>
@@ -974,7 +974,7 @@ const PackingDisplay = () => {
                             `}
                             title="Cấu hình"
                         >
-                            <Settings size={22} className="group-hover:rotate-45 transition-transform duration-500" />
+                            <Settings size={22} className="transition-transform duration-500" />
                         </button>
                     </div>
                 </div>
@@ -992,7 +992,7 @@ const PackingDisplay = () => {
                                     {/* Order Info Header inside Card */}
                                     <div className={`px-4 py-3 border-b ${colors.cardBorder} ${displaySettings.theme === 'dark' ? 'bg-black/30' : 'bg-black/5'} flex justify-between items-center relative overflow-hidden`}>
                                         <div className="flex items-center gap-3 relative z-10">
-                                            <span className={`text-xl font-[900] ${colors.accentText} filter drop-shadow-sm`}>#{order.id}</span>
+                                            <span className={`text-xl font-[900] ${colors.accentText} filter `}>#{order.id}</span>
                                             {order.customer_name && (
                                                 <div className={`flex items-center gap-2 px-3 py-1 rounded-full border shadow-sm ${displaySettings.theme === 'dark' ? 'bg-[#fbbf24]/10 border-[#fbbf24]/30' : 'bg-white border-black/10'}`}>
                                                     <span className="text-sm">👤</span>
@@ -1011,7 +1011,7 @@ const PackingDisplay = () => {
                                     <div className={`p-4 h-full overflow-y-auto custom-scrollbar ${displaySettings.theme === 'dark' ? 'bg-black/10' : 'bg-white/30'}`}>
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                             {order.items.map((item, idx) => (
-                                                <div key={idx} className={`group flex items-center p-3 rounded-2xl border transition-all hover:scale-[1.005] hover:shadow-lg ${displaySettings.theme === 'dark' ? 'bg-black/20 hover:bg-black/40' : 'bg-white/60 hover:bg-white'} ${colors.cardBorder}`}>
+                                                <div key={idx} className={`group flex items-center p-3 rounded-2xl border transition-all ${displaySettings.theme === 'dark' ? 'bg-black/20 hover:bg-black/40' : 'bg-white/60 hover:bg-white'} ${colors.cardBorder}`}>
 
                                                     {/* Quantity Badge */}
                                                     <div style={{ minWidth: `${displaySettings.fontSize * 3.5}px` }} className="flex-shrink-0 flex items-center justify-center mr-4">
@@ -1024,7 +1024,7 @@ const PackingDisplay = () => {
                                                             }}
                                                             className={`min-w-[3rem] h-12 px-3 rounded-xl flex items-center justify-center font-[900] shadow-lg border 
                                                             ${displaySettings.quantityColor || displaySettings.colorTheme === 'tet' ? '' : (displaySettings.theme === 'dark' ? 'bg-white/10 text-white border-white/20' : 'bg-black/5 text-gray-800 border-black/10')}
-                                                            transition-all duration-300 transform group-hover:scale-110`}
+                                                            transition-all duration-300 transform `}
                                                         >
                                                             {item.quantity}
                                                         </div>
@@ -1072,14 +1072,14 @@ const PackingDisplay = () => {
                                     ) : (<div></div>)}
 
                                     <div className="flex items-center gap-4">
-                                        <span style={{ fontSize: `${displaySettings.fontSize}px` }} className={`font-bold uppercase tracking-widest ${colors.subText} drop-shadow-sm`}>
+                                        <span style={{ fontSize: `${displaySettings.fontSize}px` }} className={`font-bold uppercase tracking-widest ${colors.subText} `}>
                                             Tổng tiền
                                         </span>
                                         <div
                                             className={`rounded-2xl shadow-2xl border-2 ${colors.accentBg}/10 ${colors.cardBorder.replace('/30', '').replace('/40', '')}`}
                                             style={{ padding: `${displaySettings.totalAmountPadding}px` }}
                                         >
-                                            <span style={{ fontSize: `${displaySettings.totalAmountSize}px` }} className={`font-[900] ${colors.accentText} drop-shadow-sm leading-none block`}>
+                                            <span style={{ fontSize: `${displaySettings.totalAmountSize}px` }} className={`font-[900] ${colors.accentText} leading-none block`}>
                                                 {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(
                                                     order.items.reduce((sum, item) => sum + (item.price || 0) * item.quantity, 0)
                                                 )}
@@ -1101,7 +1101,7 @@ const PackingDisplay = () => {
                         </div>
                         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                             {heldOrders.map((held) => (
-                                <div key={held.id} className={`group relative overflow-hidden rounded-2xl border transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${displaySettings.theme === 'dark' ? 'bg-black/40' : 'bg-white'} ${colors.cardBorder} hover:border-current`}>
+                                <div key={held.id} className={`group relative overflow-hidden rounded-2xl border transition-all duration-300 ${displaySettings.theme === 'dark' ? 'bg-black/40' : 'bg-white'} ${colors.cardBorder} hover:border-current`}>
                                     <div className={`absolute top-0 right-0 p-2 opacity-[0.03] font-black text-7xl pointer-events-none -rotate-12 select-none group-hover:opacity-[0.08] transition-opacity ${colors.text}`}>
                                         #{held.id}
                                     </div>
@@ -1141,8 +1141,8 @@ const PackingDisplay = () => {
                     </div>
                 ) : (
                     <div className={`flex flex-col items-center justify-center p-8 text-center min-h-[70vh] my-auto 
-                        ${displaySettings.idleAnimationType === 'pulse' ? 'animate-pulse' : ''}
-                        ${displaySettings.idleAnimationType === 'bounce' ? 'animate-bounce' : ''}
+                        ${displaySettings.idleAnimationType === 'pulse' ? '' : ''}
+                        ${displaySettings.idleAnimationType === 'bounce' ? '' : ''}
                         ${displaySettings.idleAnimationType === 'shake' ? 'animate-shake' : ''}
                         ${displaySettings.idleAnimationType === 'float' ? 'animate-float' : ''}
                         ${colors.subText}`}
@@ -1161,7 +1161,7 @@ const PackingDisplay = () => {
                                     <img
                                         src={displaySettings.idleLogo}
                                         alt="Logo"
-                                        className="w-full h-full object-contain drop-shadow-lg"
+                                        className="w-full h-full object-contain "
                                     />
                                 ) : (
                                     <svg width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
@@ -1175,7 +1175,7 @@ const PackingDisplay = () => {
 
                         <div className="relative z-10 max-w-4xl mx-auto">
                             <h2
-                                className="font-[900] uppercase tracking-widest leading-tight whitespace-pre-line drop-shadow-xl"
+                                className="font-[900] uppercase tracking-widest leading-tight whitespace-pre-line "
                                 style={{
                                     fontSize: `${displaySettings.idleFontSize}rem`,
                                     color: displaySettings.idleTextColor || undefined,

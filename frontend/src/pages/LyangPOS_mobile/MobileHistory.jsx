@@ -359,7 +359,7 @@ export default function MobileHistory() {
       {/* Transaction Items List */}
       <div className="space-y-2">
         {loading && orders.length === 0 && (
-          <div className="text-center py-10 text-xs font-bold text-slate-400 uppercase animate-pulse">Đang tải lịch sử giao dịch...</div>
+          <div className="text-center py-10 text-xs font-bold text-slate-400 uppercase ">Đang tải lịch sử giao dịch...</div>
         )}
 
         {!loading && filteredOrders.length === 0 && (

@@ -242,7 +242,7 @@ export default function DashboardLite() {
 
         /* Chart Specific */
         .lite-chart-svg { width: 100%; height: 100%; overflow: visible; flex: 1; min-height: 150px; }
-        .lite-chart-line { fill: none; stroke: ${theme.accent}; stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 4px 6px ${theme.accent}30); }
+        .lite-chart-line { fill: none; stroke: ${theme.accent}; stroke-width: 4; stroke-linecap: round; filter: (0 4px 6px ${theme.accent}30); }
         .lite-chart-area { fill: url(#chart-gradient); opacity: 0.2; }
         .lite-chart-dot { fill: ${theme.surface}; stroke: ${theme.accent}; stroke-width: 3; cursor: pointer; transition: all 0.2s; }
         .lite-chart-dot:hover { r: 8; stroke-width: 4; fill: ${theme.accent}; }

@@ -365,7 +365,6 @@ const ActivePillMascot = memo(({ isCollapsed }) => {
                 initial={{ opacity: 0, scale: 0.7, y: 6 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.7 }}
-                whileHover={!isEditing ? { scale: 1.15, rotate: 3, transition: { duration: 0.2 } } : {}}
                 transition={{ type: "spring", stiffness: 420, damping: 26 }}
                 onContextMenu={handleContextMenu}
                 onMouseDown={handleMouseDown}
@@ -781,7 +780,6 @@ export const SidebarMascotLogo = memo(({ onClick, className, showPulseDot = fals
         <>
             <m.div
                 ref={containerRef}
-                whileHover={{ scale: 1.08 }}
                 whileTap={{ scale: 0.92 }}
                 onMouseEnter={updateCenter}
                 onClick={handleClick}
@@ -803,7 +801,7 @@ export const SidebarMascotLogo = memo(({ onClick, className, showPulseDot = fals
                 {/* Inner clipped container for mascot sprite / image */}
                 <div className="w-full h-full rounded-[inherit] overflow-hidden relative flex items-center justify-center">
                     {/* Ambient subtle glow */}
-                    <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/10 via-amber-500/5 to-transparent rounded-[inherit] pointer-events-none group-hover:from-emerald-500/20 group-hover:via-amber-500/10 transition-colors" />
+                    <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/10 via-amber-500/5 to-transparent rounded-[inherit] pointer-events-none transition-colors" />
 
                     {logoType === 'mascot' ? (
                         /* Mascot Head Sprite - Smooth 2.5D Parallax with crisp instant frame switching */
@@ -828,7 +826,7 @@ export const SidebarMascotLogo = memo(({ onClick, className, showPulseDot = fals
                                 src={effectiveStaticImage}
                                 alt="Sidebar Logo"
                                 className={cn(
-                                    "w-full h-full rounded-xl transition-transform duration-200 group-hover:scale-105",
+                                    "w-full h-full rounded-xl transition-transform duration-200 ",
                                     effectiveStaticImage === '/logo.png' ? "object-contain p-1" : "object-cover"
                                 )}
                                 onError={(e) => {
@@ -993,7 +991,7 @@ const NavItem = ({ icon: Icon, label, path, active, isCollapsed, onClick, liteTh
                                 : "text-slate-700 hover:text-primary dark:text-slate-200 dark:hover:text-primary hover:bg-primary/10 dark:hover:bg-primary/15"))
                 )}
             >
-                <div className="relative z-10 shrink-0 flex items-center justify-center transition-transform duration-200 group-hover:scale-110 w-6 h-6">
+                <div className="relative z-10 shrink-0 flex items-center justify-center transition-transform duration-200 w-6 h-6">
                     <DynamicIcon
                         id={`nav.${path || label}`}
                         defaultIcon={Icon}
@@ -1214,8 +1212,8 @@ const NavGroup = memo(({ item, isActive, isCollapsed, liteTheme, customSidebarSt
                             isGroupActive
                                 ? "text-white"
                                 : (isCustomSidebar
-                                    ? (isSidebarLightText ? "text-white/85 group-hover:text-white group-hover:scale-105" : "text-slate-800 group-hover:text-black group-hover:scale-105")
-                                    : "text-slate-700 dark:text-slate-200 group-hover:text-primary dark:group-hover:text-primary group-hover:scale-105")
+                                    ? (isSidebarLightText ? "text-white/85 group-hover:text-white " : "text-slate-800 group-hover:text-black ")
+                                    : "text-slate-700 dark:text-slate-200 group-hover:text-primary dark:group-hover:text-primary ")
                         )}
                     />
                 </div>
@@ -1494,7 +1492,6 @@ const FloatingLiteMenu = ({ liteTheme, navigate, containerRef }) => {
         >
             {/* Logo Image Trigger - Transparent Background */}
             <m.div
-                whileHover={{ scale: 1.1, rotate: 5 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={toggleMenu}
                 className="w-20 h-20 flex items-center justify-center cursor-grab active:cursor-grabbing"
@@ -1503,7 +1500,7 @@ const FloatingLiteMenu = ({ liteTheme, navigate, containerRef }) => {
                     src="/logo.png"
                     alt="POS"
                     draggable="false"
-                    className="w-18 h-18 object-contain drop-shadow-[0_4px_12px_rgba(16,185,129,0.4)] hover:drop-shadow-[0_6px_16px_rgba(16,185,129,0.6)] transition-all select-none pointer-events-none"
+                    className="w-18 h-18 object-contain -[0_4px_12px_rgba(16,185,129,0.4)] -[0_6px_16px_rgba(16,185,129,0.6)] transition-all select-none pointer-events-none"
                 />
             </m.div>
 
@@ -1650,18 +1647,11 @@ export default function Layout({ children }) {
 
     const handleSelectVisualTheme = (mode) => {
         runThemeTransition(() => {
-            if (mode === 'flat') {
-                setMangaTheme(false);
-                setGlassTheme(false);
-                setFlatTheme(true);
-                applyCartThemeToDom(cartColorConfig);
-            } else if (mode === 'glass') {
-                setFlatTheme(false);
+            if (mode === 'glass') {
                 setMangaTheme(false);
                 setGlassTheme(true);
                 applyCartThemeToDom(cartColorConfig);
             } else {
-                setFlatTheme(false);
                 setMangaTheme(false);
                 setGlassTheme(false);
                 applyCartThemeToDom(cartColorConfig);
@@ -2820,7 +2810,7 @@ export default function Layout({ children }) {
                                                     </div>
                                                     <span className="font-extrabold text-xs tracking-tight">Cài đặt hệ thống</span>
                                                 </div>
-                                                <ChevronRight size={14} className="text-slate-400 group-hover:text-primary group-hover:translate-x-0.5 transition-all" />
+                                                <ChevronRight size={14} className="text-slate-400 group-hover:text-primary transition-all" />
                                             </Link>
                                         )}
 
@@ -2979,7 +2969,6 @@ export default function Layout({ children }) {
                                 <div className="flex flex-col items-center w-full">
                                     {/* 1. Quick Page Background Picker - Nằm TRÊN CÙNG */}
                                     <m.button
-                                        whileHover={{ scale: 1.12 }}
                                         whileTap={{ scale: 0.92 }}
                                         onClick={handleOpenQuickPageBg}
                                         onContextMenu={handleCyclePageBg}
@@ -2987,7 +2976,7 @@ export default function Layout({ children }) {
                                         title="Chọn nhanh màu nền trang (Click: Bảng màu | Chuột phải: Đổi màu kế tiếp)"
                                     >
                                         {/* Viền trắng bao quanh cái color */}
-                                        <div className="w-5 h-5 rounded-full border-2 border-white shadow-md flex items-center justify-center p-0.5 transition-transform group-hover:scale-110">
+                                        <div className="w-5 h-5 rounded-full border-2 border-white shadow-md flex items-center justify-center p-0.5 transition-transform ">
                                             <div
                                                 className="w-full h-full rounded-full shadow-inner"
                                                 style={{
@@ -2999,7 +2988,6 @@ export default function Layout({ children }) {
 
                                     {/* 2. Reminders (Thông báo) - Nằm DƯỚI nút chọn màu */}
                                     <m.button
-                                        whileHover={{ scale: 1.06 }}
                                         whileTap={{ scale: 0.92 }}
                                         onClick={() => window.dispatchEvent(new CustomEvent('pos_open_reminders'))}
                                         style={isLiteMode ? {
@@ -3056,7 +3044,6 @@ export default function Layout({ children }) {
                                                     initial={{ opacity: 0, y: -10, scale: 0.6 }}
                                                     animate={{ opacity: 1, y: 0, scale: 1 }}
                                                     transition={{ type: "spring", stiffness: 420, damping: 16, delay: 0.025 }}
-                                                    whileHover={{ scale: 1.06 }}
                                                     whileTap={{ scale: 0.92 }}
                                                     onClick={toggleQuickVoiceFromButton}
                                                     onContextMenu={(e) => {
@@ -3096,7 +3083,6 @@ export default function Layout({ children }) {
                                                     initial={{ opacity: 0, y: -10, scale: 0.6 }}
                                                     animate={{ opacity: 1, y: 0, scale: 1 }}
                                                     transition={{ type: "spring", stiffness: 420, damping: 16, delay: 0.05 }}
-                                                    whileHover={{ scale: 1.06 }}
                                                     whileTap={{ scale: 0.92 }}
                                                     onClick={toggleTheme}
                                                     className="w-8 h-8 rounded-xl hover:bg-primary/15 bg-transparent dark:hover:bg-primary/20 text-white hover:text-primary transition-colors duration-150 flex flex-col items-center justify-center gap-0.5 shadow-none shrink-0 cursor-pointer"
@@ -3110,7 +3096,6 @@ export default function Layout({ children }) {
                                                     initial={{ opacity: 0, y: -10, scale: 0.6 }}
                                                     animate={{ opacity: 1, y: 0, scale: 1 }}
                                                     transition={{ type: "spring", stiffness: 420, damping: 16, delay: 0.08 }}
-                                                    whileHover={{ scale: 1.06 }}
                                                     whileTap={{ scale: 0.92 }}
                                                     onClick={() => setShowCartColorCustomizer(true)}
                                                     className="w-8 h-8 rounded-xl hover:bg-primary/15 bg-transparent dark:hover:bg-primary/20 text-white hover:text-primary transition-colors duration-150 flex flex-col items-center justify-center gap-0.5 shadow-none shrink-0 cursor-pointer"
@@ -3124,7 +3109,6 @@ export default function Layout({ children }) {
                                                     initial={{ opacity: 0, y: -10, scale: 0.6 }}
                                                     animate={{ opacity: 1, y: 0, scale: 1 }}
                                                     transition={{ type: "spring", stiffness: 420, damping: 16, delay: 0.11 }}
-                                                    whileHover={{ scale: 1.06 }}
                                                     whileTap={{ scale: 0.92 }}
                                                     onClick={() => setIsSidebarHidden(true)}
                                                     style={isLiteMode ? {
@@ -3143,7 +3127,6 @@ export default function Layout({ children }) {
                                     {/* Toggle Extra Actions Button with Spring Rotation */}
                                     <div className="pt-1.5 w-full flex justify-center">
                                         <m.button
-                                            whileHover={{ scale: 1.06 }}
                                             whileTap={{ scale: 0.92 }}
                                             onClick={toggleExtraActions}
                                             className={cn(
@@ -3170,7 +3153,6 @@ export default function Layout({ children }) {
                                 <div className="grid grid-cols-6 gap-0.5 justify-items-center transition-colors duration-200 w-full">
                                     {/* 1. Quick Page Background Picker - Nằm TRÊN / TRƯỚC nút thông báo */}
                                     <m.button
-                                        whileHover={{ scale: 1.08 }}
                                         whileTap={{ scale: 0.92 }}
                                         onClick={handleOpenQuickPageBg}
                                         onContextMenu={handleCyclePageBg}
@@ -3178,7 +3160,7 @@ export default function Layout({ children }) {
                                         title="Chọn nhanh màu nền trang (Click: Bảng màu | Chuột phải: Đổi màu kế tiếp)"
                                     >
                                         {/* Viền trắng bao quanh color */}
-                                        <div className="w-4 h-4 rounded-full border-2 border-white shadow-xs flex items-center justify-center p-0.5 transition-transform group-hover:scale-110">
+                                        <div className="w-4 h-4 rounded-full border-2 border-white shadow-xs flex items-center justify-center p-0.5 transition-transform ">
                                             <div
                                                 className="w-full h-full rounded-full shadow-inner"
                                                 style={{
@@ -3193,7 +3175,6 @@ export default function Layout({ children }) {
 
                                     {/* 2. Reminders (Thông báo) - Nằm DƯỚI / SAU nút chọn màu */}
                                     <m.button
-                                        whileHover={{ scale: 1.08 }}
                                         whileTap={{ scale: 0.92 }}
                                         onClick={() => window.dispatchEvent(new CustomEvent('pos_open_reminders'))}
                                         style={isLiteMode ? {
@@ -3225,7 +3206,6 @@ export default function Layout({ children }) {
                                     {/* 3. Sound & Quick Voice Phrases (Alt+L) */}
                                     <m.button
                                         data-quick-voice-trigger="true"
-                                        whileHover={{ scale: 1.08 }}
                                         whileTap={{ scale: 0.92 }}
                                         onClick={toggleQuickVoiceFromButton}
                                         onContextMenu={(e) => {
@@ -3272,7 +3252,6 @@ export default function Layout({ children }) {
 
                                     {/* 4. Theme */}
                                     <m.button
-                                        whileHover={{ scale: 1.08 }}
                                         whileTap={{ scale: 0.92 }}
                                         onClick={toggleTheme}
                                         className="w-full h-11 rounded-xl hover:bg-primary/15 bg-transparent dark:hover:bg-primary/20 text-white hover:text-primary transition-all duration-200 flex flex-col items-center justify-center gap-0.5 shadow-none shrink-0 cursor-pointer"
@@ -3286,7 +3265,6 @@ export default function Layout({ children }) {
 
                                     {/* 5. Cart Color Customizer */}
                                     <m.button
-                                        whileHover={{ scale: 1.08 }}
                                         whileTap={{ scale: 0.92 }}
                                         onClick={() => setShowCartColorCustomizer(true)}
                                         className="w-full h-11 rounded-xl hover:bg-primary/15 bg-transparent dark:hover:bg-primary/20 text-white hover:text-primary transition-all duration-200 flex flex-col items-center justify-center gap-0.5 shadow-none shrink-0 cursor-pointer"
@@ -3300,7 +3278,6 @@ export default function Layout({ children }) {
 
                                     {/* 6. Hide Sidebar */}
                                     <m.button
-                                        whileHover={{ scale: 1.08 }}
                                         whileTap={{ scale: 0.92 }}
                                         onClick={() => setIsSidebarHidden(true)}
                                         style={isLiteMode ? {
@@ -3320,7 +3297,6 @@ export default function Layout({ children }) {
 
                             {/* Collapse / Expand Toggle Button */}
                             <m.button
-                                whileHover={{ scale: 1.02, backgroundColor: "rgba(255, 255, 255, 0.15)" }}
                                 whileTap={{ scale: 0.97 }}
                                 onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
                                 style={isLiteMode ? {
@@ -3367,7 +3343,6 @@ export default function Layout({ children }) {
                                 className="fixed left-0 top-1/2 -translate-y-1/2 z-[1100] print:hidden"
                             >
                                 <m.button
-                                    whileHover={{ x: 6, scale: 1.02 }}
                                     whileTap={{ scale: 0.98 }}
                                     onClick={() => setIsSidebarHidden(false)}
                                     className="group relative flex flex-col items-center gap-4 py-8 px-2.5 bg-[#faf8f3]/85 dark:bg-slate-950/60 text-primary rounded-r-3xl shadow-[8px_0_32px_rgba(0,0,0,0.08)] border border-primary/15 border-l-0 overflow-hidden transition-all duration-300 hover:border-primary/40"
@@ -3379,7 +3354,7 @@ export default function Layout({ children }) {
                                         <div className="w-0.5 h-6 bg-primary/25 rounded-full" />
                                     </div>
                                     <span className="text-[10px] font-black uppercase tracking-[0.5em] [writing-mode:vertical-lr] rotate-180 text-primary/75 group-hover:text-primary transition-colors duration-300 relative z-10">HIỆN MENU</span>
-                                    <ChevronRight size={16} className="mt-2 text-primary group-hover:translate-x-1 transition-all duration-300 relative z-10" />
+                                    <ChevronRight size={16} className="mt-2 text-primary transition-all duration-300 relative z-10" />
                                 </m.button>
                             </m.div>
                         )}
@@ -3499,20 +3474,17 @@ export default function Layout({ children }) {
                                                 </div>
                                             </div>
 
-                                            {/* 3-Way Visual Theme Style Switcher: Gốc · Glass · Flat */}
-                                            <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-black/[0.045] dark:bg-white/[0.06] border border-[var(--border-color)]">
+                                            {/* 2-Way Visual Theme Style Switcher: Gốc · Glass */}
+                                            <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-black/[0.045] dark:bg-white/[0.06] border border-[var(--border-color)]">
                                                 {[
                                                     { id: 'blur', label: 'Gốc', icon: Leaf },
                                                     { id: 'glass', label: 'Glass', icon: Droplets },
-                                                    { id: 'flat', label: 'Flat', icon: Layers },
                                                 ].map((item) => {
                                                     const ItemIcon = item.icon;
                                                     const isModeActive =
-                                                        item.id === 'flat'
-                                                            ? isFlatTheme
-                                                            : item.id === 'glass'
-                                                                ? isGlassTheme && !isFlatTheme
-                                                                : !isGlassTheme && !isFlatTheme;
+                                                        item.id === 'glass'
+                                                            ? isGlassTheme
+                                                            : !isGlassTheme;
                                                     return (
                                                         <button
                                                             key={item.id}
@@ -3575,7 +3547,7 @@ export default function Layout({ children }) {
                                                                     "w-11 h-11 rounded-2xl border flex items-end justify-end p-1 relative cursor-pointer transition-all duration-150 select-none group",
                                                                     isSelected
                                                                         ? "scale-105 shadow-md"
-                                                                        : "border-black/10 dark:border-white/15 hover:scale-110 active:scale-95 hover:shadow-sm"
+                                                                        : "border-black/10 dark:border-white/15 active:scale-95 "
                                                                 )}
                                                                 style={{
                                                                     backgroundColor: pal.preview[0],
@@ -3624,7 +3596,7 @@ export default function Layout({ children }) {
                                                                         "w-9 h-9 rounded-xl flex items-center justify-center transition-all duration-150 cursor-pointer select-none relative group",
                                                                         isSelected
                                                                             ? "border-2 border-primary scale-105 shadow-md ring-2 ring-primary/20"
-                                                                            : "border border-slate-300/80 dark:border-white/20 hover:scale-105 hover:border-primary/60 shadow-xs"
+                                                                            : "border border-slate-300/80 dark:border-white/20 hover:border-primary/60 shadow-xs"
                                                                     )}
                                                                     style={{ background: swatch.preview }}
                                                                 >
@@ -3640,7 +3612,7 @@ export default function Layout({ children }) {
 
                                                     {/* Custom HEX + Native Color Picker */}
                                                     <div className="flex items-center gap-1.5 pt-1.5 border-t border-[var(--border-color)]">
-                                                        <label className="relative w-7 h-7 rounded-full border-2 border-white shadow-md ring-1 ring-black/15 overflow-hidden cursor-pointer shrink-0 hover:scale-105 transition-transform p-0.5 flex items-center justify-center" title="Bảng màu tự do (Color Picker)">
+                                                        <label className="relative w-7 h-7 rounded-full border-2 border-white shadow-md ring-1 ring-black/15 overflow-hidden cursor-pointer shrink-0 transition-transform p-0.5 flex items-center justify-center" title="Bảng màu tự do (Color Picker)">
                                                             <input
                                                                 type="color"
                                                                 value={currentBgPreview}

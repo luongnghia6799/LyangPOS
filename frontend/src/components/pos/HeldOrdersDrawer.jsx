@@ -38,7 +38,7 @@ export default function HeldOrdersDrawer({
             >
               {/* Header */}
               <div className="p-5 border-b border-[#8b6f47]/15 dark:border-white/10 relative overflow-hidden group">
-                <div className="absolute top-0 right-0 p-8 opacity-[0.03] dark:opacity-[0.03] -rotate-12 translate-x-4 -translate-y-4 pointer-events-none transition-transform group-hover:scale-110 duration-700 text-[#8b6f47] dark:text-white">
+                <div className="absolute top-0 right-0 p-8 opacity-[0.03] dark:opacity-[0.03] -rotate-12 translate-x-4 -translate-y-4 pointer-events-none transition-transform duration-700 text-[#8b6f47] dark:text-white">
                   <Pause size={100} />
                 </div>
                 <div className="flex justify-between items-center relative z-10">
@@ -51,7 +51,7 @@ export default function HeldOrdersDrawer({
                         Hóa đơn chờ
                       </h3>
                       <p className="text-[9px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-widest flex items-center gap-2">
-                        <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-amber-500 " />
                         Đang treo ({heldOrders.length})
                       </p>
                     </div>
@@ -59,7 +59,7 @@ export default function HeldOrdersDrawer({
 
                   <button
                     onClick={onClose}
-                    className="w-9 h-9 flex items-center justify-center bg-stone-200/60 dark:bg-white/10 hover:bg-rose-500/15 dark:hover:bg-rose-500/20 text-stone-500 hover:text-rose-600 dark:text-white/60 dark:hover:text-rose-400 rounded-xl transition-all hover:rotate-90 border border-stone-200/80 dark:border-white/10 cursor-pointer"
+                    className="w-9 h-9 flex items-center justify-center bg-stone-200/60 dark:bg-white/10 hover:bg-rose-500/15 dark:hover:bg-rose-500/20 text-stone-500 hover:text-rose-600 dark:text-white/60 dark:hover:text-rose-400 rounded-xl transition-all border border-stone-200/80 dark:border-white/10 cursor-pointer"
                   >
                     <X size={16} strokeWidth={3} />
                   </button>
@@ -87,7 +87,7 @@ export default function HeldOrdersDrawer({
                         animate={{ opacity: 1, x: 0 }}
                         exit={{ opacity: 0, scale: 0.9, x: 20 }}
                         transition={{ delay: idx * 0.04 }}
-                        className="bg-white/90 dark:bg-white/[0.04] border border-[#8b6f47]/20 dark:border-white/5 rounded-2xl p-4 hover:border-amber-500/50 dark:hover:border-amber-500/40 focus:border-amber-500 focus:bg-white dark:focus:bg-white/[0.08] transition-all group hover:bg-white dark:hover:bg-white/[0.08] outline-none focus:outline-none cursor-pointer shadow-xs hover:shadow-md"
+                        className="bg-white/90 dark:bg-white/[0.04] border border-[#8b6f47]/20 dark:border-white/5 rounded-2xl p-4 hover:border-amber-500/50 dark:hover:border-amber-500/40 focus:border-amber-500 focus:bg-white dark:focus:bg-white/[0.08] transition-all group hover:bg-white dark:hover:bg-white/[0.08] outline-none focus:outline-none cursor-pointer shadow-xs "
                         onKeyDown={(e) => {
                           if (e.key === "ArrowDown") {
                             e.preventDefault();
@@ -150,7 +150,6 @@ export default function HeldOrdersDrawer({
                           </div>
                           <div className="flex gap-2">
                             <m.button
-                              whileHover={{ scale: 1.05 }}
                               whileTap={{ scale: 0.95 }}
                               onClick={() => onDeleteHeldOrder(held.id)}
                               className="p-1.5 bg-rose-500/10 hover:bg-rose-500 text-rose-600 dark:text-rose-500 hover:text-white rounded-lg transition-all border border-rose-500/20 dark:border-rose-500/10 active:scale-95 flex items-center justify-center cursor-pointer shadow-xs"
@@ -159,7 +158,6 @@ export default function HeldOrdersDrawer({
                               <Trash2 size={12} strokeWidth={2.5} />
                             </m.button>
                             <m.button
-                              whileHover={{ scale: 1.05 }}
                               whileTap={{ scale: 0.95 }}
                               onClick={() => onRestoreOrder(held)}
                               className="bg-amber-500 hover:bg-amber-600 dark:bg-amber-500/20 dark:hover:bg-amber-500 text-white dark:text-amber-400 dark:hover:text-white px-4 py-1.5 rounded-lg font-black text-[9px] uppercase tracking-widest transition-all border border-amber-500 dark:border-amber-500/10 active:scale-95 cursor-pointer shadow-xs"

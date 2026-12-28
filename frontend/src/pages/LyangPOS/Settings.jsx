@@ -3,7 +3,6 @@ import axios from 'axios';
 import { AnimatePresence, m } from 'framer-motion';
 import CustomSelect from '../../components/forms/CustomSelect';
 import VietQrBankSelect from '../../components/forms/VietQrBankSelect';
-import BankNotifySettingsCard from '../../components/panels/BankNotifySettingsCard';
 import { invalidateBankSettingsCache } from '../../lib/vietqr';
 import {
     Save, Building, Cloud, Download, RefreshCcw, RefreshCw, Check, Info, Settings as SettingsIcon,
@@ -1096,9 +1095,6 @@ export default function Settings() {
                                                 </div>
                                             </div>
                                         </div>
-
-                                        {/* MIDDLE ROW: Android Bank Balance Notification Pairing (LyangNotify) */}
-                                        <BankNotifySettingsCard />
 
                                         {/* BOTTOM ROW: Dedicated AI Intelligence Center (Full Width, 2 Columns) */}
                                         <div className="p-5 md:p-6 rounded-3xl border border-emerald-500/25 dark:border-emerald-500/30 bg-gradient-to-br from-emerald-500/[0.04] via-white/70 to-teal-500/[0.04] dark:from-slate-900/80 dark:via-slate-900/60 dark:to-emerald-950/30 shadow-xs space-y-4">

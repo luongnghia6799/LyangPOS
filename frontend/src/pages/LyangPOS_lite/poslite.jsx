@@ -1124,7 +1124,7 @@ const POSLite = () => {
           </div>
         </div>
         <div 
-          className="pos-lite-stock-col cursor-pointer hover:scale-110 transition-transform active:scale-95" 
+          className="pos-lite-stock-col cursor-pointer transition-transform active:scale-95" 
           style={{ color: product.stock <= 0 ? "var(--lite-danger)" : "var(--lite-muted)" }}
           onClick={(e) => {
             e.stopPropagation();
@@ -2268,7 +2268,7 @@ const POSLite = () => {
               <div className="flex-1 flex flex-col items-center justify-center opacity-40 select-none pointer-events-none min-h-[50vh]">
                 <div className="mb-8 relative">
                   <div className="absolute inset-0 bg-emerald-500 blur-[60px] rounded-full opacity-20" />
-                  <ShoppingCart size={160} strokeWidth={0.5} style={{ color: "var(--lite-text)" }} className="relative z-10 drop-shadow-2xl opacity-60" />
+                  <ShoppingCart size={160} strokeWidth={0.5} style={{ color: "var(--lite-text)" }} className="relative z-10 opacity-60" />
                   <div className="absolute -top-6 -right-6 opacity-50">
                     <Sun size={60} style={{ color: "var(--lite-accent)" }} strokeWidth={1} />
                   </div>
@@ -2285,7 +2285,7 @@ const POSLite = () => {
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-normal font-mono text-base uppercase leading-tight truncate" style={{ color: "var(--lite-text)" }}>{item.name}</span>
                       {partnerPurchases && partnerPurchases[item.product_id] && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-black border border-indigo-700 dark:border-indigo-500 bg-indigo-600 dark:bg-indigo-600 text-white shadow-xs animate-in fade-in zoom-in-90 duration-200 transition-all hover:scale-105" title={`Giá mua trước: ${formatNumber(partnerPurchases[item.product_id].last_price)}đ`}>
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-black border border-indigo-700 dark:border-indigo-500 bg-indigo-600 dark:bg-indigo-600 text-white shadow-xs animate-in fade-in zoom-in-90 duration-200 transition-all " title={`Giá mua trước: ${formatNumber(partnerPurchases[item.product_id].last_price)}đ`}>
                           <Clock size={10} className="shrink-0 text-white" />
                           Đã mua: {formatRelativePurchaseDate(partnerPurchases[item.product_id].last_date)}
                         </span>

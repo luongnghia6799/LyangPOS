@@ -3,7 +3,7 @@ import axios from 'axios';
 import { m, AnimatePresence } from 'framer-motion';
 import CustomSelect from '../../components/forms/CustomSelect';
 import CustomDatePicker from '../../components/forms/CustomDatePicker';
-import { Search, Plus, Wallet, History, FileText, Trash2, Pencil, ArrowUpRight, ArrowDownLeft, X, Coins, Calendar, User, RefreshCcw, CheckCircle, Printer, Sparkles, ArrowRight, RotateCcw, Check, Banknote, Building2, ShoppingBag, Receipt, ChevronRight, ChevronLeft, Filter, AlertCircle, Eye, CheckSquare, Square, Phone, MapPin } from 'lucide-react';
+import { Search, Plus, Wallet, History, FileText, Trash2, Pencil, ArrowUpRight, ArrowDownLeft, X, Coins, Calendar, User, RefreshCcw, CheckCircle, Printer, Sparkles, ArrowRight, RotateCcw, Check, Banknote, Building2, ShoppingBag, Receipt, ChevronRight, ChevronLeft, Filter, AlertCircle, Eye, CheckSquare, Square, Phone, MapPin, Landmark } from 'lucide-react';
 import { formatCurrency, formatNumber, formatDate, formatDebt } from '../../lib/utils';
 import { cn } from '../../lib/utils';
 import { DEFAULT_SETTINGS } from '../../lib/settings';
@@ -15,6 +15,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import PartnerEditModal from '../../components/modals/PartnerEditModal';
 import QuickVoucherModal from '../../components/modals/QuickVoucherModal';
 import ReconcileFundModal from '../../components/modals/ReconcileFundModal';
+import BankBalancePanel from '../../components/panels/BankBalancePanel';
+import OrderDetailViewModal from '../../components/modals/OrderDetailViewModal';
+import { useCardGlassStyle, useGlassTheme } from '../../utils/cardGlassStyle';
 
 export default function CashVoucher() {
     const { data: partnersData } = usePartnerData();
@@ -68,6 +71,11 @@ export default function CashVoucher() {
     const [fundItemsPerPage] = useState(15);
     const [showReconcileModal, setShowReconcileModal] = useState(false);
     const [allTimeCashBalance, setAllTimeCashBalance] = useState(0);
+    const [bankLedgerMode, setBankLedgerMode] = useState('notify'); // 'notify' | 'ledger'
+    const [selectedBankAccountFilter, setSelectedBankAccountFilter] = useState('ALL');
+    const [viewingBankOrder, setViewingBankOrder] = useState(null);
+    const isGlassTheme = useGlassTheme();
+    const cardGlass = useCardGlassStyle({ opacityScale: 1.15, includeGlow: false });
 
     const fetchFundBalance = async () => {
         try {
@@ -430,14 +438,28 @@ export default function CashVoucher() {
     });
 
     const filteredBankTransactions = bankTransactions.filter(t => {
+        if (selectedBankAccountFilter !== 'ALL' && String(t.account_id) !== String(selectedBankAccountFilter)) {
+            return false;
+        }
         if (!ledgerSearchQuery) return true;
         const q = ledgerSearchQuery.toLowerCase();
         const displayId = (t.type === 'Deposit' ? `NT-${t.id}` : `CT-${t.id}`).toLowerCase();
         const partner = (t.partner_name || '').toLowerCase();
         const note = (t.note || '').toLowerCase();
         const bank = (t.bank_name || '').toLowerCase();
-        return displayId.includes(q) || partner.includes(q) || note.includes(q) || bank.includes(q);
+        const orderDid = (t.order_display_id || '').toLowerCase();
+        return displayId.includes(q) || partner.includes(q) || note.includes(q) || bank.includes(q) || orderDid.includes(q);
     });
+
+    const handleViewBankOrder = async (orderId) => {
+        if (!orderId) return;
+        try {
+            const res = await axios.get(`/api/orders/${orderId}`);
+            if (res.data) setViewingBankOrder(res.data);
+        } catch {
+            setToast({ message: 'Không thể tải chi tiết hóa đơn', type: 'error' });
+        }
+    };
 
     const selectedPartner = Array.isArray(partners) ? partners.find(p => p.id === parseInt(formData.partner_id)) : null;
     const isReceipt = formData.type === 'Receipt';
@@ -465,7 +487,7 @@ export default function CashVoucher() {
                         <button
                             type="button"
                             onClick={() => setShowReconcileModal(true)}
-                            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[10px] font-black tracking-wider uppercase bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white shadow-sm transition-all active:scale-95 border border-white/10 shrink-0"
+                            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[10px] font-black tracking-wider uppercase bg-gradient-to-r from-amber-500 to-amber-600 text-white shadow-sm transition-all active:scale-95 border border-white/10 shrink-0"
                             title="Khai báo số dư quỹ đầu kỳ hoặc đếm lại tiền thực tế trong két"
                         >
                             <Sparkles size={13} className="text-amber-100" />
@@ -1236,7 +1258,7 @@ export default function CashVoucher() {
                                             </div>
                                             <div className="text-right flex flex-col items-end gap-1">
                                                 <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
-                                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 " />
                                                     Live Preview
                                                 </span>
                                                 <span className="text-[9.5px] font-mono text-muted-foreground">Mẫu số: 01-TT</span>
@@ -1517,107 +1539,203 @@ export default function CashVoucher() {
                 )}
                 {activeMainTab === 'bank_ledger' && (
                     <div className="w-full max-w-full px-1 space-y-4">
-                        {/* Sổ Chi Tiết Ngân Hàng */}
-                        <div className="bg-transparent border border-border p-3 rounded-2xl shadow-none flex flex-col relative overflow-hidden w-full">
-                            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-3">
-                                <div className="flex items-center gap-3">
-                                    <h3 className="text-[10px] font-black text-[#8b6f47] dark:text-[#d4a574]/60 uppercase flex items-center gap-2 tracking-[0.4em] ml-1 mt-1">
-                                        <History size={15} className="text-[#4a7c59]" /> SỔ CHI TIẾT NGÂN HÀNG
-                                    </h3>
-                                    <div className="relative mt-2">
-                                        <input
-                                            type="text"
-                                            placeholder="Tìm kiếm GD, đối tác, ghi chú..."
-                                            value={ledgerSearchQuery}
-                                            onChange={e => setLedgerSearchQuery(e.target.value)}
-                                            className="pl-8 pr-3 py-1 bg-transparent border border-border rounded-xl text-xs focus:outline-none focus:border-primary text-gray-900 dark:text-emerald-50 placeholder-slate-400 w-64"
-                                        />
-                                        <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                                    </div>
-                                </div>
-                                <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest mr-2 mt-2">
-                                    Tổng cộng: {filteredBankTransactions.length} bản ghi
-                                </div>
+                        {/* Top Sub-mode Switcher & Bank Account Summary Bar */}
+                        <div
+                            style={isGlassTheme ? cardGlass : undefined}
+                            className={cn(
+                                'flex flex-wrap items-center justify-between gap-3 border rounded-2xl p-2.5',
+                                !isGlassTheme && 'bg-white/60 dark:bg-slate-900/40 border-border'
+                            )}
+                        >
+                            <div className="flex items-center p-1 rounded-xl bg-black/[0.04] dark:bg-white/[0.05] border border-border gap-1">
+                                <button
+                                    type="button"
+                                    onClick={() => setBankLedgerMode('notify')}
+                                    className={cn(
+                                        'px-3.5 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer',
+                                        bankLedgerMode === 'notify'
+                                            ? 'bg-primary text-white shadow-xs'
+                                            : 'text-slate-600 dark:text-slate-300 hover:bg-black/5 dark:hover:bg-white/5'
+                                    )}
+                                >
+                                    <Sparkles size={13} />
+                                    Biến động số dư (App NH)
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setBankLedgerMode('ledger')}
+                                    className={cn(
+                                        'px-3.5 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer',
+                                        bankLedgerMode === 'ledger'
+                                            ? 'bg-primary text-white shadow-xs'
+                                            : 'text-slate-600 dark:text-slate-300 hover:bg-black/5 dark:hover:bg-white/5'
+                                    )}
+                                >
+                                    <History size={13} />
+                                    Sổ hạch toán ({filteredBankTransactions.length})
+                                </button>
                             </div>
 
-                            <div className="overflow-x-auto w-full">
-                                <table className="w-full text-left border-collapse table-fixed min-w-[900px]">
-                                    <thead className="bg-transparent border-b border-border text-[10px] font-black tracking-widest text-muted uppercase">
-                                        <tr>
-                                            <th className="w-40 py-3 px-4 text-[9px] font-black uppercase text-slate-400 tracking-widest">Thời gian</th>
-                                            <th className="w-24 py-3 px-4 text-[9px] font-black uppercase text-slate-400 tracking-widest">Mã GD</th>
-                                            <th className="p-4 py-3 text-[9px] font-black uppercase text-slate-400 tracking-widest">Tài khoản</th>
-                                            <th className="p-4 py-3 text-[9px] font-black uppercase text-slate-400 tracking-widest">Đối tác</th>
-                                            <th className="w-32 py-3 px-4 text-[9px] font-black uppercase text-slate-400 tracking-widest">Loại giao dịch</th>
-                                            <th className="w-96 py-3 px-4 text-[9px] font-black uppercase text-slate-400 tracking-widest">Ghi chú</th>
-                                            <th className="w-36 py-3 px-4 text-[9px] font-black uppercase text-slate-400 tracking-widest text-right">Số tiền</th>
-                                            <th className="w-16 py-3 px-4"></th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-border">
-                                        {filteredBankTransactions.length > 0 ? (
-                                            (() => {
-                                                const startIndex = (fundPage - 1) * fundItemsPerPage;
-                                                const paginated = filteredBankTransactions.slice(startIndex, startIndex + fundItemsPerPage);
-                                                return paginated.map((t) => (
-                                                    <tr key={t.id} className="group hover:bg-primary/5 dark:hover:bg-slate-800/40 transition-all">
-                                                        <td className="py-3 px-4 text-xs font-medium text-slate-500 tabular-nums">
-                                                            {formatDate(t.date)}
-                                                        </td>
-                                                        <td className="py-3 px-4 text-xs font-black text-primary dark:text-[#d4a574]">
-                                                            {t.type === 'Deposit' ? `NT-${t.id}` : `CT-${t.id}`}
-                                                        </td>
-                                                        <td className="py-3 px-4 text-xs font-black text-gray-900 dark:text-emerald-50">
-                                                            {t.bank_name}
-                                                        </td>
-                                                        <td className="py-3 px-4 text-xs font-black uppercase text-gray-900 dark:text-emerald-50">
-                                                            {t.partner_name === 'Khác' || !t.partner_name ? 'Khách lẻ' : t.partner_name}
-                                                        </td>
-                                                        <td className="py-3 px-4">
-                                                            <span className={cn(
-                                                                "px-2.5 py-0.5 rounded-lg text-[8px] font-black uppercase tracking-widest border",
-                                                                t.type === 'Deposit'
-                                                                    ? "bg-emerald-50 text-emerald-600 border-emerald-100 dark:bg-emerald-900/20 dark:text-emerald-300 dark:border-emerald-800"
-                                                                    : "bg-rose-50 text-rose-600 border-rose-100 dark:bg-rose-900/20 dark:text-rose-300 dark:border-rose-800"
-                                                            )}>
-                                                                {t.type === 'Deposit' ? 'TIỀN VÀO' : 'TIỀN RA'}
-                                                            </span>
-                                                        </td>
-                                                        <td className="py-3 px-4 text-xs font-bold text-slate-400 truncate" title={t.note}>
-                                                            {t.note || '-'}
-                                                        </td>
-                                                        <td className={cn(
-                                                            "py-3 px-4 text-right text-sm font-black tabular-nums",
-                                                            t.type === 'Deposit' ? "text-emerald-600" : "text-rose-600"
-                                                        )}>
-                                                            {t.type === 'Deposit' ? '+' : '-'}{formatNumber(t.amount)}
-                                                        </td>
-                                                        <td className="py-3 px-4 text-right">
-                                                            <button
-                                                                onClick={() => handleDeleteBankTransaction(t.id)}
-                                                                className="p-1.5 text-gray-300 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/20 rounded-lg transition-all opacity-0 group-hover:opacity-100"
-                                                                title="Xóa giao dịch"
-                                                            >
-                                                                <Trash2 size={14} />
-                                                            </button>
-                                                        </td>
-                                                    </tr>
-                                                ));
-                                            })()
-                                        ) : (
+                            <div className="flex items-center gap-2 flex-wrap">
+                                {bankAccounts.slice(0, 3).map((acc) => (
+                                    <div
+                                        key={acc.id}
+                                        className="px-3 py-1.5 rounded-xl bg-primary/[0.07] dark:bg-primary/[0.15] border border-primary/20 flex items-center gap-2 text-[11px]"
+                                    >
+                                        <Landmark size={12} className="text-primary shrink-0" />
+                                        <span className="font-black text-slate-700 dark:text-slate-200">{acc.bank_name}:</span>
+                                        <span className="font-black font-mono text-primary dark:text-emerald-300">
+                                            {formatNumber(acc.balance)}đ
+                                        </span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
+                        {bankLedgerMode === 'notify' ? (
+                            <BankBalancePanel
+                                externalDateFilter={dateFilter}
+                                compact
+                                onNotifyToast={(t) => setToast(t)}
+                            />
+                        ) : (
+                            /* Sổ Hạch Toán Ngân Hàng */
+                            <div
+                                style={isGlassTheme ? cardGlass : undefined}
+                                className={cn(
+                                    'border p-3.5 rounded-2xl shadow-none flex flex-col relative overflow-hidden w-full space-y-3',
+                                    !isGlassTheme && 'bg-white/60 dark:bg-slate-900/40 border-border'
+                                )}
+                            >
+                                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+                                    <div className="flex items-center gap-2.5 flex-wrap">
+                                        <h3 className="text-[10px] font-black text-[#8b6f47] dark:text-[#d4a574]/80 uppercase flex items-center gap-2 tracking-[0.25em]">
+                                            <History size={14} className="text-[#4a7c59]" /> SỔ HẠCH TOÁN NGÂN HÀNG
+                                        </h3>
+
+                                        <select
+                                            value={selectedBankAccountFilter}
+                                            onChange={(e) => setSelectedBankAccountFilter(e.target.value)}
+                                            className="px-3 py-1.5 bg-white dark:bg-slate-900 border border-border rounded-xl text-xs font-bold text-slate-800 dark:text-white outline-none focus:border-primary"
+                                        >
+                                            <option value="ALL">Tất cả tài khoản</option>
+                                            {bankAccounts.map((a) => (
+                                                <option key={a.id} value={a.id}>
+                                                    {a.bank_name} — {a.account_number}
+                                                </option>
+                                            ))}
+                                        </select>
+
+                                        <div className="relative">
+                                            <input
+                                                type="text"
+                                                placeholder="Tìm mã GD, đối tác, mã HĐ, ghi chú..."
+                                                value={ledgerSearchQuery}
+                                                onChange={(e) => setLedgerSearchQuery(e.target.value)}
+                                                className="pl-8 pr-3 py-1.5 bg-white dark:bg-slate-900 border border-border rounded-xl text-xs focus:outline-none focus:border-primary text-gray-900 dark:text-emerald-50 placeholder-slate-400 w-64"
+                                            />
+                                            <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                                        </div>
+                                    </div>
+                                    <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                                        Tổng cộng: {filteredBankTransactions.length} bản ghi
+                                    </div>
+                                </div>
+
+                                <div className="overflow-x-auto w-full">
+                                    <table className="w-full text-left border-collapse min-w-[900px]">
+                                        <thead className="bg-black/[0.02] dark:bg-white/[0.02] border-b border-border text-[10px] font-black tracking-widest text-muted uppercase">
                                             <tr>
-                                                <td colSpan="8" className="p-16 text-center text-slate-400 font-bold uppercase text-[10px]">
-                                                    Không có dữ liệu giao dịch ngân hàng phù hợp
-                                                </td>
+                                                <th className="w-36 py-3 px-4 text-[9px] font-black uppercase text-slate-400 tracking-widest">Thời gian</th>
+                                                <th className="w-24 py-3 px-4 text-[9px] font-black uppercase text-slate-400 tracking-widest">Mã GD</th>
+                                                <th className="w-36 py-3 px-4 text-[9px] font-black uppercase text-slate-400 tracking-widest">Tài khoản</th>
+                                                <th className="w-40 py-3 px-4 text-[9px] font-black uppercase text-slate-400 tracking-widest">Đối tác</th>
+                                                <th className="w-28 py-3 px-4 text-[9px] font-black uppercase text-slate-400 tracking-widest">Loại</th>
+                                                <th className="py-3 px-4 text-[9px] font-black uppercase text-slate-400 tracking-widest">Ghi chú / Hóa đơn</th>
+                                                <th className="w-36 py-3 px-4 text-[9px] font-black uppercase text-slate-400 tracking-widest text-right">Số tiền</th>
+                                                <th className="w-14 py-3 px-4"></th>
                                             </tr>
-                                        )}
+                                        </thead>
+                                        <tbody className="divide-y divide-border/70">
+                                            {filteredBankTransactions.length > 0 ? (
+                                                (() => {
+                                                    const startIndex = (fundPage - 1) * fundItemsPerPage;
+                                                    const paginated = filteredBankTransactions.slice(startIndex, startIndex + fundItemsPerPage);
+                                                    return paginated.map((t) => (
+                                                        <tr key={t.id} className="group hover:bg-primary/5 dark:hover:bg-slate-800/40 transition-all">
+                                                            <td className="py-3 px-4 text-xs tabular-nums">
+                                                                {renderTimeCell(t.date)}
+                                                            </td>
+                                                            <td className="py-3 px-4 text-xs font-black font-mono text-primary dark:text-[#d4a574]">
+                                                                {t.type === 'Deposit' ? `NT-${t.id}` : `CT-${t.id}`}
+                                                            </td>
+                                                            <td className="py-3 px-4 text-xs font-black text-gray-900 dark:text-emerald-50">
+                                                                {t.bank_name}
+                                                            </td>
+                                                            <td className="py-3 px-4 text-xs font-black uppercase text-gray-900 dark:text-emerald-50">
+                                                                {t.partner_name === 'Khác' || !t.partner_name ? 'Khách lẻ' : t.partner_name}
+                                                            </td>
+                                                            <td className="py-3 px-4">
+                                                                <span className={cn(
+                                                                    'px-2.5 py-0.5 rounded-lg text-[8px] font-black uppercase tracking-widest border',
+                                                                    t.type === 'Deposit'
+                                                                        ? 'bg-emerald-50 text-emerald-600 border-emerald-100 dark:bg-emerald-900/20 dark:text-emerald-300 dark:border-emerald-800'
+                                                                        : 'bg-rose-50 text-rose-600 border-rose-100 dark:bg-rose-900/20 dark:text-rose-300 dark:border-rose-800'
+                                                                )}>
+                                                                    {t.type === 'Deposit' ? 'TIỀN VÀO' : 'TIỀN RA'}
+                                                                </span>
+                                                            </td>
+                                                            <td className="py-3 px-4 text-xs font-bold text-slate-500 dark:text-slate-300">
+                                                                <div className="flex items-center gap-2 flex-wrap">
+                                                                    {t.order_id && (
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => handleViewBankOrder(t.order_id)}
+                                                                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-primary text-white text-[10px] font-black cursor-pointer hover:opacity-90 shrink-0"
+                                                                        >
+                                                                            <Receipt size={10} />
+                                                                            #{t.order_display_id || t.order_id}
+                                                                        </button>
+                                                                    )}
+                                                                    <span className="truncate max-w-md" title={t.note}>
+                                                                        {t.note || '-'}
+                                                                    </span>
+                                                                </div>
+                                                            </td>
+                                                            <td className={cn(
+                                                                'py-3 px-4 text-right text-sm font-black tabular-nums',
+                                                                t.type === 'Deposit' ? 'text-emerald-600' : 'text-rose-600'
+                                                            )}>
+                                                                {t.type === 'Deposit' ? '+' : '-'}{formatNumber(t.amount)}
+                                                            </td>
+                                                            <td className="py-3 px-4 text-right">
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => handleDeleteBankTransaction(t.id)}
+                                                                    className="p-1.5 text-gray-300 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/20 rounded-lg transition-all opacity-60 group-hover:opacity-100 cursor-pointer"
+                                                                    title="Xóa giao dịch"
+                                                                >
+                                                                    <Trash2 size={14} />
+                                                                </button>
+                                                            </td>
+                                                        </tr>
+                                                    ));
+                                                })()
+                                            ) : (
+                                                <tr>
+                                                    <td colSpan="8" className="p-16 text-center text-slate-400 font-bold uppercase text-[10px]">
+                                                        Không có dữ liệu giao dịch ngân hàng phù hợp
+                                                    </td>
+                                                </tr>
+                                            )}
+                                        </tbody>
                                         {filteredBankTransactions.length > 0 && (
                                             <tfoot>
                                                 <tr>
                                                     <td colSpan="8" className="py-2 pt-4 px-0">
                                                         <div className="bg-slate-50/80 dark:bg-slate-900/40 border border-border rounded-2xl p-4 flex flex-col md:flex-row justify-between items-center gap-4 text-xs font-black">
                                                             <span className="text-[10px] font-black uppercase text-slate-400 tracking-widest">TỔNG CỘNG HỢP KỲ</span>
-                                                            <div className="flex gap-6 text-[9px] font-black uppercase tracking-wider">
+                                                            <div className="flex gap-6 text-[10px] font-black uppercase tracking-wider">
                                                                 <span className="text-emerald-600">Tổng Thu: +{formatNumber(filteredBankTransactions.filter(t => t.type === 'Deposit').reduce((sum, t) => sum + t.amount, 0))} đ</span>
                                                                 <span className="text-rose-600">Tổng Chi: -{formatNumber(filteredBankTransactions.filter(t => t.type === 'Withdrawal').reduce((sum, t) => sum + t.amount, 0))} đ</span>
                                                             </div>
@@ -1627,8 +1745,8 @@ export default function CashVoucher() {
                                                                     const totalPayments = filteredBankTransactions.filter(t => t.type === 'Withdrawal').reduce((sum, t) => sum + t.amount, 0);
                                                                     const netBank = totalReceipts - totalPayments;
                                                                     return (
-                                                                        <span className={cn(netBank >= 0 ? "text-emerald-600" : "text-rose-600")}>
-                                                                            Tồn: {formatNumber(netBank)} đ
+                                                                        <span className={cn(netBank >= 0 ? 'text-emerald-600' : 'text-rose-600')}>
+                                                                            Chênh lệch kỳ: {netBank >= 0 ? '+' : ''}{formatNumber(netBank)} đ
                                                                         </span>
                                                                     );
                                                                 })()}
@@ -1638,36 +1756,45 @@ export default function CashVoucher() {
                                                 </tr>
                                             </tfoot>
                                         )}
-                                    </tbody>
-                                </table>
-                            </div>
-
-                            {/* Pagination */}
-                            {filteredBankTransactions.length > fundItemsPerPage && (
-                                <div className="flex justify-center items-center gap-2 mt-6 pt-4 border-t border-border">
-                                    <button
-                                        disabled={fundPage === 1}
-                                        onClick={() => setFundPage(prev => Math.max(1, prev - 1))}
-                                        className="px-3 py-1 bg-transparent border border-border hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-xs font-bold transition-all disabled:opacity-50"
-                                    >
-                                        Trước
-                                    </button>
-                                    <span className="text-xs font-bold text-slate-400">
-                                        Trang {fundPage} / {Math.ceil(filteredBankTransactions.length / fundItemsPerPage)}
-                                    </span>
-                                    <button
-                                        disabled={fundPage >= Math.ceil(filteredBankTransactions.length / fundItemsPerPage)}
-                                        onClick={() => setFundPage(prev => Math.min(Math.ceil(filteredBankTransactions.length / fundItemsPerPage), prev + 1))}
-                                        className="px-3 py-1 bg-transparent border border-border hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-xs font-bold transition-all disabled:opacity-50"
-                                    >
-                                        Sau
-                                    </button>
+                                    </table>
                                 </div>
-                            )}
-                        </div>
+
+                                {/* Pagination */}
+                                {filteredBankTransactions.length > fundItemsPerPage && (
+                                    <div className="flex justify-center items-center gap-2 mt-4 pt-3 border-t border-border">
+                                        <button
+                                            type="button"
+                                            disabled={fundPage === 1}
+                                            onClick={() => setFundPage(prev => Math.max(1, prev - 1))}
+                                            className="px-3 py-1 bg-transparent border border-border hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-xs font-bold transition-all disabled:opacity-50"
+                                        >
+                                            Trước
+                                        </button>
+                                        <span className="text-xs font-bold text-slate-400">
+                                            Trang {fundPage} / {Math.ceil(filteredBankTransactions.length / fundItemsPerPage)}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            disabled={fundPage >= Math.ceil(filteredBankTransactions.length / fundItemsPerPage)}
+                                            onClick={() => setFundPage(prev => Math.min(Math.ceil(filteredBankTransactions.length / fundItemsPerPage), prev + 1))}
+                                            className="px-3 py-1 bg-transparent border border-border hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-xs font-bold transition-all disabled:opacity-50"
+                                        >
+                                            Sau
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        )}
                     </div>
                 )}
             </div>
+
+            <OrderDetailViewModal
+                isOpen={!!viewingBankOrder}
+                order={viewingBankOrder}
+                onClose={() => setViewingBankOrder(null)}
+                type="Sale"
+            />
 
             <PartnerEditModal
                 isOpen={showQuickAddPartner}

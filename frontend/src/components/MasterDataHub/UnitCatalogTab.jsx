@@ -160,7 +160,7 @@ export default function UnitCatalogTab({ products = [], onToast, onOpenEditProdu
                     <button
                         type="button"
                         onClick={handleAddCustomUnit}
-                        className="px-4 py-2 bg-gradient-to-r from-emerald-600 to-[#2d5016] text-white rounded-2xl text-xs font-black uppercase tracking-wider flex items-center gap-1.5 shadow-sm hover:scale-[1.02] transition-transform cursor-pointer"
+                        className="px-4 py-2 bg-gradient-to-r from-emerald-600 to-[#2d5016] text-white rounded-2xl text-xs font-black uppercase tracking-wider flex items-center gap-1.5 shadow-sm transition-transform cursor-pointer"
                     >
                         <Plus size={14} strokeWidth={3} /> Thêm ĐVT
                     </button>
@@ -214,7 +214,7 @@ export default function UnitCatalogTab({ products = [], onToast, onOpenEditProdu
                                 "p-3.5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between group",
                                 isSelected
                                     ? "bg-emerald-500/15 border-emerald-600 shadow-md ring-2 ring-emerald-500/20"
-                                    : "bg-white/80 dark:bg-[#141f17]/80 border-stone-300/60 dark:border-white/10 hover:border-emerald-500/50 hover:shadow-sm"
+                                    : "bg-white/80 dark:bg-[#141f17]/80 border-stone-300/60 dark:border-white/10 hover:border-emerald-500/50 "
                             )}
                         >
                             <div className="flex items-center justify-between gap-1 mb-2">
@@ -333,7 +333,7 @@ export default function UnitCatalogTab({ products = [], onToast, onOpenEditProdu
                                         .map(p => (
                                             <div
                                                 key={p.id}
-                                                className="p-3.5 rounded-2xl bg-white/90 dark:bg-[#19271e]/90 border border-stone-200/90 dark:border-white/10 hover:border-emerald-500/60 hover:shadow-md transition-all group flex items-center justify-between gap-3"
+                                                className="p-3.5 rounded-2xl bg-white/90 dark:bg-[#19271e]/90 border border-stone-200/90 dark:border-white/10 hover:border-emerald-500/60 transition-all group flex items-center justify-between gap-3"
                                             >
                                                 <div className="min-w-0 flex-1">
                                                     <p className="font-bold text-xs text-stone-900 dark:text-stone-100 group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors line-clamp-1">

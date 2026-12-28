@@ -1304,7 +1304,7 @@ const PrintTemplate = forwardRef(({
                 }
             }}
             title={isPreview ? "Click để bật/tắt viền tiêu đề" : ""}
-            className={isPreview ? "hover:scale-[1.02] transition-transform active:scale-95" : ""}
+            className={isPreview ? "transition-transform active:scale-95" : ""}
         >
             {getInvoiceTitle()}
         </div>

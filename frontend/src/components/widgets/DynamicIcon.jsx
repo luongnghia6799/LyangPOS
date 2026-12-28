@@ -59,7 +59,7 @@ function DynamicIconComponent({
                 className="relative inline-flex items-center justify-center group/dynicon cursor-pointer"
                 title={`Bấm để đổi icon: ${label || id}`}
             >
-                <ActiveIcon size={size} strokeWidth={effectiveStroke} className={cn(className, "ring-2 ring-amber-400 ring-offset-1 rounded-sm animate-pulse")} {...props} />
+                <ActiveIcon size={size} strokeWidth={effectiveStroke} className={cn(className, "ring-2 ring-amber-400 ring-offset-1 rounded-sm ")} {...props} />
                 <span className="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 bg-amber-500 text-white rounded-full flex items-center justify-center shadow-xs z-30 pointer-events-none">
                     <Edit3 size={8} strokeWidth={3} />
                 </span>

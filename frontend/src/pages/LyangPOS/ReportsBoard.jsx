@@ -1851,11 +1851,10 @@ const KPICard = ({ title, value, icon, color, isNumber }) => {
     };
     return (
         <m.div
-            whileHover={{ y: -4, scale: 1.01 }}
             className="pos-card bg-transparent rounded-2xl p-5 border border-border shadow-none flex items-center gap-4 group transition-all duration-300 relative overflow-hidden"
         >
-            <div className="absolute top-0 right-0 w-24 h-24 bg-primary/5 rounded-full -mr-8 -mt-8 group-hover:scale-150 transition-transform duration-700 blur-xl pointer-events-none" />
-            <div className={cn("p-4 rounded-xl flex items-center justify-center shrink-0 shadow-sm transition-all duration-300 group-hover:scale-110", iconColors[color] || iconColors.emerald)}>
+            <div className="absolute top-0 right-0 w-24 h-24 bg-primary/5 rounded-full -mr-8 -mt-8 transition-transform duration-700 blur-xl pointer-events-none" />
+            <div className={cn("p-4 rounded-xl flex items-center justify-center shrink-0 shadow-sm transition-all duration-300 ", iconColors[color] || iconColors.emerald)}>
                 {React.cloneElement(icon, { size: 24, strokeWidth: 2.5 })}
             </div>
             <div className="min-w-0 relative z-10">

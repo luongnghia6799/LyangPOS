@@ -233,7 +233,7 @@ const MascotPopover = ({ isOpen, onClose, mascotPos, mascotSize = 110 }) => {
                           src={avatarSrc}
                           alt={char.name}
                           loading="lazy"
-                          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-200"
+                          className="w-full h-full object-cover transition-transform duration-200"
                           onError={(e) => {
                             e.currentTarget.style.display = 'none';
                           }}
@@ -377,7 +377,7 @@ const MascotPopover = ({ isOpen, onClose, mascotPos, mascotSize = 110 }) => {
               <button
                 type="button"
                 onClick={onClose}
-                className="manga-mascot-close-btn px-4 py-1.5 rounded-xl bg-gradient-to-r from-[#2d5016] to-emerald-600 hover:from-[#244211] hover:to-emerald-700 text-white font-black text-xs uppercase tracking-wider shadow-md shadow-[#2d5016]/20 transition-all cursor-pointer"
+                className="manga-mascot-close-btn px-4 py-1.5 rounded-xl bg-gradient-to-r from-[#2d5016] to-emerald-600 text-white font-black text-xs uppercase tracking-wider shadow-md shadow-[#2d5016]/20 transition-all cursor-pointer"
               >
                 Đóng
               </button>

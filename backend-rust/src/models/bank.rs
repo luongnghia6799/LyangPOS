@@ -32,6 +32,10 @@ pub struct BankAccountResponse {
     pub account_holder: Option<String>,
     pub balance: f64,
     pub created_at: Option<String>,
+    pub latest_notify_balance: Option<f64>,
+    pub latest_notify_at: Option<String>,
+    pub today_notify_in: f64,
+    pub today_notify_out: f64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -43,8 +47,10 @@ pub struct BankTransactionResponse {
     pub date: String,
     pub r#type: String,
     pub note: Option<String>,
+    pub partner_id: Option<i64>,
     pub partner_name: Option<String>,
     pub order_id: Option<i64>,
+    pub order_display_id: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]

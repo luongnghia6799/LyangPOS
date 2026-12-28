@@ -374,7 +374,7 @@ export default function ActiveIngredientInput({
                 <div className="flex items-center justify-between px-1">
                     <div className="flex items-center gap-2">
                         <span className="text-[11px] font-black text-[#5c4028] dark:text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
-                            <Sparkles size={13} className="text-[#2d5016] dark:text-emerald-400 animate-pulse" />
+                            <Sparkles size={13} className="text-[#2d5016] dark:text-emerald-400 " />
                             Hoạt chất & Thành phần
                         </span>
                         {tags.length > 0 && mode === 'chips' && (

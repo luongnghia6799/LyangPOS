@@ -448,7 +448,7 @@ export default function MobilePurchase() {
                                 <div className="flex items-center gap-3">
                                     <div className={cn(
                                         "p-2.5 rounded-2xl transition-all shadow-lg cursor-pointer",
-                                        isCartExpanded ? "bg-[#4a7c59] text-white animate-pulse" : "bg-white text-[#4a7c59]"
+                                        isCartExpanded ? "bg-[#4a7c59] text-white " : "bg-white text-[#4a7c59]"
                                     )}>
                                         <ShoppingCart size={20} strokeWidth={2.5} />
                                     </div>

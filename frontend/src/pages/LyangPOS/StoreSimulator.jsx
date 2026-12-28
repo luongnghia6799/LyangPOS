@@ -911,7 +911,7 @@ export default function StoreSimulator() {
                                                 className="h-9 rounded-xl border border-border bg-transparent hover:border-primary/60 hover:bg-primary/5 flex items-center justify-center transition-all cursor-pointer active:scale-95 group"
                                             >
                                                 <span
-                                                    className="w-6 h-6 rounded-lg flex items-center justify-center text-white shrink-0 shadow-2xs group-hover:scale-110 transition-transform"
+                                                    className="w-6 h-6 rounded-lg flex items-center justify-center text-white shrink-0 shadow-2xs transition-transform"
                                                     style={{ backgroundColor: meta.defaultColor }}
                                                 >
                                                     <Icon size={13} strokeWidth={2.5} />
@@ -979,7 +979,7 @@ export default function StoreSimulator() {
                                                     'w-6 h-6 rounded-full cursor-pointer transition-all duration-150 flex items-center justify-center',
                                                     selectedFixture.color === c
                                                         ? 'scale-110 shadow-md ring-2 ring-white dark:ring-slate-900'
-                                                        : 'opacity-85 hover:opacity-100 hover:scale-105'
+                                                        : 'opacity-85 hover:opacity-100 '
                                                 )}
                                                 style={{ backgroundColor: c }}
                                             >
@@ -1151,7 +1151,7 @@ export default function StoreSimulator() {
                                                         'w-7 h-7 rounded-full cursor-pointer transition-all duration-150 flex items-center justify-center',
                                                         active
                                                             ? 'border-2 border-primary scale-110 shadow-md shadow-primary/25'
-                                                            : 'border border-black/15 dark:border-white/20 opacity-80 hover:opacity-100 hover:scale-105'
+                                                            : 'border border-black/15 dark:border-white/20 opacity-80 hover:opacity-100 '
                                                     )}
                                                     style={{ backgroundColor: tile.preview }}
                                                 >
@@ -1608,7 +1608,7 @@ export default function StoreSimulator() {
                                                 'absolute rounded-xl border-2 transition-shadow flex flex-col items-center justify-center p-1 text-center select-none',
                                                 isEditingFloor && mode === 'design' ? 'pointer-events-none opacity-60' : (mode === 'design' ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'),
                                                 isSelected && 'ring-2 ring-offset-2 ring-emerald-500 shadow-lg z-20',
-                                                isHighlighted && 'ring-4 ring-amber-400 animate-pulse z-30 shadow-xl',
+                                                isHighlighted && 'ring-4 ring-amber-400 z-30 shadow-xl',
                                                 stop && 'ring-2 ring-emerald-500 shadow-lg z-20'
                                             )}
                                             title={`${f.name}${assignedList.length > 0 ? ` (${assignedList.length} SP: ${assignedList.slice(0, 5).map((p) => p.name).join(', ')})` : ''}`}

@@ -181,7 +181,7 @@ const ShippingInfoPopup = React.memo(function ShippingInfoPopup({
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <span className="h-2 w-2 rounded-full bg-amber-300 shrink-0" />
-                  <Truck size={14} strokeWidth={2.5} className="shrink-0 group-hover:translate-x-0.5 transition-transform" />
+                  <Truck size={14} strokeWidth={2.5} className="shrink-0 transition-transform" />
                   <span className="text-[10.5px] font-black uppercase tracking-wider truncate">
                     Tạo Nhắc Chở Phân ({fertilizerCount})
                   </span>

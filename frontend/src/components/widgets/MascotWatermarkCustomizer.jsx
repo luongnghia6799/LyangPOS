@@ -130,7 +130,7 @@ const MascotWatermarkCustomizer = React.memo(function MascotWatermarkCustomizer(
                     type="button"
                     disabled={isCompressing}
                     onClick={() => fileInputRef.current?.click()}
-                    className="flex-1 py-1.5 px-2.5 bg-gradient-to-r from-[#2d5016] to-emerald-600 hover:from-[#234011] hover:to-emerald-700 text-white rounded-lg font-black text-[10px] uppercase tracking-tight flex items-center justify-center gap-1 shadow-xs transition-all cursor-pointer disabled:opacity-50"
+                    className="flex-1 py-1.5 px-2.5 bg-gradient-to-r from-[#2d5016] to-emerald-600 text-white rounded-lg font-black text-[10px] uppercase tracking-tight flex items-center justify-center gap-1 shadow-xs transition-all cursor-pointer disabled:opacity-50"
                   >
                     <Upload size={12} />
                     <span>{customImage ? "Đổi ảnh PC" : "Upload ảnh PC"}</span>

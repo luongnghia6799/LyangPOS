@@ -538,7 +538,7 @@ export default function CustomPageQrGenerator() {
                             <QrCode size={19} />
                         </div>
                         <div className="min-w-0">
-                            <h3 className="font-black text-sm uppercase tracking-tight text-white drop-shadow-xs truncate">
+                            <h3 className="font-black text-sm uppercase tracking-tight text-white truncate">
                                 Chọn Trang Cần Tạo Mã QR
                             </h3>
                             <p className="text-[11px] text-emerald-100/90 font-medium truncate mt-0.5">
@@ -868,11 +868,11 @@ export default function CustomPageQrGenerator() {
                                                 "w-7 h-7 rounded-full shrink-0 border-2 transition-all flex items-center justify-center cursor-pointer relative",
                                                 isSelected 
                                                     ? "border-white ring-2 ring-emerald-500 shadow-md ring-offset-1 ring-offset-white dark:ring-offset-[#0c1c14]" 
-                                                    : "border-stone-200/80 dark:border-white/20 hover:scale-105 opacity-85 hover:opacity-100 hover:border-emerald-500/50"
+                                                    : "border-stone-200/80 dark:border-white/20 opacity-85 hover:opacity-100 hover:border-emerald-500/50"
                                             )}
                                         >
                                             {isSelected && (
-                                                <Check size={12} className="text-white drop-shadow-sm" strokeWidth={3} />
+                                                <Check size={12} className="text-white " strokeWidth={3} />
                                             )}
                                         </button>
                                     );
@@ -957,7 +957,7 @@ export default function CustomPageQrGenerator() {
                 {/* Preview Header & Quick Actions */}
                 <div className="p-3.5 sm:p-4 border-b border-[#8b6f47]/15 dark:border-white/10 flex flex-wrap items-center justify-between gap-3 shrink-0 bg-white/70 dark:bg-[#0c1c14]">
                     <div className="flex items-center gap-2">
-                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shadow-xs" />
+                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-xs" />
                         <h3 className="font-black text-sm uppercase tracking-tight text-stone-800 dark:text-white">Xem Trước & Xuất Bản</h3>
                     </div>
 

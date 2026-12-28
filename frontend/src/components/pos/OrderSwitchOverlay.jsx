@@ -94,7 +94,7 @@ const OrderSwitchOverlay = ({
                                     <img
                                         src={logo || defaultLogo}
                                         alt="LyangPOS"
-                                        className="w-full h-full object-contain rounded-xl drop-shadow-md"
+                                        className="w-full h-full object-contain rounded-xl "
                                         draggable="false"
                                     />
                                 </div>
@@ -121,7 +121,7 @@ const OrderSwitchOverlay = ({
                             className="absolute top-4 left-1/2 -translate-x-1/2 flex items-center gap-2.5 px-4 py-2 bg-white/95 dark:bg-slate-900/95 rounded-full border border-emerald-500/40 dark:border-emerald-400/30 shadow-xl pointer-events-auto transform-gpu"
                         >
                             <div className="w-4 h-4 rounded-full border-2 border-emerald-500/30 border-t-emerald-600 dark:border-emerald-400/30 dark:border-t-emerald-400 animate-spin" style={{ animationDuration: '1.25s' }} />
-                            <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                            <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 " />
                             <span className="text-xs font-black text-[#2d5016] dark:text-emerald-300 uppercase tracking-wide">
                                 {direction === 'current' ? 'Đang quay lại đơn hiện tại...' : direction === 'next' ? 'Đang chuyển đơn kế tiếp...' : 'Đang nạp đơn trước...'}
                             </span>
@@ -178,7 +178,7 @@ const OrderSwitchOverlay = ({
                                 className="relative px-5 py-2.5 rounded-2xl bg-card dark:bg-slate-900 border border-emerald-500/40 shadow-2xl flex items-center gap-3 transform-gpu"
                             >
                                 <div className="relative flex items-center justify-center">
-                                    <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping absolute" />
+                                    <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 absolute" />
                                     <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 relative" />
                                 </div>
                                 <span className="text-xs font-black text-[#2d5016] dark:text-emerald-300 uppercase tracking-widest">

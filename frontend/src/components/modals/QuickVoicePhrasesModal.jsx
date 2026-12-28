@@ -612,7 +612,7 @@ function QuickVoicePhrasesPopoverContent({ onClose, anchorRect, isMuted = false,
                   )}
                 >
                   {isSpeaking ? (
-                    <Volume2 size={11} className="animate-pulse" />
+                    <Volume2 size={11} className="" />
                   ) : (
                     shortcutNum || '•'
                   )}

@@ -311,7 +311,7 @@ export default function SidebarLogoCustomizerModal({ isOpen, onClose }) {
                                                             <img
                                                                 src={mascot.avatar}
                                                                 alt={mascot.name}
-                                                                className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-200"
+                                                                className="w-full h-full object-cover transition-transform duration-200"
                                                             />
                                                         ) : (
                                                             <div
@@ -324,7 +324,7 @@ export default function SidebarLogoCustomizerModal({ isOpen, onClose }) {
                                                                     backgroundRepeat: 'no-repeat',
                                                                     transform: 'scale(1.2)'
                                                                 }}
-                                                                className="group-hover:scale-125 transition-transform duration-200"
+                                                                className="transition-transform duration-200"
                                                             />
                                                         )}
                                                     </div>
@@ -526,7 +526,7 @@ export default function SidebarLogoCustomizerModal({ isOpen, onClose }) {
                             <button
                                 type="button"
                                 onClick={onClose}
-                                className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#2d5016] to-emerald-600 hover:from-[#244211] hover:to-emerald-700 text-white font-black text-xs uppercase tracking-wider shadow-md shadow-[#2d5016]/20 transition-all cursor-pointer"
+                                className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#2d5016] to-emerald-600 text-white font-black text-xs uppercase tracking-wider shadow-md shadow-[#2d5016]/20 transition-all cursor-pointer"
                             >
                                 Đóng
                             </button>

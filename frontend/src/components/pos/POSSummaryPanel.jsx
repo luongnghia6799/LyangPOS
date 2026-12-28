@@ -344,25 +344,12 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                 type="button"
                 onClick={() => {
                   if (isRemoteInspect) {
-                    onRemoteAction?.({ payment_method: 'Debt' });
+                    onRemoteAction?.({ payment_method: 'Transfer' });
                   } else {
-                    onSelectPaymentMethod('Debt');
-                    onChangeAmountPaid(0);
+                    onSelectPaymentMethod('Transfer');
+                    onChangeAmountPaid(effectiveTotal);
                   }
                 }}
-                className={cn(
-                  "flex-1 h-full rounded-xl flex items-center justify-center text-[9.5px] font-black tracking-wider transition-all active:scale-95 cursor-pointer border",
-                  effectivePayMethod === "Debt"
-                    ? "bg-gradient-to-br from-rose-500 via-rose-600 to-rose-700 text-white border-rose-400/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_16px_-4px_rgba(225,29,72,0.45)]"
-                    : "bg-gradient-to-b from-white via-[#fdfcf9] to-[#f2ece0] dark:from-slate-800/90 dark:to-slate-900 text-foreground border-[#d4a574]/30 dark:border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_4px_10px_-3px_rgba(139,111,71,0.14)] hover:border-rose-500/40 hover:text-rose-600"
-                )}
-              >
-                <span>CÔNG NỢ</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => onSelectPaymentMethod('Transfer')}
                 className={cn(
                   "flex-1 h-full rounded-xl flex items-center justify-center text-[9.5px] font-black tracking-wider transition-all active:scale-95 cursor-pointer border",
                   effectivePayMethod === "Transfer"
@@ -372,6 +359,28 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
               >
                 <span>C/K</span>
               </button>
+
+              {effectivePartner && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (isRemoteInspect) {
+                      onRemoteAction?.({ payment_method: 'Debt' });
+                    } else {
+                      onSelectPaymentMethod('Debt');
+                      onChangeAmountPaid(0);
+                    }
+                  }}
+                  className={cn(
+                    "flex-1 h-full rounded-xl flex items-center justify-center text-[9.5px] font-black tracking-wider transition-all active:scale-95 cursor-pointer border",
+                    effectivePayMethod === "Debt"
+                      ? "bg-gradient-to-br from-rose-500 via-rose-600 to-rose-700 text-white border-rose-400/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_16px_-4px_rgba(225,29,72,0.45)]"
+                      : "bg-gradient-to-b from-white via-[#fdfcf9] to-[#f2ece0] dark:from-slate-800/90 dark:to-slate-900 text-foreground border-[#d4a574]/30 dark:border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_4px_10px_-3px_rgba(139,111,71,0.14)] hover:border-rose-500/40 hover:text-rose-600"
+                  )}
+                >
+                  <span>CÔNG NỢ</span>
+                </button>
+              )}
             </div>
 
             {effectivePayMethod === "Transfer" ? (
@@ -609,16 +618,18 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                   <DynamicIcon id="pos.hold_btn" defaultIcon={Pause} label="Nút Tạm Đơn POS" size={16} strokeWidth={2.5} />
                 </m.button>
 
-                <m.button
-                  whileTap={{ scale: 0.95 }}
-                  disabled={effectiveTotal <= 0}
-                  onClick={() => setShowQrModal(true)}
-                  style={getButtonComputedStyle(cartColorConfig, 'save')}
-                  className="flex-1 h-full bg-gradient-to-b from-white via-[#fdfcf9] to-[#f2ece0] dark:from-slate-800/90 dark:to-slate-900 text-primary dark:text-primary rounded-xl flex items-center justify-center border border-[#d4a574]/30 dark:border-white/10 hover:border-primary/40 hover:bg-primary/5 transition-all shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_4px_10px_-3px_rgba(139,111,71,0.16)] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
-                  title="Hiện mã VietQR thanh toán"
-                >
-                  <QrCode size={16} strokeWidth={2.5} />
-                </m.button>
+                {effectivePayMethod === "Transfer" && (
+                  <m.button
+                    whileTap={{ scale: 0.95 }}
+                    disabled={effectiveTotal <= 0}
+                    onClick={() => setShowQrModal(true)}
+                    style={getButtonComputedStyle(cartColorConfig, 'save')}
+                    className="flex-1 h-full bg-gradient-to-b from-white via-[#fdfcf9] to-[#f2ece0] dark:from-slate-800/90 dark:to-slate-900 text-primary dark:text-primary rounded-xl flex items-center justify-center border border-[#d4a574]/30 dark:border-white/10 hover:border-primary/40 hover:bg-primary/5 transition-all shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_4px_10px_-3px_rgba(139,111,71,0.16)] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                    title="Hiện mã VietQR thanh toán"
+                  >
+                    <QrCode size={16} strokeWidth={2.5} />
+                  </m.button>
+                )}
 
                 <m.button
                   whileTap={{ scale: 0.95 }}
@@ -686,6 +697,29 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
           oldDebt={debtBeforeOrder}
           orderId={orderId}
           partnerName={effectivePartnerName}
+          partner={partner}
+          order={{
+            id: orderId || 'TAM',
+            display_id: orderId || 'TAM',
+            date: new Date().toISOString(),
+            partner_name: effectivePartnerName || 'Khách lẻ',
+            partner_phone: partner?.phone || '',
+            partner: partner || null,
+            total_amount: effectiveTotal,
+            amount_paid: paymentMethod === 'Debt' ? (Number(amountPaid) || 0) : effectiveTotal,
+            old_debt: Number(debtBeforeOrder) || 0,
+            payment_method: paymentMethod || 'Transfer',
+            type: 'Sale',
+            note: orderNote || '',
+            details: (isRemoteInspect ? (remoteState?.cart || []) : (cart || [])).map((it) => ({
+              product_id: it.product_id || it.id,
+              product_name: it.product_name || it.name || '',
+              unit: it.unit || '',
+              quantity: Number(it.quantity) || 0,
+              price: Number(it.price ?? it.sale_price) || 0,
+              total_price: (Number(it.quantity) || 0) * (Number(it.price ?? it.sale_price) || 0),
+            })),
+          }}
         />
       </div>
     );
@@ -996,21 +1030,9 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                     <button
                       type="button"
                       onClick={() => {
-                        onSelectPaymentMethod("Debt");
-                        onChangeAmountPaid(0);
+                        onSelectPaymentMethod("Transfer");
+                        onChangeAmountPaid(totalAmount);
                       }}
-                      className={cn(
-                        "flex-1 py-1.5 rounded-full text-[10px] font-black transition-all cursor-pointer",
-                        paymentMethod === "Debt"
-                          ? "bg-gradient-to-br from-rose-500 via-rose-600 to-rose-700 text-white shadow-sm"
-                          : "text-[#8b6f47] dark:text-slate-400 hover:text-rose-600"
-                      )}
-                    >
-                      CÔNG NỢ
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onSelectPaymentMethod("Transfer")}
                       className={cn(
                         "flex-1 py-1.5 rounded-full text-[10px] font-black transition-all cursor-pointer",
                         paymentMethod === "Transfer"
@@ -1020,6 +1042,23 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                     >
                       C/K
                     </button>
+                    {partner && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onSelectPaymentMethod("Debt");
+                          onChangeAmountPaid(0);
+                        }}
+                        className={cn(
+                          "flex-1 py-1.5 rounded-full text-[10px] font-black transition-all cursor-pointer",
+                          paymentMethod === "Debt"
+                            ? "bg-gradient-to-br from-rose-500 via-rose-600 to-rose-700 text-white shadow-sm"
+                            : "text-[#8b6f47] dark:text-slate-400 hover:text-rose-600"
+                        )}
+                      >
+                        CÔNG NỢ
+                      </button>
+                    )}
                   </div>
 
                   {paymentMethod === "Transfer" && (
@@ -1144,17 +1183,19 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                       <Pause size={15} strokeWidth={2.5} />
                       <span>TẠM</span>
                     </m.button>
-                    <m.button
-                      whileTap={{ scale: 0.96 }}
-                      disabled={effectiveTotal <= 0}
-                      onClick={() => setShowQrModal(true)}
-                      style={{ ...getButtonComputedStyle(cartColorConfig, 'save'), boxShadow: 'none' }}
-                      className="px-3 bg-white/60 hover:bg-white/85 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] text-primary border border-primary/15 dark:border-white/10 hover:border-primary/45 rounded-xl font-black py-2.5 text-xs uppercase tracking-wider flex items-center justify-center gap-1 transition-all disabled:opacity-40 cursor-pointer shrink-0"
-                      title="Hiện mã VietQR thanh toán"
-                    >
-                      <QrCode size={16} strokeWidth={2.5} />
-                      <span>QR</span>
-                    </m.button>
+                    {paymentMethod === "Transfer" && (
+                      <m.button
+                        whileTap={{ scale: 0.96 }}
+                        disabled={effectiveTotal <= 0}
+                        onClick={() => setShowQrModal(true)}
+                        style={{ ...getButtonComputedStyle(cartColorConfig, 'save'), boxShadow: 'none' }}
+                        className="px-3 bg-white/60 hover:bg-white/85 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] text-primary border border-primary/15 dark:border-white/10 hover:border-primary/45 rounded-xl font-black py-2.5 text-xs uppercase tracking-wider flex items-center justify-center gap-1 transition-all disabled:opacity-40 cursor-pointer shrink-0"
+                        title="Hiện mã VietQR thanh toán"
+                      >
+                        <QrCode size={16} strokeWidth={2.5} />
+                        <span>QR</span>
+                      </m.button>
+                    )}
                     <m.button
                       whileTap={{ scale: 0.96 }}
                       disabled={cart.length === 0 || isSaving}
@@ -1295,16 +1336,18 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
                   <Pause size={18} strokeWidth={2.5} />
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => setShowQrModal(true)}
-                  disabled={effectiveTotal <= 0}
-                  style={{ ...buttonGlassStyle, ...getButtonComputedStyle(cartColorConfig, 'save') }}
-                  className={cn("w-12 h-12 text-primary rounded-2xl flex items-center justify-center border hover:border-primary/40 hover:bg-primary/5 active:scale-95 transition-colors duration-150 disabled:opacity-40 cursor-pointer", !isGlassTheme && "bg-white/85 dark:bg-slate-900/85 border-[#8b6f47]/25 dark:border-white/15 shadow-xs")}
-                  title="Hiện mã VietQR thanh toán"
-                >
-                  <QrCode size={19} strokeWidth={2.5} />
-                </button>
+                {effectivePayMethod === "Transfer" && (
+                  <button
+                    type="button"
+                    onClick={() => setShowQrModal(true)}
+                    disabled={effectiveTotal <= 0}
+                    style={{ ...buttonGlassStyle, ...getButtonComputedStyle(cartColorConfig, 'save') }}
+                    className={cn("w-12 h-12 text-primary rounded-2xl flex items-center justify-center border hover:border-primary/40 hover:bg-primary/5 active:scale-95 transition-colors duration-150 disabled:opacity-40 cursor-pointer", !isGlassTheme && "bg-white/85 dark:bg-slate-900/85 border-[#8b6f47]/25 dark:border-white/15 shadow-xs")}
+                    title="Hiện mã VietQR thanh toán"
+                  >
+                    <QrCode size={19} strokeWidth={2.5} />
+                  </button>
+                )}
 
                 <button
                   type="button"
@@ -1357,6 +1400,29 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
         oldDebt={debtBeforeOrder}
         orderId={orderId}
         partnerName={effectivePartnerName}
+        partner={partner}
+        order={{
+          id: orderId || 'TAM',
+          display_id: orderId || 'TAM',
+          date: new Date().toISOString(),
+          partner_name: effectivePartnerName || 'Khách lẻ',
+          partner_phone: partner?.phone || '',
+          partner: partner || null,
+          total_amount: effectiveTotal,
+          amount_paid: paymentMethod === 'Debt' ? (Number(amountPaid) || 0) : effectiveTotal,
+          old_debt: Number(debtBeforeOrder) || 0,
+          payment_method: paymentMethod || 'Transfer',
+          type: 'Sale',
+          note: orderNote || '',
+          details: (isRemoteInspect ? (remoteState?.cart || []) : (cart || [])).map((it) => ({
+            product_id: it.product_id || it.id,
+            product_name: it.product_name || it.name || '',
+            unit: it.unit || '',
+            quantity: Number(it.quantity) || 0,
+            price: Number(it.price ?? it.sale_price) || 0,
+            total_price: (Number(it.quantity) || 0) * (Number(it.price ?? it.sale_price) || 0),
+          })),
+        }}
       />
     </div>
   );

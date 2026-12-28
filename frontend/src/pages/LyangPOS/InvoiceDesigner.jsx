@@ -476,7 +476,7 @@ function EnhancedColorPicker({ label, value, onChange, presets }) {
                         type="button"
                         onClick={() => onChange(hex)}
                         className={cn(
-                            "w-3.5 h-3.5 rounded-full border transition-transform hover:scale-125 shadow-none",
+                            "w-3.5 h-3.5 rounded-full border transition-transform shadow-none",
                             value?.toLowerCase() === hex.toLowerCase() ? "ring-2 ring-[#2d5016] scale-110" : "border-black/10 dark:border-white/10"
                         )}
                         style={{ backgroundColor: hex }}
@@ -2367,7 +2367,7 @@ const InvoiceDesigner = () => {
                                     className="w-full flex items-center justify-between p-3.5 bg-[#d4a574]/10 dark:bg-slate-800/20 hover:bg-primary/15 border border-[#8b6f47]/25 dark:border-white/10 rounded-2xl transition-all group shadow-none"
                                 >
                                     <div className="flex items-center gap-3">
-                                        <div className="w-8 h-8 rounded-xl bg-gradient-to-r from-[#2d5016] to-[#4a7c59] text-white flex items-center justify-center group-hover:scale-105 transition-transform">
+                                        <div className="w-8 h-8 rounded-xl bg-gradient-to-r from-[#2d5016] to-[#4a7c59] text-white flex items-center justify-center transition-transform">
                                             <Type size={16} strokeWidth={2.5} />
                                         </div>
                                         <div className="text-left">

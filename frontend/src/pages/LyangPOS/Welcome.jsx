@@ -972,7 +972,7 @@ export default function Welcome() {
                     {/* Mascot Avatar with theme aura ring */}
                     <div className="relative shrink-0 flex items-center justify-center">
                         <div 
-                            className="w-8 h-8 rounded-full p-[2px] shadow-xs transition-transform duration-300 group-hover:scale-105 flex items-center justify-center"
+                            className="w-8 h-8 rounded-full p-[2px] shadow-xs transition-transform duration-300 flex items-center justify-center"
                             style={{
                                 background: `linear-gradient(135deg, ${activeStyles.primaryColor} 0%, ${activeStyles.secondaryColor} 100%)`
                             }}
@@ -994,7 +994,7 @@ export default function Welcome() {
                     {/* Live Ecosystem Indicator */}
                     <div className="hidden md:flex items-center gap-1.5 pr-1 text-slate-600 dark:text-slate-300">
                         <span className="relative flex h-2 w-2">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60" />
+                            <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60" />
                             <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500 shadow-xs" />
                         </span>
                         <span className="text-[10px] font-bold uppercase tracking-wider opacity-70">Hệ Sinh Thái Bán Hàng</span>
@@ -1022,7 +1022,7 @@ export default function Welcome() {
                         >
                             <span className="relative flex h-3 w-3 items-center justify-center">
                                 <span 
-                                    className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-60"
+                                    className="absolute inline-flex h-full w-full rounded-full opacity-60"
                                     style={{ backgroundColor: themeConfig.color }}
                                 />
                                 <span 
@@ -1127,9 +1127,9 @@ export default function Welcome() {
                         className="w-9 h-9 rounded-full flex items-center justify-center cursor-pointer hover:bg-black/5 dark:hover:bg-white/10 active:scale-90 transition-all group"
                     >
                         {isDark ? (
-                            <Sun size={16} className="text-amber-400 group-hover:rotate-45 transition-transform duration-300" />
+                            <Sun size={16} className="text-amber-400 transition-transform duration-300" />
                         ) : (
-                            <Moon size={16} className="text-slate-600 group-hover:-rotate-12 transition-transform duration-300" />
+                            <Moon size={16} className="text-slate-600 transition-transform duration-300" />
                         )}
                     </button>
 
@@ -1190,7 +1190,7 @@ export default function Welcome() {
                                     <span>{timeGreeting.title}</span>
                                 </span>
                                 <div className="manga-clock-pill flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/[0.04] dark:bg-white/[0.06] border border-black/5 dark:border-white/10">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 " />
                                     <LiveClock />
                                 </div>
                             </div>
@@ -1230,21 +1230,21 @@ export default function Welcome() {
                             <div className="hidden lg:grid grid-cols-3 gap-2.5 pt-2 border-t border-black/5 dark:border-white/10 relative z-10">
                                 <div className="manga-feature-chip p-2.5 rounded-2xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/5 dark:border-white/5 text-center flex flex-col items-center justify-center group hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-all">
                                     <div className="flex items-center justify-center gap-1.5 text-emerald-600 dark:text-emerald-400">
-                                        <Zap size={13} className="fill-emerald-500/25 shrink-0 group-hover:scale-110 transition-transform" />
+                                        <Zap size={13} className="fill-emerald-500/25 shrink-0 transition-transform" />
                                         <span className="text-[10px] font-black uppercase tracking-wider">Tức Thì</span>
                                     </div>
                                     <p className="text-[11px] font-bold opacity-75 mt-0.5 truncate">SQLite WAL POS</p>
                                 </div>
                                 <div className="manga-feature-chip p-2.5 rounded-2xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/5 dark:border-white/5 text-center flex flex-col items-center justify-center group hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-all">
                                     <div className="flex items-center justify-center gap-1.5 text-blue-600 dark:text-blue-400">
-                                        <ShieldCheck size={13} className="fill-blue-500/25 shrink-0 group-hover:scale-110 transition-transform" />
+                                        <ShieldCheck size={13} className="fill-blue-500/25 shrink-0 transition-transform" />
                                         <span className="text-[10px] font-black uppercase tracking-wider">An Toàn</span>
                                     </div>
                                     <p className="text-[11px] font-bold opacity-75 mt-0.5 truncate">Bảo mật nội bộ</p>
                                 </div>
                                 <div className="manga-feature-chip p-2.5 rounded-2xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/5 dark:border-white/5 text-center flex flex-col items-center justify-center group hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-all">
                                     <div className="flex items-center justify-center gap-1.5 text-amber-600 dark:text-amber-400">
-                                        <Sprout size={13} className="fill-amber-500/25 shrink-0 group-hover:scale-110 transition-transform" />
+                                        <Sprout size={13} className="fill-amber-500/25 shrink-0 transition-transform" />
                                         <span className="text-[10px] font-black uppercase tracking-wider">Nông Nghiệp</span>
                                     </div>
                                     <p className="text-[11px] font-bold opacity-75 mt-0.5 truncate">Tối ưu vật tư</p>
@@ -1319,7 +1319,7 @@ export default function Welcome() {
                                         <button
                                             type="button"
                                             onClick={() => setActiveTab('form')}
-                                            className="px-3.5 py-1.5 rounded-xl border text-[11px] font-black uppercase tracking-wider transition-all cursor-pointer shadow-2xs hover:scale-105 active:scale-95"
+                                            className="px-3.5 py-1.5 rounded-xl border text-[11px] font-black uppercase tracking-wider transition-all cursor-pointer shadow-2xs active:scale-95"
                                             style={{
                                                 borderColor: `${activeStyles.primaryColor}40`,
                                                 color: isDark ? '#fff' : activeStyles.primaryColor,
@@ -1339,11 +1339,10 @@ export default function Welcome() {
                                             return (
                                                 <m.div
                                                     key={u.id || u.username}
-                                                    whileHover={{ y: -3, scale: 1.02 }}
                                                     whileTap={{ scale: 0.98 }}
                                                     onClick={() => handleSelectUser(u)}
                                                     className={cn(
-                                                        "manga-user-card p-2.5 sm:p-3 rounded-2xl border flex flex-col items-center justify-center text-center cursor-pointer transition-all duration-300 relative group overflow-hidden shadow-xs hover:shadow-lg",
+                                                        "manga-user-card p-2.5 sm:p-3 rounded-2xl border flex flex-col items-center justify-center text-center cursor-pointer transition-all duration-300 relative group overflow-hidden shadow-xs ",
                                                         activeStyles.borderClass,
                                                         isDark ? "bg-white/[0.04] hover:bg-white/[0.08]" : "bg-white/60 hover:bg-white/95"
                                                     )}
@@ -1360,7 +1359,7 @@ export default function Welcome() {
                                                     {/* Avatar */}
                                                     <div className="relative mb-1.5">
                                                         <div 
-                                                            className="w-11 h-11 sm:w-12 sm:h-12 rounded-full p-0.5 shadow-sm transition-transform duration-300 group-hover:scale-105"
+                                                            className="w-11 h-11 sm:w-12 sm:h-12 rounded-full p-0.5 shadow-sm transition-transform duration-300 "
                                                             style={{
                                                                 background: `linear-gradient(135deg, ${activeStyles.primaryColor} 0%, ${activeStyles.secondaryColor} 100%)`
                                                             }}
@@ -1389,14 +1388,14 @@ export default function Welcome() {
 
                                                     {/* Quick Enter Action Badge - Theme colored */}
                                                     <div 
-                                                        className="manga-enter-pill mt-2 w-full py-1 rounded-xl text-[10px] font-black uppercase tracking-wider flex items-center justify-center gap-1 transition-all group-hover:scale-[1.02] shadow-2xs"
+                                                        className="manga-enter-pill mt-2 w-full py-1 rounded-xl text-[10px] font-black uppercase tracking-wider flex items-center justify-center gap-1 transition-all shadow-2xs"
                                                         style={{
                                                             backgroundColor: `${activeStyles.primaryColor}18`,
                                                             color: isDark ? '#fff' : activeStyles.primaryColor
                                                         }}
                                                     >
                                                         <span>Vào ca</span>
-                                                        <ChevronRight size={11} className="group-hover:translate-x-1 transition-transform" />
+                                                        <ChevronRight size={11} className="transition-transform" />
                                                     </div>
                                                 </m.div>
                                             );

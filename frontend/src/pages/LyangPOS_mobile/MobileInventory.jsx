@@ -457,7 +457,7 @@ export default function MobileInventory() {
                                         <span>Tính năng tìm kiếm cần kết nối mạng</span>
                                     </div>
                                 ) : isSearching ? (
-                                    <div className="p-8 text-center text-gray-400 text-sm font-bold animate-pulse">Đang tìm kiếm...</div>
+                                    <div className="p-8 text-center text-gray-400 text-sm font-bold ">Đang tìm kiếm...</div>
                                 ) : searchResults.length === 0 ? (
                                     <div className="p-8 text-center text-gray-400 text-sm font-bold">Không tìm thấy sản phẩm</div>
                                 ) : (

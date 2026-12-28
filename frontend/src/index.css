@@ -668,13 +668,6 @@ body {
   white-space: nowrap;
 }
 
-.group\/search-row:hover .animate-marquee-on-hover.is-overflowing,
-.group:hover .animate-marquee-on-hover.is-overflowing,
-.dropdown-item:hover .animate-marquee-on-hover.is-overflowing,
-.animate-marquee-on-hover.is-overflowing:hover {
-  animation: marquee-glide var(--marquee-duration, 4s) cubic-bezier(0.35, 0, 0.25, 1) infinite;
-}
-
 
 /* True Dark Mode implementation */
 .dark {
@@ -1567,12 +1560,6 @@ html.theme-manga.dark #partner-bubble .group\/fert svg {
 .sidebar-marquee-container {
   overflow: hidden;
   white-space: nowrap;
-  mask-image: linear-gradient(to right, black 85%, transparent 100%);
-}
-
-.sidebar-marquee-container:hover .marquee-content {
-  display: inline-block;
-  animation: sidebar-marquee 8s linear infinite alternate;
 }
 
 /* Header Partner Pill Marquee Animation (Only on hover, never at idle) */
@@ -1593,11 +1580,6 @@ html.theme-manga.dark #partner-bubble .group\/fert svg {
   display: inline-block;
   white-space: nowrap;
   animation: none;
-}
-
-.group:hover .partner-pill-marquee-text,
-.partner-pill-marquee-text:hover {
-  animation: partner-pill-marquee 6s ease-in-out infinite alternate;
 }
 
 /* View Transitions API - Smooth Theme Morph */
@@ -2468,14 +2450,19 @@ html:not(.theme-glass):not(.theme-manga) .ai-user-bubble {
   }
 }
 
-/* GPU-light compositor-only transitions across the entire app:
-   Only animate opacity & transform (GPU compositor).
-   background-color, border-color, color & box-shadow snap in 1 frame
-   instead of repainting/re-rasterizing 15-20 frames on every hover. */
+/* GPU-light instant hover across the entire app:
+   Hover states (color, background, border, group-hover arrows/buttons) snap in 1 frame
+   instead of running 15-20 repaint/layer-promote frames on every mouseover. */
 .transition-all,
 .transition-colors,
 .transition {
   transition-property: opacity, transform !important;
+}
+
+.transition-colors,
+[class*="group-hover:opacity-"],
+[class*="hover:opacity-"] {
+  transition-duration: 0ms;
 }
 
 button,
@@ -2483,6 +2470,7 @@ a,
 [role="button"],
 tr {
   transition-property: opacity, transform;
+  transition-duration: 0ms;
 }
 
 /* Paint-isolate large Glass containers so hovering inside one card never repaints siblings or background */
@@ -2509,970 +2497,67 @@ tr {
   -webkit-backdrop-filter: none !important;
 }
 
-/* ==========================================================================
-   THEME FLAT — GLOBAL SWISS EDITORIAL 2D DESIGN SYSTEM
-   Applies across ALL pages, modals, panels, drawers, popovers, dropdowns,
-   sidebar, context menus & toasts when html.theme-flat is active.
-   Zero glass, zero 3D, zero shadows, zero gradients, zero transitions.
-   ========================================================================== */
-html.theme-flat,
-html.theme-flat body,
-html.theme-flat #root {
-  --swiss-deep: color-mix(in srgb, var(--primary-color, #2d5016) 84%, #ffffff 16%);
-  --swiss-deep: oklch(from var(--primary-color, #2d5016) clamp(0.47, calc(l + 0.13), 0.58) clamp(0.12, calc(c * 1.6), 0.21) h);
-  --swiss-accent-light: color-mix(in srgb, var(--primary-color, #2d5016) 22%, #ffffff 78%);
-  --swiss-accent-light: oklch(from var(--primary-color, #2d5016) 0.87 clamp(0.10, calc(c * 1.45), 0.18) h);
-  --swiss-canvas: color-mix(in srgb, #ffffff 95.5%, var(--swiss-deep) 4.5%);
-  --swiss-table-bg: color-mix(in srgb, #ffffff 98.5%, var(--swiss-deep) 1.5%);
-  --swiss-surface: var(--swiss-table-bg);
-  --swiss-surface-alt: color-mix(in srgb, #ffffff 91.5%, var(--swiss-deep) 8.5%);
-  --swiss-surface-mid: color-mix(in srgb, #ffffff 85%, var(--swiss-deep) 15%);
-  --swiss-green-soft: color-mix(in srgb, #ffffff 88%, var(--swiss-deep) 12%);
-  --swiss-green-tint: color-mix(in srgb, #ffffff 95%, var(--swiss-deep) 5%);
-  --swiss-ink: color-mix(in srgb, var(--text-main, #162312) 88%, #000000 12%);
-  --swiss-muted: color-mix(in srgb, var(--text-main, #2d5016) 56%, #ffffff 44%);
-  --swiss-rule: color-mix(in srgb, var(--swiss-deep) 15%, #ffffff 85%);
-  --swiss-rule-strong: color-mix(in srgb, var(--swiss-deep) 28%, #ffffff 72%);
-  --shadow-elevated: none;
-  --glass-blur: 0px !important;
-  --bg-transparent-blur: 0px !important;
-  scroll-behavior: auto !important;
-}
-
-html.theme-flat.dark,
-html.theme-flat.dark body,
-html.theme-flat.dark #root {
-  --swiss-deep: color-mix(in srgb, var(--primary-color, #4ade80) 24%, #060b07 76%);
-  --swiss-accent-light: var(--primary-color, #4ade80);
-  --swiss-canvas: color-mix(in srgb, #070a08 94%, var(--primary-color, #4ade80) 6%);
-  --swiss-table-bg: color-mix(in srgb, #0e1611 91%, var(--primary-color, #4ade80) 9%);
-  --swiss-surface: color-mix(in srgb, #0c120e 92%, var(--primary-color, #4ade80) 8%);
-  --swiss-surface-alt: color-mix(in srgb, #101812 88%, var(--primary-color, #4ade80) 12%);
-  --swiss-surface-mid: color-mix(in srgb, #142018 82%, var(--primary-color, #4ade80) 18%);
-  --swiss-green-soft: color-mix(in srgb, var(--primary-color, #4ade80) 15%, transparent);
-  --swiss-green-tint: color-mix(in srgb, #0c140e 86%, var(--primary-color, #4ade80) 14%);
-  --swiss-ink: #edf5ec;
-  --swiss-muted: color-mix(in srgb, #edf5ec 60%, var(--primary-color, #4ade80) 40%);
-  --swiss-rule: color-mix(in srgb, var(--primary-color, #4ade80) 18%, #0a0f0b 82%);
-  --swiss-rule-strong: color-mix(in srgb, var(--primary-color, #4ade80) 36%, #0a0f0b 64%);
-  --shadow-elevated: none;
-}
-
-/* Global zero-blur, zero-3D, zero-shadow, zero-VRAM-layer, zero-transition in Theme Flat (0% idle/hover GPU) */
-html.theme-flat *:not(#print-template):not(#print-template *),
-html.theme-flat *::before,
-html.theme-flat *::after {
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  perspective: none !important;
-  box-shadow: none !important;
-  text-shadow: none !important;
-  will-change: auto !important;
-  transition: none !important;
-}
-
-/* Kill continuous infinite background animations & GPU-promoted layers in Theme Flat */
-html.theme-flat .animate-pulse,
-html.theme-flat .animate-ping,
-html.theme-flat .animate-bounce,
-html.theme-flat .animate-spin-slow,
-html.theme-flat .animate-leaf-sway,
-html.theme-flat .animate-wheat-wave,
-html.theme-flat .animate-grow,
-html.theme-flat .animate-bounce-subtle,
-html.theme-flat .animate-shimmer-fast,
-html.theme-flat .animate-shimmer-fast::after,
-html.theme-flat .animate-marquee-on-hover {
+/* Disable idle infinite pulse/ping/bounce animations to keep idle GPU at 0% */
+.animate-pulse,
+.animate-ping,
+.animate-bounce {
   animation: none !important;
 }
 
-html.theme-flat .transform-gpu {
-  will-change: auto !important;
-  backface-visibility: visible !important;
+/* Replace heavy GPU blur-xl / blur-2xl / blur-3xl Gaussian shaders with lightweight radial alpha fade */
+.blur-xl,
+.blur-2xl,
+.blur-3xl {
+  filter: none !important;
+  -webkit-mask-image: radial-gradient(circle, rgba(0, 0, 0, 0.55) 0%, transparent 72%);
+  mask-image: radial-gradient(circle, rgba(0, 0, 0, 0.55) 0%, transparent 72%);
 }
 
-/* Gentle 130ms page & cart-row fade (zero bounce, zero overshoot) */
-@keyframes swiss-soft-fade {
-  from {
-    opacity: 0;
+/* Follow active Full Palette automatically on all legacy hardcoded #2d5016 / #1a3812 gradients */
+html[data-app-palette]:not([data-app-palette="default"]) :is(
+  [class*="from-[#2d5016]"],
+  [class*="from-[#1a3812]"],
+  [class*="via-[#3c6c1e]"],
+  [class*="to-[#1a350c]"]
+) {
+  background-color: var(--primary-color) !important;
+  background-image: var(--button-gradient) !important;
+  border-color: rgba(var(--primary-rgb, 45, 80, 22), 0.48) !important;
+}
+
+/* Remove grey row hover background inside POS & Purchase cart tables */
+#pos-root-container .pos-manga-cart-frame tbody tr:hover,
+#pos-root-container .pos-cart-working-frame tbody tr:hover,
+#purchase-root-container .pos-manga-cart-frame tbody tr:hover,
+#purchase-root-container .pos-cart-working-frame tbody tr:hover,
+#pos-root-container .pos-manga-cart-frame tbody tr:hover td,
+#purchase-root-container .pos-manga-cart-frame tbody tr:hover td {
+  background-color: transparent !important;
+}
+
+/* Tactile 1-shot GPU-light focus ripple when pressing F2 / F3 search hotkeys */
+@keyframes search-hotkey-pulse {
+  0% {
+    transform: scale(0.985);
+    box-shadow:
+      0 0 0 0 rgba(var(--primary-rgb, 45, 80, 22), 0.45),
+      0 0 18px -2px rgba(var(--primary-rgb, 45, 80, 22), 0.35);
   }
-  to {
-    opacity: 1;
+  45% {
+    transform: scale(1.012);
+    box-shadow:
+      0 0 0 7px rgba(var(--primary-rgb, 45, 80, 22), 0),
+      0 0 24px -2px rgba(var(--primary-rgb, 45, 80, 22), 0.30);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow:
+      0 0 0 12px rgba(var(--primary-rgb, 45, 80, 22), 0),
+      0 0 14px -2px rgba(var(--primary-rgb, 45, 80, 22), 0.22);
   }
 }
 
-html.theme-flat .page-enter-up,
-html.theme-flat .page-enter-down {
-  animation: none !important;
+.search-hotkey-flash {
+  animation: search-hotkey-pulse 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
 }
 
-/* Never run fill-mode:both opacity animation on cart rows — it pins opacity:1 and breaks isPacked dimming! */
-html.theme-flat .cart-row-enter,
-html.theme-flat .cart-row-add-pop,
-html.theme-flat .cart-row-cascade,
-html.theme-flat .cart-row-shift-down-a,
-html.theme-flat .cart-row-shift-down-b {
-  animation: none !important;
-}
-
-html.theme-flat .pos-manga-cart-frame tbody tr.opacity-60 {
-  opacity: 0.48 !important;
-}
-
-html.theme-flat [class*="blur-"],
-html.theme-flat [class*="drop-shadow"] {
-  filter: none !important;
-}
-
-/* Tiered Soft-Swiss corners: 6px default for controls, 8px for major frames, 4px for compact badges */
-html.theme-flat [class*="rounded-"]:not(#print-template):not(#print-template *):not([role="switch"]):not([role="switch"] *) {
-  border-radius: 6px !important;
-}
-
-html.theme-flat .argon-badge,
-html.theme-flat [class*="rounded-md"][class*="text-[10px]"],
-html.theme-flat [class*="rounded-md"][class*="text-[9px]"],
-html.theme-flat [class*="rounded"][class*="text-[7.5px]"] {
-  border-radius: 4px !important;
-}
-
-/* Keep tiny circular status dots, radio buttons, and Swiss Radial central circle round */
-html.theme-flat span.rounded-full.w-1\.5,
-html.theme-flat span.rounded-full.w-2,
-html.theme-flat span.rounded-full.w-2\.5,
-html.theme-flat input[type="radio"],
-html.theme-flat .swiss-circle {
-  border-radius: 9999px !important;
-}
-
-/* Convert all Tailwind gradients into flat solid fills using --tw-gradient-from */
-html.theme-flat [class*="bg-gradient-"]:not(#print-template):not(#print-template *) {
-  background-image: none !important;
-  background-color: var(--tw-gradient-from, var(--primary-color)) !important;
-}
-
-/* Hide glossy specular shine / light-sweep overlay layers globally */
-html.theme-flat [class*="bg-gradient-"][class*="from-white/"][class*="pointer-events-none"],
-html.theme-flat [class*="bg-gradient-"][class*="from-transparent"][class*="pointer-events-none"],
-html.theme-flat .glass-panel::before,
-html.theme-flat .page-transition-sweep {
-  display: none !important;
-}
-
-/* Flatten inline linear-gradient custom accent fills globally */
-html.theme-flat [style*="linear-gradient"]:not(#print-template):not(#print-template *):not(.manga-sidebar-cluster) {
-  background-image: none !important;
-  background-color: var(--swiss-deep) !important;
-}
-
-/* Global archival paper canvas */
-html.theme-flat body,
-html.theme-flat .main-content-bg,
-html.theme-flat #pos-root-container,
-html.theme-flat #purchase-root-container {
-  background-color: var(--swiss-canvas) !important;
-  background-image: none !important;
-}
-
-/* Global Swiss Editorial Panels, Cards, Modals, Popovers, Dropdowns & Drawers */
-html.theme-flat .glass-panel,
-html.theme-flat .glass-card,
-html.theme-flat .glass-table,
-html.theme-flat .argon-glass,
-html.theme-flat .argon-card,
-html.theme-flat .pos-card,
-html.theme-flat .minimal-panel,
-html.theme-flat .minimal-card,
-html.theme-flat .botanical-surface,
-html.theme-flat .frosted-glass,
-html.theme-flat .dropdown-frosted-glass,
-html.theme-flat .dropdown-premium,
-html.theme-flat .modal-premium,
-html.theme-flat .modal-content,
-html.theme-flat [role="dialog"] {
-  background-color: var(--swiss-surface) !important;
-  background-image: none !important;
-  border: 1px solid var(--swiss-rule-strong) !important;
-  border-radius: 6px !important;
-}
-
-/* ==========================================================================
-   GLOBAL APP-WIDE CARD & CONTAINER HARMONIZATION (ALL PAGES IN THEME FLAT)
-   Converts pure-white, neutral-gray, and pastel-wash cards across every page
-   (Summary, History, Products, Partners, Vouchers, Audit, Reports, Settings)
-   into the unified Swiss Editorial theme-synced tonal surfaces.
-   ========================================================================== */
-
-/* 1. Solid / high-opacity white surfaces -> luminous theme-tinted paper (zero sterile #fff; never hit dark:bg-white/* tooltips/buttons with text-white!) */
-html.theme-flat :is(div, section, article, main, header, footer, nav, ul, li, form, button, a).bg-white:not(#print-template):not(#print-template *):not([role="switch"] *):not(thead *):not([data-bubble="total"] *):not(aside.manga-left-sidebar *):not([class*="text-white"]),
-html.theme-flat :is(div, section, article, main, header, footer, nav, ul, li, form, button, a)[class*="bg-white/9"]:not([class*="dark:bg-white/9"]):not(#print-template):not(#print-template *):not([role="switch"] *):not(thead *):not([data-bubble="total"] *):not(aside.manga-left-sidebar *):not([class*="text-white"]),
-html.theme-flat :is(div, section, article, main, header, footer, nav, ul, li, form, button, a)[class*="bg-white/8"]:not([class*="dark:bg-white/8"]):not(#print-template):not(#print-template *):not([role="switch"] *):not(thead *):not([data-bubble="total"] *):not(aside.manga-left-sidebar *):not([class*="text-white"]),
-html.theme-flat :is(div, section, article, main, header, footer, nav, ul, li, form, button, a)[class*="bg-white/7"]:not([class*="dark:bg-white/7"]):not(#print-template):not(#print-template *):not([role="switch"] *):not(thead *):not([data-bubble="total"] *):not(aside.manga-left-sidebar *):not([class*="text-white"]),
-html.theme-flat :is(div, section, article, main, header, footer, nav, ul, li, form, button, a)[class*="bg-white/6"]:not([class*="dark:bg-white/6"]):not(#print-template):not(#print-template *):not([role="switch"] *):not(thead *):not([data-bubble="total"] *):not(aside.manga-left-sidebar *):not([class*="text-white"]) {
-  background-color: var(--swiss-surface) !important;
-}
-
-/* Crisp theme-synced ActionTooltip in Theme Flat */
-html.theme-flat .swiss-action-tooltip {
-  background-color: var(--swiss-deep) !important;
-  color: #ffffff !important;
-  border-color: var(--swiss-deep) !important;
-}
-
-/* 2. Light neutral & cream card surfaces -> tonal Swiss alt surface (exact -50 / -50/ only, never -500!) */
-html.theme-flat :is(div, section, article, header, footer, nav, li):is(.bg-slate-50, [class*="bg-slate-50/"], .bg-gray-50, [class*="bg-gray-50/"], .bg-zinc-50, [class*="bg-zinc-50/"], .bg-stone-50, [class*="bg-stone-50/"], .bg-neutral-50, [class*="bg-neutral-50/"], [class*="bg-[#fbf"], [class*="bg-[#faf"], [class*="bg-[#fdf"], [class*="bg-[#f8f"]):not(#print-template *):not(aside.manga-left-sidebar *):not(.pos-search-stock):not(.pos-search-badge):not([data-bubble="total"]):not(.pos-manga-toast) {
-  background-color: var(--swiss-surface-alt) !important;
-}
-
-/* 3. Pastel KPI / stat card washes (exact -50 or -50/ ONLY — NEVER matches -500 badges!) */
-html.theme-flat :is(div, section, article):is(
-  .bg-blue-50, [class*="bg-blue-50/"],
-  .bg-sky-50, [class*="bg-sky-50/"],
-  .bg-rose-50, [class*="bg-rose-50/"],
-  .bg-red-50, [class*="bg-red-50/"],
-  .bg-emerald-50, [class*="bg-emerald-50/"],
-  .bg-green-50, [class*="bg-green-50/"],
-  .bg-amber-50, [class*="bg-amber-50/"],
-  .bg-orange-50, [class*="bg-orange-50/"],
-  .bg-indigo-50, [class*="bg-indigo-50/"],
-  .bg-purple-50, [class*="bg-purple-50/"],
-  .bg-violet-50, [class*="bg-violet-50/"],
-  .bg-teal-50, [class*="bg-teal-50/"],
-  .bg-cyan-50, [class*="bg-cyan-50/"]
-):not(#print-template *):not(.w-8):not(.w-9):not(.w-10):not(.w-11):not(.w-12):not(.pos-search-stock):not(.pos-search-badge) {
-  background-color: var(--swiss-surface-alt) !important;
-}
-
-/* 4. Dark mode neutral card surfaces -> dark Swiss tonal surfaces */
-html.theme-flat.dark :is(div, section, article, main, header, footer, nav, li)[class*="dark:bg-slate-9"]:not(#print-template *):not(aside.manga-left-sidebar *):not([data-bubble="total"]),
-html.theme-flat.dark :is(div, section, article, main, header, footer, nav, li)[class*="dark:bg-slate-8"]:not(#print-template *):not(aside.manga-left-sidebar *):not([data-bubble="total"]),
-html.theme-flat.dark :is(div, section, article, main, header, footer, nav, li)[class*="dark:bg-zinc-9"]:not(#print-template *):not(aside.manga-left-sidebar *):not([data-bubble="total"]),
-html.theme-flat.dark :is(div, section, article, main, header, footer, nav, li)[class*="dark:bg-zinc-8"]:not(#print-template *):not(aside.manga-left-sidebar *):not([data-bubble="total"]),
-html.theme-flat.dark :is(div, section, article, main, header, footer, nav, li)[class*="dark:bg-neutral-9"]:not(#print-template *):not(aside.manga-left-sidebar *):not([data-bubble="total"]),
-html.theme-flat.dark :is(div, section, article, main, header, footer, nav, li)[class*="dark:bg-gray-9"]:not(#print-template *):not(aside.manga-left-sidebar *):not([data-bubble="total"]),
-html.theme-flat.dark :is(div, section, article, main, header, footer, nav, li)[class*="dark:bg-[#1"]:not(#print-template *):not(aside.manga-left-sidebar *):not([data-bubble="total"]) {
-  background-color: var(--swiss-surface-alt) !important;
-}
-
-/* 5. Harmonize generic card borders across all pages to theme-tinted Swiss hairlines */
-html.theme-flat :is(div, section, article, header, footer, nav, form)[class*="border-slate-200"]:not(#print-template *),
-html.theme-flat :is(div, section, article, header, footer, nav, form)[class*="border-slate-100"]:not(#print-template *),
-html.theme-flat :is(div, section, article, header, footer, nav, form)[class*="border-gray-200"]:not(#print-template *),
-html.theme-flat :is(div, section, article, header, footer, nav, form)[class*="border-gray-100"]:not(#print-template *),
-html.theme-flat :is(div, section, article, header, footer, nav, form)[class*="border-zinc-200"]:not(#print-template *),
-html.theme-flat :is(div, section, article, header, footer, nav, form)[class*="border-stone-200"]:not(#print-template *),
-html.theme-flat :is(div, section, article, header, footer, nav, form)[class*="border-blue-100"]:not(#print-template *),
-html.theme-flat :is(div, section, article, header, footer, nav, form)[class*="border-rose-100"]:not(#print-template *),
-html.theme-flat :is(div, section, article, header, footer, nav, form)[class*="border-emerald-100"]:not(#print-template *),
-html.theme-flat :is(div, section, article, header, footer, nav, form)[class*="border-amber-100"]:not(#print-template *),
-html.theme-flat :is(div, section, article, header, footer, nav, form)[class*="border-black/"]:not(#print-template *) {
-  border-color: var(--swiss-rule-strong) !important;
-}
-
-/* Floating Modals, Dropdowns, Popovers & Context Menus get a crisp warm hairline frame */
-html.theme-flat .modal-premium,
-html.theme-flat .dropdown-premium,
-html.theme-flat .dropdown-frosted-glass,
-html.theme-flat [role="dialog"],
-html.theme-flat [role="menu"],
-html.theme-flat .lyang-hot-toast,
-html.theme-flat #modal-root > div > div {
-  background-color: var(--swiss-surface) !important;
-  border: 1px solid var(--swiss-rule-strong) !important;
-  border-radius: 8px !important;
-}
-
-/* Clean flat modal backdrop scrims (no blur) */
-html.theme-flat .fixed.inset-0[class*="bg-black/"],
-html.theme-flat .fixed.inset-0[class*="bg-slate-900/"],
-html.theme-flat .fixed.inset-0[class*="bg-zinc-900/"] {
-  background-color: rgba(20, 20, 19, 0.42) !important;
-}
-
-html.theme-flat.dark .fixed.inset-0[class*="bg-black/"],
-html.theme-flat.dark .fixed.inset-0[class*="bg-slate-900/"],
-html.theme-flat.dark .fixed.inset-0[class*="bg-zinc-900/"] {
-  background-color: rgba(0, 0, 0, 0.68) !important;
-}
-
-/* Modal & Panel inner structural dividers */
-html.theme-flat .modal-premium header,
-html.theme-flat [role="dialog"] header,
-html.theme-flat .modal-premium footer,
-html.theme-flat [role="dialog"] footer {
-  background-color: var(--swiss-surface) !important;
-  border-color: var(--swiss-rule) !important;
-}
-
-/* Swiss Editorial Toasts — Full Bold Solid Color (no pale cream, no ambient glow square) */
-html.theme-flat .lyang-hot-toast {
-  color: var(--swiss-ink) !important;
-}
-
-html.theme-flat .pos-manga-toast {
-  background-color: var(--swiss-deep) !important;
-  background-image: none !important;
-  border: 1px solid var(--swiss-deep) !important;
-  border-radius: 6px !important;
-  color: #ffffff !important;
-}
-
-html.theme-flat .pos-manga-toast[data-toast-type="error"] {
-  background-color: #dc2626 !important;
-  border-color: #b91c1c !important;
-}
-
-html.theme-flat .pos-manga-toast[data-toast-type="warning"] {
-  background-color: #d97706 !important;
-  border-color: #b45309 !important;
-}
-
-html.theme-flat .pos-manga-toast > .pointer-events-none {
-  display: none !important;
-}
-
-html.theme-flat .pos-manga-toast span {
-  color: #ffffff !important;
-}
-
-html.theme-flat .pos-manga-toast span:first-child {
-  opacity: 0.85;
-}
-
-html.theme-flat .pos-manga-toast > div:nth-child(2) {
-  background-color: rgba(255, 255, 255, 0.16) !important;
-  background-image: none !important;
-  border-color: rgba(255, 255, 255, 0.28) !important;
-  color: #ffffff !important;
-}
-
-html.theme-flat .pos-manga-toast button {
-  background-color: rgba(255, 255, 255, 0.14) !important;
-  border-color: rgba(255, 255, 255, 0.24) !important;
-  color: #ffffff !important;
-}
-
-html.theme-flat .pos-manga-toast > div:last-child {
-  background-color: rgba(255, 255, 255, 0.65) !important;
-  background-image: none !important;
-}
-
-/* Disable all heavy hover effects without breaking positioning transforms (-translate-x-1/2, -translate-y-1/2) */
-html.theme-flat .hover-lift:hover,
-html.theme-flat .btn-glow:hover,
-html.theme-flat .glow-hover:hover {
-  transform: none !important;
-  filter: none !important;
-}
-
-html.theme-flat [class*="hover:scale-"]:hover,
-html.theme-flat .group:hover [class*="group-hover:scale-"],
-html.theme-flat [class*="active:scale-"]:active {
-  scale: 1 !important;
-}
-
-html.theme-flat [class*="hover:translate-y-"]:not([class*="translate-y-1/2"]):hover,
-html.theme-flat [class*="hover:-translate-y-"]:not([class*="translate-y-1/2"]):hover,
-html.theme-flat .group:hover [class*="group-hover:translate-y-"]:not([class*="translate-y-1/2"]),
-html.theme-flat .group:hover [class*="group-hover:-translate-y-"]:not([class*="translate-y-1/2"]) {
-  --tw-translate-y: 0px !important;
-}
-
-html.theme-flat [class*="hover:translate-x-"]:not([class*="translate-x-1/2"]):hover,
-html.theme-flat [class*="hover:-translate-x-"]:not([class*="translate-x-1/2"]):hover,
-html.theme-flat .group:hover [class*="group-hover:translate-x-"]:not([class*="translate-x-1/2"]),
-html.theme-flat .group:hover [class*="group-hover:-translate-x-"]:not([class*="translate-x-1/2"]) {
-  --tw-translate-x: 0px !important;
-}
-
-html.theme-flat [class*="hover:rotate-"]:hover,
-html.theme-flat [class*="hover:-rotate-"]:hover,
-html.theme-flat .group:hover [class*="group-hover:rotate-"],
-html.theme-flat .group:hover [class*="group-hover:-rotate-"] {
-  rotate: 0deg !important;
-}
-
-html.theme-flat [class*="hover:brightness-"]:hover,
-html.theme-flat [class*="hover:contrast-"]:hover,
-html.theme-flat [class*="hover:saturate-"]:hover,
-html.theme-flat [class*="hover:drop-shadow"]:hover,
-html.theme-flat [class*="hover:blur-"]:hover {
-  filter: none !important;
-  opacity: 1 !important;
-}
-
-/* Global Swiss Editorial Tables — Transparent Header with Theme-Colored Typography */
-html.theme-flat table:not(#print-template table) thead,
-html.theme-flat table:not(#print-template table) thead tr,
-html.theme-flat table:not(#print-template table) thead th {
-  background-color: transparent !important;
-  background-image: none !important;
-}
-
-html.theme-flat table:not(#print-template table) thead {
-  border-bottom: 1.5px solid var(--swiss-rule-strong) !important;
-}
-
-html.theme-flat table:not(#print-template table) thead th {
-  font-size: 10px !important;
-  font-weight: 800 !important;
-  letter-spacing: 0.09em !important;
-  text-transform: uppercase !important;
-  color: var(--swiss-deep) !important;
-  border-color: var(--swiss-rule) !important;
-}
-
-html.theme-flat table:not(#print-template table) thead th * {
-  color: var(--swiss-deep) !important;
-}
-
-html.theme-flat.dark table:not(#print-template table) thead th,
-html.theme-flat.dark table:not(#print-template table) thead th * {
-  color: var(--swiss-accent-light) !important;
-}
-
-html.theme-flat table:not(#print-template table) thead th button,
-html.theme-flat table:not(#print-template table) thead th [class*="bg-"] {
-  background-color: var(--swiss-surface-alt) !important;
-  border-color: var(--swiss-rule-strong) !important;
-}
-
-html.theme-flat table:not(#print-template table) thead th [role="switch"] span,
-html.theme-flat table:not(#print-template table) thead th span.bg-white {
-  background-color: var(--swiss-deep) !important;
-}
-
-html.theme-flat.dark table:not(#print-template table) thead th [role="switch"] span,
-html.theme-flat.dark table:not(#print-template table) thead th span.bg-white {
-  background-color: var(--swiss-accent-light) !important;
-}
-
-html.theme-flat table:not(#print-template table) tbody tr {
-  border-bottom: 1px solid var(--swiss-rule) !important;
-}
-
-html.theme-flat table:not(#print-template table) tbody tr:hover {
-  background-color: transparent !important;
-}
-
-html.theme-flat table:not(#print-template table) td,
-html.theme-flat input[type="number"] {
-  font-variant-numeric: tabular-nums !important;
-}
-
-/* Global Swiss Editorial Inputs & Selects (clean hairline border, 6px corners, botanical focus) */
-html.theme-flat input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([class*="bg-transparent"]):not(#print-template *),
-html.theme-flat select:not([class*="bg-transparent"]):not(#print-template *),
-html.theme-flat textarea:not([class*="bg-transparent"]):not(#print-template *) {
-  background-color: var(--swiss-surface) !important;
-  border: 1px solid var(--swiss-rule) !important;
-  border-radius: 6px !important;
-}
-
-html.theme-flat input:focus:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(#print-template *),
-html.theme-flat select:focus:not(#print-template *),
-html.theme-flat textarea:focus:not(#print-template *) {
-  border-color: var(--primary-color) !important;
-  outline: none !important;
-}
-
-/* ==========================================================================
-   SWISS THEME-SYNCED SIDEBAR (Transparent icons + Active underline — 0% GPU)
-   ========================================================================== */
-html.theme-flat aside.manga-left-sidebar {
-  background-color: var(--swiss-deep) !important;
-  background-image: none !important;
-  border-left: none !important;
-  border-right: 1px solid var(--swiss-rule-strong) !important;
-  color: rgba(255, 255, 255, 0.8) !important;
-  will-change: auto !important;
-}
-
-html.theme-flat.dark aside.manga-left-sidebar {
-  background-color: var(--swiss-deep) !important;
-  background-image: none !important;
-  border-left: none !important;
-  border-right: 1px solid var(--swiss-rule) !important;
-  color: rgba(237, 245, 236, 0.85) !important;
-}
-
-/* Strictly 0% GPU inside sidebar in Theme Flat */
-html.theme-flat aside.manga-left-sidebar,
-html.theme-flat aside.manga-left-sidebar * {
-  transition: none !important;
-  animation: none !important;
-  will-change: auto !important;
-  box-shadow: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
-
-/* Strip ALL backgrounds & borders from sidebar dock, nav items & search */
-html.theme-flat aside.manga-left-sidebar .sidebar-nav-dock,
-html.theme-flat aside.manga-left-sidebar .sidebar-search-btn,
-html.theme-flat aside.manga-left-sidebar .sidebar-nav-item,
-html.theme-flat aside.manga-left-sidebar .sidebar-nav-dock a,
-html.theme-flat aside.manga-left-sidebar .sidebar-nav-dock button,
-html.theme-flat aside.manga-left-sidebar .manga-sidebar-cluster button {
-  background: transparent !important;
-  background-color: transparent !important;
-  background-image: none !important;
-  border: none !important;
-  border-color: transparent !important;
-  box-shadow: none !important;
-}
-
-/* Clean soft-white icons & labels directly on the deep rail */
-html.theme-flat aside.manga-left-sidebar .sidebar-search-btn,
-html.theme-flat aside.manga-left-sidebar .sidebar-search-btn *,
-html.theme-flat aside.manga-left-sidebar .sidebar-nav-dock a,
-html.theme-flat aside.manga-left-sidebar .sidebar-nav-dock a *,
-html.theme-flat aside.manga-left-sidebar .sidebar-nav-dock button,
-html.theme-flat aside.manga-left-sidebar .sidebar-nav-dock button * {
-  color: rgba(255, 255, 255, 0.72) !important;
-}
-
-/* Subtle crisp hover (color only, zero background box) */
-html.theme-flat aside.manga-left-sidebar .sidebar-search-btn:hover *,
-html.theme-flat aside.manga-left-sidebar .sidebar-nav-dock a:hover,
-html.theme-flat aside.manga-left-sidebar .sidebar-nav-dock a:hover *,
-html.theme-flat aside.manga-left-sidebar .sidebar-nav-dock button:hover,
-html.theme-flat aside.manga-left-sidebar .sidebar-nav-dock button:hover * {
-  background-color: transparent !important;
-  color: #ffffff !important;
-}
-
-/* ONLY the active nav item ([data-nav-active="true"]) gets bright theme accent + crisp underline bar */
-html.theme-flat aside.manga-left-sidebar [data-nav-active="true"] {
-  position: relative !important;
-  background: transparent !important;
-  background-color: transparent !important;
-  background-image: none !important;
-  border: none !important;
-  color: var(--swiss-accent-light) !important;
-}
-
-html.theme-flat aside.manga-left-sidebar [data-nav-active="true"] * {
-  color: var(--swiss-accent-light) !important;
-}
-
-html.theme-flat aside.manga-left-sidebar [data-nav-active="true"]::after {
-  content: "" !important;
-  position: absolute !important;
-  bottom: 0px !important;
-  left: 50% !important;
-  transform: translateX(-50%) !important;
-  width: 18px !important;
-  height: 2.5px !important;
-  background-color: var(--swiss-accent-light) !important;
-  border-radius: 1px !important;
-}
-
-/* Bottom utility cluster: distinct contrasting bright tonal block (pops cleanly against deep sidebar) */
-html.theme-flat aside.manga-left-sidebar .manga-sidebar-cluster {
-  background: var(--swiss-surface-alt) !important;
-  background-color: var(--swiss-surface-alt) !important;
-  background-image: none !important;
-  border: 1px solid var(--swiss-rule-strong) !important;
-  border-radius: 6px !important;
-}
-
-html.theme-flat.dark aside.manga-left-sidebar .manga-sidebar-cluster {
-  background-color: var(--swiss-surface-mid) !important;
-  border: 1px solid var(--swiss-rule-strong) !important;
-}
-
-html.theme-flat aside.manga-left-sidebar .manga-sidebar-cluster button,
-html.theme-flat aside.manga-left-sidebar .manga-sidebar-cluster button svg {
-  color: var(--swiss-ink) !important;
-}
-
-html.theme-flat aside.manga-left-sidebar .manga-sidebar-cluster button:hover,
-html.theme-flat aside.manga-left-sidebar .manga-sidebar-cluster button:hover svg {
-  background-color: transparent !important;
-  color: var(--swiss-ink) !important;
-}
-
-html.theme-flat aside.manga-left-sidebar .manga-sidebar-cluster .border-white {
-  border-color: var(--swiss-deep) !important;
-}
-
-html.theme-flat.dark aside.manga-left-sidebar .manga-sidebar-cluster .border-white {
-  border-color: var(--swiss-accent-light) !important;
-}
-
-html.theme-flat aside.manga-left-sidebar .manga-sidebar-cluster span.bg-amber-500 {
-  background-color: #f59e0b !important;
-  color: #ffffff !important;
-  border-color: var(--swiss-surface-alt) !important;
-}
-
-/* ==========================================================================
-   POS & PURCHASE — ZERO WHITE BOXES, 100% SYNCED TO DASHBOARD SWISS THEME
-   ========================================================================== */
-
-/* Masthead Toolbar (transparent canvas — no header background bar) */
-html.theme-flat #pos-root-container .pos-manga-toolbar,
-html.theme-flat #purchase-root-container .pos-manga-toolbar {
-  background-color: transparent !important;
-  background-image: none !important;
-  border-bottom: none !important;
-}
-
-html.theme-flat #pos-root-container .pos-manga-toolbar button:not([class*="text-white"]),
-html.theme-flat #purchase-root-container .pos-manga-toolbar button:not([class*="text-white"]) {
-  background-color: var(--swiss-surface-alt) !important;
-  border-color: var(--swiss-rule-strong) !important;
-  color: var(--swiss-ink);
-}
-
-html.theme-flat #pos-root-container .pos-partner-pop button,
-html.theme-flat #purchase-root-container .pos-partner-pop button {
-  background-color: transparent !important;
-  border-color: transparent !important;
-}
-
-html.theme-flat #pos-root-container .pos-manga-toolbar .pos-partner-pop,
-html.theme-flat #purchase-root-container .pos-manga-toolbar .pos-partner-pop {
-  background-color: var(--swiss-surface-alt) !important;
-  border-color: var(--swiss-rule-strong) !important;
-}
-
-html.theme-flat #pos-root-container .manga-page-brand h1,
-html.theme-flat #purchase-root-container .manga-page-brand h1 {
-  letter-spacing: -0.045em !important;
-  font-weight: 800 !important;
-  color: var(--swiss-ink);
-}
-
-/* Strip only solid/opaque white fills inside POS & Purchase (never hijack translucent bg-white/10, bg-white/20 overlays!) */
-html.theme-flat #pos-root-container .bg-white:not([role="switch"] span):not(thead *):not([data-bubble="total"] *),
-html.theme-flat #pos-root-container [class*="bg-white/9"]:not([role="switch"] span):not(thead *):not([data-bubble="total"] *),
-html.theme-flat #pos-root-container [class*="bg-white/8"]:not([role="switch"] span):not(thead *):not([data-bubble="total"] *),
-html.theme-flat #purchase-root-container .bg-white:not([role="switch"] span):not(thead *):not([data-bubble="total"] *),
-html.theme-flat #purchase-root-container [class*="bg-white/9"]:not([role="switch"] span):not(thead *):not([data-bubble="total"] *),
-html.theme-flat #purchase-root-container [class*="bg-white/8"]:not([role="switch"] span):not(thead *):not([data-bubble="total"] *) {
-  background-color: var(--swiss-table-bg) !important;
-}
-
-html.theme-flat #pos-root-container :is(.bg-slate-50, [class*="bg-slate-50/"], .bg-zinc-50, [class*="bg-zinc-50/"], .bg-gray-50, [class*="bg-gray-50/"], .bg-stone-50, [class*="bg-stone-50/"]),
-html.theme-flat #purchase-root-container :is(.bg-slate-50, [class*="bg-slate-50/"], .bg-zinc-50, [class*="bg-zinc-50/"], .bg-gray-50, [class*="bg-gray-50/"], .bg-stone-50, [class*="bg-stone-50/"]) {
-  background-color: var(--swiss-canvas) !important;
-}
-
-/* POS & Purchase Cart Frame (bright, fresh luminous paper tinted with active theme) */
-html.theme-flat #pos-root-container .pos-manga-cart-frame,
-html.theme-flat #purchase-root-container .pos-manga-cart-frame {
-  background-color: var(--swiss-table-bg) !important;
-  background-image: none !important;
-  border: 1px solid var(--swiss-rule-strong) !important;
-  border-radius: 6px !important;
-}
-
-/* POS Split Top Header & Working Row Card — crisp Swiss command dock */
-html.theme-flat #pos-root-container .pos-cart-header-frame thead.pos-cart-thead {
-  background-color: var(--swiss-table-bg) !important;
-  border-bottom: 1px solid var(--swiss-rule-strong) !important;
-}
-
-html.theme-flat #pos-root-container .pos-cart-header-frame thead.pos-cart-thead tr th:first-child {
-  border-top-left-radius: 5px !important;
-}
-
-html.theme-flat #pos-root-container .pos-cart-header-frame thead.pos-cart-thead tr th:last-child {
-  border-top-right-radius: 5px !important;
-}
-
-/* Restore visible GOM NHÓM toggle switch & item-count dot inside thead */
-html.theme-flat #pos-root-container .pos-cart-header-frame thead th .manga-switch-track {
-  background-color: var(--swiss-rule-strong) !important;
-  border-radius: 9999px !important;
-}
-
-html.theme-flat #pos-root-container .pos-cart-header-frame thead th .manga-switch-track.justify-end {
-  background-color: var(--swiss-deep) !important;
-}
-
-html.theme-flat.dark #pos-root-container .pos-cart-header-frame thead th .manga-switch-track.justify-end {
-  background-color: var(--swiss-accent-light) !important;
-}
-
-html.theme-flat #pos-root-container .pos-cart-header-frame thead th .manga-switch-track > div {
-  background-color: #ffffff !important;
-  border-radius: 9999px !important;
-}
-
-html.theme-flat.dark #pos-root-container .pos-cart-header-frame thead th .manga-switch-track.justify-end > div {
-  background-color: #080d09 !important;
-}
-
-html.theme-flat #pos-root-container .pos-cart-header-frame thead th span.w-1\.5.h-1\.5 {
-  background-color: var(--swiss-deep) !important;
-  border-radius: 9999px !important;
-}
-
-html.theme-flat.dark #pos-root-container .pos-cart-header-frame thead th span.w-1\.5.h-1\.5 {
-  background-color: var(--swiss-accent-light) !important;
-}
-
-/* Distinct highlighted Working Row so active input dock stands out clearly */
-html.theme-flat #pos-root-container .pos-cart-header-frame .pos-working-row,
-html.theme-flat #pos-root-container .pos-cart-header-frame .pos-working-row td {
-  background-color: color-mix(in srgb, var(--swiss-deep) 11%, var(--swiss-table-bg) 89%) !important;
-  border-bottom: none !important;
-}
-
-html.theme-flat.dark #pos-root-container .pos-cart-header-frame .pos-working-row,
-html.theme-flat.dark #pos-root-container .pos-cart-header-frame .pos-working-row td {
-  background-color: color-mix(in srgb, var(--primary-color, #4ade80) 14%, var(--swiss-table-bg) 86%) !important;
-}
-
-html.theme-flat #pos-root-container .pos-cart-header-frame .pos-working-row td:first-child {
-  box-shadow: inset 3px 0 0 0 var(--swiss-deep) !important;
-  border-bottom-left-radius: 5px !important;
-}
-
-html.theme-flat.dark #pos-root-container .pos-cart-header-frame .pos-working-row td:first-child {
-  box-shadow: inset 3px 0 0 0 var(--swiss-accent-light) !important;
-}
-
-html.theme-flat #pos-root-container .pos-cart-header-frame .pos-working-row td:last-child {
-  border-bottom-right-radius: 5px !important;
-}
-
-html.theme-flat #pos-root-container .pos-cart-header-frame .pos-working-row input:not([type="checkbox"]) {
-  background-color: var(--swiss-table-bg) !important;
-  border-color: var(--swiss-rule-strong) !important;
-}
-
-html.theme-flat #pos-root-container .pos-cart-header-frame .pos-working-row input:not([type="checkbox"]):focus {
-  background-color: #ffffff !important;
-  border-color: var(--swiss-deep) !important;
-}
-
-html.theme-flat.dark #pos-root-container .pos-cart-header-frame .pos-working-row input:not([type="checkbox"]):focus {
-  background-color: var(--swiss-canvas) !important;
-  border-color: var(--swiss-accent-light) !important;
-}
-
-html.theme-flat #pos-root-container .pos-manga-cart-frame tbody,
-html.theme-flat #purchase-root-container .pos-manga-cart-frame tbody {
-  background-color: transparent !important;
-}
-
-/* Inputs & selects inside POS & Purchase: recessed tonal paper (no pure white) */
-html.theme-flat #pos-root-container input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([class*="bg-transparent"]),
-html.theme-flat #pos-root-container select:not([class*="bg-transparent"]),
-html.theme-flat #pos-root-container textarea:not([class*="bg-transparent"]),
-html.theme-flat #purchase-root-container input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([class*="bg-transparent"]),
-html.theme-flat #purchase-root-container select:not([class*="bg-transparent"]),
-html.theme-flat #purchase-root-container textarea:not([class*="bg-transparent"]) {
-  background-color: var(--swiss-canvas) !important;
-  border: 1px solid var(--swiss-rule-strong) !important;
-  color: var(--swiss-ink);
-}
-
-/* Keep outer bubble group wrappers 100% transparent with zero border */
-html.theme-flat #pos-root-container #partner-bubble,
-html.theme-flat #pos-root-container [data-bubble="total-container"],
-html.theme-flat #purchase-root-container #partner-bubble,
-html.theme-flat #purchase-root-container [data-bubble="total-container"] {
-  background-color: transparent !important;
-  background-image: none !important;
-  border: none !important;
-}
-
-/* Crisp Swiss Editorial individual cards inside bubbles (tonal surface, zero white) */
-html.theme-flat #pos-root-container #partner-bubble [data-bubble],
-html.theme-flat #pos-root-container [data-bubble="total-container"] [data-bubble]:not([data-bubble="total"]),
-html.theme-flat #purchase-root-container #partner-bubble [data-bubble],
-html.theme-flat #purchase-root-container [data-bubble="total-container"] [data-bubble]:not([data-bubble="total"]) {
-  background-color: var(--swiss-surface-alt) !important;
-  background-image: none !important;
-  border: 1px solid var(--swiss-rule-strong) !important;
-  border-radius: 6px !important;
-}
-
-/* Full Solid Theme-Synced Total Payment Card (exact match to Dashboard Hero Block 01) */
-html.theme-flat #pos-root-container #total-amount-bubble[data-bubble="total"],
-html.theme-flat #purchase-root-container #total-amount-bubble[data-bubble="total"],
-html.theme-flat #pos-root-container [data-bubble="total-container"] [data-bubble="total"],
-html.theme-flat #purchase-root-container [data-bubble="total-container"] [data-bubble="total"] {
-  background-color: var(--swiss-deep) !important;
-  background-image: none !important;
-  border: 1px solid var(--swiss-deep) !important;
-  border-radius: 6px !important;
-  color: #ffffff !important;
-}
-
-html.theme-flat.dark #pos-root-container #total-amount-bubble[data-bubble="total"],
-html.theme-flat.dark #purchase-root-container #total-amount-bubble[data-bubble="total"],
-html.theme-flat.dark #pos-root-container [data-bubble="total-container"] [data-bubble="total"],
-html.theme-flat.dark #purchase-root-container [data-bubble="total-container"] [data-bubble="total"] {
-  background-color: var(--swiss-deep) !important;
-  border: 1px solid var(--swiss-rule-strong) !important;
-  color: #ffffff !important;
-}
-
-html.theme-flat #pos-root-container [data-bubble="total-container"] [data-bubble="total"] *,
-html.theme-flat #purchase-root-container [data-bubble="total-container"] [data-bubble="total"] * {
-  color: #ffffff !important;
-}
-
-/* Hide decorative background watermark SVGs inside Total card (prevents opaque white Wallet blob on Purchase) */
-html.theme-flat #pos-root-container [data-bubble="total-container"] [data-bubble="total"] svg.pointer-events-none,
-html.theme-flat #purchase-root-container [data-bubble="total-container"] [data-bubble="total"] svg.pointer-events-none {
-  display: none !important;
-}
-
-html.theme-flat #pos-root-container [data-bubble="total-container"] [data-bubble="total"] span.rounded-full,
-html.theme-flat #purchase-root-container [data-bubble="total-container"] [data-bubble="total"] span.rounded-full {
-  background-color: var(--swiss-accent-light) !important;
-}
-
-/* ==========================================================================
-   GLOBAL ZERO-FLASHY-HOVER MODE IN THEME FLAT (ALL PAGES: POS, PURCHASE, MODALS, DASHBOARD)
-   Plain normal hover (cursor only): zero bg/border/color flips, zero scale/lift/glow.
-   ========================================================================== */
-html.theme-flat *:not(#print-template):not(#print-template *):hover {
-  box-shadow: none !important;
-  text-shadow: none !important;
-  filter: none !important;
-}
-
-html.theme-flat button:not([class*="translate-x-1/2"]):not([class*="translate-y-1/2"]):not([role="switch"]):not(#print-template *),
-html.theme-flat a:not([class*="translate-x-1/2"]):not([class*="translate-y-1/2"]):not(#print-template *),
-html.theme-flat [role="button"]:not([class*="translate-x-1/2"]):not([class*="translate-y-1/2"]):not(#print-template *),
-html.theme-flat [data-bubble] {
-  transform: none !important;
-  scale: 1 !important;
-  translate: none !important;
-}
-
-html.theme-flat #pos-root-container .pos-manga-toolbar button:not([class*="text-white"]):hover,
-html.theme-flat #purchase-root-container .pos-manga-toolbar button:not([class*="text-white"]):hover {
-  background-color: var(--swiss-surface-alt) !important;
-  border-color: var(--swiss-rule-strong) !important;
-  color: var(--swiss-ink) !important;
-}
-
-html.theme-flat #pos-root-container .pos-partner-pop button:hover,
-html.theme-flat #purchase-root-container .pos-partner-pop button:hover {
-  background-color: transparent !important;
-  border-color: transparent !important;
-}
-
-html.theme-flat .pos-manga-cart-frame tbody tr:hover,
-html.theme-flat .pos-manga-cart-frame tbody tr:hover td {
-  background-color: transparent !important;
-}
-
-html.theme-flat .pos-manga-cart-frame button:not([class*="text-white"]):hover,
-html.theme-flat .pos-manga-cart-frame [class*="hover:bg-"]:not([class*="text-white"]):hover {
-  background-color: transparent !important;
-  color: inherit !important;
-}
-
-html.theme-flat [data-bubble]:not([data-bubble="total"]):hover {
-  background-color: var(--swiss-surface-alt) !important;
-  border-color: var(--swiss-rule-strong) !important;
-}
-
-html.theme-flat #total-amount-bubble[data-bubble="total"]:hover,
-html.theme-flat [data-bubble="total-container"] [data-bubble="total"]:hover {
-  background-color: var(--swiss-deep) !important;
-  border-color: var(--swiss-deep) !important;
-}
-
-html.theme-flat [class*="hover:border-"]:not(#print-template *):not(.pos-search-row.is-active):hover,
-html.theme-flat .group:hover [class*="group-hover:border-"]:not(#print-template *) {
-  border-color: var(--swiss-rule-strong) !important;
-}
-
-html.theme-flat [class*="hover:ring-"]:not(#print-template *):hover {
-  box-shadow: none !important;
-  outline: none !important;
-}
-
-/* Floating search dropdowns & popovers (Product / Partner search) — 100% Dashboard Swiss theme, zero white */
-html.theme-flat .manga-dropdown,
-html.theme-flat .dropdown-premium,
-html.theme-flat .dropdown-frosted-glass,
-html.theme-flat .pos-search-dropdown {
-  background-color: var(--swiss-canvas) !important;
-  background-image: none !important;
-  border: 1px solid var(--swiss-rule-strong) !important;
-  border-radius: 6px !important;
-}
-
-/* Remove left accent stripe inside search rows — highlight entire solid surface instead */
-html.theme-flat .pos-search-row .pos-search-accent {
-  display: none !important;
-}
-
-html.theme-flat .pos-search-row {
-  border-radius: 4px !important;
-}
-
-html.theme-flat .pos-search-row.is-active {
-  background: var(--swiss-deep) !important;
-  background-image: none !important;
-  border-color: var(--swiss-deep) !important;
-  box-shadow: none !important;
-}
-
-html.theme-flat .pos-search-row.is-active .pos-search-title,
-html.theme-flat .pos-search-row.is-active .pos-search-price {
-  color: #ffffff !important;
-}
-
-html.theme-flat .pos-search-row.is-active .pos-search-sub,
-html.theme-flat .pos-search-row.is-active .pos-search-cost {
-  color: rgba(255, 255, 255, 0.78) !important;
-}
-
-html.theme-flat .pos-search-row.is-active .pos-search-stock,
-html.theme-flat .pos-search-row.is-active .pos-search-code,
-html.theme-flat .pos-search-row.is-active .pos-search-unit,
-html.theme-flat .pos-search-row.is-active .pos-search-badge {
-  background-color: rgba(255, 255, 255, 0.16) !important;
-  border-color: rgba(255, 255, 255, 0.28) !important;
-  color: #ffffff !important;
-}
-
-html.theme-flat .pos-search-row:not(.is-active) .pos-search-title,
-html.theme-flat .pos-search-row:not(.is-active) .pos-search-price {
-  color: var(--swiss-ink) !important;
-}
-
-html.theme-flat .pos-search-row:not(.is-active) .pos-search-code,
-html.theme-flat .pos-search-row:not(.is-active) .pos-search-unit {
-  background-color: var(--swiss-surface-alt) !important;
-  border: 1px solid var(--swiss-rule) !important;
-  color: var(--swiss-muted) !important;
-}
-
-html.theme-flat .pos-search-quick-add,
-html.theme-flat .pos-search-quick-add:hover {
-  background-color: var(--swiss-surface-alt) !important;
-  background-image: none !important;
-  border: 1px solid var(--swiss-rule-strong) !important;
-  border-radius: 4px !important;
-}
-
-html.theme-flat .pos-search-footer {
-  background-color: var(--swiss-surface-alt) !important;
-  border-top: 1px solid var(--swiss-rule-strong) !important;
-  color: var(--swiss-muted) !important;
-}
-
-html.theme-flat .pos-search-footer span,
-html.theme-flat .pos-search-footer button {
-  color: var(--swiss-muted) !important;
-}
-
-html.theme-flat .pos-search-kbd {
-  background-color: var(--swiss-surface-mid) !important;
-  color: var(--swiss-ink) !important;
-  border-radius: 3px !important;
-}

@@ -17,21 +17,15 @@ const hexToRgba = (hex, alpha) => {
 };
 
 export function getFlatTheme() {
-  if (typeof window === "undefined") return false;
-  try {
-    return localStorage.getItem(FLAT_THEME_KEY) === "true";
-  } catch {
-    return false;
-  }
+  return false;
 }
 
 export function getGlassTheme() {
   if (typeof window === "undefined") return false;
   try {
-    if (localStorage.getItem(FLAT_THEME_KEY) === "true") return false;
     if (!MANGA_THEME_HIDDEN && localStorage.getItem(MANGA_THEME_KEY) === "true") return false;
     const saved = localStorage.getItem(GLASS_THEME_KEY);
-    // Default to Glass theme if user hasn't explicitly chosen Blur, Manga or Flat
+    // Default to Glass theme if user hasn't explicitly chosen Blur or Manga
     return saved === null ? true : saved === "true";
   } catch {
     return false;
@@ -65,36 +59,19 @@ export function applyGlassThemeClass(enabled) {
   }
 }
 
-export function applyFlatThemeClass(enabled) {
+export function applyFlatThemeClass() {
   if (typeof document === "undefined") return;
-  if (enabled) {
-    document.documentElement.classList.add("theme-flat");
-    document.documentElement.classList.remove("theme-glass");
-    syncGlassThemeCss(false);
-    document.documentElement.style.setProperty("--glass-blur", "0px");
-    document.documentElement.style.setProperty("--bg-transparent-blur", "0px");
-  } else {
-    document.documentElement.classList.remove("theme-flat");
-    syncGlassCssVars();
-  }
+  document.documentElement.classList.remove("theme-flat");
+  syncGlassCssVars();
 }
 
-export function setFlatTheme(enabled) {
-  const val = Boolean(enabled);
+export function setFlatTheme() {
   try {
-    localStorage.setItem(FLAT_THEME_KEY, val ? "true" : "false");
-    if (val) {
-      localStorage.setItem(GLASS_THEME_KEY, "false");
-    }
+    localStorage.removeItem(FLAT_THEME_KEY);
   } catch {
     // ignore
   }
-  applyFlatThemeClass(val);
-  if (typeof window !== "undefined") {
-    window.dispatchEvent(new CustomEvent("flat_theme_changed", { detail: { enabled: val } }));
-    window.dispatchEvent(new CustomEvent("glass_theme_changed", { detail: { enabled: getGlassTheme() } }));
-    window.dispatchEvent(new Event("lyang-card-glass-changed"));
-  }
+  applyFlatThemeClass();
 }
 
 export function setGlassTheme(enabled) {
@@ -181,16 +158,16 @@ export function runThemeTransition(applyFn) {
   }
 }
 
-// Auto-apply saved Glass theme class on module import (and clean up removed Luxury/Studio themes)
+// Auto-apply saved Glass theme class on module import (and clean up removed Luxury/Studio/Flat themes)
 if (typeof window !== "undefined") {
   try {
     localStorage.removeItem("lyang_luxury_theme");
     localStorage.removeItem("lyang_studio_theme");
-    document.documentElement.classList.remove("theme-luxury", "theme-studio");
+    localStorage.removeItem("lyang_flat_theme");
+    document.documentElement.classList.remove("theme-luxury", "theme-studio", "theme-flat");
   } catch {
     // ignore
   }
-  applyFlatThemeClass(getFlatTheme());
   applyGlassThemeClass(getGlassTheme());
   window.addEventListener("lyang-card-glass-changed", syncGlassCssVars);
 }

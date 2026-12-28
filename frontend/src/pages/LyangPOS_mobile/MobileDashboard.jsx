@@ -482,7 +482,7 @@ export default function MobileDashboard() {
           </div>
 
           {loading && chartData.length === 0 ? (
-            <div className="h-20 flex items-center justify-center text-xs font-bold text-slate-400 animate-pulse">
+            <div className="h-20 flex items-center justify-center text-xs font-bold text-slate-400 ">
               Đang tải biểu đồ...
             </div>
           ) : chartData.length === 0 ? (
@@ -565,7 +565,7 @@ export default function MobileDashboard() {
 
         <div className="space-y-2">
           {loading && recentOrders.length === 0 ? (
-            <div className="text-center py-4 text-xs font-bold text-slate-400 animate-pulse">
+            <div className="text-center py-4 text-xs font-bold text-slate-400 ">
               Đang tải đơn gần đây...
             </div>
           ) : recentOrders.length === 0 ? (

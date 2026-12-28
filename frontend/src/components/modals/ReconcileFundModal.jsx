@@ -206,7 +206,7 @@ export default function ReconcileFundModal({ isOpen, onClose, currentBookBalance
                             <button
                                 type="submit"
                                 disabled={submitting}
-                                className="px-6 py-2.5 bg-gradient-to-r from-[#2d5016] to-[#4a7c59] hover:from-[#203c0e] hover:to-[#3d664a] text-white rounded-xl text-xs font-black uppercase tracking-wider shadow-md hover:shadow-lg transition-all active:scale-95 flex items-center gap-2 border border-white/10"
+                                className="px-6 py-2.5 bg-gradient-to-r from-[#2d5016] to-[#4a7c59] text-white rounded-xl text-xs font-black uppercase tracking-wider shadow-md transition-all active:scale-95 flex items-center gap-2 border border-white/10"
                             >
                                 {submitting ? (
                                     <>

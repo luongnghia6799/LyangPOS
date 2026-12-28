@@ -402,7 +402,7 @@ export default function BadgeCustomizerTab({ config, onChangeConfig }) {
                                 key={p.id}
                                 type="button"
                                 onClick={() => handleApplyPreset(p)}
-                                className="p-3 rounded-2xl border-2 text-left transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer flex flex-col justify-between gap-2 bg-white dark:bg-[#151c14] border-black/10 dark:border-white/10 hover:border-emerald-500 shadow-xs"
+                                className="p-3 rounded-2xl border-2 text-left transition-all active:scale-[0.98] cursor-pointer flex flex-col justify-between gap-2 bg-white dark:bg-[#151c14] border-black/10 dark:border-white/10 hover:border-emerald-500 shadow-xs"
                             >
                                 <div>
                                     <div className="font-black text-xs text-slate-800 dark:text-emerald-300 flex items-center justify-between">
@@ -613,7 +613,7 @@ export default function BadgeCustomizerTab({ config, onChangeConfig }) {
                                 type="button"
                                 onClick={() => onChangeConfig({ ...currentConfig, [fieldNames.border]: col })}
                                 className={cn(
-                                    "w-7 h-7 rounded-lg border-2 transition-transform hover:scale-110 cursor-pointer shadow-xs",
+                                    "w-7 h-7 rounded-lg border-2 transition-transform cursor-pointer shadow-xs",
                                     currentBorder === col ? "border-emerald-500 scale-110 ring-2 ring-emerald-500/30" : "border-black/10"
                                 )}
                                 style={{ backgroundColor: col }}
@@ -683,7 +683,7 @@ export default function BadgeCustomizerTab({ config, onChangeConfig }) {
                                     type="button"
                                     onClick={() => onChangeConfig({ ...currentConfig, [fieldNames.bg]: item.val })}
                                     className={cn(
-                                        "px-2.5 py-1.5 rounded-xl text-[10px] font-black text-white text-left transition-all border border-white/20 shadow-xs hover:scale-105 cursor-pointer truncate",
+                                        "px-2.5 py-1.5 rounded-xl text-[10px] font-black text-white text-left transition-all border border-white/20 shadow-xs cursor-pointer truncate",
                                         currentBg === item.val && "ring-2 ring-emerald-400"
                                     )}
                                     style={{ background: item.val }}
@@ -702,7 +702,7 @@ export default function BadgeCustomizerTab({ config, onChangeConfig }) {
                             type="button"
                             onClick={() => onChangeConfig({ ...currentConfig, [fieldNames.bg]: col })}
                             className={cn(
-                                "w-7 h-7 rounded-lg border-2 transition-transform hover:scale-110 cursor-pointer shadow-xs",
+                                "w-7 h-7 rounded-lg border-2 transition-transform cursor-pointer shadow-xs",
                                 currentBg === col ? "border-emerald-500 scale-110 ring-2 ring-emerald-500/30" : "border-black/10"
                             )}
                             style={{ backgroundColor: col }}
@@ -760,7 +760,7 @@ export default function BadgeCustomizerTab({ config, onChangeConfig }) {
                             type="button"
                             onClick={() => onChangeConfig({ ...currentConfig, [fieldNames.text]: col })}
                             className={cn(
-                                "w-7 h-7 rounded-lg border-2 transition-transform hover:scale-110 cursor-pointer shadow-xs",
+                                "w-7 h-7 rounded-lg border-2 transition-transform cursor-pointer shadow-xs",
                                 currentText === col ? "border-emerald-500 scale-110 ring-2 ring-emerald-500/30" : "border-black/10"
                             )}
                             style={{ backgroundColor: col }}

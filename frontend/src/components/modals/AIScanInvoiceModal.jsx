@@ -220,7 +220,7 @@ const AIScanInvoiceModal = React.memo(function AIScanInvoiceModal({
                             className="relative aspect-square rounded-2xl overflow-hidden border border-black/[0.08] dark:border-white/12 group/thumb cursor-zoom-in"
                             title="Nhấn để phóng to xem trước"
                           >
-                            <img src={src} alt={`Preview ${idx + 1}`} className="w-full h-full object-cover transition-transform duration-200 group-hover/thumb:scale-105" />
+                            <img src={src} alt={`Preview ${idx + 1}`} className="w-full h-full object-cover transition-transform duration-200 " />
                             <div className="absolute inset-0 bg-black/0 group-hover/thumb:bg-black/20 transition-colors pointer-events-none flex items-center justify-center">
                               <span className="w-7 h-7 rounded-full bg-black/55 text-white flex items-center justify-center opacity-0 group-hover/thumb:opacity-100 transition-opacity">
                                 <ZoomIn size={13} />
@@ -275,7 +275,7 @@ const AIScanInvoiceModal = React.memo(function AIScanInvoiceModal({
                       htmlFor="pos-scan-image-upload"
                       className="flex flex-col items-center justify-center cursor-pointer space-y-3.5 w-full py-6"
                     >
-                      <div className="w-16 h-16 rounded-2xl bg-primary/10 text-primary flex items-center justify-center group-hover:scale-105 group-hover:bg-primary/15 transition-all">
+                      <div className="w-16 h-16 rounded-2xl bg-primary/10 text-primary flex items-center justify-center group-hover:bg-primary/15 transition-all">
                         <Camera size={30} strokeWidth={2.2} />
                       </div>
                       <div className="text-center space-y-1">

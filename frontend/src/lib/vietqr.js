@@ -170,6 +170,41 @@ export function sanitizeVietQrNote(note, maxLen = 50) {
         .slice(0, maxLen);
 }
 
+const RETAIL_PARTNER_KEYS = new Set([
+    '',
+    'khach le',
+    'khach ban le',
+    'khach vang lai',
+    'khach may tram',
+    'ncc vang lai',
+]);
+
+/**
+ * Build default VietQR transfer note:
+ * - Named partner: "<TEN DOI TAC> TT HD <orderId>" (ASCII-safe, max 50 chars)
+ * - Retail customer (Khách lẻ): "" (empty so bank apps auto-fill sender's name)
+ */
+export function buildDefaultVietQrNote({ partner = null, partnerName = '', orderId = null } = {}) {
+    const rawName = String(partner?.name || partnerName || '').trim();
+    const normalizedKey = stripVietnameseDiacritics(rawName)
+        .toLowerCase()
+        .replace(/\s+/g, ' ')
+        .trim();
+
+    if (RETAIL_PARTNER_KEYS.has(normalizedKey)) {
+        return '';
+    }
+
+    const cleanOrderId = orderId && String(orderId).trim().toUpperCase() !== 'TAM'
+        ? String(orderId).trim()
+        : '';
+    const suffix = cleanOrderId ? `TT HD ${cleanOrderId}` : 'TT HOA DON';
+    const maxNameLen = Math.max(8, 50 - suffix.length - 1);
+    const cleanName = sanitizeVietQrNote(rawName, maxNameLen).toUpperCase();
+    if (!cleanName) return '';
+    return sanitizeVietQrNote(`${cleanName} ${suffix}`, 50);
+}
+
 /**
  * Build an offline, 100% EMVCo / NAPAS 247 compliant VietQR payload string.
  * Returns null if bank BIN or account number cannot be resolved.

@@ -542,7 +542,7 @@ export default function PartnerHistoryModal({ isOpen, partner, onClose }) {
                                                             initial={{ opacity: 0, y: 5 }}
                                                             animate={{ opacity: 1, y: 0 }}
                                                             transition={{ delay: idx * 0.02 }}
-                                                            className="bg-transparent hover:shadow-lg hover:z-20 relative group transition-all group rounded-2xl cursor-default"
+                                                            className="bg-transparent hover:z-20 relative group transition-all group rounded-2xl cursor-default"
                                                         >
                                                             <td className="p-4 font-black text-gray-400 rounded-l-2xl group-hover:text-emerald-500 transition-colors">
                                                                 #{o.display_id || o.id}

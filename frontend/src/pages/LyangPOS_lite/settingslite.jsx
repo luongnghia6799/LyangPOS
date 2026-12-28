@@ -72,7 +72,6 @@ export default function SettingsLite() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {themes.map(t => (
               <m.button
-                whileHover={{ scale: 1.02, y: -2 }}
                 whileTap={{ scale: 0.98 }}
                 key={t.id}
                 onClick={() => handleSaveTheme(t.id)}

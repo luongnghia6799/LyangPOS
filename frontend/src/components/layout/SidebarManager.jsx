@@ -196,7 +196,7 @@ export default function SidebarManager({ onToast, onUpdateSetting }) {
                         >
                             <Palette
                                 size={19}
-                                className={sidebarStyle.enabled ? 'text-white drop-shadow-xs' : 'text-primary dark:text-emerald-400'}
+                                className={sidebarStyle.enabled ? 'text-white ' : 'text-primary dark:text-emerald-400'}
                             />
                         </div>
                         <div>
@@ -270,7 +270,7 @@ export default function SidebarManager({ onToast, onUpdateSetting }) {
                                             color: sidebarStyle.isLightText ? '#ffffff' : '#0f172a'
                                         }}
                                     >
-                                        <span className="text-[11px] font-black uppercase tracking-wider drop-shadow-xs flex items-center gap-1.5">
+                                        <span className="text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5">
                                             <Sparkles size={13} /> LyangPOS Menu
                                         </span>
                                     </div>
@@ -340,7 +340,7 @@ export default function SidebarManager({ onToast, onUpdateSetting }) {
                                                 }}
                                             >
                                                 <div className="flex items-center justify-between w-full">
-                                                    <span className="text-[11px] font-black uppercase tracking-wider drop-shadow-xs line-clamp-1">
+                                                    <span className="text-[11px] font-black uppercase tracking-wider line-clamp-1">
                                                         {preset.label}
                                                     </span>
                                                     {isSelected && (

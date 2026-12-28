@@ -658,7 +658,7 @@ export default function ReminderModal({ isOpen, onClose, initialData = null }) {
             <div className="space-y-2.5">
               {filteredReminders.length === 0 ? (
                 <div className="text-center py-10 text-slate-400 space-y-2">
-                  <Bell size={36} className="mx-auto opacity-30 animate-pulse" />
+                  <Bell size={36} className="mx-auto opacity-30 " />
                   <p className="text-xs font-bold uppercase tracking-wider">
                     {filterTab === 'pending'
                       ? 'Không có nhắc nhở nào đang chờ!'
@@ -738,7 +738,7 @@ export default function ReminderModal({ isOpen, onClose, initialData = null }) {
 
                           {/* Overdue Badge */}
                           {isOverdue && (
-                            <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.2 rounded bg-rose-500 text-white animate-pulse">
+                            <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.2 rounded bg-rose-500 text-white ">
                               Quá Hạn
                             </span>
                           )}

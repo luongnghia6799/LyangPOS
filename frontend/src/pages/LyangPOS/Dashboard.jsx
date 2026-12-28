@@ -85,7 +85,6 @@ import AnimatedNumber from '../../components/widgets/AnimatedNumber';
 import { getMangaTheme, setMangaTheme, sakugaVfx, MANGA_THEME_HIDDEN } from '../../lib/sakugaVfx';
 import { getGlassTheme, setGlassTheme, useGlassTheme, getFlatTheme, setFlatTheme, useFlatTheme, syncGlassCssVars, runThemeTransition } from '../../utils/cardGlassStyle';
 import { applyCartThemeToDom } from '../../components/modals/CartColorCustomizerModal';
-import SwissRadialDashboard from '../../components/dashboard/SwissRadialDashboard';
 
 
 ChartJS.register(
@@ -337,32 +336,15 @@ const MangaThemeToggleButton = memo(() => {
                 type="button"
                 onClick={(e) => selectTheme('glass', e)}
                 title="Theme Glass (Kính mờ & Gradient Botanical)"
-                style={isFlat ? { borderRadius: '2px' } : undefined}
                 className={cn(
-                    'flex items-center justify-center cursor-pointer transition-all duration-150',
-                    isFlat ? 'w-[26px] h-full' : 'w-7 h-7 rounded-full',
+                    'w-7 h-7 rounded-full flex items-center justify-center cursor-pointer transition-all duration-150',
                     isGlass
-                        ? 'bg-gradient-to-br from-[#2d5016] via-[#3c6c1e] to-[#1a350c] text-white shadow-xs'
-                        : isFlat
-                            ? 'text-[var(--swiss-muted)] hover:text-[var(--swiss-ink)]'
-                            : 'text-slate-500 dark:text-slate-400 hover:text-primary dark:hover:text-emerald-300'
+                        ? 'bg-primary text-white shadow-xs'
+                        : 'text-slate-500 dark:text-slate-400 hover:text-primary dark:hover:text-emerald-300'
                 )}
+                style={isGlass ? { backgroundImage: 'var(--button-gradient)' } : undefined}
             >
                 <Droplets size={13} strokeWidth={2.5} />
-            </button>
-            <button
-                type="button"
-                onClick={(e) => selectTheme(isFlat ? 'blur' : 'flat', e)}
-                title="Theme Flat (Swiss Editorial — phẳng, nhẹ mượt GPU)"
-                style={isFlat ? { borderRadius: '2px' } : undefined}
-                className={cn(
-                    'flex items-center justify-center cursor-pointer transition-all duration-150',
-                    isFlat
-                        ? 'w-[26px] h-full bg-[var(--swiss-deep)] text-white'
-                        : 'w-7 h-7 rounded-full text-slate-500 dark:text-slate-400 hover:text-primary dark:hover:text-white'
-                )}
-            >
-                <Layers size={13} strokeWidth={2.5} />
             </button>
 
             {showMenu && typeof document !== 'undefined' && createPortal(
@@ -391,7 +373,7 @@ const MangaThemeToggleButton = memo(() => {
                                     type="button"
                                     onClick={() => updateColor(c)}
                                     className={cn(
-                                        'w-5 h-5 rounded-full border transition-transform hover:scale-110 cursor-pointer',
+                                        'w-5 h-5 rounded-full border transition-transform cursor-pointer',
                                         borderColor === c ? 'ring-2 ring-amber-400 scale-110 border-zinc-900' : 'border-zinc-400'
                                     )}
                                     style={{ backgroundColor: c }}
@@ -486,14 +468,17 @@ const getAvatarSrc = (url) => {
 };
 
 const ClockWidget = memo(() => {
-    const [currentTime, setCurrentTime] = useState(new Date());
+    const [currentTime, setCurrentTime] = useState(() => new Date());
     useEffect(() => {
-        const timer = setInterval(() => setCurrentTime(new Date()), 1000);
+        const timer = setInterval(() => {
+            const now = new Date();
+            setCurrentTime((prev) => (prev.getMinutes() === now.getMinutes() && prev.getHours() === now.getHours() ? prev : now));
+        }, 15000);
         return () => clearInterval(timer);
     }, []);
     return (
         <div className="relative p-5 flex flex-col justify-center overflow-hidden group hover:bg-primary/[0.03] dark:hover:bg-white/[0.02] transition-colors">
-            <div className="absolute -right-3 -bottom-3 text-primary/[0.08] pointer-events-none group-hover:scale-110 group-hover:rotate-12 transition-transform duration-500">
+            <div className="absolute -right-3 -bottom-3 text-primary/[0.08] pointer-events-none transition-transform duration-500">
                 <Clock size={90} strokeWidth={1.8} />
             </div>
             <div className="relative z-10 flex flex-col">
@@ -1463,7 +1448,7 @@ export default function Dashboard() {
                                             onClick={() => fileInputRef.current?.click()}
                                             className="border-2 border-dashed border-primary/30 hover:border-primary hover:bg-primary/[0.04] transition-all rounded-2xl p-6 flex flex-col items-center justify-center gap-2.5 text-center cursor-pointer group"
                                         >
-                                            <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center group-hover:scale-110 transition-transform">
+                                            <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center transition-transform">
                                                 <Upload size={22} />
                                             </div>
                                             <div>
@@ -1503,48 +1488,6 @@ export default function Dashboard() {
                     return null;
                 })()}
 
-                {isFlatTheme ? (
-                    <SwissRadialDashboard
-                        stats={stats}
-                        shopInfo={shopInfo}
-                        avatarSrc={getAvatarSrc(avatarUrl)}
-                        greetingTitle={customGreetingTitle || greeting.text}
-                        greetingSubtitle={customGreetingSubtitle || greeting.desc}
-                        weather={weather}
-                        isAdmin={isAdmin}
-                        hideStats={hideStats}
-                        onToggleHideStats={() =>
-                            setHideStats((prev) => {
-                                const next = !prev;
-                                localStorage.setItem('hide_dashboard_stats', String(next));
-                                return next;
-                            })
-                        }
-                        timeRange={
-                            filters.month === 'all'
-                                ? 'year'
-                                : filters.day === 'all'
-                                    ? 'month'
-                                    : 'today'
-                        }
-                        onChangeTimeRange={(range) => {
-                            const now = new Date();
-                            const y = now.getFullYear().toString();
-                            const m = (now.getMonth() + 1).toString().padStart(2, '0');
-                            const d = now.getDate().toString().padStart(2, '0');
-                            if (range === 'year') setFilters({ year: y, month: 'all', day: 'all' });
-                            else if (range === 'month') setFilters({ year: y, month: m, day: 'all' });
-                            else setFilters({ year: y, month: m, day: d });
-                        }}
-                        onOpenAvatarModal={() => setShowAvatarModal(true)}
-                        onOpenGreetingModal={() => {
-                            setTempGreetingTitle(customGreetingTitle || greeting.text);
-                            setTempGreetingSubtitle(customGreetingSubtitle || greeting.desc);
-                            setShowGreetingModal(true);
-                        }}
-                        themeSwitcherNode={<MangaThemeToggleButton />}
-                    />
-                ) : (
                 <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-4 lg:gap-6 pb-12 w-full">
                     {/* 1. Header Hero - Span 7 (60% on desktop) */}
                     <m.div
@@ -1555,13 +1498,12 @@ export default function Dashboard() {
                             {/* Large Gallery-Framed Hero Avatar */}
                             <div className="relative group shrink-0 flex items-center justify-center">
                                 <m.div
-                                    whileHover={{ scale: 1.03 }}
                                     whileTap={{ scale: 0.97 }}
                                     onClick={() => setShowAvatarModal(true)}
                                     className={cn(
                                         "w-44 h-44 sm:w-48 sm:h-48 lg:w-[208px] lg:h-[208px] aspect-square shrink-0 rounded-[2rem] cursor-pointer overflow-hidden relative flex items-center justify-center transition-all duration-300",
                                         getAvatarSrc(avatarUrl)
-                                            ? "bg-[#2d5016]/5 dark:bg-white/5 border-2 border-white/80 dark:border-white/15 ring-1 ring-[#8b6f47]/20 dark:ring-white/10 shadow-[0_14px_34px_-12px_rgba(45,80,22,0.24)] dark:shadow-[0_16px_36px_-12px_rgba(0,0,0,0.55)] hover:shadow-[0_18px_40px_-10px_rgba(45,80,22,0.32)]"
+                                            ? "bg-[#2d5016]/5 dark:bg-white/5 border-2 border-white/80 dark:border-white/15 ring-1 ring-[#8b6f47]/20 dark:ring-white/10 shadow-[0_14px_34px_-12px_rgba(45,80,22,0.24)] dark:shadow-[0_16px_36px_-12px_rgba(0,0,0,0.55)] "
                                             : "dashboard-default-logo bg-transparent border-0 shadow-none"
                                     )}
                                 >
@@ -1569,7 +1511,7 @@ export default function Dashboard() {
                                         <img
                                             src={getAvatarSrc(avatarUrl)}
                                             alt="Avatar"
-                                            className="w-full h-full aspect-square object-cover transition-transform duration-500 group-hover:scale-105"
+                                            className="w-full h-full aspect-square object-cover transition-transform duration-500 "
                                             onError={(e) => {
                                                 e.currentTarget.onerror = null;
                                                 e.currentTarget.src = "/logo.png";
@@ -1577,7 +1519,7 @@ export default function Dashboard() {
                                         />
                                     ) : (
                                         <div className="w-full h-full aspect-square flex items-center justify-center p-1">
-                                            <img src="/logo.png" alt="Logo LyangPOS" className="w-full h-full aspect-square object-contain drop-shadow-sm" />
+                                            <img src="/logo.png" alt="Logo LyangPOS" className="w-full h-full aspect-square object-contain " />
                                         </div>
                                     )}
 
@@ -1588,7 +1530,7 @@ export default function Dashboard() {
 
                                     {/* Hover Camera Badge */}
                                     <div className="absolute inset-0 bg-black/40 -[2px] opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1.5 text-white">
-                                        <Camera size={24} className="drop-shadow-sm" />
+                                        <Camera size={24} className="" />
                                         <span className="text-[10px] font-black uppercase tracking-wider">Đổi ảnh</span>
                                     </div>
                                 </m.div>
@@ -1659,7 +1601,7 @@ export default function Dashboard() {
                                     <button
                                         onClick={() => setShowWallpaperSettings(true)}
                                         className={cn(
-                                            "h-8 px-3.5 rounded-full border active:scale-95 hover:scale-[1.03] transition-all duration-200 inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs text-[11px] font-extrabold tracking-wide",
+                                            "h-8 px-3.5 rounded-full border active:scale-95 transition-all duration-200 inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs text-[11px] font-extrabold tracking-wide",
                                             (appWallpaper.image || cardGlassEnabled || cardGlowEnabled)
                                                 ? "bg-primary text-white border-primary shadow-xs"
                                                 : "bg-primary/10 text-primary border-primary/20 hover:bg-primary hover:text-white"
@@ -1677,7 +1619,7 @@ export default function Dashboard() {
                                             localStorage.setItem('hide_dashboard_stats', String(next));
                                             return next;
                                         })}
-                                        className="h-8 px-3.5 rounded-full bg-black/[0.035] dark:bg-white/[0.06] text-[var(--text-muted)] hover:text-foreground border border-[var(--border-color)] hover:border-primary/40 hover:scale-[1.03] active:scale-95 transition-all duration-200 inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs text-[11px] font-extrabold tracking-wide"
+                                        className="h-8 px-3.5 rounded-full bg-black/[0.035] dark:bg-white/[0.06] text-[var(--text-muted)] hover:text-foreground border border-[var(--border-color)] hover:border-primary/40 active:scale-95 transition-all duration-200 inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs text-[11px] font-extrabold tracking-wide"
                                         title={hideStats ? "Hiện số liệu" : "Ẩn số liệu"}
                                     >
                                         <AnimatePresence mode="wait">
@@ -1718,7 +1660,7 @@ export default function Dashboard() {
                                 className="relative p-5 flex flex-col justify-center overflow-hidden group cursor-pointer hover:bg-primary/[0.03] dark:hover:bg-white/[0.02] transition-colors"
                                 title="Click để đồng bộ vị trí GPS"
                             >
-                                <div className="absolute -right-3 -bottom-3 text-primary/[0.08] pointer-events-none group-hover:scale-110 group-hover:rotate-12 transition-transform duration-500">
+                                <div className="absolute -right-3 -bottom-3 text-primary/[0.08] pointer-events-none transition-transform duration-500">
                                     <weather.icon size={90} strokeWidth={1.8} />
                                 </div>
                                 <div className="relative z-10 flex items-center justify-between mb-1.5">
@@ -2359,7 +2301,6 @@ export default function Dashboard() {
                         </div>
                     </m.div>
                 </div>
-                )}
                 {/* Toast Notifications */}
                 <AnimatePresence>
                     {toast && (
@@ -2666,7 +2607,7 @@ export default function Dashboard() {
                                                                             type="button"
                                                                             onClick={() => setAppWallpaper(prev => ({ ...prev, glassColor: swatch.color }))}
                                                                             className={cn(
-                                                                                "w-5 h-5 rounded-md border shadow-xs transition-transform hover:scale-125 cursor-pointer",
+                                                                                "w-5 h-5 rounded-md border shadow-xs transition-transform cursor-pointer",
                                                                                 appWallpaper.glassColor === swatch.color ? "ring-2 ring-emerald-500 scale-110" : "border-black/20 dark:border-white/20"
                                                                             )}
                                                                             style={{ backgroundColor: swatch.color }}

@@ -56,7 +56,7 @@ const ThemeCheckbox = ({ checked, indeterminate, onChange, title, className }) =
                 ? "bg-primary border-primary text-white shadow-sm shadow-primary/30 scale-105"
                 : indeterminate
                     ? "bg-primary/15 border-primary text-primary"
-                    : "bg-white dark:bg-slate-800 border-[var(--border-color)] hover:border-primary hover:scale-105 shadow-2xs",
+                    : "bg-white dark:bg-slate-800 border-[var(--border-color)] hover:border-primary shadow-2xs",
             className
         )}
     >
@@ -93,7 +93,6 @@ const StatsCard = ({ icon: Icon, title, value, colorClass, delay }) => (
         initial="hidden"
         animate="visible"
         transition={{ delay }}
-        whileHover={{ y: -4, scale: 1.01 }}
         className="flex-1 min-w-[240px] relative overflow-hidden p-6 rounded-2xl border border-border pos-card bg-transparent shadow-none group transition-all duration-300"
     >
         <div className={`absolute top-0 right-0 w-24 h-24 ${colorClass.bg} opacity-5 rounded-bl-full -mr-8 -mt-8`} />
@@ -271,7 +270,7 @@ const SecondaryStockCell = ({ product, onUpdate, onToast }) => {
             {product.secondary_unit ? (
                 <div
                     onClick={handleOpenEdit}
-                    className="group flex flex-col items-end px-3 py-1.5 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-100 dark:border-emerald-500/20 rounded-xl cursor-pointer hover:border-emerald-500 hover:shadow-md transition-all"
+                    className="group flex flex-col items-end px-3 py-1.5 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-100 dark:border-emerald-500/20 rounded-xl cursor-pointer hover:border-emerald-500 transition-all"
                 >
                     <div className="flex items-baseline gap-1">
                         <span className="text-sm font-black text-emerald-600 dark:text-emerald-400 tabular-nums">{formatNumber(secondaryQty)}</span>
@@ -1374,7 +1373,7 @@ export default function ProductManager() {
                                                                             Tồn: {p.stock ?? 0} {normalizeUOM(p.unit)}
                                                                         </span>
                                                                         {status === 'saving' && (
-                                                                            <span className="inline-flex items-center gap-0.5 text-[9px] font-bold text-amber-700 dark:text-amber-300 bg-amber-500/15 px-1.5 py-0.5 rounded-full animate-pulse ml-auto">
+                                                                            <span className="inline-flex items-center gap-0.5 text-[9px] font-bold text-amber-700 dark:text-amber-300 bg-amber-500/15 px-1.5 py-0.5 rounded-full ml-auto">
                                                                                 <Clock size={9} className="animate-spin" /> Lưu...
                                                                             </span>
                                                                         )}

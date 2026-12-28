@@ -336,7 +336,7 @@ export default function QuickEditModal({
                                                             animate={{ opacity: 1, x: 0, scale: 1 }}
                                                             exit={{ opacity: 0, x: 15, scale: 0.98 }}
                                                             transition={{ duration: 0.2 }}
-                                                            className="flex items-center px-6 py-3.5 bg-white dark:bg-slate-800 rounded-2xl border border-[#d4a574]/25 dark:border-slate-700/80 shadow-sm hover:shadow-md hover:border-[#4a7c59]/50 transition-all group w-max min-w-full relative focus-within:z-20"
+                                                            className="flex items-center px-6 py-3.5 bg-white dark:bg-slate-800 rounded-2xl border border-[#d4a574]/25 dark:border-slate-700/80 shadow-sm hover:border-[#4a7c59]/50 transition-all group w-max min-w-full relative focus-within:z-20"
                                                         >
                                                             <div className="sticky left-0 z-20 w-[300px] flex-shrink-0 bg-white dark:bg-slate-800 pr-4 group-focus-within:z-20" data-row={idx} data-field="-1">
                                                                 <ProductAutocomplete
@@ -427,7 +427,7 @@ export default function QuickEditModal({
                                             <button
                                                 onClick={handleSubmit}
                                                 disabled={rows.filter(r => r.productId).length === 0}
-                                                className="flex-1 md:w-80 px-8 py-3 bg-gradient-to-r from-[#2d5016] to-[#4a7c59] text-white rounded-2xl font-black text-xs uppercase tracking-wider shadow-lg shadow-[#2d5016]/30 hover:scale-[1.02] hover:shadow-primary/50 disabled:opacity-30 disabled:scale-100 disabled:shadow-none transition-all flex items-center justify-center gap-2.5 group"
+                                                className="flex-1 md:w-80 px-8 py-3 bg-gradient-to-r from-[#2d5016] to-[#4a7c59] text-white rounded-2xl font-black text-xs uppercase tracking-wider shadow-lg shadow-[#2d5016]/30 disabled:opacity-30 disabled:scale-100 disabled:shadow-none transition-all flex items-center justify-center gap-2.5 group"
                                             >
                                                 <Save size={18} />
                                                 XÁC NHẬN CẬP NHẬT ({rows.filter(r => r.productId).length})

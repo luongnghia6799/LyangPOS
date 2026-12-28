@@ -184,7 +184,7 @@ const DynamicIconRenderer = ({ name, size = 20, strokeWidth = 2, color = 'curren
 
     if (!node) {
         return createElement('span', {
-            className: `inline-block animate-pulse bg-slate-200/60 dark:bg-slate-700/60 rounded ${className}`,
+            className: `inline-block bg-slate-200/60 dark:bg-slate-700/60 rounded ${className}`,
             style: { width: size, height: size }
         });
     }

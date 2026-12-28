@@ -192,7 +192,7 @@ function ResizableDropdownContainer({
           className="absolute top-0 right-0 w-3 h-full cursor-ew-resize hover:bg-primary/15 transition-colors z-30 flex items-center justify-center group/sidehandle"
           title="Kéo mép phải để đổi chiều rộng (Nhấp đúp để đặt lại)"
         >
-          <div className="w-0.5 h-8 rounded-full bg-slate-300/40 dark:bg-slate-700/40 group-hover/sidehandle:bg-primary group-hover/sidehandle:scale-y-125 transition-all" />
+          <div className="w-0.5 h-8 rounded-full bg-slate-300/40 dark:bg-slate-700/40 group-hover/sidehandle:bg-primary transition-all" />
         </div>
 
         {/* Scrollable list container - inset padding for floating Spotlight rows */}
@@ -239,7 +239,7 @@ function ResizableDropdownContainer({
             className="group/handle py-1.5 px-6 cursor-ns-resize flex items-center justify-center"
             title="Kéo để chỉnh chiều cao (Nhấp đúp để đặt lại)"
           >
-            <div className="w-9 h-1 rounded-full bg-primary/20 dark:bg-white/20 group-hover/handle:bg-primary dark:group-hover/handle:bg-emerald-400 group-hover/handle:scale-x-110 transition-all" />
+            <div className="w-9 h-1 rounded-full bg-primary/20 dark:bg-white/20 group-hover/handle:bg-primary dark:group-hover/handle:bg-emerald-400 transition-all" />
           </div>
 
           {/* Right: Item count + Corner diagonal grip */}
@@ -260,7 +260,7 @@ function ResizableDropdownContainer({
                 height="11"
                 viewBox="0 0 12 12"
                 fill="none"
-                className="opacity-65 group-hover/corner:opacity-100 group-hover/corner:scale-110 transition-all"
+                className="opacity-65 group-hover/corner:opacity-100 transition-all"
               >
                 <path
                   d="M10 2L2 10M10 6L6 10M10 10L10 10.01"

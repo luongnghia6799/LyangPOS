@@ -162,7 +162,7 @@ export default function BrandCatalogTab({ products = [], onUpdate, onToast, onOp
                     <button
                         type="button"
                         onClick={handleAddBrand}
-                        className="px-4 py-2 bg-gradient-to-r from-emerald-600 to-[#2d5016] text-white rounded-2xl text-xs font-black uppercase tracking-wider flex items-center gap-1.5 shadow-sm hover:scale-[1.02] transition-transform cursor-pointer"
+                        className="px-4 py-2 bg-gradient-to-r from-emerald-600 to-[#2d5016] text-white rounded-2xl text-xs font-black uppercase tracking-wider flex items-center gap-1.5 shadow-sm transition-transform cursor-pointer"
                     >
                         <Plus size={14} strokeWidth={3} /> Thêm Hãng
                     </button>
@@ -233,7 +233,7 @@ export default function BrandCatalogTab({ products = [], onUpdate, onToast, onOp
                         <div
                             key={brandName}
                             onClick={() => setSelectedBrandDetail(count > 0 ? { name: brandName, products: stats.products } : null)}
-                            className="p-4 rounded-3xl bg-white/80 dark:bg-[#141f17]/80 border border-stone-300/60 dark:border-white/10 hover:border-emerald-500/50 hover:shadow-md transition-all flex flex-col justify-between group cursor-pointer"
+                            className="p-4 rounded-3xl bg-white/80 dark:bg-[#141f17]/80 border border-stone-300/60 dark:border-white/10 hover:border-emerald-500/50 transition-all flex flex-col justify-between group cursor-pointer"
                         >
                             <div className="flex items-start justify-between gap-2 mb-3">
                                 <div className="flex items-center gap-2.5 min-w-0">
@@ -284,7 +284,7 @@ export default function BrandCatalogTab({ products = [], onUpdate, onToast, onOp
                             name: '-- Chưa có hãng --',
                             products: brandStats['__no_brand__'].products
                         })}
-                        className="p-4 rounded-3xl bg-amber-500/5 border border-amber-500/20 hover:border-amber-500/40 hover:shadow-md transition-all flex flex-col justify-between group cursor-pointer"
+                        className="p-4 rounded-3xl bg-amber-500/5 border border-amber-500/20 hover:border-amber-500/40 transition-all flex flex-col justify-between group cursor-pointer"
                     >
                         <div className="flex items-center gap-2.5 mb-3">
                             <div className="w-10 h-10 rounded-2xl bg-amber-500/15 text-amber-700 dark:text-amber-400 flex items-center justify-center shrink-0">
@@ -394,7 +394,7 @@ export default function BrandCatalogTab({ products = [], onUpdate, onToast, onOp
                                         .map(p => (
                                             <div
                                                 key={p.id}
-                                                className="p-3.5 rounded-2xl bg-white/90 dark:bg-[#19271e]/90 border border-stone-200/90 dark:border-white/10 hover:border-emerald-500/60 hover:shadow-md transition-all group flex items-center justify-between gap-3"
+                                                className="p-3.5 rounded-2xl bg-white/90 dark:bg-[#19271e]/90 border border-stone-200/90 dark:border-white/10 hover:border-emerald-500/60 transition-all group flex items-center justify-between gap-3"
                                             >
                                                 <div className="min-w-0 flex-1">
                                                     <p className="font-bold text-xs text-stone-900 dark:text-stone-100 group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors line-clamp-1">

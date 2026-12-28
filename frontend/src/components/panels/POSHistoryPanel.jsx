@@ -482,7 +482,7 @@ export default function POSHistoryPanel({ partner, isOpen, onClose, onAddToCart,
                                             )}
                                             title={isPurchaseContext ? "Bật/Tắt hiển thị các đơn bán hàng cho đối tác này" : "Bật/Tắt hiển thị các đơn nhập hàng từ đối tác này"}
                                         >
-                                            <span className={cn("w-1.5 h-1.5 rounded-full", includeOtherOrders ? "bg-primary animate-pulse" : "bg-slate-300 dark:bg-white/25")} />
+                                            <span className={cn("w-1.5 h-1.5 rounded-full", includeOtherOrders ? "bg-primary " : "bg-slate-300 dark:bg-white/25")} />
                                             {isPurchaseContext
                                                 ? (includeOtherOrders ? "Kèm Đơn Bán" : "+ Đơn Bán")
                                                 : (includeOtherOrders ? "Kèm Đơn Nhập" : "+ Đơn Nhập")}
@@ -680,7 +680,7 @@ export default function POSHistoryPanel({ partner, isOpen, onClose, onAddToCart,
                                                                         title={!order.is_voucher ? "Xem chi tiết hóa đơn" : undefined}
                                                                         className={cn(
                                                                             "w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border transition-all",
-                                                                            !order.is_voucher && "cursor-pointer hover:scale-105 active:scale-95",
+                                                                            !order.is_voucher && "cursor-pointer active:scale-95",
                                                                             isPurchase
                                                                                 ? "bg-indigo-500/12 text-indigo-600 dark:text-indigo-300 border-indigo-500/20"
                                                                                 : isDebtInc

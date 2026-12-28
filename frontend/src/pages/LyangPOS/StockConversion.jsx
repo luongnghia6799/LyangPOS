@@ -437,7 +437,6 @@ export default function StockConversion() {
 
                 <div className="flex flex-wrap items-center gap-2">
                     <m.button
-                        whileHover={{ y: -1 }}
                         whileTap={{ scale: 0.97 }}
                         onClick={() => setIsAiScanModalOpen(true)}
                         className="px-4 py-2 rounded-xl bg-primary hover:opacity-95 text-white font-black text-[11px] uppercase tracking-wider flex items-center gap-2 shadow-xs transition-all"
@@ -447,7 +446,6 @@ export default function StockConversion() {
                     </m.button>
 
                     <m.button
-                        whileHover={{ y: -1 }}
                         whileTap={{ scale: 0.97 }}
                         onClick={() => setIsMappingModalOpen(true)}
                         style={isGlassTheme ? cardGlassStyle : undefined}
@@ -789,7 +787,6 @@ export default function StockConversion() {
                                             </m.button>
                                         )}
                                         <m.button
-                                            whileHover={{ scale: (!sourceProduct || !destProduct || destQtyActual <= 0) ? 1 : 1.01 }}
                                             whileTap={{ scale: (!sourceProduct || !destProduct || destQtyActual <= 0) ? 1 : 0.99 }}
                                             onClick={editingHistoryItem ? handleUpdateHistory : addToQueue}
                                             disabled={!sourceProduct || !destProduct || destQtyActual <= 0}
@@ -819,7 +816,6 @@ export default function StockConversion() {
                                         </div>
                                         {pendingItems.length > 0 && (
                                             <m.button
-                                                whileHover={{ y: -1 }}
                                                 whileTap={{ scale: 0.98 }}
                                                 onClick={handleBulkSubmit}
                                                 disabled={isSubmitting}

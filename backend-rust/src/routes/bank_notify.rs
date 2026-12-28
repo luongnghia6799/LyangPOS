@@ -257,7 +257,7 @@ pub async fn get_bank_notify_logs(
         .map(|r| {
             let raw_text: String = r.get("raw_text");
             let db_bal: Option<f64> = r.try_get("balance_after").ok().flatten();
-            let balance_after = db_bal.or_else(|| parse_balance_after(&raw_text));
+            let balance_after = parse_balance_after(&raw_text).or(db_bal);
             let db_acc: Option<String> = r.try_get("account_number").ok().flatten();
             let account_number = db_acc
                 .filter(|s| !s.trim().is_empty())
@@ -629,6 +629,8 @@ fn parse_balance_after(text: &str) -> Option<f64> {
         "so du cuoi",
         "số dư tk",
         "so du tk",
+        "số dư:",
+        "so du:",
         "số dư",
         "so du",
         "sd hien tai",
@@ -638,10 +640,28 @@ fn parse_balance_after(text: &str) -> Option<f64> {
     ];
 
     for marker in markers {
-        if let Some(pos) = lower.find(marker) {
-            let after = &text[pos + marker.len()..];
+        for (pos, _) in lower.match_indices(marker) {
+            // Skip word-suffix false matches like "usd " for "sd "
+            if pos > 0 {
+                if let Some(prev_ch) = lower[..pos].chars().next_back() {
+                    if prev_ch.is_alphanumeric() {
+                        continue;
+                    }
+                }
+            }
+
+            // Skip notification title phrases like "Biến động số dư" / "Bien dong so du"
+            let before = lower[..pos].trim_end();
+            if before.ends_with("biến động") || before.ends_with("bien dong") {
+                continue;
+            }
+
+            let after = &lower[pos + marker.len()..];
             let mut started = false;
             let mut digits = String::new();
+            let mut next_char_after_digits: Option<char> = None;
+            let mut skipped_alpha = 0usize;
+
             for ch in after.chars() {
                 if !started {
                     if ch.is_ascii_digit() {
@@ -649,7 +669,9 @@ fn parse_balance_after(text: &str) -> Option<f64> {
                         digits.push(ch);
                     } else if ch == ':' || ch == ' ' || ch == '=' || ch == '-' || ch == '+' {
                         continue;
-                    } else if ch.is_alphabetic() {
+                    } else if ch.is_alphabetic() && skipped_alpha < 8 {
+                        // Allow short prefixes like "VND", "TK", "la" before digits
+                        skipped_alpha += 1;
                         continue;
                     } else {
                         break;
@@ -659,9 +681,16 @@ fn parse_balance_after(text: &str) -> Option<f64> {
                 } else if ch == ',' || ch == '.' {
                     continue;
                 } else {
+                    next_char_after_digits = Some(ch);
                     break;
                 }
             }
+
+            // Reject date/time tokens like "27/12/2026" or "15:52"
+            if matches!(next_char_after_digits, Some('/') | Some(':')) {
+                continue;
+            }
+
             if !digits.is_empty() {
                 if let Ok(val) = digits.parse::<f64>() {
                     return Some(val);
@@ -927,8 +956,8 @@ pub async fn receive_bank_webhook(
         });
 
     let matched_order_id = extract_matched_order_id(&format!("{} {}", content, raw_text));
-    let balance_after = parse_balance_after(&format!("{} {}", raw_title, raw_text));
-    let account_number = parse_account_number(&format!("{} {}", raw_title, raw_text));
+    let balance_after = parse_balance_after(&raw_text).or_else(|| parse_balance_after(&raw_title));
+    let account_number = parse_account_number(&raw_text).or_else(|| parse_account_number(&raw_title));
     let now_str = Local::now().format("%Y-%m-%d %H:%M:%S").to_string();
 
     if !is_test {
@@ -1163,5 +1192,17 @@ mod tests {
             "Nhận tiền thành công",
             "Bạn vừa nhận được 150.000đ từ NGUYEN VAN A. Lời nhắn: tra tien cafe"
         ));
+    }
+
+    #[test]
+    fn parses_lpbank_ending_balance_ignoring_title_and_date() {
+        let combined = "Thông báo biến động số dư 27/12/2026 | 15:52 | Tài khoản: 8866626666 | Số tiền GD: +180,000 | Số dư: 47,979,415 VND | Nội dung: LPBLOA033473";
+        assert_eq!(parse_balance_after(combined), Some(47_979_415.0));
+
+        let raw_text = "27/12/2026 | 15:26 | Tài khoản: 8866626666 | Số tiền GD: +1,730,000 | Số dư: 47,799,415 VND | Nội dung: QR - TT HOA DON";
+        assert_eq!(parse_balance_after(raw_text), Some(47_799_415.0));
+
+        let mb_text = "TK 0123456789|GD: +250,000VND 27/12/26 14:30 |SD: 5,000,000VND|ND: TT HD 108";
+        assert_eq!(parse_balance_after(mb_text), Some(5_000_000.0));
     }
 }

@@ -141,7 +141,7 @@ const POSPartnerDropdown = memo(function POSPartnerDropdown({
                 }}
               >
                 <div className="flex items-center gap-2.5 pl-1">
-                  <div className="w-8 h-8 bg-primary/12 dark:bg-emerald-500/20 rounded-xl flex items-center justify-center group-hover/add:rotate-90 transition-transform text-primary dark:text-emerald-300 shrink-0">
+                  <div className="w-8 h-8 bg-primary/12 dark:bg-emerald-500/20 rounded-xl flex items-center justify-center transition-transform text-primary dark:text-emerald-300 shrink-0">
                     <Plus size={16} strokeWidth={3} />
                   </div>
                   <div>
@@ -153,7 +153,7 @@ const POSPartnerDropdown = memo(function POSPartnerDropdown({
                     </p>
                   </div>
                 </div>
-                <ChevronRight size={16} strokeWidth={2.5} className="text-primary/60 dark:text-emerald-400/70 group-hover/add:translate-x-0.5 transition-transform" />
+                <ChevronRight size={16} strokeWidth={2.5} className="text-primary/60 dark:text-emerald-400/70 transition-transform" />
               </div>
             </div>
           )}

@@ -187,8 +187,8 @@ pub fn detect_query_period(q_norm: &str, today: &NaiveDate) -> Option<DetectedPe
         });
     }
 
-    // 4. Detect Specific Month
-    for m in 1..=12 {
+    // 4. Detect Specific Month (check 12..1 in reverse so "thang 10/11/12" never matches "thang 1")
+    for m in (1..=12).rev() {
         let m_patterns = [
             format!("thang {}", m),
             format!("thang {:02}", m),
@@ -621,10 +621,15 @@ pub async fn build_app_analytics_context(pool: &SqlitePool, user_query: Option<&
     // Top 10 mặt hàng bán chậm / tồn kho đọng lâu (Tồn nhiều nhưng 60 ngày qua bán ít)
     if let Ok(slow_moving) = sqlx::query(
         "SELECT p.name, p.unit, p.stock, p.cost_price, CAST(p.stock * p.cost_price AS REAL) as cap_val, \
-                CAST(COALESCE(SUM(od.quantity), 0) AS REAL) as recent_sold \
+                CAST(COALESCE(SUM(CASE WHEN o.id IS NOT NULL THEN od.quantity ELSE 0 END), 0) AS REAL) as recent_sold \
          FROM product p \
          LEFT JOIN order_detail od ON od.product_id = p.id \
-         LEFT JOIN \"order\" o ON od.order_id = o.id AND o.type = 'Sale' AND date(o.date) >= date('now', '-60 days') \
+         LEFT JOIN \"order\" o ON od.order_id = o.id \
+           AND o.type = 'Sale' \
+           AND COALESCE(o.display_id, '') NOT IN ('NODAU', '#NODAU') \
+           AND COALESCE(o.status, '') != 'Draft' \
+           AND COALESCE(o.is_consignment, 0) = 0 \
+           AND date(o.date) >= date('now', '+7 hours', '-60 days') \
          WHERE p.is_active = 1 AND p.stock >= 5 AND p.cost_price > 0 \
          GROUP BY p.id \
          HAVING recent_sold < 3 \
@@ -1455,12 +1460,16 @@ pub async fn build_app_analytics_context(pool: &SqlitePool, user_query: Option<&
             if !keywords.is_empty() {
                 if let Ok(products_found) = sqlx::query(
                     "SELECT p.id, p.name, p.unit, p.stock, p.cost_price, p.sale_price, p.active_ingredient, \
-                            CAST(COALESCE(SUM(od.quantity), 0) AS REAL) as total_qty, \
-                            CAST(COALESCE(SUM(od.quantity * od.price), 0) AS REAL) as total_rev, \
-                            CAST(COALESCE(SUM(CASE WHEN od.product_id IS NULL THEN 0 ELSE od.quantity * (od.price - COALESCE(od.cost_price, p.cost_price, 0)) END), 0) AS REAL) as total_profit \
+                            CAST(COALESCE(SUM(CASE WHEN o.id IS NOT NULL THEN od.quantity ELSE 0 END), 0) AS REAL) as total_qty, \
+                            CAST(COALESCE(SUM(CASE WHEN o.id IS NOT NULL THEN od.quantity * od.price ELSE 0 END), 0) AS REAL) as total_rev, \
+                            CAST(COALESCE(SUM(CASE WHEN o.id IS NOT NULL AND od.product_id IS NOT NULL THEN od.quantity * (od.price - COALESCE(NULLIF(od.cost_price, 0), p.cost_price, od.price)) ELSE 0 END), 0) AS REAL) as total_profit \
                      FROM product p \
                      LEFT JOIN order_detail od ON od.product_id = p.id \
-                     LEFT JOIN \"order\" o ON od.order_id = o.id AND o.type = 'Sale' AND o.display_id NOT IN ('NODAU', '#NODAU') \
+                     LEFT JOIN \"order\" o ON od.order_id = o.id \
+                       AND o.type = 'Sale' \
+                       AND COALESCE(o.display_id, '') NOT IN ('NODAU', '#NODAU') \
+                       AND COALESCE(o.status, '') != 'Draft' \
+                       AND COALESCE(o.is_consignment, 0) = 0 \
                      WHERE p.is_active = 1 \
                      GROUP BY p.id"
                 ).fetch_all(pool).await {

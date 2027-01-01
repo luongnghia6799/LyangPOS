@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom';
 import { motion, useMotionValue, useSpring } from 'framer-motion';
 import { getLucideIconComponent } from '../../lib/iconConfig';
 import { preloadIconNode } from '../../lib/customIcon';
-import { getMangaTheme } from '../../lib/sakugaVfx';
 
 const hexToRgba = (hex, alpha = 1) => {
   if (!hex || typeof hex !== 'string') return `rgba(16, 185, 129, ${alpha})`;
@@ -24,7 +23,6 @@ const CustomCursor = () => {
   const [isHoveringColor, setIsHoveringColor] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
   const [isPressed, setIsPressed] = useState(false);
-  const [isMangaTheme, setIsMangaTheme] = useState(() => getMangaTheme());
   const [isMobile, setIsMobile] = useState(false);
   const [gpuDisabled, setGpuDisabled] = useState(() => {
     return localStorage.getItem("pos_gpu_disabled") === "true";
@@ -64,21 +62,14 @@ const CustomCursor = () => {
       setCursorRingDisabled(localStorage.getItem("pos_cursor_ring_disabled") === "true");
       setCursorGlowDisabled(localStorage.getItem("pos_cursor_glow_disabled") === "true");
     };
-    const checkMangaTheme = () => {
-      setIsMangaTheme(getMangaTheme());
-    };
-    window.addEventListener("manga_theme_changed", checkMangaTheme);
     window.addEventListener("gpu_state_changed", checkSettings);
-    window.addEventListener("liteThemeChange", checkSettings);
     window.addEventListener("storage", checkSettings);
     window.addEventListener("cursor_color_changed", checkSettings);
     window.addEventListener("cursor_icon_changed", checkSettings);
     window.addEventListener("cursor_ring_changed", checkSettings);
     window.addEventListener("cursor_glow_changed", checkSettings);
     return () => {
-      window.removeEventListener("manga_theme_changed", checkMangaTheme);
       window.removeEventListener("gpu_state_changed", checkSettings);
-      window.removeEventListener("liteThemeChange", checkSettings);
       window.removeEventListener("storage", checkSettings);
       window.removeEventListener("cursor_color_changed", checkSettings);
       window.removeEventListener("cursor_icon_changed", checkSettings);
@@ -130,9 +121,8 @@ const CustomCursor = () => {
     };
   }, []);
 
-  const isLite = routeStr.includes('lite');
-  const isPosOrPurchaseRoute = /\/(pos|purchase)(-lite)?(\/|$|\?)/i.test(routeStr);
-  const shouldDisable = isMobile || gpuDisabled || cursorDisabled || isLite || isPosOrPurchaseRoute;
+  const isPosOrPurchaseRoute = /\/(pos|purchase)(\/|$|\?)/i.test(routeStr);
+  const shouldDisable = isMobile || gpuDisabled || cursorDisabled || isPosOrPurchaseRoute;
 
   // Toggle global class on <html> ONCE per setting change (prevents flickering native cursor)
   useEffect(() => {
@@ -239,23 +229,8 @@ const CustomCursor = () => {
       {/* Follower Ring — Pure GPU translate3d (NO left/top layout thrash!) */}
       {!cursorRingDisabled && (
         <motion.div
-          className={isMangaTheme
-            ? "cursor-follower manga-cursor-ring fixed top-0 left-0 pointer-events-none select-none will-change-transform"
-            : "cursor-follower fixed top-0 left-0 pointer-events-none select-none will-change-transform"
-          }
-          style={isMangaTheme ? {
-            top: 0,
-            left: 0,
-            x: followerX,
-            y: followerY,
-            marginLeft: -17,
-            marginTop: -17,
-            borderStyle: 'dashed',
-            borderWidth: '2px',
-            boxShadow: 'none',
-            zIndex: 2147483646,
-            opacity: isVisible ? (isHoveringColor ? 0 : 0.78) : 0,
-          } : {
+          className="cursor-follower fixed top-0 left-0 pointer-events-none select-none will-change-transform"
+          style={{
             top: 0,
             left: 0,
             x: followerX,
@@ -267,17 +242,14 @@ const CustomCursor = () => {
             zIndex: 2147483646,
             opacity: isVisible ? (isHoveringColor ? 0 : 0.8) : 0,
           }}
-          animate={isMangaTheme ? {
-            scale: isHoveringColor ? 0 : (isHovering ? 1.4 : 1),
-            rotate: isHovering ? 45 : 0,
-          } : {
+          animate={{
             scale: isHoveringColor ? 0 : (isHovering ? 1.45 : 1),
           }}
           transition={{ duration: 0.12, ease: "easeOut" }}
         />
       )}
 
-      {/* Core: Custom Icon, Cel-Shaded Anime Pointer (when Manga enabled), or Default Dot */}
+      {/* Core: Custom Icon or Default Dot */}
       {IconComponent ? (
         <motion.div
           className="cursor-icon fixed top-0 left-0 pointer-events-none flex items-center justify-center select-none will-change-transform"
@@ -302,56 +274,6 @@ const CustomCursor = () => {
           transition={{ duration: 0.12, ease: "easeOut" }}
         >
           <IconComponent size={cursorIconSize} strokeWidth={2.4} color={cursorColor} stroke={cursorColor} className="shrink-0" />
-        </motion.div>
-      ) : isMangaTheme ? (
-        <motion.div
-          className="manga-cursor-pointer fixed top-0 left-0 pointer-events-none select-none will-change-transform"
-          style={{
-            top: 0,
-            left: 0,
-            x: mouseX,
-            y: mouseY,
-            marginLeft: -2,
-            marginTop: -2,
-            width: 28,
-            height: 28,
-            zIndex: 2147483647,
-            opacity: isVisible ? 1 : 0,
-            transformOrigin: '2px 2px',
-          }}
-          animate={{
-            scale: isPressed ? 0.84 : (isHovering ? 1.15 : 1),
-            rotate: isHovering ? -6 : 0,
-          }}
-          transition={{ duration: 0.12, ease: "easeOut" }}
-        >
-          <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path
-              d="M5 4.5L25.5 14.2L16.2 17.2L12.8 26.5L5 4.5Z"
-              fill="#111111"
-            />
-            <path
-              d="M3 2.5L23.5 12.2L14.2 15.2L10.8 24.5L3 2.5Z"
-              fill={isHovering ? "#10b981" : "#facc15"}
-              stroke="#111111"
-              strokeWidth="2.2"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M6.2 6.2L11.4 12.1L8.9 14.3L6.2 6.2Z"
-              fill="#ffffff"
-              opacity="0.88"
-            />
-            {isHovering && (
-              <path
-                d="M22.5 2.5L23.6 5.2L26.2 6.2L23.6 7.2L22.5 9.8L21.5 7.2L18.8 6.2L21.5 5.2L22.5 2.5Z"
-                fill="#facc15"
-                stroke="#111111"
-                strokeWidth="1.2"
-                strokeLinejoin="round"
-              />
-            )}
-          </svg>
         </motion.div>
       ) : (
         <motion.div

@@ -236,7 +236,7 @@ export default function DailyInvoiceTracker() {
                 console.warn("Bulk API failed, falling back to parallel batch invoice...", bulkErr);
                 // Guaranteed fallback: call individual partner batch invoices in parallel
                 await Promise.all(idsToUpdate.map(pid =>
-                    axios.post(`/api/accounting/partners/${pid}/batch-invoice`, {
+                    axios.post(`/api/accounting/partners/${pid ?? 0}/batch-invoice`, {
                         date: (scope === 'daily' || scope === 'completed') ? selectedDate : null,
                         is_invoiced: isInvoiced,
                         invoice_no: bulkInvoiceNo,
@@ -340,7 +340,7 @@ export default function DailyInvoiceTracker() {
                 invoice_no: it.temp_invoice_no || commonInvoiceNo || ''
             }));
 
-            await axios.post(`/api/accounting/partners/${partner.partner_id}/update-items-invoice`, {
+            await axios.post(`/api/accounting/partners/${partner.partner_id ?? 0}/update-items-invoice`, {
                 items: payloadItems,
                 invoice_no: commonInvoiceNo
             });
@@ -449,8 +449,8 @@ export default function DailyInvoiceTracker() {
         });
 
         try {
-            const res = await axios.post(`/api/accounting/partners/${partnerId}/batch-invoice`, {
-                date: scope === 'daily' ? selectedDate : null,
+            const res = await axios.post(`/api/accounting/partners/${partnerId ?? 0}/batch-invoice`, {
+                date: (scope === 'daily' || scope === 'completed') ? selectedDate : null,
                 is_invoiced: isInvoiced,
                 invoice_no: '',
                 invoice_note: ''
@@ -464,12 +464,14 @@ export default function DailyInvoiceTracker() {
         }
     };
 
-    // Quick Date helper
+    // Quick Date helper (use local date, not UTC toISOString)
     const handleQuickDate = (offsetDays) => {
         const d = new Date();
         d.setDate(d.getDate() + offsetDays);
-        const str = d.toISOString().split('T')[0];
-        setSelectedDate(str);
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        setSelectedDate(`${yyyy}-${mm}-${dd}`);
     };
 
     // Export Excel

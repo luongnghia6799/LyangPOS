@@ -13,7 +13,12 @@ use std::collections::HashMap;
 use crate::error::AppError;
 use crate::models::partner::Partner;
 use crate::models::voucher::{CashVoucher, CashVoucherResponse, CreateVoucherDto, UpdateVoucherDto, VoucherQueryDto};
+use crate::routes::order::sync_order_amount_paid;
 use crate::routes::partner::recalculate_partner_debt_internal;
+
+fn is_valid_voucher_type(v_type: &str) -> bool {
+    matches!(v_type, "Receipt" | "Payment" | "DebtIncrease" | "DebtDecrease")
+}
 
 pub async fn get_vouchers(
     State(pool): State<SqlitePool>,
@@ -184,6 +189,9 @@ pub async fn create_voucher(
     }
 
     let v_type = payload.r#type.unwrap_or_else(|| "Payment".to_string());
+    if !is_valid_voucher_type(&v_type) {
+        return Err(AppError::BadRequest("Loại phiếu không hợp lệ (chỉ chấp nhận Receipt, Payment, DebtIncrease, DebtDecrease)".into()));
+    }
     let source = payload.source.unwrap_or_else(|| "manual".to_string());
 
     let now = crate::utils::vn_now();
@@ -215,6 +223,10 @@ pub async fn create_voucher(
 
     let new_id = res.last_insert_rowid();
 
+    if let Some(oid) = payload.order_id {
+        sync_order_amount_paid(&pool, oid).await?;
+    }
+
     if let Some(pid) = payload.partner_id {
         recalculate_partner_debt_internal(&pool, pid).await?;
     }
@@ -234,7 +246,7 @@ pub async fn reconcile_fund(
     Json(payload): Json<ReconcileFundDto>,
 ) -> Result<impl IntoResponse, AppError> {
     let current_balance: f64 = sqlx::query_scalar(
-        "SELECT CAST(COALESCE(SUM(CASE WHEN type = 'Receipt' THEN amount ELSE -amount END), 0) AS REAL) FROM cash_voucher"
+        "SELECT CAST(COALESCE(SUM(CASE WHEN type = 'Receipt' THEN amount WHEN type = 'Payment' THEN -amount ELSE 0 END), 0) AS REAL) FROM cash_voucher"
     )
     .fetch_one(&pool)
     .await?;
@@ -298,7 +310,7 @@ pub async fn get_fund_summary(
         "SELECT \
             CAST(COALESCE(SUM(CASE WHEN type = 'Receipt' THEN amount ELSE 0 END), 0) AS REAL) as total_receipts, \
             CAST(COALESCE(SUM(CASE WHEN type = 'Payment' THEN amount ELSE 0 END), 0) AS REAL) as total_payments, \
-            CAST(COALESCE(SUM(CASE WHEN type = 'Receipt' THEN amount ELSE -amount END), 0) AS REAL) as net_cash \
+            CAST(COALESCE(SUM(CASE WHEN type = 'Receipt' THEN amount WHEN type = 'Payment' THEN -amount ELSE 0 END), 0) AS REAL) as net_cash \
          FROM cash_voucher"
     )
     .fetch_one(&pool)
@@ -332,9 +344,19 @@ pub async fn update_voucher(
 
     let existing = existing.ok_or_else(|| AppError::NotFound("Phiếu không tồn tại".into()))?;
 
+    if existing.source.as_deref() == Some("auto") {
+        return Err(AppError::BadRequest("Không thể sửa trực tiếp phiếu tự động từ đơn hàng tiền mặt. Vui lòng sửa trên đơn hàng gốc.".into()));
+    }
+
     let amount = payload.amount.unwrap_or(existing.amount);
+    if amount <= 0.0 {
+        return Err(AppError::BadRequest("Số tiền phải lớn hơn 0".into()));
+    }
     let note = payload.note.or(existing.note);
     let v_type = payload.r#type.or(existing.r#type).unwrap_or_else(|| "Payment".into());
+    if !is_valid_voucher_type(&v_type) {
+        return Err(AppError::BadRequest("Loại phiếu không hợp lệ".into()));
+    }
 
     let formatted_date = if let Some(ref d_str) = payload.date {
         let trimmed = d_str.trim();
@@ -363,6 +385,10 @@ pub async fn update_voucher(
         .bind(id)
         .execute(&pool)
         .await?;
+
+    if let Some(oid) = existing.order_id {
+        sync_order_amount_paid(&pool, oid).await?;
+    }
 
     if let Some(pid) = existing.partner_id {
         recalculate_partner_debt_internal(&pool, pid).await?;
@@ -393,10 +419,18 @@ pub async fn delete_voucher(
 
     let existing = existing.ok_or_else(|| AppError::NotFound("Phiếu không tồn tại".into()))?;
 
+    if existing.source.as_deref() == Some("auto") {
+        return Err(AppError::BadRequest("Không thể xóa trực tiếp phiếu tự động từ đơn hàng tiền mặt. Vui lòng xóa/sửa trên đơn hàng gốc.".into()));
+    }
+
     sqlx::query("DELETE FROM cash_voucher WHERE id = ?")
         .bind(id)
         .execute(&pool)
         .await?;
+
+    if let Some(oid) = existing.order_id {
+        sync_order_amount_paid(&pool, oid).await?;
+    }
 
     if let Some(pid) = existing.partner_id {
         recalculate_partner_debt_internal(&pool, pid).await?;

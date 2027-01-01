@@ -100,7 +100,12 @@ const ROLES = [
     },
 ];
 
-const getRoleMeta = (roleValue) => ROLES.find(r => r.value === roleValue) || ROLES[2];
+const normalizeRole = (roleValue) => (roleValue || 'user').toString().trim().toLowerCase();
+
+const getRoleMeta = (roleValue) => {
+    const normalized = normalizeRole(roleValue);
+    return ROLES.find(r => r.value === normalized) || ROLES[2];
+};
 
 const MODAL_BACKDROP = {
     initial: { opacity: 0 },
@@ -145,11 +150,14 @@ export default function RoleManager() {
         setLoading(true);
         try {
             const res = await axios.get('/api/users');
-            const list = Array.isArray(res.data) ? res.data : [];
+            const list = (Array.isArray(res.data) ? res.data : []).map(u => ({
+                ...u,
+                role: normalizeRole(u.role)
+            }));
             setUsers(list);
             const snap = {};
             list.forEach(u => {
-                snap[u.id] = { display_name: u.display_name || '', role: u.role || 'user' };
+                snap[u.id] = { display_name: u.display_name || '', role: normalizeRole(u.role) };
             });
             setOriginalUsers(snap);
         } catch (err) {
@@ -210,7 +218,7 @@ export default function RoleManager() {
     const roleCounts = useMemo(() => {
         const counts = { total: users.length, admin: 0, accountant: 0, user: 0 };
         users.forEach(u => {
-            const r = u.role || 'user';
+            const r = normalizeRole(u.role);
             if (counts[r] !== undefined) counts[r] += 1;
             else counts.user += 1;
         });
@@ -220,7 +228,7 @@ export default function RoleManager() {
     const filteredUsers = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
         return users.filter(u => {
-            if (roleFilter !== 'all' && (u.role || 'user') !== roleFilter) return false;
+            if (roleFilter !== 'all' && normalizeRole(u.role) !== roleFilter) return false;
             if (!q) return true;
             return (
                 (u.display_name || '').toLowerCase().includes(q) ||
@@ -233,7 +241,7 @@ export default function RoleManager() {
     const isUserDirty = (u) => {
         const orig = originalUsers[u.id];
         if (!orig) return false;
-        return orig.display_name !== (u.display_name || '') || orig.role !== (u.role || 'user');
+        return orig.display_name !== (u.display_name || '') || orig.role !== normalizeRole(u.role);
     };
 
     return (

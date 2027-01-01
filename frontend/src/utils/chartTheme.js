@@ -77,7 +77,6 @@ const readCssVar = (name, fallback) => {
 export const getChartTheme = () => {
     const isDark = typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
     const isGlass = typeof document !== 'undefined' && document.documentElement.classList.contains('theme-glass');
-    const isManga = typeof document !== 'undefined' && document.documentElement.classList.contains('theme-manga');
 
     const hasCustomPalette = typeof document !== 'undefined' && document.documentElement.hasAttribute('data-app-palette');
 
@@ -113,7 +112,6 @@ export const getChartTheme = () => {
     return {
         isDark,
         isGlass,
-        isManga,
         fontFamily: getAppFontFamily(),
 
         // Semantic chart colors

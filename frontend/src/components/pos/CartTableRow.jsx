@@ -260,7 +260,7 @@ const CartTableRow = React.memo(function CartTableRow({
             onTogglePack?.(index);
           }}
           className={cn(
-            "manga-pack-check w-8 h-8 mx-auto rounded-xl flex items-center justify-center transition-all duration-200 border-2 cursor-pointer",
+            "w-8 h-8 mx-auto rounded-xl flex items-center justify-center transition-all duration-200 border-2 cursor-pointer",
             item.isPacked
               ? "bg-emerald-500 border-emerald-500 text-white shadow-md shadow-emerald-500/25 scale-105"
               : "bg-transparent border-slate-300/80 dark:border-white/20 text-slate-400/80 dark:text-slate-500 hover:border-emerald-500 hover:text-emerald-500 hover:bg-emerald-500/10 active:scale-95 shadow-none "
@@ -317,23 +317,10 @@ const CartTableRow = React.memo(function CartTableRow({
                     )}
                     style={cartColorConfig?.enableTextPills ? getCartTextPillStyle(cartColorConfig, 'name') : undefined}
                   >
-                    {(item.active_ingredient || product?.active_ingredient) ? (
-                      <ActiveIngredientTooltip activeIngredient={item.active_ingredient || product?.active_ingredient}>
-                        <MarqueeText
-                          text={item.product_name}
-                          onContextMenu={(e) => onContextMenu?.(e, item, index)}
-                          style={{
-                            color: cartColorConfig?.productTextColor && cartColorConfig.productTextColor !== 'default' ? cartColorConfig.productTextColor : undefined,
-                            ...getCartTextShadowStyle(cartColorConfig, cartColorConfig?.productTextColor)
-                          }}
-                          className={cn(
-                            "text-[17px] font-black tracking-tight leading-snug cursor-pointer",
-                            (!cartColorConfig?.productTextColor || cartColorConfig.productTextColor === 'default') && "text-emerald-900 dark:text-emerald-300"
-                          )}
-                          title=""
-                        />
-                      </ActiveIngredientTooltip>
-                    ) : (
+                    <ActiveIngredientTooltip
+                      activeIngredient={item.active_ingredient || product?.active_ingredient}
+                      onAskAi={handleOpenAI}
+                    >
                       <MarqueeText
                         text={item.product_name}
                         onContextMenu={(e) => onContextMenu?.(e, item, index)}
@@ -342,23 +329,12 @@ const CartTableRow = React.memo(function CartTableRow({
                           ...getCartTextShadowStyle(cartColorConfig, cartColorConfig?.productTextColor)
                         }}
                         className={cn(
-                          "text-[17px] font-black tracking-tight leading-snug",
+                          "text-[17px] font-black tracking-tight leading-snug cursor-pointer",
                           (!cartColorConfig?.productTextColor || cartColorConfig.productTextColor === 'default') && "text-emerald-900 dark:text-emerald-300"
                         )}
-                        title={item.product_name}
+                        title=""
                       />
-                    )}
-
-                    {/* AI Button */}
-                    <button
-                      type="button"
-                      onClick={handleOpenAI}
-                      className="group/ai-btn opacity-0 group-hover:opacity-100 group-hover/marquee-wrap:opacity-100 focus:opacity-100 inline-flex items-center justify-center w-7 h-7 rounded-xl bg-gradient-to-tr from-emerald-500/20 via-teal-400/20 to-cyan-500/20 text-emerald-700 hover:text-white dark:from-emerald-400/20 dark:via-teal-300/20 dark:to-cyan-400/20 dark:text-emerald-300 dark:hover:text-slate-950 border border-emerald-500/30 hover:border-emerald-400 shadow-sm transition-all duration-200 active:scale-95 shrink-0 cursor-pointer select-none ml-1 relative overflow-hidden"
-                      title="Hỏi AI: Tra cứu nhanh công dụng, liều dùng & phối hợp thuốc"
-                    >
-                      <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent -translate-x-full group-hover/ai-btn:animate-[shimmer_1.2s_infinite] pointer-events-none" />
-                      <Sparkles size={14} strokeWidth={2.6} className="text-emerald-600 dark:text-emerald-300 group-hover/ai-btn:text-white dark:group-hover/ai-btn:text-slate-950 transition-all duration-300 " />
-                    </button>
+                    </ActiveIngredientTooltip>
                   </div>
                 </div>
 
@@ -616,9 +592,9 @@ const CartTableRow = React.memo(function CartTableRow({
 
       {/* 4. Đơn vị chính (Unit) */}
       <td className="py-3 px-2 text-center align-middle">
-        <div className="font-bold text-gray-700 dark:text-gray-200 leading-tight">{normalizeUOM(item.unit)}</div>
+        <div className="font-normal text-gray-700 dark:text-gray-200 leading-tight">{normalizeUOM(item.unit)}</div>
         {item.secondary_unit && (
-          <div className="text-[10px] text-primary dark:text-[#d4a574] font-black uppercase tracking-tighter whitespace-nowrap mt-0.5 leading-tight">
+          <div className="text-[10px] text-primary dark:text-[#d4a574] font-normal uppercase tracking-tighter whitespace-nowrap mt-0.5 leading-tight">
             1 {normalizeUOM(item.secondary_unit)} = {item.multiplier} {normalizeUOM(item.unit)}
           </div>
         )}
@@ -831,7 +807,7 @@ const CartTableRow = React.memo(function CartTableRow({
                 ...getCartTextShadowStyle(cartColorConfig, cartColorConfig?.cartValuesColor)
               }}
               className={cn(
-                "w-full h-10 px-2 text-center bg-transparent border-none rounded font-black transition-all outline-none",
+                "w-full h-10 px-2 text-center bg-transparent border-none rounded font-normal transition-all outline-none",
                 !isReadOnly && "focus:ring-2",
                 isReadOnly && "cursor-default select-none pointer-events-none",
                 item.price === 0

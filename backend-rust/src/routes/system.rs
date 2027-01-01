@@ -160,26 +160,11 @@ pub async fn repair_backend(State(pool): State<SqlitePool>) -> Result<impl IntoR
         "UPDATE stock_batch SET product_id = (SELECT id FROM product WHERE product.name = stock_batch.batch_code) WHERE product_id IS NULL"
     ).execute(&pool).await;
 
-    // 2. Recalculate average costs for all products based on remaining batches
+    // 2. Recalculate weighted average & latest cost prices for all products using authoritative FIFO batches (current_quantity)
     let products = sqlx::query("SELECT id FROM product").fetch_all(&pool).await?;
     for row in products {
-        use sqlx::Row;
         let pid: i64 = row.get("id");
-        let avg_cost: Option<f64> = sqlx::query_scalar(
-            "SELECT SUM(cost_price * remaining_quantity) / SUM(remaining_quantity) FROM stock_batch WHERE product_id = ? AND remaining_quantity > 0"
-        )
-        .bind(pid)
-        .fetch_optional(&pool)
-        .await
-        .unwrap_or(None);
-
-        if let Some(cost) = avg_cost {
-            let _ = sqlx::query("UPDATE product SET cost_price = ? WHERE id = ?")
-                .bind(cost)
-                .bind(pid)
-                .execute(&pool)
-                .await;
-        }
+        let _ = crate::routes::product::recalculate_product_cost_price(&pool, pid).await;
     }
 
     Ok(Json(json!({
@@ -397,84 +382,157 @@ pub async fn upload_logo(
     })))
 }
 
+fn to_title_case_uom(raw: &str) -> String {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return String::new();
+    }
+    let mut chars = trimmed.chars();
+    match chars.next() {
+        None => String::new(),
+        Some(first) => {
+            let mut out = String::new();
+            for c in first.to_uppercase() {
+                out.push(c);
+            }
+            out.push_str(&chars.as_str().to_lowercase());
+            out
+        }
+    }
+}
+
 pub async fn normalize_uom_endpoint(State(pool): State<SqlitePool>) -> Result<impl IntoResponse, AppError> {
-    // Normalizes unit / secondary unit in SQLite
-    let _ = sqlx::query("UPDATE product SET unit = LOWER(TRIM(unit)) WHERE unit IS NOT NULL").execute(&pool).await;
+    // Normalizes unit / secondary_unit to clean Unicode Title Case inside a transaction
+    let rows = sqlx::query("SELECT id, unit, secondary_unit FROM product")
+        .fetch_all(&pool)
+        .await?;
+
+    let mut tx = pool.begin().await?;
+    for row in rows {
+        let id: i64 = row.get("id");
+        let unit: Option<String> = row.get("unit");
+        let secondary_unit: Option<String> = row.get("secondary_unit");
+
+        let new_unit = unit.as_deref().map(to_title_case_uom);
+        let new_sec = secondary_unit.as_deref().map(to_title_case_uom).filter(|s| !s.is_empty());
+
+        if new_unit != unit || new_sec != secondary_unit {
+            sqlx::query("UPDATE product SET unit = ?, secondary_unit = ? WHERE id = ?")
+                .bind(new_unit)
+                .bind(new_sec)
+                .bind(id)
+                .execute(&mut *tx)
+                .await?;
+        }
+    }
+    tx.commit().await?;
+
     Ok(Json(json!({"message": "Chuẩn hóa đơn vị tính thành công!"})))
+}
+
+fn push_history_filter_conditions<'a>(
+    qb: &mut sqlx::QueryBuilder<'a, sqlx::Sqlite>,
+    order_type: &'a str,
+    start_date: Option<String>,
+    end_date: Option<String>,
+    year: Option<String>,
+    month: Option<String>,
+    day: Option<String>,
+) {
+    qb.push(" WHERE o.type = ");
+    qb.push_bind(order_type);
+    qb.push(" AND COALESCE(o.status, '') != 'Draft' AND COALESCE(o.display_id, '') NOT IN ('#NODAU', 'NODAU') AND p.name IS NOT NULL AND p.name != ''");
+
+    if let Some(s) = start_date {
+        qb.push(" AND REPLACE(o.date, 'T', ' ') >= ");
+        qb.push_bind(s);
+    }
+    if let Some(e) = end_date {
+        qb.push(" AND REPLACE(o.date, 'T', ' ') <= ");
+        qb.push_bind(e);
+    }
+    if let Some(y) = year {
+        qb.push(" AND strftime('%Y', o.date) = ");
+        qb.push_bind(y);
+    }
+    if let Some(m) = month {
+        qb.push(" AND strftime('%m', o.date) = ");
+        qb.push_bind(m);
+    }
+    if let Some(d) = day {
+        qb.push(" AND strftime('%d', o.date) = ");
+        qb.push_bind(d);
+    }
 }
 
 pub async fn get_history_active_filters(
     State(pool): State<SqlitePool>,
     Query(params): Query<serde_json::Value>,
 ) -> Result<impl IntoResponse, AppError> {
-    let order_type = params.get("type").and_then(|v| v.as_str()).unwrap_or("Sale");
+    let order_type = params.get("type").and_then(|v| v.as_str()).unwrap_or("Sale").to_string();
 
     let year_str = params.get("year").and_then(|v| {
         if v.is_number() {
             Some(v.to_string())
         } else {
-            v.as_str().map(|s| s.to_string())
+            v.as_str().map(|s| s.trim().to_string())
         }
-    }).filter(|s| !s.trim().is_empty());
+    }).filter(|s| !s.is_empty() && s.chars().all(|c| c.is_ascii_digit()));
 
     let month_str = params.get("month").and_then(|v| {
         if v.is_number() {
-            Some(v.to_string())
+            v.as_i64().map(|n| format!("{:02}", n))
         } else {
-            v.as_str().map(|s| s.to_string())
+            v.as_str().and_then(|s| s.trim().parse::<i32>().ok()).map(|n| format!("{:02}", n))
         }
-    }).filter(|s| !s.trim().is_empty());
+    });
 
     let day_str = params.get("day").and_then(|v| {
         if v.is_number() {
-            Some(v.to_string())
+            v.as_i64().map(|n| format!("{:02}", n))
         } else {
-            v.as_str().map(|s| s.to_string())
+            v.as_str().and_then(|s| s.trim().parse::<i32>().ok()).map(|n| format!("{:02}", n))
         }
-    }).filter(|s| !s.trim().is_empty());
+    });
 
-    let start_date_str = params.get("start_date").and_then(|v| v.as_str()).map(|s| s.trim()).filter(|s| !s.is_empty());
-    let end_date_str = params.get("end_date").and_then(|v| v.as_str()).map(|s| s.trim()).filter(|s| !s.is_empty());
+    let start_date_str = params
+        .get("start_date")
+        .and_then(|v| v.as_str())
+        .map(|s| s.trim().replace('T', " "))
+        .filter(|s| !s.is_empty());
 
-    let mut date_cond = String::new();
-    if let Some(s) = start_date_str {
-        date_cond.push_str(&format!(" AND o.date >= '{s}'"));
-    }
-    if let Some(e) = end_date_str {
-        let end_val = if e.len() <= 10 {
-            format!("{e}T23:59:59")
-        } else {
-            e.to_string()
-        };
-        date_cond.push_str(&format!(" AND o.date <= '{end_val}'"));
-    }
+    let end_date_str = params
+        .get("end_date")
+        .and_then(|v| v.as_str())
+        .map(|s| s.trim())
+        .filter(|s| !s.is_empty())
+        .map(|e| {
+            let norm = e.replace('T', " ");
+            if norm.len() <= 10 {
+                format!("{norm} 23:59:59")
+            } else {
+                norm
+            }
+        });
 
-    if let Some(y) = year_str {
-        date_cond.push_str(&format!(" AND strftime('%Y', o.date) = '{y}'"));
-    }
-    if let Some(m) = month_str {
-        if let Ok(m_num) = m.parse::<i32>() {
-            let m_pad = format!("{:02}", m_num);
-            date_cond.push_str(&format!(" AND strftime('%m', o.date) = '{m_pad}'"));
-        }
-    }
-    if let Some(d) = day_str {
-        if let Ok(d_num) = d.parse::<i32>() {
-            let d_pad = format!("{:02}", d_num);
-            date_cond.push_str(&format!(" AND strftime('%d', o.date) = '{d_pad}'"));
-        }
-    }
-
-    let partner_query = format!(
+    let mut partner_qb: sqlx::QueryBuilder<sqlx::Sqlite> = sqlx::QueryBuilder::new(
         "SELECT DISTINCT p.id, p.name, p.phone, p.address \
          FROM partner p \
-         JOIN \"order\" o ON o.partner_id = p.id \
-         WHERE o.type = ? AND p.name IS NOT NULL AND p.name != '' {date_cond} \
-         ORDER BY p.name ASC"
+         JOIN \"order\" o ON o.partner_id = p.id"
     );
+    push_history_filter_conditions(
+        &mut partner_qb,
+        &order_type,
+        start_date_str.clone(),
+        end_date_str.clone(),
+        year_str.clone(),
+        month_str.clone(),
+        day_str.clone(),
+    );
+    partner_qb.push(" ORDER BY p.name ASC");
 
-    let partner_rows = sqlx::query(&partner_query)
-        .bind(order_type)
+    let partner_rows = partner_qb
+        .build()
         .fetch_all(&pool)
         .await
         .unwrap_or_default();
@@ -489,17 +547,25 @@ pub async fn get_history_active_filters(
         }));
     }
 
-    let product_query = format!(
+    let mut product_qb: sqlx::QueryBuilder<sqlx::Sqlite> = sqlx::QueryBuilder::new(
         "SELECT DISTINCT p.id, p.name, p.code, p.unit \
          FROM product p \
          JOIN order_detail od ON od.product_id = p.id \
-         JOIN \"order\" o ON o.id = od.order_id \
-         WHERE o.type = ? AND p.name IS NOT NULL AND p.name != '' {date_cond} \
-         ORDER BY p.name ASC"
+         JOIN \"order\" o ON o.id = od.order_id"
     );
+    push_history_filter_conditions(
+        &mut product_qb,
+        &order_type,
+        start_date_str,
+        end_date_str,
+        year_str,
+        month_str,
+        day_str,
+    );
+    product_qb.push(" ORDER BY p.name ASC");
 
-    let product_rows = sqlx::query(&product_query)
-        .bind(order_type)
+    let product_rows = product_qb
+        .build()
         .fetch_all(&pool)
         .await
         .unwrap_or_default();

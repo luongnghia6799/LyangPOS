@@ -254,7 +254,7 @@ input[type="number"]::-webkit-inner-spin-button {
   transition: background-color 0.4s ease, background-image 0.4s ease;
 }
 
-/* Custom All-Pages Background Support (TĂ¹y chá»‰nh mĂ u ná»n táº¥t cáº£ trang) */
+/* Custom All-Pages Background Support (Tùy chỉnh màu nền tất cả trang) */
 /* In Light Mode: apply custom color smoothly across all pages */
 html:not(.dark):not(.has-wallpaper)[style*="--custom-page-bg"] body,
 html:not(.dark):not(.has-wallpaper)[style*="--custom-page-bg"] .main-content-bg {
@@ -470,7 +470,7 @@ html.has-wallpaper.dark .dropdown-premium {
   border-radius: var(--radius-pos, 0.75rem) !important;
 }
 
-/* Minimal Botanical Gradient Surface â€” shared by Flyouts, Dropdowns & Modals */
+/* Minimal Botanical Gradient Surface — shared by Flyouts, Dropdowns & Modals */
 .botanical-surface,
 .frosted-glass,
 .dropdown-frosted-glass,
@@ -807,33 +807,6 @@ body {
   scrollbar-width: none !important;
 }
 
-/* Manga style for Nháº¯c Chá»Ÿ PhĂ¢n badge in POSFloatingBubbles */
-html.theme-manga #partner-bubble .group\/fert {
-  background: #34d399 !important;
-  background-image: none !important;
-  color: #111111 !important;
-  border: 2px solid #111111 !important;
-  box-shadow: 2.5px 2.5px 0px #111111 !important;
-}
-
-html.theme-manga #partner-bubble .group\/fert span,
-html.theme-manga #partner-bubble .group\/fert svg {
-  color: #111111 !important;
-  filter: none !important;
-}
-
-html.theme-manga.dark #partner-bubble .group\/fert {
-  background: #059669 !important;
-  background-image: none !important;
-  color: #ffffff !important;
-  border: 2px solid #f8fafc !important;
-  box-shadow: 2.5px 2.5px 0px #facc15 !important;
-}
-
-html.theme-manga.dark #partner-bubble .group\/fert span,
-html.theme-manga.dark #partner-bubble .group\/fert svg {
-  color: #ffffff !important;
-}
 
 @media print {
 
@@ -1494,33 +1467,6 @@ input[type="number"],
 }
 
 /* Hide in Print */
-/* Manga style for Nháº¯c Chá»Ÿ PhĂ¢n badge in POSFloatingBubbles */
-html.theme-manga #partner-bubble .group\/fert {
-  background: #34d399 !important;
-  background-image: none !important;
-  color: #111111 !important;
-  border: 2px solid #111111 !important;
-  box-shadow: 2.5px 2.5px 0px #111111 !important;
-}
-
-html.theme-manga #partner-bubble .group\/fert span,
-html.theme-manga #partner-bubble .group\/fert svg {
-  color: #111111 !important;
-  filter: none !important;
-}
-
-html.theme-manga.dark #partner-bubble .group\/fert {
-  background: #059669 !important;
-  background-image: none !important;
-  color: #ffffff !important;
-  border: 2px solid #f8fafc !important;
-  box-shadow: 2.5px 2.5px 0px #facc15 !important;
-}
-
-html.theme-manga.dark #partner-bubble .group\/fert span,
-html.theme-manga.dark #partner-bubble .group\/fert svg {
-  color: #ffffff !important;
-}
 
 @media print {
 
@@ -1638,22 +1584,7 @@ html.theme-view-transition::view-transition-new(root) {
   will-change: opacity;
 }
 
-/* Lite Eco Mode (1% GPU) */
-.lite-eco-mode * {
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  filter: none !important;
-}
-
-.lite-eco-mode .animate-pulse,
-.lite-eco-mode .animate-spin,
-.lite-eco-mode .animate-bounce,
-.lite-eco-mode .animate-shimmer,
-.lite-eco-mode [class*="animate-"] {
-  animation: none !important;
-}
-
-/* GPU Disabled Mode (Lite Mode) */
+/* GPU Disabled Mode */
 .gpu-disabled-mode,
 .gpu-disabled {
   --glass-blur: 0px !important;
@@ -1686,7 +1617,7 @@ html.theme-view-transition::view-transition-new(root) {
   border: 1px solid var(--border-color) !important;
 }
 
-/* Ensure cursor is visible in Lite Mode */
+/* Ensure cursor is visible in GPU Disabled Mode */
 .gpu-disabled-mode,
 .gpu-disabled-mode *,
 .gpu-disabled,
@@ -2111,10 +2042,10 @@ body.decorations-editing-active #cash-calculator-bubble {
 
 /* ==========================================================================
    GLOBAL ICON & ICON BUTTON NORMALIZATION (LUCIDE, ICONIFY, DUO)
-   Äáº£m báº£o toĂ n bá»™ icon vĂ  nĂºt action chá»©a icon trĂªn TOĂ€N Bá»˜ APP luĂ´n:
-   - Giá»¯ tá»· lá»‡ 1:1 chuáº©n xĂ¡c, khĂ´ng bá»‹ mĂ©o shape
-   - Khá»­ triá»‡t Ä‘á»ƒ lá»—i strut line-height cá»§a browser khiáº¿n nĂºt icon bá»‹ dĂ£n dá»c
-   - Tá»± Ä‘á»™ng cÄƒn giá»¯a ná»™i dung trong cĂ¡c nĂºt icon
+   Đảm bảo toàn bộ icon và nút action chứa icon trên TOÀN BỘ APP luôn:
+   - Giữ tỷ lệ 1:1 chuẩn xác, không bị méo shape
+   - Khử triệt để lỗi strut line-height của browser khiến nút icon bị dãn dọc
+   - Tự động căn giữa nội dung trong các nút icon
    ========================================================================== */
 svg.lucide,
 svg.iconify-icon-replacement,
@@ -2129,7 +2060,7 @@ svg.duo-icons,
   aspect-ratio: 1 / 1;
 }
 
-/* Khá»­ khoáº£ng trá»‘ng thá»«a do line-height gĂ¢y ra khi button chá»©a 1 icon */
+/* Khử khoảng trống thừa do line-height gây ra khi button chứa 1 icon */
 button:has(> svg:only-child),
 button:has(> .iconify-icon-replacement:only-child),
 button:has(> .iconify-icon:only-child),
@@ -2140,7 +2071,7 @@ button:has(> .duo-icon:only-child) {
   justify-content: center;
 }
 
-/* CĂ¡c nĂºt icon cĂ³ padding Ä‘á»u (p-1, p-1.5, p-2, p-2.5, p-3) luĂ´n Ä‘áº£m báº£o dĂ¡ng vuĂ´ng cĂ¢n Ä‘á»‘i */
+/* Các nút icon có padding đều (p-1, p-1.5, p-2, p-2.5, p-3) luôn đảm bảo dáng vuông cân đối */
 button:has(> svg:only-child).p-1,
 button:has(> svg:only-child).p-1\.5,
 button:has(> svg:only-child).p-2,
@@ -2346,64 +2277,64 @@ html.dark .lyang-hot-toast.lyang-toast-error {
 
 
 /* ============================================================================
-   3-THEME PRODUCT & PARTNER SEARCH DROPDOWN (0ms instant active, zero flicker)
+   PRODUCT & PARTNER SEARCH DROPDOWN (0ms instant active, zero flicker)
    ============================================================================ */
 
 /* --- 1. THEME GỐC (Classic Botanical Solid Highlight) --- */
-html:not(.theme-glass):not(.theme-manga) .pos-search-row.is-active {
+html:not(.theme-glass) .pos-search-row.is-active {
   background: linear-gradient(135deg, var(--primary-color, #2d5016) 0%, var(--primary-hover, #3d6b1e) 100%);
   border-color: transparent;
   box-shadow: 0 4px 12px -4px rgba(var(--primary-rgb, 45, 80, 22), 0.45);
 }
-html:not(.theme-glass):not(.theme-manga) .pos-search-row.is-active .pos-search-accent {
+html:not(.theme-glass) .pos-search-row.is-active .pos-search-accent {
   background: #d4a574;
 }
-html:not(.theme-glass):not(.theme-manga) .pos-search-row.is-active .pos-search-title,
-html:not(.theme-glass):not(.theme-manga) .pos-search-row.is-active .pos-search-price {
+html:not(.theme-glass) .pos-search-row.is-active .pos-search-title,
+html:not(.theme-glass) .pos-search-row.is-active .pos-search-price {
   color: #ffffff;
 }
-html:not(.theme-glass):not(.theme-manga) .pos-search-row.is-active .pos-search-sub,
-html:not(.theme-glass):not(.theme-manga) .pos-search-row.is-active .pos-search-cost {
+html:not(.theme-glass) .pos-search-row.is-active .pos-search-sub,
+html:not(.theme-glass) .pos-search-row.is-active .pos-search-cost {
   color: rgba(255, 255, 255, 0.78);
 }
-html:not(.theme-glass):not(.theme-manga) .pos-search-row.is-active .pos-search-code,
-html:not(.theme-glass):not(.theme-manga) .pos-search-row.is-active .pos-search-unit,
-html:not(.theme-glass):not(.theme-manga) .pos-search-row.is-active .pos-search-badge,
-html:not(.theme-glass):not(.theme-manga) .pos-search-row.is-active .pos-search-stock {
+html:not(.theme-glass) .pos-search-row.is-active .pos-search-code,
+html:not(.theme-glass) .pos-search-row.is-active .pos-search-unit,
+html:not(.theme-glass) .pos-search-row.is-active .pos-search-badge,
+html:not(.theme-glass) .pos-search-row.is-active .pos-search-stock {
   background: rgba(255, 255, 255, 0.2) !important;
   border-color: rgba(255, 255, 255, 0.35) !important;
   color: #ffffff !important;
 }
-html:not(.theme-glass):not(.theme-manga) .pos-search-row.is-active .pos-search-stock svg {
+html:not(.theme-glass) .pos-search-row.is-active .pos-search-stock svg {
   color: #ffffff !important;
 }
-html:not(.theme-glass):not(.theme-manga) .pos-search-row.is-active .pos-search-avatar {
+html:not(.theme-glass) .pos-search-row.is-active .pos-search-avatar {
   background: rgba(255, 255, 255, 0.2);
   border-color: transparent;
   color: #ffffff;
 }
-html:not(.theme-glass):not(.theme-manga) .pos-search-row.is-active .pos-search-enter {
+html:not(.theme-glass) .pos-search-row.is-active .pos-search-enter {
   background: rgba(255, 255, 255, 0.92);
   color: var(--primary-color, #2d5016);
 }
 
 
-/* --- QUICK ADD PRODUCT ROW (3-THEME) --- */
+/* --- QUICK ADD PRODUCT ROW --- */
 /* 1. Theme Gốc */
-html:not(.theme-glass):not(.theme-manga) .pos-search-quick-add {
+html:not(.theme-glass) .pos-search-quick-add {
   background: rgba(var(--primary-rgb, 45, 80, 22), 0.04);
   border-color: rgba(var(--primary-rgb, 45, 80, 22), 0.14);
 }
-html:not(.theme-glass):not(.theme-manga) .pos-search-quick-add:hover {
+html:not(.theme-glass) .pos-search-quick-add:hover {
   background: linear-gradient(135deg, var(--primary-color, #2d5016) 0%, var(--primary-hover, #3d6b1e) 100%);
   border-color: transparent;
 }
-html:not(.theme-glass):not(.theme-manga) .pos-search-quick-add:hover .pos-quick-add-title,
-html:not(.theme-glass):not(.theme-manga) .pos-search-quick-add:hover .pos-quick-add-sub {
+html:not(.theme-glass) .pos-search-quick-add:hover .pos-quick-add-title,
+html:not(.theme-glass) .pos-search-quick-add:hover .pos-quick-add-sub {
   color: #ffffff;
 }
-html:not(.theme-glass):not(.theme-manga) .pos-search-quick-add:hover .pos-quick-add-icon,
-html:not(.theme-glass):not(.theme-manga) .pos-search-quick-add:hover .pos-quick-add-badge {
+html:not(.theme-glass) .pos-search-quick-add:hover .pos-quick-add-icon,
+html:not(.theme-glass) .pos-search-quick-add:hover .pos-quick-add-badge {
   background: rgba(255, 255, 255, 0.2);
   border-color: rgba(255, 255, 255, 0.35);
   color: #ffffff;
@@ -2411,33 +2342,32 @@ html:not(.theme-glass):not(.theme-manga) .pos-search-quick-add:hover .pos-quick-
 
 
 /* ============================================================================
-   3-THEME AI CONSULTANT STUDIO (AiConsultantModal / BacSiSauQuy)
+   AI CONSULTANT STUDIO (AiConsultantModal / BacSiSauQuy)
    1. Theme Gốc (Botanical Classic)
    2. Theme Glass (Apple Liquid Glass)
-   3. Theme Ghibli/Manga (Watercolor Storybook)
    ============================================================================ */
 
 /* --- 1. THEME GỐC (Classic Botanical) --- */
-html:not(.theme-glass):not(.theme-manga) .ai-mode-active-pill {
+html:not(.theme-glass) .ai-mode-active-pill {
   background: linear-gradient(135deg, var(--primary-color, #2d5016) 0%, var(--primary-hover, #3d6b1e) 100%);
   box-shadow: 0 3px 10px -3px rgba(var(--primary-rgb, 45, 80, 22), 0.45);
 }
-html:not(.theme-glass):not(.theme-manga) .ai-mode-btn.is-active {
+html:not(.theme-glass) .ai-mode-btn.is-active {
   color: #ffffff !important;
 }
-html:not(.theme-glass):not(.theme-manga) .ai-spotlight-box,
-html:not(.theme-glass):not(.theme-manga) .ai-cockpit-panel,
-html:not(.theme-glass):not(.theme-manga) .ai-model-bubble {
+html:not(.theme-glass) .ai-spotlight-box,
+html:not(.theme-glass) .ai-cockpit-panel,
+html:not(.theme-glass) .ai-model-bubble {
   background: rgba(255, 255, 255, 0.92);
   border-color: rgba(var(--primary-rgb, 45, 80, 22), 0.16);
 }
-html:not(.theme-glass):not(.theme-manga).dark .ai-spotlight-box,
-html:not(.theme-glass):not(.theme-manga).dark .ai-cockpit-panel,
-html:not(.theme-glass):not(.theme-manga).dark .ai-model-bubble {
+html:not(.theme-glass).dark .ai-spotlight-box,
+html:not(.theme-glass).dark .ai-cockpit-panel,
+html:not(.theme-glass).dark .ai-model-bubble {
   background: rgba(15, 23, 20, 0.9);
   border-color: rgba(52, 211, 153, 0.2);
 }
-html:not(.theme-glass):not(.theme-manga) .ai-user-bubble {
+html:not(.theme-glass) .ai-user-bubble {
   background: linear-gradient(135deg, var(--primary-color, #2d5016) 0%, var(--primary-hover, #3d6b1e) 100%);
 }
 
@@ -2473,13 +2403,14 @@ tr {
   transition-duration: 0ms;
 }
 
-/* Paint-isolate large Glass containers so hovering inside one card never repaints siblings or background */
+/* Style-isolate large Glass containers without clipping overflowing dropdowns/popovers
+   (contain: paint clips children outside padding box even with overflow: visible) */
 .pos-card,
 .bg-card,
-.manga-split-outer,
-.manga-split-strip,
+.pos-split-outer,
+.pos-split-strip,
 .glass-panel {
-  contain: layout paint;
+  contain: style;
 }
 
 /* Replace GPU-heavy hover filter: brightness/contrast/saturate/drop-shadow shader passes with cheap compositor opacity */
@@ -2526,12 +2457,12 @@ html[data-app-palette]:not([data-app-palette="default"]) :is(
 }
 
 /* Remove grey row hover background inside POS & Purchase cart tables */
-#pos-root-container .pos-manga-cart-frame tbody tr:hover,
+#pos-root-container .pos-cart-frame tbody tr:hover,
 #pos-root-container .pos-cart-working-frame tbody tr:hover,
-#purchase-root-container .pos-manga-cart-frame tbody tr:hover,
+#purchase-root-container .pos-cart-frame tbody tr:hover,
 #purchase-root-container .pos-cart-working-frame tbody tr:hover,
-#pos-root-container .pos-manga-cart-frame tbody tr:hover td,
-#purchase-root-container .pos-manga-cart-frame tbody tr:hover td {
+#pos-root-container .pos-cart-frame tbody tr:hover td,
+#purchase-root-container .pos-cart-frame tbody tr:hover td {
   background-color: transparent !important;
 }
 

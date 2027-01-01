@@ -95,6 +95,7 @@ pub struct OrderResponse {
     pub total_amount: f64,
     pub amount_paid: f64,
     pub payment_method: Option<String>,
+    pub bank_account_id: Option<i64>,
     pub r#type: String,
     pub note: Option<String>,
     pub old_debt: Option<f64>,

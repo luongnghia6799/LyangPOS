@@ -37,6 +37,7 @@ export default function MobilePurchase() {
     const [paymentMethod, setPaymentMethod] = useState('Cash');
     const [bankAccounts, setBankAccounts] = useState([]);
     const [selectedBankAccountId, setSelectedBankAccountId] = useState('');
+    const [isSaving, setIsSaving] = useState(false);
     const [qtyModalProduct, setQtyModalProduct] = useState(null);
     const [inputQty, setInputQty] = useState('1');
     const [inlineQtys, setInlineQtys] = useState({});
@@ -63,10 +64,10 @@ export default function MobilePurchase() {
     }, []);
 
     useEffect(() => {
-        if (paymentMethod === 'Bank') {
+        if (paymentMethod === 'Transfer') {
             axios.get('/api/bank-accounts').then(res => {
                 setBankAccounts(res.data);
-                if (res.data.length > 0) setSelectedBankAccountId(res.data[0].id);
+                if (res.data.length > 0 && !selectedBankAccountId) setSelectedBankAccountId(res.data[0].id);
             });
         }
     }, [paymentMethod]);
@@ -190,8 +191,9 @@ export default function MobilePurchase() {
                 } else {
                     setSelectedPartner(null);
                 }
-                setPaymentMethod(fullOrder.payment_method || 'Cash');
-                if (fullOrder.bank_account_id) setSelectedBankAccountId(fullOrder.bank_account_id);
+                const loadedPm = fullOrder.payment_method || 'Cash';
+                setPaymentMethod(loadedPm === 'Bank' ? 'Transfer' : loadedPm === 'Pending' ? 'Debt' : loadedPm);
+                if (fullOrder.bank_account_id) setSelectedBankAccountId(Number(fullOrder.bank_account_id));
                 setEditingOrder({
                     id: fullOrder.id,
                     display_id: fullOrder.display_id || fullOrder.id,
@@ -210,14 +212,17 @@ export default function MobilePurchase() {
     }, [location.state, location.pathname, navigate]);
 
     const handleCheckout = async () => {
-        if (cart.length === 0) return;
+        if (cart.length === 0 || isSaving) return;
+        setIsSaving(true);
         triggerHaptic('medium');
         try {
+            const normalizedPm = paymentMethod === 'Bank' ? 'Transfer' : paymentMethod === 'Pending' ? 'Debt' : paymentMethod;
+            const parsedBankId = selectedBankAccountId ? Number(selectedBankAccountId) : null;
             const orderData = {
                 partner_id: selectedPartner ? selectedPartner.id : null,
                 type: 'Purchase',
-                payment_method: paymentMethod,
-                bank_account_id: paymentMethod === 'Bank' ? selectedBankAccountId : null,
+                payment_method: normalizedPm,
+                bank_account_id: normalizedPm === 'Transfer' && Number.isFinite(parsedBankId) ? parsedBankId : null,
                 details: cart.map(item => ({
                     product_id: item.product_id,
                     product_name: item.product_name,
@@ -225,7 +230,8 @@ export default function MobilePurchase() {
                     price: item.price
                 })),
                 note: editingOrder ? (editingOrder.note || 'Mobile Purchase Order') : 'Mobile Purchase Order',
-                amount_paid: paymentMethod === 'Debt' ? 0 : totalAmount
+                amount_paid: normalizedPm === 'Debt' ? 0 : totalAmount,
+                created_by: JSON.parse(sessionStorage.getItem('user') || '{}').name || JSON.parse(sessionStorage.getItem('user') || '{}').username || 'Mobile'
             };
             const isEditing = Boolean(editingOrder?.id);
             if (isEditing) {
@@ -240,6 +246,8 @@ export default function MobilePurchase() {
             setSelectedPartner(null);
         } catch (err) {
             setToast({ message: editingOrder ? 'Lỗi cập nhật đơn nhập' : 'Lỗi nhập hàng', type: 'error' });
+        } finally {
+            setIsSaving(false);
         }
     };
 
@@ -552,7 +560,7 @@ export default function MobilePurchase() {
                                     <div className="flex p-1 bg-transparent rounded-[1.25rem] relative">
                                         {[
                                             { id: 'Cash', label: 'Tiền mặt' },
-                                            { id: 'Bank', label: 'Chuyển khoản' },
+                                            { id: 'Transfer', label: 'Chuyển khoản' },
                                             { id: 'Debt', label: 'Ghi nợ' }
                                         ].map(method => (
                                             <button
@@ -577,7 +585,7 @@ export default function MobilePurchase() {
                                     </div>
 
                                     {/* Bank Selector - Slim version */}
-                                    {paymentMethod === 'Bank' && bankAccounts.length > 0 && (
+                                    {paymentMethod === 'Transfer' && bankAccounts.length > 0 && (
                                         <m.div
                                             initial={{ height: 0, opacity: 0 }}
                                             animate={{ height: 'auto', opacity: 1 }}
@@ -585,7 +593,7 @@ export default function MobilePurchase() {
                                         >
                                             <select
                                                 value={selectedBankAccountId}
-                                                onChange={(e) => setSelectedBankAccountId(e.target.value)}
+                                                onChange={(e) => setSelectedBankAccountId(e.target.value ? Number(e.target.value) : '')}
                                                 className="w-full bg-transparent border border-gray-100 dark:border-slate-700 rounded-xl px-3 py-2 text-[10px] font-bold outline-none text-gray-700 dark:text-gray-200"
                                             >
                                                 {bankAccounts.map(bank => (
@@ -619,14 +627,15 @@ export default function MobilePurchase() {
 
                                 <button
                                     onClick={handleCheckout}
+                                    disabled={isSaving}
                                     className={cn(
-                                        "w-full text-white py-4 rounded-3xl font-black uppercase tracking-[0.2em] shadow-xl active:scale-[0.98] transition-all flex items-center justify-center gap-3",
+                                        "w-full text-white py-4 rounded-3xl font-black uppercase tracking-[0.2em] shadow-xl active:scale-[0.98] transition-all flex items-center justify-center gap-3 disabled:opacity-60",
                                         editingOrder
                                             ? "bg-amber-500 shadow-amber-500/30"
                                             : "bg-[#4a7c59] shadow-[#4a7c59]/30"
                                     )}
                                 >
-                                    <span>{editingOrder ? `Cập nhật đơn #${editingOrder.display_id}` : 'Lưu hóa đơn'}</span>
+                                    <span>{isSaving ? 'Đang lưu...' : editingOrder ? `Cập nhật đơn #${editingOrder.display_id}` : 'Lưu hóa đơn'}</span>
                                     <div className="w-6 h-6 bg-white/20 rounded-lg flex items-center justify-center">
                                         <ChevronRight size={18} />
                                     </div>

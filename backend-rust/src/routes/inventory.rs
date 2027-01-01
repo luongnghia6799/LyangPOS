@@ -23,17 +23,13 @@ pub async fn search_inventory_products(
     }
 
     let s_norm = remove_accents(&search);
-    let pattern = format!("%{}%", s_norm);
 
     let rows = sqlx::query(
         "SELECT id, name, code, unit, secondary_unit, CAST(multiplier AS REAL) as multiplier, \
                 CAST(stock AS REAL) as stock, CAST(cost_price AS REAL) as cost_price, latest_audit \
          FROM product \
-         WHERE is_active = 1 AND (LOWER(name) LIKE ? OR LOWER(code) LIKE ?) \
-         LIMIT 20"
+         WHERE is_active = 1 AND COALESCE(is_combo, 0) = 0"
     )
-    .bind(&pattern)
-    .bind(&pattern)
     .fetch_all(&pool)
     .await?;
 
@@ -42,6 +38,11 @@ pub async fn search_inventory_products(
         let id: i64 = r.get("id");
         let name: String = r.get("name");
         let code: Option<String> = r.get("code");
+        let name_norm = remove_accents(&name);
+        let code_norm = code.as_deref().map(remove_accents).unwrap_or_default();
+        if !name_norm.contains(&s_norm) && !code_norm.contains(&s_norm) {
+            continue;
+        }
         let unit: Option<String> = r.get("unit");
         let secondary_unit: Option<String> = r.get("secondary_unit");
         let multiplier: f64 = r.get("multiplier");
@@ -60,6 +61,9 @@ pub async fn search_inventory_products(
             "cost_price": cost_price,
             "latest_audit": latest_audit.map(|d| d.to_string())
         }));
+        if results.len() >= 20 {
+            break;
+        }
     }
 
     Ok(Json(json!(results)))
@@ -89,9 +93,10 @@ pub async fn create_inventory_audit(
     for item in &payload.items {
         let actual_stock = item.actual_stock;
 
-        // Fetch current product info
+        // Fetch current product info inside transaction (never trust stale system_stock from client localStorage)
         let prod_row = sqlx::query(
-            "SELECT CAST(stock AS REAL) as stock, CAST(cost_price AS REAL) as cost_price \
+            "SELECT CAST(stock AS REAL) as stock, CAST(cost_price AS REAL) as cost_price, \
+                    CAST(COALESCE(is_combo, 0) AS BOOLEAN) as is_combo \
              FROM product WHERE id = ?"
         )
         .bind(item.product_id)
@@ -99,9 +104,12 @@ pub async fn create_inventory_audit(
         .await?;
 
         if let Some(p) = prod_row {
-            let current_prod_stock: f64 = p.get("stock");
+            let is_combo: bool = p.get("is_combo");
+            if is_combo {
+                continue;
+            }
+            let system_stock: f64 = p.get("stock");
             let prod_cost_price: f64 = p.get("cost_price");
-            let system_stock = item.system_stock.unwrap_or(current_prod_stock);
             let discrepancy = actual_stock - system_stock;
 
             sqlx::query(
@@ -116,26 +124,34 @@ pub async fn create_inventory_audit(
             .execute(&mut *tx)
             .await?;
 
-            // Adjust StockBatch for FIFO
-            if discrepancy > 0.0 {
-                sqlx::query(
-                    "INSERT INTO stock_batch (product_id, original_quantity, current_quantity, cost_price, created_at) \
-                     VALUES (?, ?, ?, ?, ?)"
-                )
-                .bind(item.product_id)
-                .bind(discrepancy)
-                .bind(discrepancy)
-                .bind(prod_cost_price)
-                .bind(now)
-                .execute(&mut *tx)
-                .await?;
+            // Adjust StockBatch for FIFO (avoid phantom batches when moving from negative stock to positive/negative)
+            if actual_stock <= 0.0 {
+                sqlx::query("UPDATE stock_batch SET current_quantity = 0 WHERE product_id = ? AND current_quantity > 0")
+                    .bind(item.product_id)
+                    .execute(&mut *tx)
+                    .await?;
+            } else if discrepancy > 0.0 {
+                let batch_qty = if system_stock < 0.0 { actual_stock } else { discrepancy };
+                if batch_qty > 0.0 {
+                    sqlx::query(
+                        "INSERT INTO stock_batch (product_id, original_quantity, current_quantity, cost_price, created_at) \
+                         VALUES (?, ?, ?, ?, ?)"
+                    )
+                    .bind(item.product_id)
+                    .bind(batch_qty)
+                    .bind(batch_qty)
+                    .bind(prod_cost_price)
+                    .bind(now)
+                    .execute(&mut *tx)
+                    .await?;
+                }
             } else if discrepancy < 0.0 {
                 let mut rem = discrepancy.abs();
                 let batches = sqlx::query(
                     "SELECT id, CAST(current_quantity AS REAL) as current_quantity \
                      FROM stock_batch \
                      WHERE product_id = ? AND current_quantity > 0 \
-                     ORDER BY created_at ASC"
+                     ORDER BY created_at ASC, id ASC"
                 )
                 .bind(item.product_id)
                 .fetch_all(&mut *tx)
@@ -157,13 +173,6 @@ pub async fn create_inventory_audit(
                         .execute(&mut *tx)
                         .await?;
                 }
-            }
-
-            if actual_stock <= 0.0 {
-                sqlx::query("UPDATE stock_batch SET current_quantity = 0 WHERE product_id = ? AND current_quantity > 0")
-                    .bind(item.product_id)
-                    .execute(&mut *tx)
-                    .await?;
             }
 
             // Update product stock and audit timestamp
@@ -196,35 +205,37 @@ pub async fn get_inventory_audits(
     State(pool): State<SqlitePool>,
     Query(params): Query<InventoryAuditQueryDto>,
 ) -> Result<impl IntoResponse, AppError> {
-    let page = params.page.unwrap_or(1);
-    let limit = params.limit.unwrap_or(20);
+    let page = params.page.unwrap_or(1).max(1);
+    let limit = params.limit.unwrap_or(20).max(1);
 
-    let mut sql = String::from("SELECT id, date, note, status FROM inventory_audit WHERE 1=1");
+    let mut count_qb: sqlx::QueryBuilder<sqlx::Sqlite> = sqlx::QueryBuilder::new("SELECT COUNT(*) FROM inventory_audit WHERE 1=1");
+    let mut list_qb: sqlx::QueryBuilder<sqlx::Sqlite> = sqlx::QueryBuilder::new("SELECT id, date, note, status FROM inventory_audit WHERE 1=1");
 
-    if let Some(s) = &params.start_date {
-        sql.push_str(&format!(" AND date >= '{}'", s));
+    if let Some(s) = params.start_date.as_deref().filter(|v| !v.trim().is_empty()) {
+        let s_clean = s.replace('T', " ");
+        count_qb.push(" AND REPLACE(date, 'T', ' ') >= ").push_bind(s_clean.clone());
+        list_qb.push(" AND REPLACE(date, 'T', ' ') >= ").push_bind(s_clean);
     }
-    if let Some(e) = &params.end_date {
-        if e.len() <= 10 {
-            sql.push_str(&format!(" AND date <= '{} 23:59:59'", e));
+    if let Some(e) = params.end_date.as_deref().filter(|v| !v.trim().is_empty()) {
+        let e_clean = if e.len() <= 10 {
+            format!("{} 23:59:59", e)
         } else {
-            sql.push_str(&format!(" AND date <= '{}'", e));
-        }
+            e.replace('T', " ")
+        };
+        count_qb.push(" AND REPLACE(date, 'T', ' ') <= ").push_bind(e_clean.clone());
+        list_qb.push(" AND REPLACE(date, 'T', ' ') <= ").push_bind(e_clean);
     }
-    if let Some(search) = &params.search {
-        sql.push_str(&format!(" AND note LIKE '%{}%'", search));
+    if let Some(search) = params.search.as_deref().filter(|v| !v.trim().is_empty()) {
+        let pat = format!("%{}%", search);
+        count_qb.push(" AND note LIKE ").push_bind(pat.clone());
+        list_qb.push(" AND note LIKE ").push_bind(pat);
     }
 
-    let count_sql = format!("SELECT COUNT(*) FROM ({})", sql);
-    let total: i64 = sqlx::query_scalar(&count_sql).fetch_one(&pool).await.unwrap_or(0);
+    let total: i64 = count_qb.build_query_scalar().fetch_one(&pool).await.unwrap_or(0);
 
-    sql.push_str(&format!(
-        " ORDER BY date DESC LIMIT {} OFFSET {}",
-        limit,
-        (page - 1) * limit
-    ));
+    list_qb.push(" ORDER BY date DESC LIMIT ").push_bind(limit).push(" OFFSET ").push_bind((page - 1) * limit);
 
-    let audit_rows = sqlx::query_as::<_, InventoryAudit>(&sql).fetch_all(&pool).await?;
+    let audit_rows = list_qb.build_query_as::<InventoryAudit>().fetch_all(&pool).await?;
 
     let mut items = Vec::new();
     for a in audit_rows {
@@ -289,8 +300,14 @@ pub async fn convert_inventory(
     State(pool): State<SqlitePool>,
     Json(payload): Json<ConvertInventoryDto>,
 ) -> Result<impl IntoResponse, AppError> {
-    if payload.source_qty <= 0.0 {
-        return Err(AppError::BadRequest("Số lượng quy đổi không hợp lệ".into()));
+    if payload.source_qty <= 0.0 || payload.dest_qty_actual <= 0.0 {
+        return Err(AppError::BadRequest("Số lượng quy đổi và số lượng thực nhận phải lớn hơn 0".into()));
+    }
+    if payload.source_product_id == payload.dest_product_id {
+        return Err(AppError::BadRequest("Sản phẩm nguồn và sản phẩm đích không được trùng nhau".into()));
+    }
+    if payload.multiplier.unwrap_or(1.0) <= 0.0 {
+        return Err(AppError::BadRequest("Hệ số quy đổi phải lớn hơn 0".into()));
     }
 
     let mut tx = pool.begin().await?;
@@ -298,7 +315,8 @@ pub async fn convert_inventory(
 
     // 1. Fetch source product
     let source_row = sqlx::query(
-        "SELECT id, name, CAST(stock AS REAL) as stock, CAST(cost_price AS REAL) as cost_price \
+        "SELECT id, name, CAST(stock AS REAL) as stock, CAST(cost_price AS REAL) as cost_price, \
+                CAST(COALESCE(is_combo, 0) AS BOOLEAN) as is_combo \
          FROM product WHERE id = ?"
     )
     .bind(payload.source_product_id)
@@ -306,6 +324,10 @@ pub async fn convert_inventory(
     .await?
     .ok_or_else(|| AppError::NotFound("Sản phẩm nguồn không tồn tại".into()))?;
 
+    let source_is_combo: bool = source_row.get("is_combo");
+    if source_is_combo {
+        return Err(AppError::BadRequest("Không thể quy đổi trực tiếp sản phẩm Combo".into()));
+    }
     let source_stock: f64 = source_row.get("stock");
     let source_cost: f64 = source_row.get("cost_price");
     let source_name: String = source_row.get("name");
@@ -319,7 +341,7 @@ pub async fn convert_inventory(
 
     // 2. Fetch destination product
     let dest_row = sqlx::query(
-        "SELECT id, name, CAST(stock AS REAL) as stock \
+        "SELECT id, name, CAST(stock AS REAL) as stock, CAST(COALESCE(is_combo, 0) AS BOOLEAN) as is_combo \
          FROM product WHERE id = ?"
     )
     .bind(payload.dest_product_id)
@@ -327,6 +349,10 @@ pub async fn convert_inventory(
     .await?
     .ok_or_else(|| AppError::NotFound("Sản phẩm đích không tồn tại".into()))?;
 
+    let dest_is_combo: bool = dest_row.get("is_combo");
+    if dest_is_combo {
+        return Err(AppError::BadRequest("Không thể quy đổi sang sản phẩm Combo".into()));
+    }
     let dest_stock: f64 = dest_row.get("stock");
 
     // 3. FIFO Deduct from source StockBatches
@@ -522,7 +548,183 @@ pub async fn get_conversions(
     Ok(Json(results))
 }
 
-// --- 6. Delete Inventory Conversion (/api/inventory/conversions/:id) ---
+// --- 6. Update Inventory Conversion (PUT /api/inventory/conversions/:id) ---
+pub async fn update_conversion(
+    State(pool): State<SqlitePool>,
+    Path(id): Path<i64>,
+    Json(payload): Json<UpdateInventoryConversionDto>,
+) -> Result<impl IntoResponse, AppError> {
+    let mut tx = pool.begin().await?;
+
+    let conv = sqlx::query_as::<_, InventoryConversion>(
+        "SELECT id, date, source_product_id, dest_product_id, \
+                CAST(source_qty AS REAL) as source_qty, \
+                CAST(multiplier AS REAL) as multiplier, \
+                CAST(dest_qty_expected AS REAL) as dest_qty_expected, \
+                CAST(dest_qty_actual AS REAL) as dest_qty_actual, \
+                CAST(cost_price_at_conversion AS REAL) as cost_price_at_conversion, \
+                user_id, note \
+         FROM inventory_conversion WHERE id = ?"
+    )
+    .bind(id)
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or_else(|| AppError::NotFound("Bản ghi chuyển đổi không tồn tại".into()))?;
+
+    let new_source_qty = payload.source_qty.unwrap_or(conv.source_qty);
+    let new_multiplier = payload.multiplier.unwrap_or(conv.multiplier);
+    let new_dest_actual = payload.dest_qty_actual.unwrap_or(conv.dest_qty_actual);
+    let new_note = payload.note.or(conv.note);
+
+    if new_source_qty <= 0.0 || new_dest_actual <= 0.0 || new_multiplier <= 0.0 {
+        return Err(AppError::BadRequest("Số lượng quy đổi, hệ số và số lượng thực nhận phải lớn hơn 0".into()));
+    }
+
+    let now = crate::utils::vn_now();
+    let old_source_cost = conv.cost_price_at_conversion.unwrap_or(0.0);
+
+    // Step 1: Reverse old stock & batches
+    sqlx::query("UPDATE product SET stock = COALESCE(stock, 0) + ? WHERE id = ?")
+        .bind(conv.source_qty)
+        .bind(conv.source_product_id)
+        .execute(&mut *tx)
+        .await?;
+    sqlx::query(
+        "INSERT INTO stock_batch (product_id, original_quantity, current_quantity, cost_price, created_at) \
+         VALUES (?, ?, ?, ?, ?)"
+    )
+    .bind(conv.source_product_id)
+    .bind(conv.source_qty)
+    .bind(conv.source_qty)
+    .bind(old_source_cost)
+    .bind(conv.date.unwrap_or(now))
+    .execute(&mut *tx)
+    .await?;
+
+    // Deduct old dest qty from dest stock & batches (LIFO)
+    sqlx::query("UPDATE product SET stock = COALESCE(stock, 0) - ? WHERE id = ?")
+        .bind(conv.dest_qty_actual)
+        .bind(conv.dest_product_id)
+        .execute(&mut *tx)
+        .await?;
+    let mut rem_dest = conv.dest_qty_actual;
+    let dest_batches = sqlx::query(
+        "SELECT id, CAST(current_quantity AS REAL) as current_quantity \
+         FROM stock_batch WHERE product_id = ? AND current_quantity > 0 ORDER BY created_at DESC, id DESC"
+    )
+    .bind(conv.dest_product_id)
+    .fetch_all(&mut *tx)
+    .await?;
+    for b in dest_batches {
+        if rem_dest <= 0.0 { break; }
+        let b_id: i64 = b.get("id");
+        let b_qty: f64 = b.get("current_quantity");
+        let take = rem_dest.min(b_qty);
+        rem_dest -= take;
+        sqlx::query("UPDATE stock_batch SET current_quantity = ? WHERE id = ?")
+            .bind(b_qty - take)
+            .bind(b_id)
+            .execute(&mut *tx)
+            .await?;
+    }
+
+    // Step 2: Re-apply new conversion quantities
+    let cur_src_stock: f64 = sqlx::query_scalar("SELECT CAST(COALESCE(stock, 0) AS REAL) FROM product WHERE id = ?")
+        .bind(conv.source_product_id)
+        .fetch_one(&mut *tx)
+        .await?;
+    if cur_src_stock < new_source_qty {
+        return Err(AppError::BadRequest(format!(
+            "Sản phẩm nguồn không đủ tồn kho để cập nhật (Còn {})",
+            cur_src_stock
+        )));
+    }
+
+    let mut rem_src = new_source_qty;
+    let mut total_src_cost = 0.0;
+    let src_batches = sqlx::query(
+        "SELECT id, CAST(current_quantity AS REAL) as current_quantity, CAST(cost_price AS REAL) as cost_price \
+         FROM stock_batch WHERE product_id = ? AND current_quantity > 0 ORDER BY created_at ASC, id ASC"
+    )
+    .bind(conv.source_product_id)
+    .fetch_all(&mut *tx)
+    .await?;
+    for b in src_batches {
+        if rem_src <= 0.0 { break; }
+        let b_id: i64 = b.get("id");
+        let b_qty: f64 = b.get("current_quantity");
+        let b_cost: f64 = b.get("cost_price");
+        let take = rem_src.min(b_qty);
+        total_src_cost += take * b_cost;
+        rem_src -= take;
+        sqlx::query("UPDATE stock_batch SET current_quantity = ? WHERE id = ?")
+            .bind(b_qty - take)
+            .bind(b_id)
+            .execute(&mut *tx)
+            .await?;
+    }
+    if rem_src > 0.0 {
+        total_src_cost += rem_src * payload.cost_price_at_conversion.unwrap_or(old_source_cost);
+    }
+
+    let final_src_stock = cur_src_stock - new_source_qty;
+    sqlx::query("UPDATE product SET stock = ? WHERE id = ?")
+        .bind(final_src_stock)
+        .bind(conv.source_product_id)
+        .execute(&mut *tx)
+        .await?;
+    if final_src_stock <= 0.0 {
+        sqlx::query("UPDATE stock_batch SET current_quantity = 0 WHERE product_id = ? AND current_quantity > 0")
+            .bind(conv.source_product_id)
+            .execute(&mut *tx)
+            .await?;
+    }
+
+    let new_dest_expected = new_source_qty * new_multiplier;
+    let new_dest_cost = total_src_cost / new_dest_actual;
+    sqlx::query("UPDATE product SET stock = COALESCE(stock, 0) + ? WHERE id = ?")
+        .bind(new_dest_actual)
+        .bind(conv.dest_product_id)
+        .execute(&mut *tx)
+        .await?;
+    sqlx::query(
+        "INSERT INTO stock_batch (product_id, original_quantity, current_quantity, cost_price, created_at) \
+         VALUES (?, ?, ?, ?, ?)"
+    )
+    .bind(conv.dest_product_id)
+    .bind(new_dest_actual)
+    .bind(new_dest_actual)
+    .bind(new_dest_cost)
+    .bind(conv.date.unwrap_or(now))
+    .execute(&mut *tx)
+    .await?;
+
+    let new_c_at_c = total_src_cost / new_source_qty;
+    sqlx::query(
+        "UPDATE inventory_conversion SET source_qty = ?, multiplier = ?, dest_qty_expected = ?, \
+         dest_qty_actual = ?, cost_price_at_conversion = ?, note = ? WHERE id = ?"
+    )
+    .bind(new_source_qty)
+    .bind(new_multiplier)
+    .bind(new_dest_expected)
+    .bind(new_dest_actual)
+    .bind(new_c_at_c)
+    .bind(&new_note)
+    .bind(id)
+    .execute(&mut *tx)
+    .await?;
+
+    tx.commit().await?;
+
+    let _ = crate::routes::product::recalculate_product_cost_price(&pool, conv.source_product_id).await;
+    let _ = crate::routes::product::recalculate_product_cost_price(&pool, conv.dest_product_id).await;
+
+    Ok(Json(json!({
+        "message": "Đã cập nhật bản ghi quy đổi và tái cân bằng kho thành công"
+    })))
+}
+
+// --- 7. Delete Inventory Conversion (/api/inventory/conversions/:id) ---
 pub async fn delete_conversion(
     State(pool): State<SqlitePool>,
     Path(id): Path<i64>,
@@ -544,18 +746,66 @@ pub async fn delete_conversion(
     .await?
     .ok_or_else(|| AppError::NotFound("Bản ghi chuyển đổi không tồn tại".into()))?;
 
-    // Reverse stocks
-    sqlx::query("UPDATE product SET stock = stock + ? WHERE id = ?")
+    // Reverse source stock AND restore source stock_batch
+    sqlx::query("UPDATE product SET stock = COALESCE(stock, 0) + ? WHERE id = ?")
         .bind(conv.source_qty)
         .bind(conv.source_product_id)
         .execute(&mut *tx)
         .await?;
 
-    sqlx::query("UPDATE product SET stock = stock - ? WHERE id = ?")
+    let src_cost = conv.cost_price_at_conversion.unwrap_or(0.0);
+    sqlx::query(
+        "INSERT INTO stock_batch (product_id, original_quantity, current_quantity, cost_price, created_at) \
+         VALUES (?, ?, ?, ?, ?)"
+    )
+    .bind(conv.source_product_id)
+    .bind(conv.source_qty)
+    .bind(conv.source_qty)
+    .bind(src_cost)
+    .bind(conv.date.unwrap_or_else(crate::utils::vn_now))
+    .execute(&mut *tx)
+    .await?;
+
+    // Reverse dest stock AND deduct dest stock_batch (LIFO)
+    sqlx::query("UPDATE product SET stock = COALESCE(stock, 0) - ? WHERE id = ?")
         .bind(conv.dest_qty_actual)
         .bind(conv.dest_product_id)
         .execute(&mut *tx)
         .await?;
+
+    let new_dest_stock: f64 = sqlx::query_scalar("SELECT CAST(COALESCE(stock, 0) AS REAL) FROM product WHERE id = ?")
+        .bind(conv.dest_product_id)
+        .fetch_one(&mut *tx)
+        .await
+        .unwrap_or(0.0);
+
+    if new_dest_stock <= 0.0 {
+        sqlx::query("UPDATE stock_batch SET current_quantity = 0 WHERE product_id = ? AND current_quantity > 0")
+            .bind(conv.dest_product_id)
+            .execute(&mut *tx)
+            .await?;
+    } else {
+        let mut rem = conv.dest_qty_actual;
+        let dest_batches = sqlx::query(
+            "SELECT id, CAST(current_quantity AS REAL) as current_quantity \
+             FROM stock_batch WHERE product_id = ? AND current_quantity > 0 ORDER BY created_at DESC, id DESC"
+        )
+        .bind(conv.dest_product_id)
+        .fetch_all(&mut *tx)
+        .await?;
+        for b in dest_batches {
+            if rem <= 0.0 { break; }
+            let b_id: i64 = b.get("id");
+            let b_qty: f64 = b.get("current_quantity");
+            let take = rem.min(b_qty);
+            rem -= take;
+            sqlx::query("UPDATE stock_batch SET current_quantity = ? WHERE id = ?")
+                .bind(b_qty - take)
+                .bind(b_id)
+                .execute(&mut *tx)
+                .await?;
+        }
+    }
 
     sqlx::query("DELETE FROM inventory_conversion WHERE id = ?")
         .bind(id)
@@ -563,6 +813,9 @@ pub async fn delete_conversion(
         .await?;
 
     tx.commit().await?;
+
+    let _ = crate::routes::product::recalculate_product_cost_price(&pool, conv.source_product_id).await;
+    let _ = crate::routes::product::recalculate_product_cost_price(&pool, conv.dest_product_id).await;
 
     Ok(Json(json!({
         "message": "Đã xóa bản ghi và hoàn lại tồn kho thành công"

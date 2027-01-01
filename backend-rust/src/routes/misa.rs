@@ -446,7 +446,7 @@ pub async fn sync_misa_inventory(
                 .unwrap_or(0.0);
             let price = if explicit_price > 0.0 {
                 explicit_price.round()
-            } else if stock != 0.0 && amount != 0.0 {
+            } else if stock > 0.0 && amount > 0.0 {
                 (amount / stock).round()
             } else {
                 0.0
@@ -474,10 +474,73 @@ pub async fn sync_misa_inventory(
         }
     }
 
+    // Aggregate duplicate product rows across multiple warehouses (when syncing All Warehouses)
+    let mut aggregated_order: Vec<String> = Vec::new();
+    let mut aggregated_map: std::collections::HashMap<String, (String, String, String, f64, f64, f64, String, String)> =
+        std::collections::HashMap::new();
+
+    for it in &all_items {
+        let code = it["code"].as_str().unwrap_or("").to_string();
+        let name = it["name"].as_str().unwrap_or("").to_string();
+        let unit = it["unit"].as_str().unwrap_or("").to_string();
+        let stock = it["stock"].as_f64().unwrap_or(0.0);
+        let amount = it["amount"].as_f64().unwrap_or(0.0);
+        let price = it["price"].as_f64().unwrap_or(0.0);
+        let s_code = it["stock_code"].as_str().unwrap_or("").to_string();
+        let s_name = it["stock_name"].as_str().unwrap_or("").to_string();
+
+        let key = if !code.is_empty() {
+            format!("code:{}", code.to_lowercase())
+        } else {
+            format!("name:{}", name.to_lowercase())
+        };
+
+        if let Some(entry) = aggregated_map.get_mut(&key) {
+            entry.3 += stock;
+            entry.4 += amount;
+            if entry.5 <= 0.0 && price > 0.0 {
+                entry.5 = price;
+            }
+            if !s_code.is_empty() && !entry.6.contains(&s_code) {
+                if !entry.6.is_empty() { entry.6.push_str(", "); }
+                entry.6.push_str(&s_code);
+            }
+            if !s_name.is_empty() && !entry.7.contains(&s_name) {
+                if !entry.7.is_empty() { entry.7.push_str(", "); }
+                entry.7.push_str(&s_name);
+            }
+        } else {
+            aggregated_order.push(key.clone());
+            aggregated_map.insert(key, (code, name, unit, stock, amount, price, s_code, s_name));
+        }
+    }
+
+    let final_items: Vec<serde_json::Value> = aggregated_order
+        .into_iter()
+        .filter_map(|k| aggregated_map.remove(&k))
+        .map(|(code, name, unit, stock, amount, fallback_price, s_code, s_name)| {
+            let final_price = if stock > 0.0 && amount > 0.0 {
+                (amount / stock).round()
+            } else {
+                fallback_price.max(0.0)
+            };
+            json!({
+                "code": code,
+                "name": name,
+                "stock": stock,
+                "unit": unit,
+                "price": final_price,
+                "amount": amount,
+                "stock_code": s_code,
+                "stock_name": s_name
+            })
+        })
+        .collect();
+
     Ok(Json(json!({
         "success": true,
-        "total_count": all_items.len(),
-        "items": all_items
+        "total_count": final_items.len(),
+        "items": final_items
     })))
 }
 

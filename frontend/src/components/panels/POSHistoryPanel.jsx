@@ -12,7 +12,7 @@ import { useDrawerMotion } from '../../lib/modalMotion';
 import { useCardGlassStyle, useGlassTheme } from '../../utils/cardGlassStyle';
 
 export default function POSHistoryPanel({ partner, isOpen, onClose, onAddToCart, onViewOrder, onEditOrder, onDeleteOrder, onPrintOrder, onEditVoucher, onDeleteVoucher, context = 'POS', defaultType = 'Sale' }) {
-    const { isFlatTheme, backdropMotion, drawerMotion, backdropStyle, drawerStyle } = useDrawerMotion();
+    const { backdropMotion, drawerMotion, backdropStyle, drawerStyle } = useDrawerMotion();
     const isGlassTheme = useGlassTheme();
     const rawGlassStyle = useCardGlassStyle({ opacityScale: 1.5, includeGlow: false });
     const isDarkDoc = typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
@@ -347,7 +347,7 @@ export default function POSHistoryPanel({ partner, isOpen, onClose, onAddToCart,
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        transition={{ duration: isFlatTheme ? 0.12 : 0.16 }}
+                        transition={{ duration: 0.16 }}
                         className="fixed inset-0 z-[99999] flex justify-end items-stretch p-2.5 sm:p-3.5 font-sans"
                         style={{ contain: 'layout style' }}
                     >
@@ -360,7 +360,7 @@ export default function POSHistoryPanel({ partner, isOpen, onClose, onAddToCart,
                         <m.div
                             {...drawerMotion}
                             className={cn(
-                                "manga-drawer relative w-full max-w-[460px] h-full rounded-[26px] shadow-[0_24px_64px_-16px_rgba(0,0,0,0.35)] dark:shadow-[0_24px_64px_-16px_rgba(0,0,0,0.75)] flex flex-col border overflow-hidden text-slate-900 dark:text-white transform-gpu",
+                                "relative w-full max-w-[460px] h-full rounded-[26px] shadow-[0_24px_64px_-16px_rgba(0,0,0,0.35)] dark:shadow-[0_24px_64px_-16px_rgba(0,0,0,0.75)] flex flex-col border overflow-hidden text-slate-900 dark:text-white transform-gpu",
                                 !isGlassTheme && "bg-[#fbfaf7] dark:bg-[#141917] border-black/[0.08] dark:border-white/[0.1]"
                             )}
                             style={drawerGlassStyle}

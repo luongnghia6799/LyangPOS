@@ -148,25 +148,17 @@ const InteractiveMascotAvatar = memo(({
         const dy = py - centerRef.current.y;
         const distSq = dx * dx + dy * dy;
 
-        // Subtle 2.5D perspective tilt towards mouse cursor (skipped in Theme Flat)
-        const isFlatMode = typeof document !== 'undefined' && document.documentElement.classList.contains('theme-flat');
-        if (isFlatMode) {
-            const flatTransform = `scale(${scale})`;
-            if (spriteRef.current.style.transform !== flatTransform) {
-                spriteRef.current.style.transform = flatTransform;
-            }
-        } else {
-            const maxDist = Math.max(window.innerWidth || 1200, window.innerHeight || 800);
-            const dist = Math.sqrt(distSq);
-            const factor = Math.min(1, dist / (maxDist * 0.35));
-            const tiltX = dist > 0 ? (dx / dist) * factor * 2.5 : 0;
-            const tiltY = dist > 0 ? (dy / dist) * factor * 2.5 : 0;
-            const tiltRotate = dist > 0 ? (dx / dist) * factor * 3.5 : 0;
+        // Subtle 2.5D perspective tilt towards mouse cursor
+        const maxDist = Math.max(window.innerWidth || 1200, window.innerHeight || 800);
+        const dist = Math.sqrt(distSq);
+        const factor = Math.min(1, dist / (maxDist * 0.35));
+        const tiltX = dist > 0 ? (dx / dist) * factor * 2.5 : 0;
+        const tiltY = dist > 0 ? (dy / dist) * factor * 2.5 : 0;
+        const tiltRotate = dist > 0 ? (dx / dist) * factor * 3.5 : 0;
 
-            const nextTransform = `scale(${scale}) translate3d(${tiltX.toFixed(2)}px, ${tiltY.toFixed(2)}px, 0px) rotate(${tiltRotate.toFixed(2)}deg)`;
-            if (spriteRef.current.style.transform !== nextTransform) {
-                spriteRef.current.style.transform = nextTransform;
-            }
+        const nextTransform = `scale(${scale}) translate3d(${tiltX.toFixed(2)}px, ${tiltY.toFixed(2)}px, 0px) rotate(${tiltRotate.toFixed(2)}deg)`;
+        if (spriteRef.current.style.transform !== nextTransform) {
+            spriteRef.current.style.transform = nextTransform;
         }
 
         // Deadzone: when mouse is directly over avatar (< 28px), look directly forward

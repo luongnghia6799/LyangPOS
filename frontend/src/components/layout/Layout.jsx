@@ -69,7 +69,6 @@ import { cn, playNotificationSound } from '../../lib/utils';
 import { checkIsAdmin } from '../../lib/auth';
 import { createPortal } from 'react-dom';
 import ContextMenu from '../widgets/ContextMenu';
-import { getLiteTheme } from '../../lib/liteTheme';
 import { getStoredSidebarStyle } from '../../lib/navConfig';
 import OrderEditPopup from '../modals/OrderEditPopup';
 import CartColorCustomizerModal, { applyCartThemeToDom, PAGE_BG_SWATCHES, APP_PALETTES, getAppPaletteById } from '../modals/CartColorCustomizerModal';
@@ -78,8 +77,7 @@ import { MASCOT_LIST, playPopSound } from '../../lib/mascots';
 import SidebarLogoCustomizerModal, { getDashboardAvatar } from '../modals/SidebarLogoCustomizerModal';
 import GlobalSearchPopover from './GlobalSearchPopover';
 import QuickVoicePhrasesModal from '../modals/QuickVoicePhrasesModal';
-import { setGlassTheme, useGlassTheme, setFlatTheme, useFlatTheme, runThemeTransition } from '../../utils/cardGlassStyle';
-import { setMangaTheme } from '../../lib/sakugaVfx';
+import { setGlassTheme, useGlassTheme, runThemeTransition } from '../../utils/cardGlassStyle';
 
 const Portal = ({ children }) => {
     return createPortal(children, document.body);
@@ -514,8 +512,6 @@ export const SidebarMascotLogo = memo(({ onClick, className, showPulseDot = fals
         return true;
     });
 
-    const isFlatTheme = useFlatTheme();
-
     const currentChar = useMemo(() => {
         return MASCOT_LIST.find((c) => c.id === charId) || MASCOT_LIST[0];
     }, [charId]);
@@ -600,24 +596,17 @@ export const SidebarMascotLogo = memo(({ onClick, className, showPulseDot = fals
         const dy = py - centerRef.current.y;
         const distSq = dx * dx + dy * dy;
 
-        // Smooth micro 2.5D perspective tilt towards mouse cursor (skipped in Theme Flat)
-        const isFlatMode = typeof document !== 'undefined' && document.documentElement.classList.contains('theme-flat');
-        if (isFlatMode) {
-            if (spriteRef.current.style.transform !== 'scale(1.22)') {
-                spriteRef.current.style.transform = 'scale(1.22)';
-            }
-        } else {
-            const maxDist = Math.max(window.innerWidth || 1200, window.innerHeight || 800);
-            const dist = Math.sqrt(distSq);
-            const factor = Math.min(1, dist / (maxDist * 0.35));
-            const tiltX = dist > 0 ? (dx / dist) * factor * 2.8 : 0;
-            const tiltY = dist > 0 ? (dy / dist) * factor * 2.8 : 0;
-            const tiltRotate = dist > 0 ? (dx / dist) * factor * 3.8 : 0;
+        // Smooth micro 2.5D perspective tilt towards mouse cursor
+        const maxDist = Math.max(window.innerWidth || 1200, window.innerHeight || 800);
+        const dist = Math.sqrt(distSq);
+        const factor = Math.min(1, dist / (maxDist * 0.35));
+        const tiltX = dist > 0 ? (dx / dist) * factor * 2.8 : 0;
+        const tiltY = dist > 0 ? (dy / dist) * factor * 2.8 : 0;
+        const tiltRotate = dist > 0 ? (dx / dist) * factor * 3.8 : 0;
 
-            const nextTransform = `scale(1.22) translate3d(${tiltX.toFixed(2)}px, ${tiltY.toFixed(2)}px, 0px) rotate(${tiltRotate.toFixed(2)}deg)`;
-            if (spriteRef.current.style.transform !== nextTransform) {
-                spriteRef.current.style.transform = nextTransform;
-            }
+        const nextTransform = `scale(1.22) translate3d(${tiltX.toFixed(2)}px, ${tiltY.toFixed(2)}px, 0px) rotate(${tiltRotate.toFixed(2)}deg)`;
+        if (spriteRef.current.style.transform !== nextTransform) {
+            spriteRef.current.style.transform = nextTransform;
         }
 
         // Deadzone: when mouse is directly over or very close to mascot (< 32px), look directly forward (center)
@@ -660,7 +649,7 @@ export const SidebarMascotLogo = memo(({ onClick, className, showPulseDot = fals
     }, [updateHead]);
 
     useEffect(() => {
-        if (logoType !== 'mascot' || !motionEnabled || isFlatTheme) {
+        if (logoType !== 'mascot' || !motionEnabled) {
             if (rafRef.current) {
                 cancelAnimationFrame(rafRef.current);
                 rafRef.current = null;
@@ -697,7 +686,7 @@ export const SidebarMascotLogo = memo(({ onClick, className, showPulseDot = fals
             window.removeEventListener('pointermove', handlePointerMove);
             if (rafRef.current) cancelAnimationFrame(rafRef.current);
         };
-    }, [logoType, motionEnabled, isFlatTheme, updateHead]);
+    }, [logoType, motionEnabled, updateHead]);
 
 
 
@@ -857,8 +846,7 @@ export const SidebarMascotLogo = memo(({ onClick, className, showPulseDot = fals
     );
 });
 
-const CollapsedTooltip = memo(({ label, active, liteTheme, anchorRef, isCollapsed, disabled = false }) => {
-    const isLite = !!liteTheme;
+const CollapsedTooltip = memo(({ label, active, anchorRef, isCollapsed, disabled = false }) => {
     const [coords, setCoords] = useState(null);
 
     useEffect(() => {
@@ -895,15 +883,9 @@ const CollapsedTooltip = memo(({ label, active, liteTheme, anchorRef, isCollapse
                     position: 'fixed',
                     top: `${coords.top}px`,
                     left: `${coords.left}px`,
-                    zIndex: 99999,
-                    ...(isLite ? { backgroundColor: liteTheme.surface, color: liteTheme.text, borderColor: liteTheme.border } : {})
+                    zIndex: 99999
                 }}
-                className={cn(
-                    "px-3.5 py-1.5 text-[11px] font-black rounded-2xl pointer-events-none whitespace-nowrap shadow-xl border uppercase tracking-[0.14em] flex items-center gap-1.5 animate-in fade-in duration-150 select-none",
-                    isLite
-                        ? ""
-                        : "bg-[#fbf9f4]/95 dark:bg-[#1c1916]/95 text-[#2d5016] dark:text-[#d4a574] border-[#8b6f47]/30 dark:border-white/15 shadow-[#8b6f47]/10 dark:shadow-black/60 ring-1 ring-black/5 dark:ring-white/5"
-                )}
+                className="px-3.5 py-1.5 text-[11px] font-black rounded-2xl pointer-events-none whitespace-nowrap shadow-xl border uppercase tracking-[0.14em] flex items-center gap-1.5 animate-in fade-in duration-150 select-none bg-[#fbf9f4]/95 dark:bg-[#1c1916]/95 text-[#2d5016] dark:text-[#d4a574] border-[#8b6f47]/30 dark:border-white/15 shadow-[#8b6f47]/10 dark:shadow-black/60 ring-1 ring-black/5 dark:ring-white/5"
             >
                 {active && (
                     <span className="w-1.5 h-1.5 rounded-full bg-[#2d5016] dark:bg-emerald-400 shrink-0" />
@@ -914,11 +896,10 @@ const CollapsedTooltip = memo(({ label, active, liteTheme, anchorRef, isCollapse
     );
 });
 
-const NavItem = ({ icon: Icon, label, path, active, isCollapsed, onClick, liteTheme, isFlyout = false, customSidebarStyle }) => {
-    const isLite = !!liteTheme;
+const NavItem = ({ icon: Icon, label, path, active, isCollapsed, onClick, isFlyout = false, customSidebarStyle }) => {
     const itemRef = useRef(null);
     const cartColorConfig = useCartColorConfig();
-    const hasCustomAccent = !isLite && (
+    const hasCustomAccent = (
         (cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default') ||
         (cartColorConfig?.btnSavePrintBg && cartColorConfig.btnSavePrintBg !== 'default') ||
         (cartColorConfig?.btnBg && cartColorConfig.btnBg !== 'default')
@@ -930,7 +911,7 @@ const NavItem = ({ icon: Icon, label, path, active, isCollapsed, onClick, liteTh
                 ? cartColorConfig.btnSavePrintBg
                 : cartColorConfig?.btnBg)
     ) : undefined;
-    const isCustomSidebar = !isLite && !isFlyout && customSidebarStyle?.enabled;
+    const isCustomSidebar = !isFlyout && customSidebarStyle?.enabled;
     const isSidebarLightText = !isCustomSidebar || customSidebarStyle?.isLightText !== false;
 
     const navGradient = accentCol ? (
@@ -948,19 +929,12 @@ const NavItem = ({ icon: Icon, label, path, active, isCollapsed, onClick, liteTh
             color: '#ffffff',
             boxShadow: `0 4px 14px ${accentCol}40`,
             borderColor: navBorderColor || 'rgba(255, 255, 255, 0.2)'
-        } : (isLite ? {
-            background: liteTheme.accent || '#10b981',
-            color: '#ffffff',
-            boxShadow: `0 4px 14px ${(liteTheme.accent || '#10b981')}40`,
-            borderColor: liteTheme.border || 'transparent'
         } : (isCustomSidebar ? {
             background: isSidebarLightText ? 'rgba(255, 255, 255, 0.22)' : 'rgba(0, 0, 0, 0.15)',
             color: isSidebarLightText ? '#ffffff' : '#0f172a',
             borderColor: isSidebarLightText ? 'rgba(255, 255, 255, 0.25)' : 'rgba(0, 0, 0, 0.1)'
-        } : {}))
-    ) : (
-        isLite ? { color: liteTheme.text } : {}
-    );
+        } : {})
+    ) : {};
 
     const content = (
         <div className={cn("relative", active ? "z-20" : "z-10", isCollapsed ? "px-0 flex justify-center py-1" : (isFlyout ? "px-1.5 py-0.5" : "px-3 py-1"))}>
@@ -978,10 +952,10 @@ const NavItem = ({ icon: Icon, label, path, active, isCollapsed, onClick, liteTh
                         : (isFlyout ? "w-full gap-3 px-3 py-2 rounded-xl" : "w-full gap-3.5 px-3.5 py-2.5 rounded-2xl"),
                     active
                         ? (isFlyout
-                            ? (hasCustomAccent || isLite || isCustomSidebar
+                            ? (hasCustomAccent || isCustomSidebar
                                 ? "font-black shadow-xs border border-white/15"
                                 : "bg-gradient-to-br from-primary to-[var(--primary-hover)] dark:from-emerald-600 dark:to-teal-600 text-white font-black shadow-xs border border-white/15")
-                            : (hasCustomAccent || isLite || isCustomSidebar
+                            : (hasCustomAccent || isCustomSidebar
                                 ? "font-black shadow-md border border-white/20 dark:border-white/10 ring-2 ring-white/10"
                                 : "bg-gradient-to-br from-primary to-[var(--primary-hover)] dark:from-emerald-600 dark:to-teal-600 text-white font-black shadow-[0_4px_16px_rgba(var(--primary-rgb,31,77,46),0.32)] dark:shadow-[0_4px_16px_rgba(16,185,129,0.28)] border border-white/20 dark:border-emerald-400/30 ring-2 ring-primary/20 dark:ring-emerald-400/20"))
                         : (isFlyout
@@ -1027,7 +1001,6 @@ const NavItem = ({ icon: Icon, label, path, active, isCollapsed, onClick, liteTh
                         anchorRef={itemRef}
                         label={label}
                         active={active}
-                        liteTheme={liteTheme}
                     />
                 )}
             </Link>
@@ -1074,9 +1047,8 @@ const NavItem = ({ icon: Icon, label, path, active, isCollapsed, onClick, liteTh
 
 const NavItemMemo = memo(NavItem);
 
-const NavGroup = memo(({ item, isActive, isCollapsed, liteTheme, customSidebarStyle }) => {
-    const isLite = !!liteTheme;
-    const isCustomSidebar = !isLite && customSidebarStyle?.enabled;
+const NavGroup = memo(({ item, isActive, isCollapsed, customSidebarStyle }) => {
+    const isCustomSidebar = customSidebarStyle?.enabled;
     const isSidebarLightText = !isCustomSidebar || customSidebarStyle?.isLightText !== false;
     const [isOpen, setIsOpen] = useState(false);
     const [isFlyoutOpen, setIsFlyoutOpen] = useState(false);
@@ -1136,7 +1108,7 @@ const NavGroup = memo(({ item, isActive, isCollapsed, liteTheme, customSidebarSt
     };
 
     const cartColorConfig = useCartColorConfig();
-    const hasCustomAccent = !isLite && (
+    const hasCustomAccent = (
         (cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default') ||
         (cartColorConfig?.btnSavePrintBg && cartColorConfig.btnSavePrintBg !== 'default') ||
         (cartColorConfig?.btnBg && cartColorConfig.btnBg !== 'default')
@@ -1164,16 +1136,11 @@ const NavGroup = memo(({ item, isActive, isCollapsed, liteTheme, customSidebarSt
             color: '#ffffff',
             boxShadow: `0 4px 14px ${accentCol}40`,
             borderColor: groupBorderColor || 'rgba(255, 255, 255, 0.2)'
-        } : (isLite ? {
-            background: liteTheme.accent || '#10b981',
-            color: '#ffffff',
-            boxShadow: `0 4px 14px ${(liteTheme.accent || '#10b981')}40`,
-            borderColor: liteTheme.border || 'transparent'
         } : (isCustomSidebar ? {
             background: isSidebarLightText ? 'rgba(255, 255, 255, 0.22)' : 'rgba(0, 0, 0, 0.15)',
             color: isSidebarLightText ? '#ffffff' : '#0f172a',
             borderColor: isSidebarLightText ? 'rgba(255, 255, 255, 0.25)' : 'rgba(0, 0, 0, 0.1)'
-        } : {}))
+        } : {})
     ) : {};
 
     return (
@@ -1192,7 +1159,7 @@ const NavGroup = memo(({ item, isActive, isCollapsed, liteTheme, customSidebarSt
                     "group relative flex items-center transition-all duration-200 cursor-pointer select-none outline-none focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 active:outline-none",
                     isCollapsed ? "w-9 h-9 rounded-full justify-center mx-auto" : "gap-3.5 px-3.5 py-2.5 mx-2 rounded-2xl",
                     isGroupActive
-                        ? (hasCustomAccent || isLite || isCustomSidebar
+                        ? (hasCustomAccent || isCustomSidebar
                             ? "font-black shadow-md border border-white/20 dark:border-white/10 ring-2 ring-white/10"
                             : "bg-gradient-to-br from-primary to-[var(--primary-hover)] dark:from-emerald-600 dark:to-teal-600 text-white font-black shadow-[0_4px_16px_rgba(var(--primary-rgb,31,77,46),0.32)] dark:shadow-[0_4px_16px_rgba(16,185,129,0.28)] border border-white/20 dark:border-emerald-400/30 ring-2 ring-primary/20 dark:ring-emerald-400/20")
                         : (isCustomSidebar
@@ -1236,7 +1203,6 @@ const NavGroup = memo(({ item, isActive, isCollapsed, liteTheme, customSidebarSt
                         anchorRef={headerBtnRef}
                         label={item.label}
                         active={isAnyChildActive}
-                        liteTheme={liteTheme}
                     />
                 )}
             </button>
@@ -1325,20 +1291,7 @@ const NavGroup = memo(({ item, isActive, isCollapsed, liteTheme, customSidebarSt
                                 className="w-64 z-[999999] pointer-events-auto"
                                 data-flyout="true"
                             >
-                                <div
-                                    style={isLite ? {
-                                        backgroundColor: liteTheme.surface,
-                                        borderColor: liteTheme.border,
-                                        color: liteTheme.text,
-                                        backgroundImage: 'radial-gradient(circle at 0% 0%, rgba(45, 80, 22, 0.11) 0%, transparent 50%), radial-gradient(circle at 100% 100%, rgba(212, 165, 116, 0.16) 0%, transparent 54%)'
-                                    } : {}}
-                                    className={cn(
-                                        "rounded-2xl p-2.5 overflow-hidden shadow-2xl flex flex-col max-h-[72vh] border transition-colors",
-                                        isLite
-                                            ? ""
-                                            : "botanical-surface"
-                                    )}
-                                >
+                                <div className="rounded-2xl p-2.5 overflow-hidden shadow-2xl flex flex-col max-h-[72vh] border transition-colors botanical-surface">
                                     {/* Clean Compact Header */}
                                     <m.div
                                         variants={flyoutItemVariants}
@@ -1382,7 +1335,6 @@ const NavGroup = memo(({ item, isActive, isCollapsed, liteTheme, customSidebarSt
                                                     active={isActive(child.path)}
                                                     isCollapsed={false}
                                                     onClick={() => setIsFlyoutOpen(false)}
-                                                    liteTheme={liteTheme}
                                                     isFlyout={true}
                                                 />
                                             </m.div>
@@ -1413,7 +1365,6 @@ const NavGroup = memo(({ item, isActive, isCollapsed, liteTheme, customSidebarSt
                                 path={child.path}
                                 active={isActive(child.path)}
                                 isCollapsed={false}
-                                liteTheme={liteTheme}
                             />
                         ))}
                     </m.div>
@@ -1422,141 +1373,6 @@ const NavGroup = memo(({ item, isActive, isCollapsed, liteTheme, customSidebarSt
         </div>
     );
 });
-
-const FloatingLiteMenu = ({ liteTheme, navigate, containerRef }) => {
-    const [isOpen, setIsOpen] = useState(false);
-    const menuRef = useRef(null);
-    const dropdownRef = useRef(null);
-    const [menuPosition, setMenuPosition] = useState({ top: 0, left: 0, positionAbove: false });
-
-    useEffect(() => {
-        const handleClickOutside = (e) => {
-            const clickedInsideButton = menuRef.current && menuRef.current.contains(e.target);
-            const clickedInsideDropdown = dropdownRef.current && dropdownRef.current.contains(e.target);
-            if (!clickedInsideButton && !clickedInsideDropdown) {
-                setIsOpen(false);
-            }
-        };
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, []);
-
-    const menuItems = [
-        { label: "Tổng quan", path: "/", icon: "📊" },
-        { label: "Bán hàng", path: "/pos", icon: "🖥️" },
-        { label: "Nhập hàng", path: "/purchase", icon: "📥" },
-        { label: "Lịch sử", path: "/history", icon: "📜" },
-        { label: "Tổng hợp", path: "/summary", icon: "📈" },
-        { label: "Sổ GD", path: "/ledger", icon: "📖" },
-        { label: "Cài đặt", path: "/settings", icon: "⚙️" }
-    ];
-
-    const handleLogout = () => {
-        sessionStorage.removeItem('user');
-        localStorage.removeItem('user');
-        navigate('/welcome');
-    };
-
-    const toggleMenu = () => {
-        if (!isOpen && menuRef.current) {
-            const rect = menuRef.current.getBoundingClientRect();
-            const menuWidth = 192; // w-48 is 192px
-            const menuHeight = 240; // Estimated height
-
-            // Calculate left with screen boundary constraints
-            let left = rect.left + rect.width / 2 - menuWidth / 2;
-            left = Math.max(12, Math.min(window.innerWidth - menuWidth - 12, left));
-
-            // Calculate top, check if it fits below
-            let top = rect.bottom + 8;
-            let positionAbove = false;
-            if (top + menuHeight > window.innerHeight && rect.top - menuHeight - 8 > 0) {
-                top = rect.top - menuHeight - 8;
-                positionAbove = true;
-            }
-
-            setMenuPosition({ top, left, positionAbove });
-        }
-        setIsOpen(!isOpen);
-    };
-
-    return (
-        <m.div
-            ref={menuRef}
-            drag
-            dragConstraints={containerRef}
-            dragMomentum={false}
-            dragElastic={0.1}
-            onDragStart={() => setIsOpen(false)} // Close menu when dragging starts
-            className="absolute bottom-6 right-6 z-[9999] no-print select-none pointer-events-auto"
-        >
-            {/* Logo Image Trigger - Transparent Background */}
-            <m.div
-                whileTap={{ scale: 0.95 }}
-                onClick={toggleMenu}
-                className="w-20 h-20 flex items-center justify-center cursor-grab active:cursor-grabbing"
-            >
-                <img
-                    src="/logo.png"
-                    alt="POS"
-                    draggable="false"
-                    className="w-18 h-18 object-contain -[0_4px_12px_rgba(16,185,129,0.4)] -[0_6px_16px_rgba(16,185,129,0.6)] transition-all select-none pointer-events-none"
-                />
-            </m.div>
-
-            {/* Dropdown Menu in Portal */}
-            <AnimatePresence>
-                {isOpen && (
-                    <Portal>
-                        <m.div
-                            ref={dropdownRef}
-                            initial={{ opacity: 0, scale: 0.95, y: menuPosition.positionAbove ? 10 : -10 }}
-                            animate={{ opacity: 1, scale: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.95, y: menuPosition.positionAbove ? 10 : -10 }}
-                            transition={{ duration: 0.15 }}
-                            onPointerDown={(e) => e.stopPropagation()} // Stop dragging when interacting with menu
-                            className="fixed w-48 rounded-2xl shadow-2xl border p-2 z-[10000] select-none"
-                            style={{
-                                top: menuPosition.top,
-                                left: menuPosition.left,
-                                backgroundColor: liteTheme.surface,
-                                borderColor: liteTheme.border,
-                                color: liteTheme.text
-                            }}
-                        >
-                            <div className="px-3 py-1.5 text-[9px] font-black uppercase tracking-wider opacity-40 border-b mb-1" style={{ borderColor: liteTheme.border }}>
-                                MENU NHANH LITE
-                            </div>
-                            {menuItems.map(item => (
-                                <Link
-                                    key={item.path}
-                                    to={item.path}
-                                    onClick={() => setIsOpen(false)}
-                                    className="flex items-center gap-3 px-3 py-2 rounded-xl font-black text-xs transition-all hover:bg-black/5 dark:hover:bg-white/5"
-                                    style={{ color: liteTheme.text }}
-                                >
-                                    <span className="text-sm leading-none">{item.icon}</span>
-                                    <span className="uppercase tracking-wider">{item.label}</span>
-                                </Link>
-                            ))}
-                            <div className="h-px my-1" style={{ backgroundColor: liteTheme.border }} />
-                            <button
-                                onClick={() => {
-                                    setIsOpen(false);
-                                    handleLogout();
-                                }}
-                                className="flex items-center gap-3 w-full px-3 py-2 rounded-xl font-black text-xs text-red-500 transition-all hover:bg-red-500/10 cursor-pointer"
-                            >
-                                <span className="text-sm leading-none">🚪</span>
-                                <span className="uppercase tracking-wider">Đăng xuất</span>
-                            </button>
-                        </m.div>
-                    </Portal>
-                )}
-            </AnimatePresence>
-        </m.div>
-    );
-};
 
 const sanitizeAvatarUrl = (url) => {
     if (!url || typeof url !== 'string' || url === 'undefined' || url === 'null') return '';
@@ -1593,15 +1409,10 @@ export default function Layout({ children }) {
     const location = useLocation();
     const customSidebarStyle = useSidebarStyle();
     const isActive = useCallback((path) => location.pathname === path, [location.pathname]);
-    const isLiteMode = import.meta.env.VITE_APP_MODE === 'lite';
-    const [liteBgColor, setLiteBgColor] = useState(() => localStorage.getItem('pos_lite_bg_color') || "#f4ecd8");
-    const liteTheme = useMemo(() => getLiteTheme(liteBgColor), [liteBgColor]);
-    const liteMenuContainerRef = useRef(null);
 
     const cartColorConfig = useCartColorConfig();
     const isGlassTheme = useGlassTheme();
-    const isFlatTheme = useFlatTheme();
-    const hasCustomAccent = !isLiteMode && cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default';
+    const hasCustomAccent = cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default';
     const accentCol = hasCustomAccent ? cartColorConfig.accentColor : undefined;
     const [showCartColorCustomizer, setShowCartColorCustomizer] = useState(false);
     const [showQuickPageBgPicker, setShowQuickPageBgPicker] = useState(false);
@@ -1648,11 +1459,9 @@ export default function Layout({ children }) {
     const handleSelectVisualTheme = (mode) => {
         runThemeTransition(() => {
             if (mode === 'glass') {
-                setMangaTheme(false);
                 setGlassTheme(true);
                 applyCartThemeToDom(cartColorConfig);
             } else {
-                setMangaTheme(false);
                 setGlassTheme(false);
                 applyCartThemeToDom(cartColorConfig);
             }
@@ -1709,18 +1518,6 @@ export default function Layout({ children }) {
     }, [showQuickPageBgPicker]);
 
     const activeTabLabel = useMemo(() => {
-        if (import.meta.env.VITE_APP_MODE === 'lite') {
-            const liteItems = [
-                { label: "Tổng quan", path: "/" },
-                { label: "Bán hàng", path: "/pos" },
-                { label: "Nhập hàng", path: "/purchase" },
-                { label: "Lịch sử", path: "/history" },
-                { label: "Tổng hợp", path: "/summary" },
-            ];
-            const active = liteItems.find(item => location.pathname === item.path);
-            return active ? active.label : "POSLite";
-        }
-
         const items = [
             { label: "Tổng quan", path: "/" },
             { label: "Bán hàng", path: "/pos" },
@@ -1842,8 +1639,6 @@ export default function Layout({ children }) {
     });
     const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(localStorage.getItem('sidebar_collapsed') === 'true');
     const [isSidebarHidden, setIsSidebarHidden] = useState(localStorage.getItem('sidebar_hidden') === 'true');
-    const isSwissDashboardFullscreen = isFlatTheme && location.pathname === '/';
-    const effectiveSidebarHidden = isSidebarHidden || isSwissDashboardFullscreen;
     const [accountingEnabled, setAccountingEnabled] = useState(() => {
         if (import.meta.env.VITE_FEATURE_ACCOUNTING_ENABLED === 'false') return false;
         return localStorage.getItem('feature_accounting_enabled') !== 'false';
@@ -1999,13 +1794,6 @@ export default function Layout({ children }) {
             setGlobalEditingOrder(item);
         }
     }, []);
-
-    const sidebarBackground = useMemo(() => {
-        if (isLiteMode) {
-            return liteTheme.surface;
-        }
-        return 'transparent';
-    }, [isLiteMode, liteTheme]);
 
     // Click outside handler for user menu
     useEffect(() => {
@@ -2567,10 +2355,8 @@ export default function Layout({ children }) {
     useEffect(() => {
         const handleVisualThemeSync = () => applyCartThemeToDom();
         window.addEventListener('glass_theme_changed', handleVisualThemeSync);
-        window.addEventListener('manga_theme_changed', handleVisualThemeSync);
         return () => {
             window.removeEventListener('glass_theme_changed', handleVisualThemeSync);
-            window.removeEventListener('manga_theme_changed', handleVisualThemeSync);
         };
     }, []);
 
@@ -2590,25 +2376,12 @@ export default function Layout({ children }) {
     useEffect(() => {
         const handleStorage = () => {
             setAccountingEnabled(localStorage.getItem('feature_accounting_enabled') !== 'false');
-            if (isLiteMode) {
-                setLiteBgColor(localStorage.getItem('pos_lite_bg_color') || '#f4ecd8');
-            }
         };
         window.addEventListener('storage', handleStorage);
-        let interval;
-        if (isLiteMode) {
-            interval = setInterval(() => {
-                const current = localStorage.getItem('pos_lite_bg_color') || '#f4ecd8';
-                if (current !== liteBgColor) {
-                    setLiteBgColor(current);
-                }
-            }, 1500);
-        }
         return () => {
             window.removeEventListener('storage', handleStorage);
-            if (interval) clearInterval(interval);
         };
-    }, [liteBgColor, isLiteMode]);
+    }, []);
 
     useEffect(() => {
         const fetchGlobalSettings = async () => {
@@ -2707,20 +2480,13 @@ export default function Layout({ children }) {
 
     return (
         <div
-            style={isLiteMode ? { backgroundColor: liteTheme.bg } : {}}
             className="relative flex h-screen w-full main-content-bg overflow-hidden transition-colors selection:bg-emerald-100 dark:selection:bg-emerald-900/40"
         >
             <ContextMenu />
 
-            {isLiteMode && !['/pos', '/poslite', '/purchase'].includes(location.pathname) && (
-                <div ref={liteMenuContainerRef} className="fixed inset-0 pointer-events-none z-[9999] no-print">
-                    <FloatingLiteMenu liteTheme={liteTheme} navigate={navigate} containerRef={liteMenuContainerRef} />
-                </div>
-            )}
-
             {/* Overlay Backdrop for expanded Sidebar */}
             <AnimatePresence>
-                {!isLiteMode && !effectiveSidebarHidden && !isSidebarCollapsed && (
+                {!isSidebarHidden && !isSidebarCollapsed && (
                     <m.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
@@ -2732,634 +2498,565 @@ export default function Layout({ children }) {
             </AnimatePresence>
 
             {/* Elegant Left Sidebar (Overlay style) */}
-            {!isLiteMode && (
-                <m.aside
-                    initial={false}
-                    animate={{
-                        width: effectiveSidebarHidden ? 0 : (isSidebarCollapsed ? 70 : 280),
-                        x: effectiveSidebarHidden ? -280 : 0,
-                        opacity: effectiveSidebarHidden ? 0 : 1
-                    }}
-                    transition={{ type: "spring", stiffness: 300, damping: 30, mass: 0.8 }}
-                    style={customSidebarStyle?.enabled ? {
-                        background: `linear-gradient(${customSidebarStyle.angle || 180}deg, ${customSidebarStyle.color1 || '#1b381e'}, ${customSidebarStyle.color2 || '#0b1f10'})`,
-                        borderRight: customSidebarStyle.showBorder ? `1px solid ${customSidebarStyle.borderColor || 'rgba(255,255,255,0.15)'}` : 'none',
-                        boxShadow: '4px 0 24px rgba(0,0,0,0.15)',
-                        backdropFilter: 'blur(20px)'
-                    } : undefined}
-                    className={cn(
-                        "manga-left-sidebar absolute top-0 left-0 bottom-0 h-full max-h-screen flex flex-col z-[10050] print:hidden overflow-visible shrink-0 pt-4 transition-[background-color,box-shadow,border-color] duration-200",
-                        customSidebarStyle?.enabled
-                            ? ""
-                            : (isSidebarCollapsed
-                                ? "bg-transparent"
-                                : "bg-[#faf8f3]/88 dark:bg-[#0d140f]/88 border-r border-[#2d5016]/15 dark:border-white/10 shadow-[8px_0_32px_rgba(45,80,22,0.12)] dark:shadow-[8px_0_32px_rgba(0,0,0,0.5)]")
-                    )}
-                >
+            <m.aside
+                initial={false}
+                animate={{
+                    width: isSidebarHidden ? 0 : (isSidebarCollapsed ? 70 : 280),
+                    x: isSidebarHidden ? -280 : 0,
+                    opacity: isSidebarHidden ? 0 : 1
+                }}
+                transition={{ type: "spring", stiffness: 300, damping: 30, mass: 0.8 }}
+                style={customSidebarStyle?.enabled ? {
+                    background: `linear-gradient(${customSidebarStyle.angle || 180}deg, ${customSidebarStyle.color1 || '#1b381e'}, ${customSidebarStyle.color2 || '#0b1f10'})`,
+                    borderRight: customSidebarStyle.showBorder ? `1px solid ${customSidebarStyle.borderColor || 'rgba(255,255,255,0.15)'}` : 'none',
+                    boxShadow: '4px 0 24px rgba(0,0,0,0.15)',
+                    backdropFilter: 'blur(20px)'
+                } : undefined}
+                className={cn(
+                    "absolute top-0 left-0 bottom-0 h-full max-h-screen flex flex-col z-[10050] print:hidden overflow-visible shrink-0 pt-4 transition-[background-color,box-shadow,border-color] duration-200",
+                    customSidebarStyle?.enabled
+                        ? ""
+                        : (isSidebarCollapsed
+                            ? "bg-transparent"
+                            : "bg-[#faf8f3]/88 dark:bg-[#0d140f]/88 border-r border-[#2d5016]/15 dark:border-white/10 shadow-[8px_0_32px_rgba(45,80,22,0.12)] dark:shadow-[8px_0_32px_rgba(0,0,0,0.5)]")
+                )}
+            >
 
-                    {/* Active Tab Mascot Logo Container */}
-                    <div className={cn("h-16 flex items-center justify-center shrink-0 mb-2 relative", isSidebarCollapsed ? "px-1.5" : "px-4")}>
-                        <SidebarMascotLogo className="manga-mascot-logo" onClick={() => setShowUserMenu(!showUserMenu)} />
+                {/* Active Tab Mascot Logo Container */}
+                <div className={cn("h-16 flex items-center justify-center shrink-0 mb-2 relative", isSidebarCollapsed ? "px-1.5" : "px-4")}>
+                    <SidebarMascotLogo onClick={() => setShowUserMenu(!showUserMenu)} />
 
-                        {/* User Dropdown positioning relative to top logo container */}
-                        <AnimatePresence>
-                            {showUserMenu && (
-                                <m.div
-                                    ref={userMenuRef}
-                                    initial={{ opacity: 0, scale: 0.94, x: -6 }}
-                                    animate={{ opacity: 1, scale: 1, x: 0 }}
-                                    exit={{ opacity: 0, scale: 0.95, x: -4 }}
-                                    transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
-                                    style={isLiteMode ? {
-                                        backgroundColor: liteTheme.surface,
-                                        borderColor: liteTheme.border,
-                                        color: liteTheme.text
-                                    } : undefined}
-                                    className={cn(
-                                        "manga-dropdown absolute top-2 left-[calc(100%+12px)] w-72 max-h-[85vh] overflow-y-auto custom-scrollbar rounded-2xl shadow-[0_20px_50px_-12px_rgba(0,0,0,0.28)] p-2 z-[1100] border",
-                                        isLiteMode
-                                            ? ""
-                                            : "frosted-glass dropdown-frosted-glass border-black/[0.08] dark:border-white/[0.12] text-slate-900 dark:text-white"
-                                    )}
-                                >
-                                    {/* Compact Identity Header */}
-                                    <div className="px-2.5 py-2 mb-1.5 rounded-xl bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.05] dark:border-white/[0.06] flex items-center justify-between gap-2">
-                                        <div className="min-w-0">
-                                            <div className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-tight truncate">
-                                                {user?.full_name || user?.username || 'LyangPOS'}
-                                            </div>
-                                            <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 truncate">
-                                                {checkIsAdmin(userRole) ? 'Quản trị hệ thống' : 'Nhân viên bán hàng'}
-                                            </div>
+                    {/* User Dropdown positioning relative to top logo container */}
+                    <AnimatePresence>
+                        {showUserMenu && (
+                            <m.div
+                                ref={userMenuRef}
+                                initial={{ opacity: 0, scale: 0.94, x: -6 }}
+                                animate={{ opacity: 1, scale: 1, x: 0 }}
+                                exit={{ opacity: 0, scale: 0.95, x: -4 }}
+                                transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
+                                className="absolute top-2 left-[calc(100%+12px)] w-72 max-h-[85vh] overflow-y-auto custom-scrollbar rounded-2xl shadow-[0_20px_50px_-12px_rgba(0,0,0,0.28)] p-2 z-[1100] border frosted-glass dropdown-frosted-glass border-black/[0.08] dark:border-white/[0.12] text-slate-900 dark:text-white"
+                            >
+                                {/* Compact Identity Header */}
+                                <div className="px-2.5 py-2 mb-1.5 rounded-xl bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.05] dark:border-white/[0.06] flex items-center justify-between gap-2">
+                                    <div className="min-w-0">
+                                        <div className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-tight truncate">
+                                            {user?.full_name || user?.username || 'LyangPOS'}
                                         </div>
-                                        <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-primary/12 text-primary border border-primary/20 shrink-0">
-                                            {checkIsAdmin(userRole) ? 'Admin' : 'Staff'}
-                                        </span>
+                                        <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 truncate">
+                                            {checkIsAdmin(userRole) ? 'Quản trị hệ thống' : 'Nhân viên bán hàng'}
+                                        </div>
                                     </div>
+                                    <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-primary/12 text-primary border border-primary/20 shrink-0">
+                                        {checkIsAdmin(userRole) ? 'Admin' : 'Staff'}
+                                    </span>
+                                </div>
 
-                                    <div className="space-y-0.5">
-                                        {checkIsAdmin(userRole) && !isLiteMode && (
-                                            <Link
-                                                to="/settings"
-                                                onClick={() => setShowUserMenu(false)}
-                                                className="group flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-primary/10 text-slate-800 dark:text-slate-100 hover:text-primary transition-colors"
-                                            >
-                                                <div className="flex items-center gap-2.5">
-                                                    <div className="w-8 h-8 rounded-xl bg-primary/12 text-primary flex items-center justify-center shrink-0 group-hover:bg-primary group-hover:text-white transition-colors">
-                                                        <SettingsIcon size={15} strokeWidth={2.3} />
-                                                    </div>
-                                                    <span className="font-extrabold text-xs tracking-tight">Cài đặt hệ thống</span>
-                                                </div>
-                                                <ChevronRight size={14} className="text-slate-400 group-hover:text-primary transition-all" />
-                                            </Link>
-                                        )}
-
-                                        <button
-                                            type="button"
-                                            onClick={toggleGpuDisabled}
-                                            style={isLiteMode ? { color: liteTheme.text } : undefined}
-                                            className={cn(
-                                                "group flex items-center justify-between w-full px-2.5 py-2 rounded-xl font-extrabold text-xs transition-colors cursor-pointer",
-                                                gpuDisabled
-                                                    ? "bg-amber-500/12 text-amber-700 dark:text-amber-300 border border-amber-500/25"
-                                                    : "hover:bg-primary/[0.08] dark:hover:bg-white/[0.06] text-slate-700 dark:text-slate-200"
-                                            )}
-                                            title={gpuDisabled ? "Bấm để bật đồ họa cao" : "Bấm để tắt hiệu ứng blur và hoạt ảnh liên tục giúp giảm tải GPU"}
+                                <div className="space-y-0.5">
+                                    {checkIsAdmin(userRole) && (
+                                        <Link
+                                            to="/settings"
+                                            onClick={() => setShowUserMenu(false)}
+                                            className="group flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-primary/10 text-slate-800 dark:text-slate-100 hover:text-primary transition-colors"
                                         >
                                             <div className="flex items-center gap-2.5">
-                                                <div className={cn(
-                                                    "w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-colors",
-                                                    gpuDisabled
-                                                        ? "bg-amber-500 text-white"
-                                                        : "bg-black/[0.04] dark:bg-white/[0.07] text-slate-500 dark:text-slate-300 group-hover:text-primary"
-                                                )}>
-                                                    <Zap size={15} className={gpuDisabled ? "fill-white" : ""} strokeWidth={2.3} />
+                                                <div className="w-8 h-8 rounded-xl bg-primary/12 text-primary flex items-center justify-center shrink-0 group-hover:bg-primary group-hover:text-white transition-colors">
+                                                    <SettingsIcon size={15} strokeWidth={2.3} />
                                                 </div>
-                                                <span>Tiết kiệm GPU</span>
+                                                <span className="font-extrabold text-xs tracking-tight">Cài đặt hệ thống</span>
                                             </div>
-                                            <span className={cn(
-                                                "text-[9.5px] px-2 py-0.5 rounded-full font-black tracking-wider uppercase",
-                                                gpuDisabled
-                                                    ? "bg-amber-500 text-white shadow-xs"
-                                                    : "bg-black/[0.05] dark:bg-white/[0.1] text-slate-500 dark:text-slate-400"
-                                            )}>
-                                                {gpuDisabled ? "BẬT" : "TẮT"}
-                                            </span>
-                                        </button>
-
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                sessionStorage.removeItem('user');
-                                                navigate('/welcome');
-                                                setShowUserMenu(false);
-                                            }}
-                                            style={isLiteMode ? { color: liteTheme.text } : undefined}
-                                            className="group flex items-center gap-2.5 w-full px-2.5 py-2 rounded-xl font-extrabold text-xs text-slate-700 dark:text-slate-200 hover:bg-primary/[0.08] dark:hover:bg-white/[0.06] hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
-                                        >
-                                            <div className="w-8 h-8 rounded-xl bg-black/[0.04] dark:bg-white/[0.07] text-slate-500 dark:text-slate-300 group-hover:text-primary flex items-center justify-center shrink-0 transition-colors">
-                                                <LogOut size={15} strokeWidth={2.3} />
-                                            </div>
-                                            <span>Đăng xuất</span>
-                                        </button>
-                                    </div>
-
-                                    {!isLiteMode && (
-                                        <>
-                                            <div className="h-px bg-black/[0.06] dark:bg-white/[0.08] my-1.5 mx-1" />
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    if (window.confirm('Bạn có chắc chắn muốn thoát ứng dụng và TẮT SERVER không?')) {
-                                                        axios.post('/api/shutdown').catch(() => { });
-                                                        setTimeout(() => window.close(), 500);
-                                                    }
-                                                }}
-                                                className="group flex items-center gap-2.5 w-full px-2.5 py-2 rounded-xl hover:bg-rose-500/12 text-rose-600 dark:text-rose-400 font-extrabold text-xs transition-colors cursor-pointer"
-                                            >
-                                                <div className="w-8 h-8 rounded-xl bg-rose-500/12 text-rose-500 group-hover:bg-rose-500 group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
-                                                    <Power size={15} strokeWidth={2.4} />
-                                                </div>
-                                                <span>Thoát ứng dụng</span>
-                                            </button>
-                                        </>
+                                            <ChevronRight size={14} className="text-slate-400 group-hover:text-primary transition-all" />
+                                        </Link>
                                     )}
-                                </m.div>
-                            )}
-                        </AnimatePresence>
-                    </div>
 
-                    {/* Search Trigger Button */}
-                    <div className="px-3 mb-2 shrink-0">
-                        <button
-                            onClick={() => setShowQuickSearch(true)}
-                            className={cn(
-                                "w-full flex items-center gap-3 transition-all sidebar-search-btn border",
-                                isSidebarCollapsed
-                                    ? "h-12 justify-center p-0 rounded-xl mx-auto border-transparent hover:bg-primary/5 dark:hover:bg-primary/10 hover:border-primary/20 dark:hover:border-primary/30"
-                                    : "px-4 py-3 rounded-2xl bg-white/70 dark:bg-white/[0.06] border-[#2d5016]/15 dark:border-white/15 hover:bg-white/90 dark:hover:bg-white/10 hover:border-primary/30 dark:hover:border-emerald-400/30 shadow-xs"
-                            )}
-                        >
-                            <Search size={18} className={cn("shrink-0", customSidebarStyle?.enabled ? (customSidebarStyle.isLightText !== false ? "text-white/80" : "text-slate-700") : "text-primary dark:text-emerald-400")} />
-                            {!isSidebarCollapsed && (
-                                <div className="flex-1 flex items-center justify-between min-w-0">
-                                    <span className={cn("text-xs font-black uppercase tracking-wider", customSidebarStyle?.enabled ? (customSidebarStyle.isLightText !== false ? "text-white/90" : "text-slate-800") : "text-[#8b6f47] dark:text-[#d4a574]")}>Tìm kiếm nhanh</span>
-                                    <span className="text-[9px] bg-[#8b6f47]/10 dark:bg-white/10 px-1.5 py-0.5 rounded text-[#8b6f47] dark:text-[#d4a574] font-black shrink-0">Ctrl+G</span>
-                                </div>
-                            )}
-                        </button>
-                    </div>
-
-                    {/* Navigation Scroll Area */}
-                    <div className="flex-1 min-h-0 flex flex-col pt-2 pb-3 relative z-10">
-                        <div
-                            className={cn(
-                                "sidebar-nav-dock max-h-full overflow-y-auto no-scrollbar space-y-1 transition-[background-color,border-color] duration-200 border",
-                                isSidebarCollapsed
-                                    ? "w-[44px] mx-auto rounded-[22px] py-1.5 px-1"
-                                    : "mx-2.5 rounded-3xl py-2 px-0.5",
-                                customSidebarStyle?.enabled
-                                    ? (customSidebarStyle.isLightText !== false
-                                        ? "border-white/25 bg-white/10"
-                                        : "border-black/15 bg-black/5")
-                                    : "border-white/65 dark:border-white/18 ring-1 ring-[#2d5016]/15 dark:ring-white/10 bg-white/60 dark:bg-slate-900/55 shadow-[inset_0_1px_1px_rgba(255,255,255,0.75),0_6px_20px_rgba(45,80,22,0.10)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_6px_20px_rgba(0,0,0,0.36)]"
-                            )}
-                        >
-                            {MENU_ITEMS.map((item) => (
-                                item.children ? (
-                                    <NavGroup
-                                        key={item.label}
-                                        item={item}
-                                        isActive={isActive}
-                                        isCollapsed={isSidebarCollapsed}
-                                        liteTheme={isLiteMode ? liteTheme : null}
-                                        customSidebarStyle={customSidebarStyle}
-                                    />
-                                ) : (
-                                    <NavItemMemo
-                                        key={item.path}
-                                        icon={item.icon}
-                                        label={item.label}
-                                        path={item.path}
-                                        active={isActive(item.path)}
-                                        isCollapsed={isSidebarCollapsed}
-                                        liteTheme={isLiteMode ? liteTheme : null}
-                                        customSidebarStyle={customSidebarStyle}
-                                    />
-                                )
-                            ))}
-                        </div>
-                    </div>
-
-                    {/* Bottom Actions Cluster */}
-                    <div className={cn("w-full mb-3 shrink-0 flex justify-center relative z-20", isSidebarCollapsed ? "px-0" : "px-3")}>
-                        <div
-                            className={cn(
-                                "manga-sidebar-cluster border border-white/20 dark:border-white/15 shadow-[inset_0_1px_1px_rgba(255,255,255,0.3),0_12px_32px_rgba(0,0,0,0.35),0_2px_8px_rgba(0,0,0,0.2)] text-white overflow-hidden",
-                                isSidebarCollapsed ? "w-[44px] rounded-[22px] p-1 flex flex-col items-center" : "w-full space-y-2 rounded-3xl p-2.5"
-                            )}
-                            style={hasCustomAccent ? {
-                                background: accentCol.includes('gradient') ? accentCol : `linear-gradient(to bottom, ${accentCol}, ${accentCol}dd)`,
-                                borderColor: !accentCol.includes('gradient') ? `${accentCol}60` : (cartColorConfig.borderColor !== 'default' ? cartColorConfig.borderColor : undefined),
-                                boxShadow: !accentCol.includes('gradient') ? `0 8px 24px ${accentCol}35` : undefined
-                            } : (isLiteMode ? { borderColor: liteTheme.border, backgroundColor: liteTheme.cardBg } : { background: 'var(--top-nav-gradient, linear-gradient(165deg, #132e0b 0%, #244a14 100%))' })}
-                        >
-                            {/* Footer Actions (Reminder, Volume, Theme, Close) */}
-                            {isSidebarCollapsed ? (
-                                <div className="flex flex-col items-center w-full">
-                                    {/* 1. Quick Page Background Picker - Nằm TRÊN CÙNG */}
-                                    <m.button
-                                        whileTap={{ scale: 0.92 }}
-                                        onClick={handleOpenQuickPageBg}
-                                        onContextMenu={handleCyclePageBg}
-                                        className="w-8 h-8 rounded-xl hover:bg-white/20 bg-transparent dark:hover:bg-white/15 text-white transition-colors duration-150 flex flex-col items-center justify-center gap-0.5 shadow-none shrink-0 cursor-pointer relative group"
-                                        title="Chọn nhanh màu nền trang (Click: Bảng màu | Chuột phải: Đổi màu kế tiếp)"
-                                    >
-                                        {/* Viền trắng bao quanh cái color */}
-                                        <div className="w-5 h-5 rounded-full border-2 border-white shadow-md flex items-center justify-center p-0.5 transition-transform ">
-                                            <div
-                                                className="w-full h-full rounded-full shadow-inner"
-                                                style={{
-                                                    backgroundColor: (!cartColorConfig?.pageBgColor || cartColorConfig.pageBgColor === 'default') ? '#faf8f3' : cartColorConfig.pageBgColor
-                                                }}
-                                            />
-                                        </div>
-                                    </m.button>
-
-                                    {/* 2. Reminders (Thông báo) - Nằm DƯỚI nút chọn màu */}
-                                    <m.button
-                                        whileTap={{ scale: 0.92 }}
-                                        onClick={() => window.dispatchEvent(new CustomEvent('pos_open_reminders'))}
-                                        style={isLiteMode ? {
-                                            backgroundColor: reminderCount > 0 ? "rgba(245, 158, 11, 0.15)" : "rgba(16, 185, 129, 0.12)",
-                                            color: reminderCount > 0 ? "rgb(245, 158, 11)" : liteTheme.accent
-                                        } : {}}
+                                    <button
+                                        type="button"
+                                        onClick={toggleGpuDisabled}
                                         className={cn(
-                                            "w-8 h-8 rounded-xl transition-colors duration-150 flex flex-col items-center justify-center gap-0.5 bg-transparent hover:bg-white/20 dark:hover:bg-white/15 shrink-0 shadow-none relative cursor-pointer",
-                                            isLiteMode ? "" : (reminderCount > 0 ? "text-amber-300 hover:text-amber-200" : "text-white hover:text-emerald-200")
+                                            "group flex items-center justify-between w-full px-2.5 py-2 rounded-xl font-extrabold text-xs transition-colors cursor-pointer",
+                                            gpuDisabled
+                                                ? "bg-amber-500/12 text-amber-700 dark:text-amber-300 border border-amber-500/25"
+                                                : "hover:bg-primary/[0.08] dark:hover:bg-white/[0.06] text-slate-700 dark:text-slate-200"
                                         )}
-                                        title="Nhắc nhở & Lịch hẹn"
+                                        title={gpuDisabled ? "Bấm để bật đồ họa cao" : "Bấm để tắt hiệu ứng blur và hoạt ảnh liên tục giúp giảm tải GPU"}
                                     >
-                                        <div className="relative flex items-center justify-center">
-                                            <Bell size={16} className={reminderCount > 0 ? "text-amber-300" : ""} />
-                                            {reminderCount > 0 && (
-                                                <span className="absolute -top-1.5 -right-2 min-w-[14px] h-3.5 px-1 rounded-full bg-amber-500 text-white font-mono font-black text-[8.5px] flex items-center justify-center shadow-md border border-[#2d5016] dark:border-slate-900 leading-none">
-                                                    {reminderCount > 9 ? '9+' : reminderCount}
-                                                </span>
-                                            )}
-                                        </div>
-                                    </m.button>
-
-                                    {/* Extra Collapsible Action Buttons with Staggered Spring Pop & Silky Smooth Collapse */}
-                                    <AnimatePresence initial={false}>
-                                        {isExtraActionsExpanded && (
-                                            <m.div
-                                                key="extra-dock-items-collapsed"
-                                                initial={{ opacity: 0, height: 0, marginTop: 0 }}
-                                                animate={{
-                                                    opacity: 1,
-                                                    height: "auto",
-                                                    marginTop: 6,
-                                                    transition: {
-                                                        height: { type: "spring", stiffness: 340, damping: 18, mass: 0.75 },
-                                                        marginTop: { type: "spring", stiffness: 340, damping: 18, mass: 0.75 },
-                                                        opacity: { duration: 0.2, ease: "easeOut" }
-                                                    }
-                                                }}
-                                                exit={{
-                                                    opacity: 0,
-                                                    height: 0,
-                                                    marginTop: 0,
-                                                    transition: {
-                                                        height: { duration: 0.22, ease: [0.32, 0.72, 0, 1] },
-                                                        marginTop: { duration: 0.22, ease: [0.32, 0.72, 0, 1] },
-                                                        opacity: { duration: 0.16, ease: "easeOut" }
-                                                    }
-                                                }}
-                                                className="flex flex-col items-center gap-1.5 w-full overflow-hidden"
-                                            >
-                                                {/* 1. Sound & Quick Voice Phrases (Alt+L) */}
-                                                <m.button
-                                                    data-quick-voice-trigger="true"
-                                                    initial={{ opacity: 0, y: -10, scale: 0.6 }}
-                                                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                                                    transition={{ type: "spring", stiffness: 420, damping: 16, delay: 0.025 }}
-                                                    whileTap={{ scale: 0.92 }}
-                                                    onClick={toggleQuickVoiceFromButton}
-                                                    onContextMenu={(e) => {
-                                                        e.preventDefault();
-                                                        toggleMute();
-                                                    }}
-                                                    style={isLiteMode ? {
-                                                        backgroundColor: showQuickVoice
-                                                            ? liteTheme.accent
-                                                            : (isMuted ? "rgba(239, 68, 68, 0.12)" : "rgba(var(--primary-rgb, 45, 80, 22), 0.12)"),
-                                                        color: showQuickVoice
-                                                            ? "#ffffff"
-                                                            : (isMuted ? "rgb(239, 68, 68)" : liteTheme.accent)
-                                                    } : {}}
-                                                    className={cn(
-                                                        "relative w-8 h-8 rounded-xl transition-colors duration-150 flex flex-col items-center justify-center gap-0.5 shrink-0 shadow-none cursor-pointer",
-                                                        isLiteMode
-                                                            ? ""
-                                                            : (showQuickVoice
-                                                                ? "bg-primary text-white shadow-sm"
-                                                                : isMuted
-                                                                    ? "bg-transparent hover:bg-rose-500/15 text-rose-300 hover:text-rose-200"
-                                                                    : "bg-transparent hover:bg-primary/15 dark:hover:bg-white/15 text-white hover:text-primary dark:hover:text-white")
-                                                    )}
-                                                    title={isMuted
-                                                        ? "Loa & Âm thanh • Đang tắt tiếng (Click: Mở | Chuột phải: Bật nhanh)"
-                                                        : "Loa & Âm thanh (Alt+L | Chuột phải: Tắt tiếng nhanh)"}
-                                                >
-                                                    {isMuted ? <VolumeX size={15} /> : <Megaphone size={15} />}
-                                                    {isMuted && !showQuickVoice && (
-                                                        <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-rose-500 ring-1 ring-white/80 dark:ring-slate-900" />
-                                                    )}
-                                                </m.button>
-
-                                                {/* 2. Theme */}
-                                                <m.button
-                                                    initial={{ opacity: 0, y: -10, scale: 0.6 }}
-                                                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                                                    transition={{ type: "spring", stiffness: 420, damping: 16, delay: 0.05 }}
-                                                    whileTap={{ scale: 0.92 }}
-                                                    onClick={toggleTheme}
-                                                    className="w-8 h-8 rounded-xl hover:bg-primary/15 bg-transparent dark:hover:bg-primary/20 text-white hover:text-primary transition-colors duration-150 flex flex-col items-center justify-center gap-0.5 shadow-none shrink-0 cursor-pointer"
-                                                    title="Sáng / Tối"
-                                                >
-                                                    {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
-                                                </m.button>
-
-                                                {/* 3. Cart Color Customizer */}
-                                                <m.button
-                                                    initial={{ opacity: 0, y: -10, scale: 0.6 }}
-                                                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                                                    transition={{ type: "spring", stiffness: 420, damping: 16, delay: 0.08 }}
-                                                    whileTap={{ scale: 0.92 }}
-                                                    onClick={() => setShowCartColorCustomizer(true)}
-                                                    className="w-8 h-8 rounded-xl hover:bg-primary/15 bg-transparent dark:hover:bg-primary/20 text-white hover:text-primary transition-colors duration-150 flex flex-col items-center justify-center gap-0.5 shadow-none shrink-0 cursor-pointer"
-                                                    title="Tùy chỉnh màu sắc & giao diện giỏ hàng"
-                                                >
-                                                    <Palette size={16} />
-                                                </m.button>
-
-                                                {/* 4. Hide Sidebar */}
-                                                <m.button
-                                                    initial={{ opacity: 0, y: -10, scale: 0.6 }}
-                                                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                                                    transition={{ type: "spring", stiffness: 420, damping: 16, delay: 0.11 }}
-                                                    whileTap={{ scale: 0.92 }}
-                                                    onClick={() => setIsSidebarHidden(true)}
-                                                    style={isLiteMode ? {
-                                                        backgroundColor: "rgba(239, 68, 68, 0.12)",
-                                                        color: "rgb(239, 68, 68)"
-                                                    } : {}}
-                                                    className="w-9 h-9 rounded-xl transition-colors duration-150 flex flex-col items-center justify-center gap-0.5 bg-transparent hover:bg-rose-500/20 shrink-0 shadow-none text-rose-300 hover:text-rose-200 cursor-pointer"
-                                                    title="Đóng / Ẩn hoàn toàn menu"
-                                                >
-                                                    <X size={16} strokeWidth={2.5} />
-                                                </m.button>
-                                            </m.div>
-                                        )}
-                                    </AnimatePresence>
-
-                                    {/* Toggle Extra Actions Button with Spring Rotation */}
-                                    <div className="pt-1.5 w-full flex justify-center">
-                                        <m.button
-                                            whileTap={{ scale: 0.92 }}
-                                            onClick={toggleExtraActions}
-                                            className={cn(
-                                                "w-8 h-8 rounded-xl transition-colors duration-150 flex items-center justify-center shrink-0 cursor-pointer shadow-xs",
-                                                isExtraActionsExpanded
-                                                    ? "bg-primary/15 text-primary shadow-inner"
-                                                    : "bg-white/10 hover:bg-primary/15 text-white/80 hover:text-primary"
-                                            )}
-                                            title={isExtraActionsExpanded ? "Thu gọn bớt tiện ích" : "Mở rộng thêm tiện ích (Loa, Phông, Màu giỏ, Đóng...)"}
-                                        >
-                                            <m.div
-                                                animate={{
-                                                    rotate: isExtraActionsExpanded ? 180 : 0
-                                                }}
-                                                transition={{ type: "spring", stiffness: 440, damping: 18 }}
-                                                className="flex items-center justify-center"
-                                            >
-                                                <ChevronUp size={16} className={isExtraActionsExpanded ? "text-primary" : "text-current opacity-85"} />
-                                            </m.div>
-                                        </m.button>
-                                    </div>
-                                </div>
-                            ) : (
-                                <div className="grid grid-cols-6 gap-0.5 justify-items-center transition-colors duration-200 w-full">
-                                    {/* 1. Quick Page Background Picker - Nằm TRÊN / TRƯỚC nút thông báo */}
-                                    <m.button
-                                        whileTap={{ scale: 0.92 }}
-                                        onClick={handleOpenQuickPageBg}
-                                        onContextMenu={handleCyclePageBg}
-                                        className="w-full h-11 rounded-xl hover:bg-primary/15 bg-transparent dark:hover:bg-primary/20 text-white hover:text-primary transition-all duration-200 flex flex-col items-center justify-center gap-0.5 shadow-none shrink-0 cursor-pointer group"
-                                        title="Chọn nhanh màu nền trang (Click: Bảng màu | Chuột phải: Đổi màu kế tiếp)"
-                                    >
-                                        {/* Viền trắng bao quanh color */}
-                                        <div className="w-4 h-4 rounded-full border-2 border-white shadow-xs flex items-center justify-center p-0.5 transition-transform ">
-                                            <div
-                                                className="w-full h-full rounded-full shadow-inner"
-                                                style={{
-                                                    backgroundColor: (!cartColorConfig?.pageBgColor || cartColorConfig.pageBgColor === 'default') ? '#faf8f3' : cartColorConfig.pageBgColor
-                                                }}
-                                            />
-                                        </div>
-                                        <span className="text-[7px] font-black uppercase tracking-wider leading-none mt-0.5 whitespace-nowrap text-emerald-100/90">
-                                            Màu nền
-                                        </span>
-                                    </m.button>
-
-                                    {/* 2. Reminders (Thông báo) - Nằm DƯỚI / SAU nút chọn màu */}
-                                    <m.button
-                                        whileTap={{ scale: 0.92 }}
-                                        onClick={() => window.dispatchEvent(new CustomEvent('pos_open_reminders'))}
-                                        style={isLiteMode ? {
-                                            backgroundColor: reminderCount > 0 ? "rgba(245, 158, 11, 0.15)" : "rgba(16, 185, 129, 0.12)",
-                                            color: reminderCount > 0 ? "rgb(245, 158, 11)" : liteTheme.accent
-                                        } : {}}
-                                        className={cn(
-                                            "w-full h-11 rounded-xl transition-all duration-200 flex flex-col items-center justify-center gap-0.5 bg-transparent hover:bg-primary/15 dark:hover:bg-primary/20 shrink-0 shadow-none relative cursor-pointer",
-                                            isLiteMode ? "" : (reminderCount > 0 ? "text-amber-300 hover:text-amber-200" : "text-white hover:text-primary")
-                                        )}
-                                        title="Nhắc nhở & Lịch hẹn"
-                                    >
-                                        <div className="relative flex items-center justify-center">
-                                            <Bell size={16} className={reminderCount > 0 ? "text-amber-300" : ""} />
-                                            {reminderCount > 0 && (
-                                                <span className="absolute -top-1.5 -right-2 min-w-[14px] h-3.5 px-1 rounded-full bg-amber-500 text-white font-mono font-black text-[8.5px] flex items-center justify-center shadow-md border border-[#2d5016] dark:border-slate-900 leading-none">
-                                                    {reminderCount > 9 ? '9+' : reminderCount}
-                                                </span>
-                                            )}
+                                        <div className="flex items-center gap-2.5">
+                                            <div className={cn(
+                                                "w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-colors",
+                                                gpuDisabled
+                                                    ? "bg-amber-500 text-white"
+                                                    : "bg-black/[0.04] dark:bg-white/[0.07] text-slate-500 dark:text-slate-300 group-hover:text-primary"
+                                            )}>
+                                                <Zap size={15} className={gpuDisabled ? "fill-white" : ""} strokeWidth={2.3} />
+                                            </div>
+                                            <span>Tiết kiệm GPU</span>
                                         </div>
                                         <span className={cn(
-                                            "text-[7px] font-black uppercase tracking-wider leading-none mt-0.5 whitespace-nowrap",
-                                            reminderCount > 0 ? "text-amber-300 font-extrabold" : "text-emerald-100/90"
+                                            "text-[9.5px] px-2 py-0.5 rounded-full font-black tracking-wider uppercase",
+                                            gpuDisabled
+                                                ? "bg-amber-500 text-white shadow-xs"
+                                                : "bg-black/[0.05] dark:bg-white/[0.1] text-slate-500 dark:text-slate-400"
                                         )}>
-                                            Nhắc
+                                            {gpuDisabled ? "BẬT" : "TẮT"}
                                         </span>
-                                    </m.button>
+                                    </button>
 
-                                    {/* 3. Sound & Quick Voice Phrases (Alt+L) */}
-                                    <m.button
-                                        data-quick-voice-trigger="true"
-                                        whileTap={{ scale: 0.92 }}
-                                        onClick={toggleQuickVoiceFromButton}
-                                        onContextMenu={(e) => {
-                                            e.preventDefault();
-                                            toggleMute();
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            sessionStorage.removeItem('user');
+                                            navigate('/welcome');
+                                            setShowUserMenu(false);
                                         }}
-                                        style={isLiteMode ? {
-                                            backgroundColor: showQuickVoice
-                                                ? liteTheme.accent
-                                                : (isMuted ? "rgba(239, 68, 68, 0.12)" : "rgba(var(--primary-rgb, 45, 80, 22), 0.12)"),
-                                            color: showQuickVoice
-                                                ? "#ffffff"
-                                                : (isMuted ? "rgb(239, 68, 68)" : liteTheme.accent)
-                                        } : {}}
-                                        className={cn(
-                                            "relative w-full h-11 rounded-xl transition-all duration-200 flex flex-col items-center justify-center gap-0.5 shadow-none shrink-0 cursor-pointer",
-                                            isLiteMode
-                                                ? ""
-                                                : (showQuickVoice
-                                                    ? "bg-primary text-white shadow-sm"
-                                                    : isMuted
-                                                        ? "bg-transparent hover:bg-rose-500/15 text-rose-300 hover:text-rose-200"
-                                                        : "bg-transparent hover:bg-primary/15 dark:hover:bg-white/10 text-white hover:text-primary dark:hover:text-white")
-                                        )}
-                                        title={isMuted
-                                            ? "Loa & Âm thanh • Đang tắt tiếng (Click: Mở | Chuột phải: Bật nhanh)"
-                                            : "Loa & Âm thanh (Alt+L | Chuột phải: Tắt tiếng nhanh)"}
+                                        className="group flex items-center gap-2.5 w-full px-2.5 py-2 rounded-xl font-extrabold text-xs text-slate-700 dark:text-slate-200 hover:bg-primary/[0.08] dark:hover:bg-white/[0.06] hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
                                     >
-                                        <div className="relative flex items-center justify-center">
-                                            {isMuted ? <VolumeX size={15} /> : <Megaphone size={15} />}
-                                            {isMuted && !showQuickVoice && (
-                                                <span className="absolute -top-0.5 -right-1 w-1.5 h-1.5 rounded-full bg-rose-500 ring-1 ring-white/80 dark:ring-slate-900" />
-                                            )}
+                                        <div className="w-8 h-8 rounded-xl bg-black/[0.04] dark:bg-white/[0.07] text-slate-500 dark:text-slate-300 group-hover:text-primary flex items-center justify-center shrink-0 transition-colors">
+                                            <LogOut size={15} strokeWidth={2.3} />
                                         </div>
-                                        <span className={cn(
-                                            "text-[7px] font-black uppercase tracking-wider leading-none mt-0.5 whitespace-nowrap",
-                                            isLiteMode
-                                                ? (isMuted && !showQuickVoice ? "text-rose-600" : "")
-                                                : (showQuickVoice ? "text-white" : isMuted ? "text-rose-300" : "text-current opacity-90")
-                                        )}>
-                                            {isMuted ? "Tắt loa" : "Loa"}
-                                        </span>
-                                    </m.button>
-
-                                    {/* 4. Theme */}
-                                    <m.button
-                                        whileTap={{ scale: 0.92 }}
-                                        onClick={toggleTheme}
-                                        className="w-full h-11 rounded-xl hover:bg-primary/15 bg-transparent dark:hover:bg-primary/20 text-white hover:text-primary transition-all duration-200 flex flex-col items-center justify-center gap-0.5 shadow-none shrink-0 cursor-pointer"
-                                        title="Sáng / Tối"
-                                    >
-                                        {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
-                                        <span className="text-[7px] font-black uppercase tracking-wider leading-none mt-0.5 whitespace-nowrap text-current opacity-90">
-                                            Phông
-                                        </span>
-                                    </m.button>
-
-                                    {/* 5. Cart Color Customizer */}
-                                    <m.button
-                                        whileTap={{ scale: 0.92 }}
-                                        onClick={() => setShowCartColorCustomizer(true)}
-                                        className="w-full h-11 rounded-xl hover:bg-primary/15 bg-transparent dark:hover:bg-primary/20 text-white hover:text-primary transition-all duration-200 flex flex-col items-center justify-center gap-0.5 shadow-none shrink-0 cursor-pointer"
-                                        title="Tùy chỉnh màu sắc & giao diện giỏ hàng"
-                                    >
-                                        <Palette size={16} />
-                                        <span className="text-[7px] font-black uppercase tracking-wider leading-none mt-0.5 whitespace-nowrap text-current opacity-90">
-                                            Màu giỏ
-                                        </span>
-                                    </m.button>
-
-                                    {/* 6. Hide Sidebar */}
-                                    <m.button
-                                        whileTap={{ scale: 0.92 }}
-                                        onClick={() => setIsSidebarHidden(true)}
-                                        style={isLiteMode ? {
-                                            backgroundColor: "rgba(239, 68, 68, 0.12)",
-                                            color: "rgb(239, 68, 68)"
-                                        } : {}}
-                                        className="w-full h-11 rounded-xl transition-all duration-200 flex flex-col items-center justify-center gap-0.5 bg-transparent hover:bg-rose-500/20 shrink-0 shadow-none text-rose-300 hover:text-rose-200 cursor-pointer"
-                                        title="Đóng / Ẩn hoàn toàn menu"
-                                    >
-                                        <X size={16} strokeWidth={2.5} />
-                                        <span className="text-[7px] font-black uppercase tracking-wider leading-none mt-0.5 whitespace-nowrap text-rose-300">
-                                            Đóng
-                                        </span>
-                                    </m.button>
+                                        <span>Đăng xuất</span>
+                                    </button>
                                 </div>
-                            )}
 
-                            {/* Collapse / Expand Toggle Button */}
-                            <m.button
-                                whileTap={{ scale: 0.97 }}
-                                onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-                                style={isLiteMode ? {
-                                    backgroundColor: liteTheme.inputBg,
-                                    color: liteTheme.text
-                                } : {}}
-                                className={cn(
-                                    "w-full rounded-2xl transition-colors duration-200 flex items-center justify-center gap-2.5 border-t border-white/20 pt-2 cursor-pointer select-none",
-                                    isSidebarCollapsed ? "py-1.5 min-h-[34px]" : "py-2.5 min-h-[38px] px-3",
-                                    isLiteMode ? "" : "text-white"
-                                )}
-                            >
-                                {isSidebarCollapsed ? (
-                                    <ChevronRight size={18} className="text-emerald-300 shrink-0" />
-                                ) : (
-                                    <>
-                                        <ChevronLeft size={16} className="text-emerald-300 shrink-0" />
-                                        <span className="text-[9.5px] font-black uppercase tracking-[0.25em] whitespace-nowrap text-white/90">
-                                            Thu gọn menu
-                                        </span>
-                                    </>
-                                )}
-                            </m.button>
-                        </div>
-                    </div>
-
-
-                </m.aside>
-            )}
-
-            {/* Content Area - Fixed Flex for Sidebar */}
-            <div
-                style={isLiteMode ? {} : { paddingLeft: effectiveSidebarHidden ? 0 : 70 }}
-                className="flex-1 flex flex-col min-h-0 overflow-hidden relative transition-[padding-left] duration-300"
-            >
-                {/* Grab Handle for Hidden Sidebar */}
-                {!isLiteMode && (
-                    <AnimatePresence>
-                        {isSidebarHidden && !isSwissDashboardFullscreen && (
-                            <m.div
-                                initial={{ x: -40, opacity: 0 }}
-                                animate={{ x: 0, opacity: 1 }}
-                                exit={{ x: -40, opacity: 0 }}
-                                className="fixed left-0 top-1/2 -translate-y-1/2 z-[1100] print:hidden"
-                            >
-                                <m.button
-                                    whileTap={{ scale: 0.98 }}
-                                    onClick={() => setIsSidebarHidden(false)}
-                                    className="group relative flex flex-col items-center gap-4 py-8 px-2.5 bg-[#faf8f3]/85 dark:bg-slate-950/60 text-primary rounded-r-3xl shadow-[8px_0_32px_rgba(0,0,0,0.08)] border border-primary/15 border-l-0 overflow-hidden transition-all duration-300 hover:border-primary/40"
+                                <div className="h-px bg-black/[0.06] dark:bg-white/[0.08] my-1.5 mx-1" />
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        if (window.confirm('Bạn có chắc chắn muốn thoát ứng dụng và TẮT SERVER không?')) {
+                                            axios.post('/api/shutdown').catch(() => { });
+                                            setTimeout(() => window.close(), 500);
+                                        }
+                                    }}
+                                    className="group flex items-center gap-2.5 w-full px-2.5 py-2 rounded-xl hover:bg-rose-500/12 text-rose-600 dark:text-rose-400 font-extrabold text-xs transition-colors cursor-pointer"
                                 >
-                                    {/* Hover reflection overlay */}
-                                    <div className="absolute inset-0 bg-gradient-to-b from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                                    <div className="flex flex-col items-center gap-1.5 mb-2 relative z-10">
-                                        <div className="w-1.5 h-1.5 rounded-full bg-primary" />
-                                        <div className="w-0.5 h-6 bg-primary/25 rounded-full" />
+                                    <div className="w-8 h-8 rounded-xl bg-rose-500/12 text-rose-500 group-hover:bg-rose-500 group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
+                                        <Power size={15} strokeWidth={2.4} />
                                     </div>
-                                    <span className="text-[10px] font-black uppercase tracking-[0.5em] [writing-mode:vertical-lr] rotate-180 text-primary/75 group-hover:text-primary transition-colors duration-300 relative z-10">HIỆN MENU</span>
-                                    <ChevronRight size={16} className="mt-2 text-primary transition-all duration-300 relative z-10" />
-                                </m.button>
+                                    <span>Thoát ứng dụng</span>
+                                </button>
                             </m.div>
                         )}
                     </AnimatePresence>
-                )}
+                </div>
+
+                {/* Search Trigger Button */}
+                <div className="px-3 mb-2 shrink-0">
+                    <button
+                        onClick={() => setShowQuickSearch(true)}
+                        className={cn(
+                            "w-full flex items-center gap-3 transition-all sidebar-search-btn border",
+                            isSidebarCollapsed
+                                ? "h-12 justify-center p-0 rounded-xl mx-auto border-transparent hover:bg-primary/5 dark:hover:bg-primary/10 hover:border-primary/20 dark:hover:border-primary/30"
+                                : "px-4 py-3 rounded-2xl bg-white/70 dark:bg-white/[0.06] border-[#2d5016]/15 dark:border-white/15 hover:bg-white/90 dark:hover:bg-white/10 hover:border-primary/30 dark:hover:border-emerald-400/30 shadow-xs"
+                        )}
+                    >
+                        <Search size={18} className={cn("shrink-0", customSidebarStyle?.enabled ? (customSidebarStyle.isLightText !== false ? "text-white/80" : "text-slate-700") : "text-primary dark:text-emerald-400")} />
+                        {!isSidebarCollapsed && (
+                            <div className="flex-1 flex items-center justify-between min-w-0">
+                                <span className={cn("text-xs font-black uppercase tracking-wider", customSidebarStyle?.enabled ? (customSidebarStyle.isLightText !== false ? "text-white/90" : "text-slate-800") : "text-[#8b6f47] dark:text-[#d4a574]")}>Tìm kiếm nhanh</span>
+                                <span className="text-[9px] bg-[#8b6f47]/10 dark:bg-white/10 px-1.5 py-0.5 rounded text-[#8b6f47] dark:text-[#d4a574] font-black shrink-0">Ctrl+G</span>
+                            </div>
+                        )}
+                    </button>
+                </div>
+
+                {/* Navigation Scroll Area */}
+                <div className="flex-1 min-h-0 flex flex-col pt-2 pb-3 relative z-10">
+                    <div
+                        className={cn(
+                            "sidebar-nav-dock max-h-full overflow-y-auto no-scrollbar space-y-1 transition-[background-color,border-color] duration-200 border",
+                            isSidebarCollapsed
+                                ? "w-[44px] mx-auto rounded-[22px] py-1.5 px-1"
+                                : "mx-2.5 rounded-3xl py-2 px-0.5",
+                            customSidebarStyle?.enabled
+                                ? (customSidebarStyle.isLightText !== false
+                                    ? "border-white/25 bg-white/10"
+                                    : "border-black/15 bg-black/5")
+                                : "border-white/65 dark:border-white/18 ring-1 ring-[#2d5016]/15 dark:ring-white/10 bg-white/60 dark:bg-slate-900/55 shadow-[inset_0_1px_1px_rgba(255,255,255,0.75),0_6px_20px_rgba(45,80,22,0.10)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_6px_20px_rgba(0,0,0,0.36)]"
+                        )}
+                    >
+                        {MENU_ITEMS.map((item) => (
+                            item.children ? (
+                                <NavGroup
+                                    key={item.label}
+                                    item={item}
+                                    isActive={isActive}
+                                    isCollapsed={isSidebarCollapsed}
+                                    customSidebarStyle={customSidebarStyle}
+                                />
+                            ) : (
+                                <NavItemMemo
+                                    key={item.path}
+                                    icon={item.icon}
+                                    label={item.label}
+                                    path={item.path}
+                                    active={isActive(item.path)}
+                                    isCollapsed={isSidebarCollapsed}
+                                    customSidebarStyle={customSidebarStyle}
+                                />
+                            )
+                        ))}
+                    </div>
+                </div>
+
+                {/* Bottom Actions Cluster */}
+                <div className={cn("w-full mb-3 shrink-0 flex justify-center relative z-20", isSidebarCollapsed ? "px-0" : "px-3")}>
+                    <div
+                        className={cn(
+                            "sidebar-action-cluster border border-white/20 dark:border-white/15 shadow-[inset_0_1px_1px_rgba(255,255,255,0.3),0_12px_32px_rgba(0,0,0,0.35),0_2px_8px_rgba(0,0,0,0.2)] text-white overflow-hidden",
+                            isSidebarCollapsed ? "w-[44px] rounded-[22px] p-1 flex flex-col items-center" : "w-full space-y-2 rounded-3xl p-2.5"
+                        )}
+                        style={hasCustomAccent ? {
+                            background: accentCol.includes('gradient') ? accentCol : `linear-gradient(to bottom, ${accentCol}, ${accentCol}dd)`,
+                            borderColor: !accentCol.includes('gradient') ? `${accentCol}60` : (cartColorConfig.borderColor !== 'default' ? cartColorConfig.borderColor : undefined),
+                            boxShadow: !accentCol.includes('gradient') ? `0 8px 24px ${accentCol}35` : undefined
+                        } : { background: 'var(--top-nav-gradient, linear-gradient(165deg, #132e0b 0%, #244a14 100%))' }}
+                    >
+                        {/* Footer Actions (Reminder, Volume, Theme, Close) */}
+                        {isSidebarCollapsed ? (
+                            <div className="flex flex-col items-center w-full">
+                                {/* 1. Quick Page Background Picker - Nằm TRÊN CÙNG */}
+                                <m.button
+                                    whileTap={{ scale: 0.92 }}
+                                    onClick={handleOpenQuickPageBg}
+                                    onContextMenu={handleCyclePageBg}
+                                    className="w-8 h-8 rounded-xl hover:bg-white/20 bg-transparent dark:hover:bg-white/15 text-white transition-colors duration-150 flex flex-col items-center justify-center gap-0.5 shadow-none shrink-0 cursor-pointer relative group"
+                                    title="Chọn nhanh màu nền trang (Click: Bảng màu | Chuột phải: Đổi màu kế tiếp)"
+                                >
+                                    <div className="w-5 h-5 rounded-full border-2 border-white shadow-md flex items-center justify-center p-0.5 transition-transform ">
+                                        <div
+                                            className="w-full h-full rounded-full shadow-inner"
+                                            style={{
+                                                backgroundColor: (!cartColorConfig?.pageBgColor || cartColorConfig.pageBgColor === 'default') ? '#faf8f3' : cartColorConfig.pageBgColor
+                                            }}
+                                        />
+                                    </div>
+                                </m.button>
+
+                                {/* 2. Reminders (Thông báo) - Nằm DƯỚI nút chọn màu */}
+                                <m.button
+                                    whileTap={{ scale: 0.92 }}
+                                    onClick={() => window.dispatchEvent(new CustomEvent('pos_open_reminders'))}
+                                    className={cn(
+                                        "w-8 h-8 rounded-xl transition-colors duration-150 flex flex-col items-center justify-center gap-0.5 bg-transparent hover:bg-white/20 dark:hover:bg-white/15 shrink-0 shadow-none relative cursor-pointer",
+                                        reminderCount > 0 ? "text-amber-300 hover:text-amber-200" : "text-white hover:text-emerald-200"
+                                    )}
+                                    title="Nhắc nhở & Lịch hẹn"
+                                >
+                                    <div className="relative flex items-center justify-center">
+                                        <Bell size={16} className={reminderCount > 0 ? "text-amber-300" : ""} />
+                                        {reminderCount > 0 && (
+                                            <span className="absolute -top-1.5 -right-2 min-w-[14px] h-3.5 px-1 rounded-full bg-amber-500 text-white font-mono font-black text-[8.5px] flex items-center justify-center shadow-md border border-[#2d5016] dark:border-slate-900 leading-none">
+                                                {reminderCount > 9 ? '9+' : reminderCount}
+                                            </span>
+                                        )}
+                                    </div>
+                                </m.button>
+
+                                {/* Extra Collapsible Action Buttons with Staggered Spring Pop & Silky Smooth Collapse */}
+                                <AnimatePresence initial={false}>
+                                    {isExtraActionsExpanded && (
+                                        <m.div
+                                            key="extra-dock-items-collapsed"
+                                            initial={{ opacity: 0, height: 0, marginTop: 0 }}
+                                            animate={{
+                                                opacity: 1,
+                                                height: "auto",
+                                                marginTop: 6,
+                                                transition: {
+                                                    height: { type: "spring", stiffness: 340, damping: 18, mass: 0.75 },
+                                                    marginTop: { type: "spring", stiffness: 340, damping: 18, mass: 0.75 },
+                                                    opacity: { duration: 0.2, ease: "easeOut" }
+                                                }
+                                            }}
+                                            exit={{
+                                                opacity: 0,
+                                                height: 0,
+                                                marginTop: 0,
+                                                transition: {
+                                                    height: { duration: 0.22, ease: [0.32, 0.72, 0, 1] },
+                                                    marginTop: { duration: 0.22, ease: [0.32, 0.72, 0, 1] },
+                                                    opacity: { duration: 0.16, ease: "easeOut" }
+                                                }
+                                            }}
+                                            className="flex flex-col items-center gap-1.5 w-full overflow-hidden"
+                                        >
+                                            {/* 1. Sound & Quick Voice Phrases (Alt+L) */}
+                                            <m.button
+                                                data-quick-voice-trigger="true"
+                                                initial={{ opacity: 0, y: -10, scale: 0.6 }}
+                                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                                transition={{ type: "spring", stiffness: 420, damping: 16, delay: 0.025 }}
+                                                whileTap={{ scale: 0.92 }}
+                                                onClick={toggleQuickVoiceFromButton}
+                                                onContextMenu={(e) => {
+                                                    e.preventDefault();
+                                                    toggleMute();
+                                                }}
+                                                className={cn(
+                                                    "relative w-8 h-8 rounded-xl transition-colors duration-150 flex flex-col items-center justify-center gap-0.5 shrink-0 shadow-none cursor-pointer",
+                                                    showQuickVoice
+                                                        ? "bg-primary text-white shadow-sm"
+                                                        : isMuted
+                                                            ? "bg-transparent hover:bg-rose-500/15 text-rose-300 hover:text-rose-200"
+                                                            : "bg-transparent hover:bg-primary/15 dark:hover:bg-white/15 text-white hover:text-primary dark:hover:text-white"
+                                                )}
+                                                title={isMuted
+                                                    ? "Loa & Âm thanh • Đang tắt tiếng (Click: Mở | Chuột phải: Bật nhanh)"
+                                                    : "Loa & Âm thanh (Alt+L | Chuột phải: Tắt tiếng nhanh)"}
+                                            >
+                                                {isMuted ? <VolumeX size={15} /> : <Megaphone size={15} />}
+                                                {isMuted && !showQuickVoice && (
+                                                    <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-rose-500 ring-1 ring-white/80 dark:ring-slate-900" />
+                                                )}
+                                            </m.button>
+
+                                            {/* 2. Theme */}
+                                            <m.button
+                                                initial={{ opacity: 0, y: -10, scale: 0.6 }}
+                                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                                transition={{ type: "spring", stiffness: 420, damping: 16, delay: 0.05 }}
+                                                whileTap={{ scale: 0.92 }}
+                                                onClick={toggleTheme}
+                                                className="w-8 h-8 rounded-xl hover:bg-primary/15 bg-transparent dark:hover:bg-primary/20 text-white hover:text-primary transition-colors duration-150 flex flex-col items-center justify-center gap-0.5 shadow-none shrink-0 cursor-pointer"
+                                                title="Sáng / Tối"
+                                            >
+                                                {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
+                                            </m.button>
+
+                                            {/* 3. Cart Color Customizer */}
+                                            <m.button
+                                                initial={{ opacity: 0, y: -10, scale: 0.6 }}
+                                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                                transition={{ type: "spring", stiffness: 420, damping: 16, delay: 0.08 }}
+                                                whileTap={{ scale: 0.92 }}
+                                                onClick={() => setShowCartColorCustomizer(true)}
+                                                className="w-8 h-8 rounded-xl hover:bg-primary/15 bg-transparent dark:hover:bg-primary/20 text-white hover:text-primary transition-colors duration-150 flex flex-col items-center justify-center gap-0.5 shadow-none shrink-0 cursor-pointer"
+                                                title="Tùy chỉnh màu sắc & giao diện giỏ hàng"
+                                            >
+                                                <Palette size={16} />
+                                            </m.button>
+
+                                            {/* 4. Hide Sidebar */}
+                                            <m.button
+                                                initial={{ opacity: 0, y: -10, scale: 0.6 }}
+                                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                                transition={{ type: "spring", stiffness: 420, damping: 16, delay: 0.11 }}
+                                                whileTap={{ scale: 0.92 }}
+                                                onClick={() => setIsSidebarHidden(true)}
+                                                className="w-9 h-9 rounded-xl transition-colors duration-150 flex flex-col items-center justify-center gap-0.5 bg-transparent hover:bg-rose-500/20 shrink-0 shadow-none text-rose-300 hover:text-rose-200 cursor-pointer"
+                                                title="Đóng / Ẩn hoàn toàn menu"
+                                            >
+                                                <X size={16} strokeWidth={2.5} />
+                                            </m.button>
+                                        </m.div>
+                                    )}
+                                </AnimatePresence>
+
+                                {/* Toggle Extra Actions Button with Spring Rotation */}
+                                <div className="pt-1.5 w-full flex justify-center">
+                                    <m.button
+                                        whileTap={{ scale: 0.92 }}
+                                        onClick={toggleExtraActions}
+                                        className={cn(
+                                            "w-8 h-8 rounded-xl transition-colors duration-150 flex items-center justify-center shrink-0 cursor-pointer shadow-xs",
+                                            isExtraActionsExpanded
+                                                ? "bg-primary/15 text-primary shadow-inner"
+                                                : "bg-white/10 hover:bg-primary/15 text-white/80 hover:text-primary"
+                                        )}
+                                        title={isExtraActionsExpanded ? "Thu gọn bớt tiện ích" : "Mở rộng thêm tiện ích (Loa, Phông, Màu giỏ, Đóng...)"}
+                                    >
+                                        <m.div
+                                            animate={{
+                                                rotate: isExtraActionsExpanded ? 180 : 0
+                                            }}
+                                            transition={{ type: "spring", stiffness: 440, damping: 18 }}
+                                            className="flex items-center justify-center"
+                                        >
+                                            <ChevronUp size={16} className={isExtraActionsExpanded ? "text-primary" : "text-current opacity-85"} />
+                                        </m.div>
+                                    </m.button>
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="grid grid-cols-6 gap-0.5 justify-items-center transition-colors duration-200 w-full">
+                                {/* 1. Quick Page Background Picker */}
+                                <m.button
+                                    whileTap={{ scale: 0.92 }}
+                                    onClick={handleOpenQuickPageBg}
+                                    onContextMenu={handleCyclePageBg}
+                                    className="w-full h-11 rounded-xl hover:bg-primary/15 bg-transparent dark:hover:bg-primary/20 text-white hover:text-primary transition-all duration-200 flex flex-col items-center justify-center gap-0.5 shadow-none shrink-0 cursor-pointer group"
+                                    title="Chọn nhanh màu nền trang (Click: Bảng màu | Chuột phải: Đổi màu kế tiếp)"
+                                >
+                                    <div className="w-4 h-4 rounded-full border-2 border-white shadow-xs flex items-center justify-center p-0.5 transition-transform ">
+                                        <div
+                                            className="w-full h-full rounded-full shadow-inner"
+                                            style={{
+                                                backgroundColor: (!cartColorConfig?.pageBgColor || cartColorConfig.pageBgColor === 'default') ? '#faf8f3' : cartColorConfig.pageBgColor
+                                            }}
+                                        />
+                                    </div>
+                                    <span className="text-[7px] font-black uppercase tracking-wider leading-none mt-0.5 whitespace-nowrap text-emerald-100/90">
+                                        Màu nền
+                                    </span>
+                                </m.button>
+
+                                {/* 2. Reminders (Thông báo) */}
+                                <m.button
+                                    whileTap={{ scale: 0.92 }}
+                                    onClick={() => window.dispatchEvent(new CustomEvent('pos_open_reminders'))}
+                                    className={cn(
+                                        "w-full h-11 rounded-xl transition-all duration-200 flex flex-col items-center justify-center gap-0.5 bg-transparent hover:bg-primary/15 dark:hover:bg-primary/20 shrink-0 shadow-none relative cursor-pointer",
+                                        reminderCount > 0 ? "text-amber-300 hover:text-amber-200" : "text-white hover:text-primary"
+                                    )}
+                                    title="Nhắc nhở & Lịch hẹn"
+                                >
+                                    <div className="relative flex items-center justify-center">
+                                        <Bell size={16} className={reminderCount > 0 ? "text-amber-300" : ""} />
+                                        {reminderCount > 0 && (
+                                            <span className="absolute -top-1.5 -right-2 min-w-[14px] h-3.5 px-1 rounded-full bg-amber-500 text-white font-mono font-black text-[8.5px] flex items-center justify-center shadow-md border border-[#2d5016] dark:border-slate-900 leading-none">
+                                                {reminderCount > 9 ? '9+' : reminderCount}
+                                            </span>
+                                        )}
+                                    </div>
+                                    <span className={cn(
+                                        "text-[7px] font-black uppercase tracking-wider leading-none mt-0.5 whitespace-nowrap",
+                                        reminderCount > 0 ? "text-amber-300 font-extrabold" : "text-emerald-100/90"
+                                    )}>
+                                        Nhắc
+                                    </span>
+                                </m.button>
+
+                                {/* 3. Sound & Quick Voice Phrases (Alt+L) */}
+                                <m.button
+                                    data-quick-voice-trigger="true"
+                                    whileTap={{ scale: 0.92 }}
+                                    onClick={toggleQuickVoiceFromButton}
+                                    onContextMenu={(e) => {
+                                        e.preventDefault();
+                                        toggleMute();
+                                    }}
+                                    className={cn(
+                                        "relative w-full h-11 rounded-xl transition-all duration-200 flex flex-col items-center justify-center gap-0.5 shadow-none shrink-0 cursor-pointer",
+                                        showQuickVoice
+                                            ? "bg-primary text-white shadow-sm"
+                                            : isMuted
+                                                ? "bg-transparent hover:bg-rose-500/15 text-rose-300 hover:text-rose-200"
+                                                : "bg-transparent hover:bg-primary/15 dark:hover:bg-white/10 text-white hover:text-primary dark:hover:text-white"
+                                    )}
+                                    title={isMuted
+                                        ? "Loa & Âm thanh • Đang tắt tiếng (Click: Mở | Chuột phải: Bật nhanh)"
+                                        : "Loa & Âm thanh (Alt+L | Chuột phải: Tắt tiếng nhanh)"}
+                                >
+                                    <div className="relative flex items-center justify-center">
+                                        {isMuted ? <VolumeX size={15} /> : <Megaphone size={15} />}
+                                        {isMuted && !showQuickVoice && (
+                                            <span className="absolute -top-0.5 -right-1 w-1.5 h-1.5 rounded-full bg-rose-500 ring-1 ring-white/80 dark:ring-slate-900" />
+                                        )}
+                                    </div>
+                                    <span className={cn(
+                                        "text-[7px] font-black uppercase tracking-wider leading-none mt-0.5 whitespace-nowrap",
+                                        showQuickVoice ? "text-white" : isMuted ? "text-rose-300" : "text-current opacity-90"
+                                    )}>
+                                        {isMuted ? "Tắt loa" : "Loa"}
+                                    </span>
+                                </m.button>
+
+                                {/* 4. Theme */}
+                                <m.button
+                                    whileTap={{ scale: 0.92 }}
+                                    onClick={toggleTheme}
+                                    className="w-full h-11 rounded-xl hover:bg-primary/15 bg-transparent dark:hover:bg-primary/20 text-white hover:text-primary transition-all duration-200 flex flex-col items-center justify-center gap-0.5 shadow-none shrink-0 cursor-pointer"
+                                    title="Sáng / Tối"
+                                >
+                                    {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
+                                    <span className="text-[7px] font-black uppercase tracking-wider leading-none mt-0.5 whitespace-nowrap text-current opacity-90">
+                                        Phông
+                                    </span>
+                                </m.button>
+
+                                {/* 5. Cart Color Customizer */}
+                                <m.button
+                                    whileTap={{ scale: 0.92 }}
+                                    onClick={() => setShowCartColorCustomizer(true)}
+                                    className="w-full h-11 rounded-xl hover:bg-primary/15 bg-transparent dark:hover:bg-primary/20 text-white hover:text-primary transition-all duration-200 flex flex-col items-center justify-center gap-0.5 shadow-none shrink-0 cursor-pointer"
+                                    title="Tùy chỉnh màu sắc & giao diện giỏ hàng"
+                                >
+                                    <Palette size={16} />
+                                    <span className="text-[7px] font-black uppercase tracking-wider leading-none mt-0.5 whitespace-nowrap text-current opacity-90">
+                                        Màu giỏ
+                                    </span>
+                                </m.button>
+
+                                {/* 6. Hide Sidebar */}
+                                <m.button
+                                    whileTap={{ scale: 0.92 }}
+                                    onClick={() => setIsSidebarHidden(true)}
+                                    className="w-full h-11 rounded-xl transition-all duration-200 flex flex-col items-center justify-center gap-0.5 bg-transparent hover:bg-rose-500/20 shrink-0 shadow-none text-rose-300 hover:text-rose-200 cursor-pointer"
+                                    title="Đóng / Ẩn hoàn toàn menu"
+                                >
+                                    <X size={16} strokeWidth={2.5} />
+                                    <span className="text-[7px] font-black uppercase tracking-wider leading-none mt-0.5 whitespace-nowrap text-rose-300">
+                                        Đóng
+                                    </span>
+                                </m.button>
+                            </div>
+                        )}
+
+                        {/* Collapse / Expand Toggle Button */}
+                        <m.button
+                            whileTap={{ scale: 0.97 }}
+                            onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+                            className={cn(
+                                "w-full rounded-2xl transition-colors duration-200 flex items-center justify-center gap-2.5 border-t border-white/20 pt-2 cursor-pointer select-none text-white",
+                                isSidebarCollapsed ? "py-1.5 min-h-[34px]" : "py-2.5 min-h-[38px] px-3"
+                            )}
+                        >
+                            {isSidebarCollapsed ? (
+                                <ChevronRight size={18} className="text-emerald-300 shrink-0" />
+                            ) : (
+                                <>
+                                    <ChevronLeft size={16} className="text-emerald-300 shrink-0" />
+                                    <span className="text-[9.5px] font-black uppercase tracking-[0.25em] whitespace-nowrap text-white/90">
+                                        Thu gọn menu
+                                    </span>
+                                </>
+                            )}
+                        </m.button>
+                    </div>
+                </div>
+            </m.aside>
+
+            {/* Content Area - Fixed Flex for Sidebar */}
+            <div
+                style={{ paddingLeft: isSidebarHidden ? 0 : 70 }}
+                className="flex-1 flex flex-col min-h-0 overflow-hidden relative transition-[padding-left] duration-300"
+            >
+                {/* Grab Handle for Hidden Sidebar */}
+                <AnimatePresence>
+                    {isSidebarHidden && (
+                        <m.div
+                            initial={{ x: -40, opacity: 0 }}
+                            animate={{ x: 0, opacity: 1 }}
+                            exit={{ x: -40, opacity: 0 }}
+                            className="fixed left-0 top-1/2 -translate-y-1/2 z-[1100] print:hidden"
+                        >
+                            <m.button
+                                whileTap={{ scale: 0.98 }}
+                                onClick={() => setIsSidebarHidden(false)}
+                                className="group relative flex flex-col items-center gap-4 py-8 px-2.5 bg-[#faf8f3]/85 dark:bg-slate-950/60 text-primary rounded-r-3xl shadow-[8px_0_32px_rgba(0,0,0,0.08)] border border-primary/15 border-l-0 overflow-hidden transition-all duration-300 hover:border-primary/40"
+                            >
+                                {/* Hover reflection overlay */}
+                                <div className="absolute inset-0 bg-gradient-to-b from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                                <div className="flex flex-col items-center gap-1.5 mb-2 relative z-10">
+                                    <div className="w-1.5 h-1.5 rounded-full bg-primary" />
+                                    <div className="w-0.5 h-6 bg-primary/25 rounded-full" />
+                                </div>
+                                <span className="text-[10px] font-black uppercase tracking-[0.5em] [writing-mode:vertical-lr] rotate-180 text-primary/75 group-hover:text-primary transition-colors duration-300 relative z-10">HIỆN MENU</span>
+                                <ChevronRight size={16} className="mt-2 text-primary transition-all duration-300 relative z-10" />
+                            </m.button>
+                        </m.div>
+                    )}
+                </AnimatePresence>
 
                 <m.main
                     id="main-content"

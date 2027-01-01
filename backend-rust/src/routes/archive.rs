@@ -11,7 +11,7 @@ use std::path::PathBuf;
 
 use crate::error::AppError;
 use crate::routes::backup::resolve_backup_dir;
-use crate::routes::partner::recalculate_partner_debt_internal;
+use crate::routes::partner::{calculate_partner_debt_up_to, recalculate_partner_debt_internal};
 use crate::utils::get_app_base_dir;
 
 #[derive(Debug, Deserialize)]
@@ -30,6 +30,19 @@ fn resolve_db_path() -> PathBuf {
     get_app_base_dir().join("easypos.db")
 }
 
+async fn resolve_active_db_path(pool: &SqlitePool) -> PathBuf {
+    if let Ok(rows) = sqlx::query("PRAGMA database_list;").fetch_all(pool).await {
+        for r in rows {
+            let name: String = r.try_get("name").unwrap_or_default();
+            let file: String = r.try_get("file").unwrap_or_default();
+            if name == "main" && !file.trim().is_empty() {
+                return PathBuf::from(file);
+            }
+        }
+    }
+    resolve_db_path()
+}
+
 /// GET /api/archive-preview?year=2025
 pub async fn preview_archive(
     State(pool): State<SqlitePool>,
@@ -40,7 +53,7 @@ pub async fn preview_archive(
 
     // 1. Count orders up to cutoff
     let orders_count: i64 = sqlx::query_scalar(
-        "SELECT COUNT(*) FROM \"order\" WHERE date <= ?"
+        "SELECT COUNT(*) FROM \"order\" WHERE REPLACE(date, 'T', ' ') <= ?"
     )
     .bind(&cutoff_date)
     .fetch_one(&pool)
@@ -48,7 +61,7 @@ pub async fn preview_archive(
 
     // 2. Count order details
     let order_details_count: i64 = sqlx::query_scalar(
-        "SELECT COUNT(*) FROM order_detail WHERE order_id IN (SELECT id FROM \"order\" WHERE date <= ?)"
+        "SELECT COUNT(*) FROM order_detail WHERE order_id IN (SELECT id FROM \"order\" WHERE REPLACE(date, 'T', ' ') <= ?)"
     )
     .bind(&cutoff_date)
     .fetch_one(&pool)
@@ -56,38 +69,43 @@ pub async fn preview_archive(
 
     // 3. Count vouchers up to cutoff
     let vouchers_count: i64 = sqlx::query_scalar(
-        "SELECT COUNT(*) FROM cash_voucher WHERE date <= ?"
+        "SELECT COUNT(*) FROM cash_voucher WHERE REPLACE(date, 'T', ' ') <= ?"
     )
     .bind(&cutoff_date)
     .fetch_one(&pool)
     .await?;
 
-    // 4. Partner debts summary
-    let debt_row = sqlx::query(
-        "SELECT \
-            COUNT(*) as partners_count, \
-            CAST(COALESCE(SUM(CASE WHEN debt_balance > 0 THEN debt_balance ELSE 0 END), 0) AS REAL) as total_receivable, \
-            CAST(COALESCE(SUM(CASE WHEN debt_balance < 0 THEN -debt_balance ELSE 0 END), 0) AS REAL) as total_payable \
-         FROM partner WHERE debt_balance != 0 AND debt_balance IS NOT NULL"
-    )
-    .fetch_one(&pool)
-    .await?;
+    // 4. Partner debts summary calculated strictly as of cutoff_date
+    let all_partner_ids: Vec<i64> = sqlx::query_scalar("SELECT id FROM partner")
+        .fetch_all(&pool)
+        .await?;
 
-    let partners_with_debt: i64 = debt_row.get("partners_count");
-    let total_receivable: f64 = debt_row.get("total_receivable");
-    let total_payable: f64 = debt_row.get("total_payable");
+    let mut partners_with_debt: i64 = 0;
+    let mut total_receivable: f64 = 0.0;
+    let mut total_payable: f64 = 0.0;
+    for pid in all_partner_ids {
+        let debt = calculate_partner_debt_up_to(&pool, pid, &cutoff_date).await?;
+        if debt.abs() > 0.001 {
+            partners_with_debt += 1;
+            if debt > 0.0 {
+                total_receivable += debt;
+            } else {
+                total_payable += -debt;
+            }
+        }
+    }
 
-    // 5. Current cash fund balance up to cutoff date
+    // 5. Current cash fund balance up to cutoff date (only actual cash Receipt/Payment, excluding DebtIncrease/DebtDecrease)
     let cash_balance: f64 = sqlx::query_scalar(
-        "SELECT CAST(COALESCE(SUM(CASE WHEN type = 'Receipt' THEN amount ELSE -amount END), 0) AS REAL) \
-         FROM cash_voucher WHERE date <= ?"
+        "SELECT CAST(COALESCE(SUM(CASE WHEN type = 'Receipt' THEN amount WHEN type = 'Payment' THEN -amount ELSE 0 END), 0) AS REAL) \
+         FROM cash_voucher WHERE REPLACE(date, 'T', ' ') <= ?"
     )
     .bind(&cutoff_date)
     .fetch_one(&pool)
     .await?;
 
     // 6. Current DB file size
-    let db_path = resolve_db_path();
+    let db_path = resolve_active_db_path(&pool).await;
     let current_db_size_mb = std::fs::metadata(&db_path)
         .map(|m| (m.len() as f64) / (1024.0 * 1024.0))
         .unwrap_or(0.0);
@@ -121,12 +139,22 @@ pub async fn execute_archive(
     // 1. Truncate WAL checkpoint to merge data before backing up
     let _ = sqlx::query("PRAGMA wal_checkpoint(TRUNCATE);").execute(&pool).await;
 
-    // 2. Create archive backup file in backup dir
-    let backup_dir = resolve_backup_dir();
-    let db_path = resolve_db_path();
+    // 2. Create archive backup file in backup dir (or alongside custom/test DB)
+    let db_path = resolve_active_db_path(&pool).await;
     if !db_path.exists() {
         return Err(AppError::NotFound("Không tìm thấy file database easypos.db".into()));
     }
+    let default_db_path = resolve_db_path();
+    let backup_dir = if db_path == default_db_path {
+        resolve_backup_dir()
+    } else {
+        let dir = db_path
+            .parent()
+            .map(|p| p.join("backups"))
+            .unwrap_or_else(resolve_backup_dir);
+        let _ = std::fs::create_dir_all(&dir);
+        dir
+    };
 
     let timestamp = crate::utils::vn_now().format("%Y%m%d_%H%M%S").to_string();
     let archive_filename = format!("easypos_archive_{}_{}.db", payload.year, timestamp);
@@ -136,20 +164,44 @@ pub async fn execute_archive(
         .await
         .map_err(|e| AppError::Internal(anyhow::anyhow!("Lỗi sao lưu trước khi chốt sổ: {}", e)))?;
 
-    // 3. Collect partner debt balances to rollover
-    let partners = sqlx::query(
-        "SELECT id, name, CAST(debt_balance AS REAL) as debt FROM partner WHERE debt_balance != 0 AND debt_balance IS NOT NULL"
-    )
-    .fetch_all(&pool)
-    .await?;
+    // 3. Collect partner debt balances strictly as of cutoff_date (so post-year transactions are never double-counted)
+    let all_partner_ids: Vec<i64> = sqlx::query_scalar("SELECT id FROM partner")
+        .fetch_all(&pool)
+        .await?;
 
-    // 4. Calculate cash balance to rollover
+    let mut partner_rollovers: Vec<(i64, f64)> = Vec::new();
+    for p_id in &all_partner_ids {
+        let debt = calculate_partner_debt_up_to(&pool, *p_id, &cutoff_date).await?;
+        if debt.abs() > 0.001 {
+            partner_rollovers.push((*p_id, debt));
+        }
+    }
+
+    // 3b. Collect bank transaction net balances up to cutoff_date per account so ledger history stays consistent
+    let bank_rollovers: Vec<(i64, f64)> = sqlx::query(
+        "SELECT account_id, \
+            CAST(COALESCE(SUM(CASE WHEN type = 'Deposit' THEN amount WHEN type = 'Withdrawal' THEN -amount ELSE 0 END), 0) AS REAL) as net_balance \
+         FROM bank_transaction WHERE REPLACE(date, 'T', ' ') <= ? GROUP BY account_id"
+    )
+    .bind(&cutoff_date)
+    .fetch_all(&pool)
+    .await
+    .unwrap_or_default()
+    .into_iter()
+    .filter_map(|r| {
+        let acc_id: i64 = r.try_get("account_id").ok()?;
+        let net: f64 = r.try_get("net_balance").unwrap_or(0.0);
+        if net.abs() > 0.001 { Some((acc_id, net)) } else { None }
+    })
+    .collect();
+
+    // 4. Calculate cash balance to rollover (only Receipt/Payment, never DebtIncrease/DebtDecrease)
     let cash_to_rollover: f64 = if let Some(custom_cash) = payload.opening_cash {
         custom_cash
     } else {
         sqlx::query_scalar(
-            "SELECT CAST(COALESCE(SUM(CASE WHEN type = 'Receipt' THEN amount ELSE -amount END), 0) AS REAL) \
-             FROM cash_voucher WHERE date <= ?"
+            "SELECT CAST(COALESCE(SUM(CASE WHEN type = 'Receipt' THEN amount WHEN type = 'Payment' THEN -amount ELSE 0 END), 0) AS REAL) \
+             FROM cash_voucher WHERE REPLACE(date, 'T', ' ') <= ?"
         )
         .bind(&cutoff_date)
         .fetch_one(&pool)
@@ -161,7 +213,7 @@ pub async fn execute_archive(
 
     // A. Delete order details
     let details_del = sqlx::query(
-        "DELETE FROM order_detail WHERE order_id IN (SELECT id FROM \"order\" WHERE date <= ?)"
+        "DELETE FROM order_detail WHERE order_id IN (SELECT id FROM \"order\" WHERE REPLACE(date, 'T', ' ') <= ?)"
     )
     .bind(&cutoff_date)
     .execute(&mut *tx)
@@ -169,7 +221,7 @@ pub async fn execute_archive(
 
     // B. Delete orders
     let orders_del = sqlx::query(
-        "DELETE FROM \"order\" WHERE date <= ?"
+        "DELETE FROM \"order\" WHERE REPLACE(date, 'T', ' ') <= ?"
     )
     .bind(&cutoff_date)
     .execute(&mut *tx)
@@ -177,56 +229,76 @@ pub async fn execute_archive(
 
     // C. Delete old cash vouchers
     let vouchers_del = sqlx::query(
-        "DELETE FROM cash_voucher WHERE date <= ?"
+        "DELETE FROM cash_voucher WHERE REPLACE(date, 'T', ' ') <= ?"
     )
     .bind(&cutoff_date)
     .execute(&mut *tx)
     .await?;
 
-    // D. Delete old bank transactions
+    // D. Delete old bank transactions and insert opening balance per account
     let _ = sqlx::query(
-        "DELETE FROM bank_transaction WHERE date <= ?"
+        "DELETE FROM bank_transaction WHERE REPLACE(date, 'T', ' ') <= ?"
     )
     .bind(&cutoff_date)
     .execute(&mut *tx)
     .await;
+
+    for (acc_id, net_balance) in bank_rollovers {
+        let note = format!("Số dư ngân hàng đầu kỳ năm {} (kết chuyển từ năm {})", payload.year + 1, payload.year);
+        let (b_type, amount) = if net_balance > 0.0 {
+            ("Deposit", net_balance)
+        } else {
+            ("Withdrawal", -net_balance)
+        };
+        let _ = sqlx::query(
+            "INSERT INTO bank_transaction (account_id, amount, type, note, partner_id, order_id, date) \
+             VALUES (?, ?, ?, ?, NULL, NULL, ?)"
+        )
+        .bind(acc_id)
+        .bind(amount)
+        .bind(b_type)
+        .bind(note)
+        .bind(&next_year_start)
+        .execute(&mut *tx)
+        .await;
+    }
 
     // E. Delete old inventory audits
     let _ = sqlx::query(
-        "DELETE FROM inventory_audit_detail WHERE audit_id IN (SELECT id FROM inventory_audit WHERE date <= ?)"
+        "DELETE FROM inventory_audit_detail WHERE audit_id IN (SELECT id FROM inventory_audit WHERE REPLACE(date, 'T', ' ') <= ?)"
     )
     .bind(&cutoff_date)
     .execute(&mut *tx)
     .await;
 
-    let _ = sqlx::query("DELETE FROM inventory_audit WHERE date <= ?")
+    let _ = sqlx::query("DELETE FROM inventory_audit WHERE REPLACE(date, 'T', ' ') <= ?")
         .bind(&cutoff_date)
         .execute(&mut *tx)
         .await;
 
-    let _ = sqlx::query("DELETE FROM inventory_conversion WHERE date <= ?")
+    let _ = sqlx::query("DELETE FROM inventory_conversion WHERE REPLACE(date, 'T', ' ') <= ?")
         .bind(&cutoff_date)
         .execute(&mut *tx)
         .await;
 
     // F. Delete old logs & queues
-    let _ = sqlx::query("DELETE FROM event_log WHERE completed_at <= ?")
+    let _ = sqlx::query("DELETE FROM event_log WHERE REPLACE(completed_at, 'T', ' ') <= ?")
         .bind(&cutoff_date)
         .execute(&mut *tx)
         .await;
 
-    let _ = sqlx::query("DELETE FROM remote_scan_queue WHERE created_at <= ?")
+    let _ = sqlx::query("DELETE FROM event_log WHERE REPLACE(updated_at, 'T', ' ') <= ?")
+        .bind(&cutoff_date)
+        .execute(&mut *tx)
+        .await;
+
+    let _ = sqlx::query("DELETE FROM remote_scan_queue WHERE REPLACE(created_at, 'T', ' ') <= ?")
         .bind(&cutoff_date)
         .execute(&mut *tx)
         .await;
 
     // G. Insert Rollover Opening Debt for partners
-    let mut partner_ids_to_recalc = Vec::new();
-    for p in partners {
-        let p_id: i64 = p.get("id");
-        let debt: f64 = p.get("debt");
-        partner_ids_to_recalc.push(p_id);
-
+    for (p_id, debt) in partner_rollovers {
         if debt > 0.0 {
             // Khách nợ mình -> DebtIncrease
             let note = format!("Số dư nợ đầu kỳ năm {} (kết chuyển từ năm {})", payload.year + 1, payload.year);
@@ -282,8 +354,8 @@ pub async fn execute_archive(
     // Commit Transaction
     tx.commit().await?;
 
-    // 6. Recalculate debt balances for affected partners to sync state
-    for pid in partner_ids_to_recalc {
+    // 6. Recalculate debt balances for all partners to guarantee full consistency across year boundary
+    for pid in all_partner_ids {
         let _ = recalculate_partner_debt_internal(&pool, pid).await;
     }
 

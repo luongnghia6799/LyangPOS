@@ -273,7 +273,8 @@ export default function CashVoucher() {
                     date: fullDateTime
                 });
                 createdData = res.data;
-                fetchVouchers();
+                fetchVouchers('all');
+                fetchFundBalance();
             } else {
                 const res = await axios.post('/api/bank-transactions', {
                     account_id: parseInt(formData.account_id, 10),
@@ -429,6 +430,8 @@ export default function CashVoucher() {
     };
 
     const filteredVouchers = vouchers.filter(v => {
+        // Sổ quỹ tiền mặt chỉ hiển thị các phiếu thu/chi tiền mặt thực tế (loại trừ chứng từ điều chỉnh nợ phi tiền mặt)
+        if (v.type !== 'Receipt' && v.type !== 'Payment') return false;
         if (!ledgerSearchQuery) return true;
         const q = ledgerSearchQuery.toLowerCase();
         const displayId = (v.type === 'Receipt' ? `PT-${v.id}` : `PC-${v.id}`).toLowerCase();
@@ -847,7 +850,6 @@ export default function CashVoucher() {
                                                         onClick={() => {
                                                             setFormData(prev => ({ ...prev, partner_id: '', amount: 0, note: '' }));
                                                             setPartnerSearch('');
-                                                            setSelectedOrderIds(new Set());
                                                             setTimeout(() => {
                                                                 if (partnerInputRef.current) partnerInputRef.current.focus();
                                                             }, 100);

@@ -78,7 +78,7 @@ const Toast = ({ message, type = 'success', onClose, duration = 3000 }) => {
                     WebkitBackdropFilter: 'none',
                 } : undefined}
                 className={cn(
-                    "pos-manga-toast fixed top-6 right-6 z-[2000000] flex items-center gap-3.5 px-5 py-3.5 border no-print overflow-hidden select-none",
+                    "fixed top-6 right-6 z-[2000000] flex items-center gap-3.5 px-5 py-3.5 border no-print overflow-hidden select-none",
                     isGlassTheme
                         ? "rounded-[1.375rem] text-slate-900 dark:text-slate-100"
                         : cn(

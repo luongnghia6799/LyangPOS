@@ -26,7 +26,7 @@ html.theme-glass .main-content-bg :is(
   box-shadow:
     0 10px 24px -12px rgba(var(--primary-rgb, 45, 80, 22), 0.14),
     inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
-  contain: layout paint;
+  contain: style;
 }
 
 html.theme-glass.has-wallpaper .main-content-bg :is(
@@ -60,7 +60,7 @@ html.theme-glass.dark .main-content-bg :is(
   box-shadow:
     0 12px 28px -14px rgba(0, 0, 0, 0.68),
     inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
-  contain: layout paint;
+  contain: style;
 }
 
 html.theme-glass.dark.has-wallpaper .main-content-bg :is(
@@ -83,7 +83,7 @@ html.theme-glass .main-content-bg button:is(.bg-primary, .bg-\[\#2d5016\]):not(:
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 8px 18px -6px rgba(var(--primary-rgb, 45, 80, 22), 0.42) !important;
 }
 
-html.theme-glass .main-content-bg .manga-tabs-strip button:is(.bg-primary, .bg-\[\#2d5016\]):not(:disabled) {
+html.theme-glass .main-content-bg .pos-tabs-strip button:is(.bg-primary, .bg-\[\#2d5016\]):not(:disabled) {
   box-shadow: none !important;
 }
 
@@ -125,8 +125,8 @@ html.theme-glass.dark.has-wallpaper .main-content-bg :is(input[type="text"], inp
   background-color: rgba(15, 23, 16, 0.65);
 }
 
-/* 5. Sidebar Bottom Actions Cluster (.manga-sidebar-cluster) — Botanical Frosted Glass */
-html.theme-glass .manga-sidebar-cluster {
+/* 5. Sidebar Bottom Actions Cluster (.sidebar-action-cluster) — Botanical Frosted Glass */
+html.theme-glass .sidebar-action-cluster {
   background: rgba(255, 255, 255, 0.84) !important;
   background-image:
     radial-gradient(circle at 0% 0%, rgba(45, 80, 22, 0.10) 0%, transparent 55%),
@@ -139,61 +139,61 @@ html.theme-glass .manga-sidebar-cluster {
   color: #2d5016 !important;
 }
 
-html.theme-glass.has-wallpaper .manga-sidebar-cluster {
+html.theme-glass.has-wallpaper .sidebar-action-cluster {
   background-color: rgba(255, 255, 255, var(--glass-opacity, 0.42)) !important;
 }
 
-html.theme-glass:not(.dark) .manga-sidebar-cluster button {
+html.theme-glass:not(.dark) .sidebar-action-cluster button {
   color: #2d5016 !important;
 }
 
-html.theme-glass:not(.dark) .manga-sidebar-cluster button:hover {
+html.theme-glass:not(.dark) .sidebar-action-cluster button:hover {
   background-color: rgba(45, 80, 22, 0.10) !important;
 }
 
-html.theme-glass:not(.dark) .manga-sidebar-cluster button span:not(.bg-amber-500) {
+html.theme-glass:not(.dark) .sidebar-action-cluster button span:not(.bg-amber-500) {
   color: #2d5016 !important;
 }
 
-html.theme-glass:not(.dark) .manga-sidebar-cluster .text-amber-300,
-html.theme-glass:not(.dark) .manga-sidebar-cluster .text-amber-200 {
+html.theme-glass:not(.dark) .sidebar-action-cluster .text-amber-300,
+html.theme-glass:not(.dark) .sidebar-action-cluster .text-amber-200 {
   color: #d97706 !important;
 }
 
-html.theme-glass:not(.dark) .manga-sidebar-cluster .text-rose-300,
-html.theme-glass:not(.dark) .manga-sidebar-cluster .text-rose-200 {
+html.theme-glass:not(.dark) .sidebar-action-cluster .text-rose-300,
+html.theme-glass:not(.dark) .sidebar-action-cluster .text-rose-200 {
   color: #e11d48 !important;
 }
 
-html.theme-glass:not(.dark) .manga-sidebar-cluster .text-emerald-300,
-html.theme-glass:not(.dark) .manga-sidebar-cluster .text-emerald-200,
-html.theme-glass:not(.dark) .manga-sidebar-cluster .text-white\/85,
-html.theme-glass:not(.dark) .manga-sidebar-cluster .text-white\/90 {
+html.theme-glass:not(.dark) .sidebar-action-cluster .text-emerald-300,
+html.theme-glass:not(.dark) .sidebar-action-cluster .text-emerald-200,
+html.theme-glass:not(.dark) .sidebar-action-cluster .text-white\/85,
+html.theme-glass:not(.dark) .sidebar-action-cluster .text-white\/90 {
   color: #2d5016 !important;
 }
 
-html.theme-glass:not(.dark) .manga-sidebar-cluster .border-white {
+html.theme-glass:not(.dark) .sidebar-action-cluster .border-white {
   border-color: rgba(45, 80, 22, 0.55) !important;
 }
 
-html.theme-glass:not(.dark) .manga-sidebar-cluster .border-t {
+html.theme-glass:not(.dark) .sidebar-action-cluster .border-t {
   border-top-color: rgba(45, 80, 22, 0.14) !important;
 }
 
-html.theme-glass:not(.dark) .manga-sidebar-cluster .bg-white\/10 {
+html.theme-glass:not(.dark) .sidebar-action-cluster .bg-white\/10 {
   background-color: rgba(45, 80, 22, 0.08) !important;
 }
 
-html.theme-glass:not(.dark) .manga-sidebar-cluster .bg-white\/20 {
+html.theme-glass:not(.dark) .sidebar-action-cluster .bg-white\/20 {
   background-color: rgba(45, 80, 22, 0.14) !important;
 }
 
-html.theme-glass:not(.dark) .manga-sidebar-cluster .bg-amber-500 {
+html.theme-glass:not(.dark) .sidebar-action-cluster .bg-amber-500 {
   color: #ffffff !important;
   border-color: rgba(255, 255, 255, 0.9) !important;
 }
 
-html.theme-glass.dark .manga-sidebar-cluster {
+html.theme-glass.dark .sidebar-action-cluster {
   background: rgba(14, 22, 16, 0.84) !important;
   background-image:
     radial-gradient(circle at 0% 0%, rgba(74, 222, 128, 0.12) 0%, transparent 55%),
@@ -205,7 +205,7 @@ html.theme-glass.dark .manga-sidebar-cluster {
   color: #ffffff !important;
 }
 
-html.theme-glass.dark.has-wallpaper .manga-sidebar-cluster {
+html.theme-glass.dark.has-wallpaper .sidebar-action-cluster {
   background-color: rgba(14, 20, 15, var(--glass-opacity, 0.48)) !important;
 }
 
@@ -401,10 +401,7 @@ html.theme-glass.dark .lyang-hot-toast.lyang-toast-error {
 
 .gpu-disabled-mode .page-enter-up,
 .gpu-disabled-mode .page-enter-down,
-.gpu-disabled-mode .page-transition-sweep::after,
-html.lite-eco-mode .page-enter-up,
-html.lite-eco-mode .page-enter-down,
-html.lite-eco-mode .page-transition-sweep::after {
+.gpu-disabled-mode .page-transition-sweep::after {
   animation: none !important;
 }
 
@@ -424,8 +421,8 @@ html.lite-eco-mode .page-transition-sweep::after {
   }
 }
 
-/* 6. Header Clock Pill (.manga-clock-pill) — Botanical Frosted Glass */
-html.theme-glass:not(.dark) .manga-clock-pill {
+/* 6. Header Clock Pill (.header-clock-pill) — Botanical Frosted Glass */
+html.theme-glass:not(.dark) .header-clock-pill {
   background: rgba(255, 255, 255, 0.84) !important;
   background-image:
     radial-gradient(circle at 0% 0%, rgba(45, 80, 22, 0.09) 0%, transparent 55%),
@@ -436,32 +433,32 @@ html.theme-glass:not(.dark) .manga-clock-pill {
     0 6px 16px -8px rgba(45, 80, 22, 0.16) !important;
 }
 
-html.theme-glass.has-wallpaper:not(.dark) .manga-clock-pill {
+html.theme-glass.has-wallpaper:not(.dark) .header-clock-pill {
   background-color: rgba(255, 255, 255, var(--glass-opacity, 0.48)) !important;
 }
 
-html.theme-glass:not(.dark) .manga-clock-pill .text-white {
+html.theme-glass:not(.dark) .header-clock-pill .text-white {
   color: #2d5016 !important;
 }
 
-html.theme-glass:not(.dark) .manga-clock-pill .text-amber-300,
-html.theme-glass:not(.dark) .manga-clock-pill .text-amber-200 {
+html.theme-glass:not(.dark) .header-clock-pill .text-amber-300,
+html.theme-glass:not(.dark) .header-clock-pill .text-amber-200 {
   color: #b45309 !important;
 }
 
-html.theme-glass:not(.dark) .manga-clock-pill .text-emerald-200\/90 {
+html.theme-glass:not(.dark) .header-clock-pill .text-emerald-200\/90 {
   color: #4a7c59 !important;
 }
 
-html.theme-glass:not(.dark) .manga-clock-pill .bg-white\/25 {
+html.theme-glass:not(.dark) .header-clock-pill .bg-white\/25 {
   background-color: rgba(45, 80, 22, 0.18) !important;
 }
 
-html.theme-glass:not(.dark) .manga-clock-pill .text-white\/10 {
+html.theme-glass:not(.dark) .header-clock-pill .text-white\/10 {
   color: rgba(45, 80, 22, 0.08) !important;
 }
 
-html.theme-glass.dark .manga-clock-pill {
+html.theme-glass.dark .header-clock-pill {
   background: rgba(14, 22, 16, 0.84) !important;
   background-image:
     radial-gradient(circle at 0% 0%, rgba(74, 222, 128, 0.12) 0%, transparent 55%),
@@ -472,7 +469,7 @@ html.theme-glass.dark .manga-clock-pill {
     0 8px 20px -8px rgba(0, 0, 0, 0.55) !important;
 }
 
-html.theme-glass.dark.has-wallpaper .manga-clock-pill {
+html.theme-glass.dark.has-wallpaper .header-clock-pill {
   background-color: rgba(14, 20, 15, var(--glass-opacity, 0.52)) !important;
 }
 

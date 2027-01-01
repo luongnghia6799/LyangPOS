@@ -510,15 +510,35 @@ export default function AccountingInventory() {
         const dateSuffix = meta.to_date ? `_chot_${meta.to_date}` : `_${new Date().toLocaleDateString('vi-VN').replace(/\//g, '-')}`;
         setUploadedFileName(`MISA_AMIS${stockSuffix}${dateSuffix}`);
 
-        // Tự động cập nhật trực tiếp vào kho kế toán mà không cần qua bước xác nhận thủ công Step 3
-        const updateList = result
-            .filter(item => item.matchedProduct)
-            .map(item => ({
-                id: item.matchedProduct.id,
-                accounting_price: item.excelPrice || 0,
-                accounting_stock: item.excelStock || 0
-                // Tuyệt đối không cập nhật ĐVT (unit)
-            }));
+        // Gộp cộng dồn các dòng khớp cùng 1 sản phẩm POS (phòng trường hợp đa kho), và reset về 0 các mã đã hết tồn trên MISA
+        const updateMap = new Map();
+        for (const item of result) {
+            if (!item.matchedProduct) continue;
+            const pid = item.matchedProduct.id;
+            const prev = updateMap.get(pid);
+            if (prev) {
+                prev.accounting_stock += (item.excelStock || 0);
+                if (!prev.accounting_price && item.excelPrice) prev.accounting_price = item.excelPrice;
+            } else {
+                updateMap.set(pid, {
+                    id: pid,
+                    accounting_price: item.excelPrice || 0,
+                    accounting_stock: item.excelStock || 0
+                });
+            }
+        }
+        // Reset accounting_stock = 0 cho các sản phẩm còn tồn kế toán trên POS nhưng đã hết tồn trên MISA (khi đồng bộ toàn bộ kho)
+        if (!meta.stock_code) {
+            for (const p of products) {
+                if (!updateMap.has(p.id) && Number(p.accounting_stock || 0) !== 0) {
+                    updateMap.set(p.id, {
+                        id: p.id,
+                        accounting_stock: 0
+                    });
+                }
+            }
+        }
+        const updateList = Array.from(updateMap.values());
 
         if (updateList.length === 0) {
             toast.error("Không tìm thấy mặt hàng nào trên POS khớp với dữ liệu MISA!");

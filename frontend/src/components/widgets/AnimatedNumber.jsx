@@ -7,17 +7,15 @@ import { formatNumber } from "@/lib/utils";
  */
 const AnimatedNumber = React.memo(function AnimatedNumber({
   value = 0,
-  duration = 260,
+  duration = 140,
   formatter = (n) => formatNumber(Math.round(n)),
   className = "",
 }) {
   const numericTarget = Number(value) || 0;
   const [displayValue, setDisplayValue] = useState(numericTarget);
-  const [pulseDir, setPulseDir] = useState(0); // 1 = up, -1 = down, 0 = idle
 
   const currentValRef = useRef(numericTarget);
   const rafRef = useRef(null);
-  const pulseTimerRef = useRef(null);
 
   useEffect(() => {
     const startVal = currentValRef.current;
@@ -28,11 +26,6 @@ const AnimatedNumber = React.memo(function AnimatedNumber({
       setDisplayValue(numericTarget);
       return;
     }
-
-    // Subtle directional pop
-    setPulseDir(diff > 0 ? 1 : -1);
-    if (pulseTimerRef.current) clearTimeout(pulseTimerRef.current);
-    pulseTimerRef.current = setTimeout(() => setPulseDir(0), 180);
 
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
 
@@ -60,25 +53,29 @@ const AnimatedNumber = React.memo(function AnimatedNumber({
 
     return () => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
-      if (pulseTimerRef.current) clearTimeout(pulseTimerRef.current);
     };
   }, [numericTarget, duration]);
+
+  const targetFormatted = formatter(numericTarget);
 
   return (
     <span
       className={className}
       style={{
-        display: "inline-block",
-        transition: "transform 160ms cubic-bezier(0.22, 1, 0.36, 1)",
-        transform:
-          pulseDir === 1
-            ? "translateY(-1.5px) scale(1.03)"
-            : pulseDir === -1
-              ? "translateY(1.5px) scale(0.985)"
-              : "translateY(0) scale(1)",
+        display: "inline-grid",
+        verticalAlign: "baseline",
+        fontVariantNumeric: "tabular-nums",
       }}
     >
-      {formatter(displayValue)}
+      <span
+        aria-hidden="true"
+        style={{ gridArea: "1 / 1", visibility: "hidden", pointerEvents: "none" }}
+      >
+        {targetFormatted}
+      </span>
+      <span style={{ gridArea: "1 / 1", textAlign: "right" }}>
+        {formatter(displayValue)}
+      </span>
     </span>
   );
 });

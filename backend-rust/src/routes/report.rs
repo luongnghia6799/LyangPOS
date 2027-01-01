@@ -12,10 +12,32 @@ use crate::error::AppError;
 use crate::models::report::*;
 use crate::utils::remove_accents;
 
+fn clean_sql_date(raw: &str, is_end: bool) -> String {
+    // Allow only safe date/time characters to eliminate SQL injection and normalize 'T' -> ' '
+    let safe: String = raw
+        .trim()
+        .chars()
+        .filter(|c| c.is_ascii_digit() || matches!(c, '-' | ':' | ' ' | 'T' | '.'))
+        .collect();
+    let normalized = safe.replace('T', " ");
+    if is_end && normalized.len() <= 10 && !normalized.is_empty() {
+        format!("{} 23:59:59", normalized)
+    } else {
+        normalized
+    }
+}
+
+fn clean_digits(raw: &str) -> String {
+    raw.trim().chars().filter(|c| c.is_ascii_digit()).collect()
+}
+
 async fn fetch_range_stats(pool: &SqlitePool, s: NaiveDateTime, e: NaiveDateTime) -> (f64, f64, f64) {
     let rev: Option<f64> = sqlx::query_scalar(
         "SELECT CAST(SUM(total_amount) AS REAL) FROM \"order\" \
-         WHERE type = 'Sale' AND date >= ? AND date < ? AND display_id NOT IN ('NODAU', '#NODAU')"
+         WHERE type = 'Sale' AND date >= ? AND date < ? \
+           AND COALESCE(display_id, '') NOT IN ('NODAU', '#NODAU') \
+           AND COALESCE(status, '') != 'Draft' \
+           AND COALESCE(is_consignment, 0) = 0"
     )
     .bind(s)
     .bind(e)
@@ -25,7 +47,10 @@ async fn fetch_range_stats(pool: &SqlitePool, s: NaiveDateTime, e: NaiveDateTime
 
     let cash_rev: Option<f64> = sqlx::query_scalar(
         "SELECT CAST(SUM(amount_paid) AS REAL) FROM \"order\" \
-         WHERE type = 'Sale' AND date >= ? AND date < ? AND display_id NOT IN ('NODAU', '#NODAU')"
+         WHERE type = 'Sale' AND date >= ? AND date < ? \
+           AND COALESCE(display_id, '') NOT IN ('NODAU', '#NODAU') \
+           AND COALESCE(status, '') != 'Draft' \
+           AND COALESCE(is_consignment, 0) = 0"
     )
     .bind(s)
     .bind(e)
@@ -34,11 +59,14 @@ async fn fetch_range_stats(pool: &SqlitePool, s: NaiveDateTime, e: NaiveDateTime
     .unwrap_or(Some(0.0));
 
     let cost: Option<f64> = sqlx::query_scalar(
-        "SELECT CAST(SUM(od.quantity * CASE WHEN od.product_id IS NULL THEN od.price ELSE COALESCE(od.cost_price, p.cost_price, od.price) END) AS REAL) \
+        "SELECT CAST(SUM(od.quantity * CASE WHEN od.product_id IS NULL THEN od.price ELSE COALESCE(NULLIF(od.cost_price, 0), p.cost_price, od.price) END) AS REAL) \
          FROM order_detail od \
          JOIN \"order\" o ON o.id = od.order_id \
          LEFT JOIN product p ON p.id = od.product_id \
-         WHERE o.type = 'Sale' AND o.date >= ? AND o.date < ? AND o.display_id NOT IN ('NODAU', '#NODAU')"
+         WHERE o.type = 'Sale' AND o.date >= ? AND o.date < ? \
+           AND COALESCE(o.display_id, '') NOT IN ('NODAU', '#NODAU') \
+           AND COALESCE(o.status, '') != 'Draft' \
+           AND COALESCE(o.is_consignment, 0) = 0"
     )
     .bind(s)
     .bind(e)
@@ -183,10 +211,10 @@ pub async fn get_dashboard_stats(
         }
     }
 
-    customers_with_debt.sort_by(|a, b| b.balance.partial_cmp(&a.balance).unwrap());
+    customers_with_debt.sort_by(|a, b| b.balance.partial_cmp(&a.balance).unwrap_or(std::cmp::Ordering::Equal));
     customers_with_debt.truncate(10);
 
-    suppliers_with_debt.sort_by(|a, b| a.balance.abs().partial_cmp(&b.balance.abs()).unwrap().reverse());
+    suppliers_with_debt.sort_by(|a, b| b.balance.abs().partial_cmp(&a.balance.abs()).unwrap_or(std::cmp::Ordering::Equal));
     suppliers_with_debt.truncate(10);
 
     // 3. 7-Day Revenue & Profit Chart
@@ -198,7 +226,10 @@ pub async fn get_dashboard_stats(
     let rev_chart_rows = sqlx::query(
         "SELECT strftime('%Y-%m-%d', date) as day, CAST(SUM(total_amount) AS REAL) as rev \
          FROM \"order\" \
-         WHERE type = 'Sale' AND date >= ? AND display_id NOT IN ('NODAU', '#NODAU') \
+         WHERE type = 'Sale' AND date >= ? \
+           AND COALESCE(display_id, '') NOT IN ('NODAU', '#NODAU') \
+           AND COALESCE(status, '') != 'Draft' \
+           AND COALESCE(is_consignment, 0) = 0 \
          GROUP BY strftime('%Y-%m-%d', date)"
     )
     .bind(seven_days_ago)
@@ -214,11 +245,14 @@ pub async fn get_dashboard_stats(
 
     let cost_chart_rows = sqlx::query(
         "SELECT strftime('%Y-%m-%d', o.date) as day, \
-         CAST(SUM(od.quantity * CASE WHEN od.product_id IS NULL THEN od.price ELSE COALESCE(od.cost_price, p.cost_price, od.price) END) AS REAL) as cost \
+         CAST(SUM(od.quantity * CASE WHEN od.product_id IS NULL THEN od.price ELSE COALESCE(NULLIF(od.cost_price, 0), p.cost_price, od.price) END) AS REAL) as cost \
          FROM order_detail od \
          JOIN \"order\" o ON o.id = od.order_id \
          LEFT JOIN product p ON p.id = od.product_id \
-         WHERE o.type = 'Sale' AND o.date >= ? AND o.display_id NOT IN ('NODAU', '#NODAU') \
+         WHERE o.type = 'Sale' AND o.date >= ? \
+           AND COALESCE(o.display_id, '') NOT IN ('NODAU', '#NODAU') \
+           AND COALESCE(o.status, '') != 'Draft' \
+           AND COALESCE(o.is_consignment, 0) = 0 \
          GROUP BY strftime('%Y-%m-%d', o.date)"
     )
     .bind(seven_days_ago)
@@ -324,18 +358,35 @@ pub async fn report_products(
          FROM order_detail od \
          JOIN \"order\" o ON o.id = od.order_id \
          LEFT JOIN product p ON p.id = od.product_id \
-         WHERE o.type = 'Sale'"
+         WHERE o.type = 'Sale' \
+           AND COALESCE(o.display_id, '') NOT IN ('NODAU', '#NODAU') \
+           AND COALESCE(o.status, '') != 'Draft' \
+           AND COALESCE(o.is_consignment, 0) = 0"
     );
 
+    if let Some(ref s) = params.start_date {
+        let sc = clean_sql_date(s, false);
+        if !sc.is_empty() {
+            sql.push_str(&format!(" AND REPLACE(o.date, 'T', ' ') >= '{}'", sc));
+        }
+    }
+    if let Some(ref e) = params.end_date {
+        let ec = clean_sql_date(e, true);
+        if !ec.is_empty() {
+            sql.push_str(&format!(" AND REPLACE(o.date, 'T', ' ') <= '{}'", ec));
+        }
+    }
+
     if let Some(y) = &params.year {
-        if !y.trim().is_empty() {
-            sql.push_str(&format!(" AND strftime('%Y', o.date) = '{}'", y.trim()));
+        let yc = clean_digits(y);
+        if !yc.is_empty() {
+            sql.push_str(&format!(" AND strftime('%Y', o.date) = '{}'", yc));
         }
     }
     if let Some(q) = &params.quarter {
-        let q_clean = q.trim();
+        let q_clean = clean_digits(q);
         if !q_clean.is_empty() {
-            let (s, e) = match q_clean {
+            let (s, e) = match q_clean.as_str() {
                 "1" => ("01", "03"),
                 "2" => ("04", "06"),
                 "3" => ("07", "09"),
@@ -344,28 +395,28 @@ pub async fn report_products(
             };
             sql.push_str(&format!(" AND strftime('%m', o.date) BETWEEN '{}' AND '{}'", s, e));
         } else if let Some(m) = &params.month {
-            let m_clean = m.trim();
+            let m_clean = clean_digits(m);
             if !m_clean.is_empty() {
                 let padded = format!("{:0>2}", m_clean);
                 sql.push_str(&format!(" AND strftime('%m', o.date) = '{}'", padded));
             }
         }
     } else if let Some(m) = &params.month {
-        let m_clean = m.trim();
+        let m_clean = clean_digits(m);
         if !m_clean.is_empty() {
             let padded = format!("{:0>2}", m_clean);
             sql.push_str(&format!(" AND strftime('%m', o.date) = '{}'", padded));
         }
     }
     if let Some(d) = &params.day {
-        let d_clean = d.trim();
+        let d_clean = clean_digits(d);
         if !d_clean.is_empty() {
             let padded = format!("{:0>2}", d_clean);
             sql.push_str(&format!(" AND strftime('%d', o.date) = '{}'", padded));
         }
     }
     if let Some(b) = &params.brand {
-        let b_clean = b.trim();
+        let b_clean = b.trim().replace('\'', "''");
         if !b_clean.is_empty() {
             sql.push_str(&format!(" AND p.brand = '{}'", b_clean));
         }
@@ -394,7 +445,10 @@ pub async fn report_products(
         let unit_cost = if product_id.is_none() {
             price
         } else {
-            detail_cost.or(default_cost).unwrap_or(price)
+            detail_cost
+                .filter(|c| *c > 0.0)
+                .or_else(|| default_cost.filter(|c| *c > 0.0))
+                .unwrap_or(price)
         };
         let name = product_name_override
             .or(p_name)
@@ -489,24 +543,41 @@ pub async fn report_partners(
          LEFT JOIN partner p ON p.id = o.partner_id \
          LEFT JOIN ( \
              SELECT od.order_id, \
-                    SUM(CASE WHEN od.product_id IS NULL THEN 0 ELSE od.quantity * (od.price - COALESCE(od.cost_price, prod.cost_price, od.price)) END) as profit \
+                    SUM(CASE WHEN od.product_id IS NULL THEN 0 ELSE od.quantity * (od.price - COALESCE(NULLIF(od.cost_price, 0), prod.cost_price, od.price)) END) as profit \
              FROM order_detail od \
              LEFT JOIN product prod ON prod.id = od.product_id \
              GROUP BY od.order_id \
          ) od_calc ON od_calc.order_id = o.id \
-         WHERE o.type = '{}' AND o.display_id NOT IN ('NODAU', '#NODAU')",
+         WHERE o.type = '{}' \
+           AND COALESCE(o.display_id, '') NOT IN ('NODAU', '#NODAU') \
+           AND COALESCE(o.status, '') != 'Draft' \
+           AND COALESCE(o.is_consignment, 0) = 0",
         o_type
     );
 
+    if let Some(ref s) = params.start_date {
+        let sc = clean_sql_date(s, false);
+        if !sc.is_empty() {
+            sql.push_str(&format!(" AND REPLACE(o.date, 'T', ' ') >= '{}'", sc));
+        }
+    }
+    if let Some(ref e) = params.end_date {
+        let ec = clean_sql_date(e, true);
+        if !ec.is_empty() {
+            sql.push_str(&format!(" AND REPLACE(o.date, 'T', ' ') <= '{}'", ec));
+        }
+    }
+
     if let Some(y) = &params.year {
-        if !y.trim().is_empty() {
-            sql.push_str(&format!(" AND strftime('%Y', o.date) = '{}'", y.trim()));
+        let yc = clean_digits(y);
+        if !yc.is_empty() {
+            sql.push_str(&format!(" AND strftime('%Y', o.date) = '{}'", yc));
         }
     }
     if let Some(q) = &params.quarter {
-        let q_clean = q.trim();
+        let q_clean = clean_digits(q);
         if !q_clean.is_empty() {
-            let (s, e) = match q_clean {
+            let (s, e) = match q_clean.as_str() {
                 "1" => ("01", "03"),
                 "2" => ("04", "06"),
                 "3" => ("07", "09"),
@@ -515,21 +586,21 @@ pub async fn report_partners(
             };
             sql.push_str(&format!(" AND strftime('%m', o.date) BETWEEN '{}' AND '{}'", s, e));
         } else if let Some(m) = &params.month {
-            let m_clean = m.trim();
+            let m_clean = clean_digits(m);
             if !m_clean.is_empty() {
                 let padded = format!("{:0>2}", m_clean);
                 sql.push_str(&format!(" AND strftime('%m', o.date) = '{}'", padded));
             }
         }
     } else if let Some(m) = &params.month {
-        let m_clean = m.trim();
+        let m_clean = clean_digits(m);
         if !m_clean.is_empty() {
             let padded = format!("{:0>2}", m_clean);
             sql.push_str(&format!(" AND strftime('%m', o.date) = '{}'", padded));
         }
     }
     if let Some(d) = &params.day {
-        let d_clean = d.trim();
+        let d_clean = clean_digits(d);
         if !d_clean.is_empty() {
             let padded = format!("{:0>2}", d_clean);
             sql.push_str(&format!(" AND strftime('%d', o.date) = '{}'", padded));
@@ -746,15 +817,18 @@ pub async fn report_synthesis(
         format!(
             "SELECT COALESCE(part.name, '{}') as partner_name, \
                     part.phone as partner_phone, \
-                    MAX(p.brand) as brand, \
+                    MAX(COALESCE(NULLIF(TRIM(p.brand), ''), 'Khác')) as brand, \
                     CAST(SUM(od.quantity) AS REAL) as total_qty, \
                     CAST(SUM(od.quantity * od.price) AS REAL) as total_val, \
                     o.partner_id \
              FROM order_detail od \
              JOIN \"order\" o ON o.id = od.order_id \
-             JOIN product p ON p.id = od.product_id \
+             LEFT JOIN product p ON p.id = od.product_id \
              LEFT JOIN partner part ON part.id = o.partner_id \
-             WHERE o.type = '{}'",
+             WHERE o.type = '{}' \
+               AND COALESCE(o.display_id, '') NOT IN ('NODAU', '#NODAU') \
+               AND COALESCE(o.status, '') != 'Draft' \
+               AND COALESCE(o.is_consignment, 0) = 0",
             if r_type == "Sale" { "KHÁCH LẺ" } else { "NCC VÃNG LAI" },
             r_type
         )
@@ -762,7 +836,7 @@ pub async fn report_synthesis(
         format!(
             "SELECT COALESCE(part.name, '{}') as partner_name, \
                     part.phone as partner_phone, \
-                    p.name as product_name, \
+                    COALESCE(p.name, NULLIF(od.product_name_override, ''), 'Món ngoài') as product_name, \
                     p.brand, \
                     p.unit, \
                     CAST(SUM(od.quantity) AS REAL) as total_qty, \
@@ -771,16 +845,23 @@ pub async fn report_synthesis(
                     od.product_id \
              FROM order_detail od \
              JOIN \"order\" o ON o.id = od.order_id \
-             JOIN product p ON p.id = od.product_id \
+             LEFT JOIN product p ON p.id = od.product_id \
              LEFT JOIN partner part ON part.id = o.partner_id \
-             WHERE o.type = '{}'",
+             WHERE o.type = '{}' \
+               AND COALESCE(o.display_id, '') NOT IN ('NODAU', '#NODAU') \
+               AND COALESCE(o.status, '') != 'Draft' \
+               AND COALESCE(o.is_consignment, 0) = 0",
             if r_type == "Sale" { "KHÁCH LẺ" } else { "NCC VÃNG LAI" },
             r_type
         )
     };
 
     if let (Some(s), Some(e)) = (&params.start_date, &params.end_date) {
-        sql.push_str(&format!(" AND o.date >= '{}' AND o.date <= '{}'", s, e));
+        let sc = clean_sql_date(s, false);
+        let ec = clean_sql_date(e, true);
+        if !sc.is_empty() && !ec.is_empty() {
+            sql.push_str(&format!(" AND REPLACE(o.date, 'T', ' ') >= '{}' AND REPLACE(o.date, 'T', ' ') <= '{}'", sc, ec));
+        }
     } else {
         if let Some(y) = &params.year {
             if !y.trim().is_empty() {
@@ -842,7 +923,7 @@ pub async fn report_synthesis(
     if group_by_brand {
         sql.push_str(" GROUP BY o.partner_id, COALESCE(part.name, 'KHÁCH LẺ')");
     } else {
-        sql.push_str(" GROUP BY o.partner_id, od.product_id, COALESCE(part.name, 'KHÁCH LẺ'), p.name, p.brand, p.unit");
+        sql.push_str(" GROUP BY o.partner_id, od.product_id, COALESCE(part.name, 'KHÁCH LẺ'), COALESCE(p.name, NULLIF(od.product_name_override, ''), 'Món ngoài'), p.brand, p.unit");
     }
 
     let rows = sqlx::query(&sql).fetch_all(&pool).await?;
@@ -1047,14 +1128,23 @@ pub async fn report_flattened_products(
          JOIN \"order\" o ON o.id = od.order_id \
          LEFT JOIN product p ON p.id = od.product_id \
          LEFT JOIN category c ON c.id = p.category_id \
-         WHERE o.type = 'Sale'"
+         WHERE o.type = 'Sale' \
+           AND COALESCE(o.display_id, '') NOT IN ('NODAU', '#NODAU') \
+           AND COALESCE(o.status, '') != 'Draft' \
+           AND COALESCE(o.is_consignment, 0) = 0"
     );
 
     if let Some(s) = &params.start_date {
-        sql.push_str(&format!(" AND o.date >= '{}'", s));
+        let sc = clean_sql_date(s, false);
+        if !sc.is_empty() {
+            sql.push_str(&format!(" AND REPLACE(o.date, 'T', ' ') >= '{}'", sc));
+        }
     }
     if let Some(e) = &params.end_date {
-        sql.push_str(&format!(" AND o.date <= '{}'", e));
+        let ec = clean_sql_date(e, true);
+        if !ec.is_empty() {
+            sql.push_str(&format!(" AND REPLACE(o.date, 'T', ' ') <= '{}'", ec));
+        }
     }
 
     sql.push_str(" ORDER BY o.date DESC");
@@ -1183,17 +1273,18 @@ pub async fn get_report_kpis(
     Query(params): Query<ReportCommonFilterDto>,
 ) -> Result<impl IntoResponse, AppError> {
     let brand = params.brand.unwrap_or_else(|| "All".into());
-    let mut sql_orders = "SELECT id, total_amount FROM \"order\" WHERE type = 'Sale' AND display_id NOT IN ('NODAU', '#NODAU')".to_string();
+    let mut sql_orders = "SELECT id, total_amount FROM \"order\" WHERE type = 'Sale' AND COALESCE(display_id, '') NOT IN ('NODAU', '#NODAU') AND COALESCE(status, '') != 'Draft' AND COALESCE(is_consignment, 0) = 0".to_string();
 
     if let Some(ref s) = params.start_date {
-        if !s.is_empty() {
-            sql_orders.push_str(&format!(" AND date >= '{}'", s));
+        let sc = clean_sql_date(s, false);
+        if !sc.is_empty() {
+            sql_orders.push_str(&format!(" AND REPLACE(date, 'T', ' ') >= '{}'", sc));
         }
     }
     if let Some(ref e) = params.end_date {
-        if !e.is_empty() {
-            let e_clean = if e.len() <= 10 { format!("{} 23:59:59", e) } else { e.clone() };
-            sql_orders.push_str(&format!(" AND date <= '{}'", e_clean));
+        let ec = clean_sql_date(e, true);
+        if !ec.is_empty() {
+            sql_orders.push_str(&format!(" AND REPLACE(date, 'T', ' ') <= '{}'", ec));
         }
     }
 
@@ -1219,7 +1310,7 @@ pub async fn get_report_kpis(
 
     let profit_query = if brand != "All" {
         format!(
-            "SELECT CAST(COALESCE(SUM((od.price - COALESCE(od.cost_price, p.cost_price, 0)) * od.quantity), 0) AS REAL), \
+            "SELECT CAST(COALESCE(SUM((od.price - COALESCE(NULLIF(od.cost_price, 0), p.cost_price, od.price)) * od.quantity), 0) AS REAL), \
              COUNT(DISTINCT od.product_id), CAST(COALESCE(SUM(od.quantity), 0) AS REAL) \
              FROM order_detail od \
              JOIN \"order\" o ON o.id = od.order_id \
@@ -1229,7 +1320,7 @@ pub async fn get_report_kpis(
         )
     } else {
         format!(
-            "SELECT CAST(COALESCE(SUM(CASE WHEN od.product_id IS NULL THEN 0 ELSE (od.price - COALESCE(od.cost_price, p.cost_price, 0)) * od.quantity END), 0) AS REAL), \
+            "SELECT CAST(COALESCE(SUM(CASE WHEN od.product_id IS NULL THEN 0 ELSE (od.price - COALESCE(NULLIF(od.cost_price, 0), p.cost_price, od.price)) * od.quantity END), 0) AS REAL), \
              COUNT(DISTINCT od.product_id), CAST(COALESCE(SUM(od.quantity), 0) AS REAL) \
              FROM order_detail od \
              JOIN \"order\" o ON o.id = od.order_id \
@@ -1263,14 +1354,15 @@ pub async fn get_report_sales_chart(
     State(pool): State<SqlitePool>,
     Query(params): Query<ReportCommonFilterDto>,
 ) -> Result<impl IntoResponse, AppError> {
-    let mut sql_orders = "SELECT id, date, total_amount FROM \"order\" WHERE type = 'Sale' AND display_id NOT IN ('NODAU', '#NODAU')".to_string();
+    let mut sql_orders = "SELECT id, date, total_amount FROM \"order\" WHERE type = 'Sale' AND COALESCE(display_id, '') NOT IN ('NODAU', '#NODAU') AND COALESCE(status, '') != 'Draft' AND COALESCE(is_consignment, 0) = 0".to_string();
     if let Some(ref s) = params.start_date {
-        if !s.is_empty() { sql_orders.push_str(&format!(" AND date >= '{}'", s)); }
+        let sc = clean_sql_date(s, false);
+        if !sc.is_empty() { sql_orders.push_str(&format!(" AND REPLACE(date, 'T', ' ') >= '{}'", sc)); }
     }
     if let Some(ref e) = params.end_date {
-        if !e.is_empty() {
-            let e_clean = if e.len() <= 10 { format!("{} 23:59:59", e) } else { e.clone() };
-            sql_orders.push_str(&format!(" AND date <= '{}'", e_clean));
+        let ec = clean_sql_date(e, true);
+        if !ec.is_empty() {
+            sql_orders.push_str(&format!(" AND REPLACE(date, 'T', ' ') <= '{}'", ec));
         }
     }
 
@@ -1283,7 +1375,7 @@ pub async fn get_report_sales_chart(
 
     let profit_q = format!(
         "SELECT strftime('%Y-%m-%d', o.date) as day, \
-         CAST(SUM(CASE WHEN od.product_id IS NULL THEN 0 ELSE (od.price - COALESCE(od.cost_price, p.cost_price, 0)) * od.quantity END) AS REAL) as profit \
+         CAST(SUM(CASE WHEN od.product_id IS NULL THEN 0 ELSE (od.price - COALESCE(NULLIF(od.cost_price, 0), p.cost_price, od.price)) * od.quantity END) AS REAL) as profit \
          FROM order_detail od \
          JOIN \"order\" o ON o.id = od.order_id \
          LEFT JOIN product p ON p.id = od.product_id \
@@ -1321,14 +1413,15 @@ pub async fn get_report_purchase_chart(
     State(pool): State<SqlitePool>,
     Query(params): Query<ReportCommonFilterDto>,
 ) -> Result<impl IntoResponse, AppError> {
-    let mut sql_orders = "SELECT id, date, total_amount FROM \"order\" WHERE type = 'Purchase' AND display_id NOT IN ('NODAU', '#NODAU')".to_string();
+    let mut sql_orders = "SELECT id, date, total_amount FROM \"order\" WHERE type = 'Purchase' AND COALESCE(display_id, '') NOT IN ('NODAU', '#NODAU') AND COALESCE(status, '') != 'Draft' AND COALESCE(is_consignment, 0) = 0".to_string();
     if let Some(ref s) = params.start_date {
-        if !s.is_empty() { sql_orders.push_str(&format!(" AND date >= '{}'", s)); }
+        let sc = clean_sql_date(s, false);
+        if !sc.is_empty() { sql_orders.push_str(&format!(" AND REPLACE(date, 'T', ' ') >= '{}'", sc)); }
     }
     if let Some(ref e) = params.end_date {
-        if !e.is_empty() {
-            let e_clean = if e.len() <= 10 { format!("{} 23:59:59", e) } else { e.clone() };
-            sql_orders.push_str(&format!(" AND date <= '{}'", e_clean));
+        let ec = clean_sql_date(e, true);
+        if !ec.is_empty() {
+            sql_orders.push_str(&format!(" AND REPLACE(date, 'T', ' ') <= '{}'", ec));
         }
     }
 
@@ -1356,14 +1449,15 @@ pub async fn get_report_product_sales(
     State(pool): State<SqlitePool>,
     Query(params): Query<ReportCommonFilterDto>,
 ) -> Result<impl IntoResponse, AppError> {
-    let mut sql_orders = "SELECT id FROM \"order\" WHERE type = 'Sale' AND display_id NOT IN ('NODAU', '#NODAU')".to_string();
+    let mut sql_orders = "SELECT id FROM \"order\" WHERE type = 'Sale' AND COALESCE(display_id, '') NOT IN ('NODAU', '#NODAU') AND COALESCE(status, '') != 'Draft' AND COALESCE(is_consignment, 0) = 0".to_string();
     if let Some(ref s) = params.start_date {
-        if !s.is_empty() { sql_orders.push_str(&format!(" AND date >= '{}'", s)); }
+        let sc = clean_sql_date(s, false);
+        if !sc.is_empty() { sql_orders.push_str(&format!(" AND REPLACE(date, 'T', ' ') >= '{}'", sc)); }
     }
     if let Some(ref e) = params.end_date {
-        if !e.is_empty() {
-            let e_clean = if e.len() <= 10 { format!("{} 23:59:59", e) } else { e.clone() };
-            sql_orders.push_str(&format!(" AND date <= '{}'", e_clean));
+        let ec = clean_sql_date(e, true);
+        if !ec.is_empty() {
+            sql_orders.push_str(&format!(" AND REPLACE(date, 'T', ' ') <= '{}'", ec));
         }
     }
 
@@ -1380,12 +1474,12 @@ pub async fn get_report_product_sales(
          COALESCE(MAX(p.unit), '') as unit, \
          CAST(SUM(od.quantity) AS REAL) as qty, \
          CAST(SUM(od.price * od.quantity) AS REAL) as revenue, \
-         CAST(SUM(CASE WHEN od.product_id IS NULL THEN 0 ELSE (od.price - COALESCE(od.cost_price, p.cost_price, 0)) * od.quantity END) AS REAL) as profit \
+         CAST(SUM(CASE WHEN od.product_id IS NULL THEN 0 ELSE (od.price - COALESCE(NULLIF(od.cost_price, 0), p.cost_price, od.price)) * od.quantity END) AS REAL) as profit \
          FROM order_detail od \
          JOIN \"order\" o ON o.id = od.order_id \
          LEFT JOIN product p ON p.id = od.product_id \
          WHERE o.id IN ({}) {} \
-         GROUP BY od.product_id",
+         GROUP BY od.product_id, CASE WHEN od.product_id IS NULL THEN COALESCE(od.product_name_override, '') ELSE '' END",
         sql_orders, brand_clause
     );
 
@@ -1444,38 +1538,42 @@ pub async fn get_report_partner_sales(
     State(pool): State<SqlitePool>,
     Query(params): Query<ReportCommonFilterDto>,
 ) -> Result<impl IntoResponse, AppError> {
-    let mut sql_orders = "SELECT id, partner_id, total_amount, amount_paid, payment_method FROM \"order\" WHERE type = 'Sale' AND display_id NOT IN ('NODAU', '#NODAU') AND partner_id IS NOT NULL".to_string();
+    let mut sql_orders = "SELECT id, partner_id, total_amount, amount_paid, payment_method FROM \"order\" WHERE type = 'Sale' AND COALESCE(display_id, '') NOT IN ('NODAU', '#NODAU') AND COALESCE(status, '') != 'Draft' AND COALESCE(is_consignment, 0) = 0".to_string();
     if let Some(ref s) = params.start_date {
-        if !s.is_empty() { sql_orders.push_str(&format!(" AND date >= '{}'", s)); }
+        let sc = clean_sql_date(s, false);
+        if !sc.is_empty() { sql_orders.push_str(&format!(" AND REPLACE(date, 'T', ' ') >= '{}'", sc)); }
     }
     if let Some(ref e) = params.end_date {
-        if !e.is_empty() {
-            let e_clean = if e.len() <= 10 { format!("{} 23:59:59", e) } else { e.clone() };
-            sql_orders.push_str(&format!(" AND date <= '{}'", e_clean));
+        let ec = clean_sql_date(e, true);
+        if !ec.is_empty() {
+            sql_orders.push_str(&format!(" AND REPLACE(date, 'T', ' ') <= '{}'", ec));
         }
     }
 
     let q = format!(
-        "SELECT o.partner_id, p.name as partner_name, p.phone as partner_phone, p.debt_balance, \
+        "SELECT COALESCE(o.partner_id, 0) as partner_id, \
+         COALESCE(p.name, 'Khách lẻ') as partner_name, \
+         COALESCE(p.phone, '') as partner_phone, \
+         CAST(COALESCE(p.debt_balance, 0) AS REAL) as debt_balance, \
          COUNT(o.id) as order_count, \
          CAST(SUM(o.total_amount) AS REAL) as total_revenue, \
-         CAST(SUM(CASE WHEN o.payment_method = 'Debt' THEN (o.total_amount - COALESCE(o.amount_paid, 0)) ELSE 0 END) AS REAL) as debt_increase \
+         CAST(SUM(CASE WHEN o.payment_method = 'Debt' THEN (CASE WHEN o.total_amount >= 0 THEN o.total_amount - COALESCE(o.amount_paid, 0) ELSE o.total_amount + COALESCE(o.amount_paid, 0) END) ELSE 0 END) AS REAL) as debt_increase \
          FROM ({}) o \
-         JOIN partner p ON p.id = o.partner_id \
-         GROUP BY o.partner_id",
+         LEFT JOIN partner p ON p.id = o.partner_id \
+         GROUP BY COALESCE(o.partner_id, 0)",
         sql_orders
     );
 
     let rows = sqlx::query(&q).fetch_all(&pool).await?;
 
     let profit_q = format!(
-        "SELECT o.partner_id, \
-         CAST(SUM(CASE WHEN od.product_id IS NULL THEN 0 ELSE (od.price - COALESCE(od.cost_price, pr.cost_price, 0)) * od.quantity END) AS REAL) as total_profit \
+        "SELECT COALESCE(o.partner_id, 0) as partner_id, \
+         CAST(SUM(CASE WHEN od.product_id IS NULL THEN 0 ELSE (od.price - COALESCE(NULLIF(od.cost_price, 0), pr.cost_price, od.price)) * od.quantity END) AS REAL) as total_profit \
          FROM order_detail od \
          JOIN \"order\" o ON o.id = od.order_id \
          LEFT JOIN product pr ON pr.id = od.product_id \
          WHERE o.id IN (SELECT id FROM ({}) sub) \
-         GROUP BY o.partner_id",
+         GROUP BY COALESCE(o.partner_id, 0)",
         sql_orders
     );
     let profit_rows = sqlx::query(&profit_q).fetch_all(&pool).await?;
@@ -1546,15 +1644,15 @@ pub async fn get_report_inventory_flow(
     State(pool): State<SqlitePool>,
     Query(params): Query<ReportCommonFilterDto>,
 ) -> Result<impl IntoResponse, AppError> {
-    let mut sql_orders = "SELECT id, type FROM \"order\" WHERE display_id NOT IN ('NODAU', '#NODAU')".to_string();
+    let mut sql_orders = "SELECT id, type FROM \"order\" WHERE COALESCE(display_id, '') NOT IN ('NODAU', '#NODAU') AND COALESCE(status, '') != 'Draft' AND COALESCE(is_consignment, 0) = 0".to_string();
+    let end_clean = params.end_date.as_deref().map(|e| clean_sql_date(e, true)).filter(|s| !s.is_empty());
+
     if let Some(ref s) = params.start_date {
-        if !s.is_empty() { sql_orders.push_str(&format!(" AND date >= '{}'", s)); }
+        let sc = clean_sql_date(s, false);
+        if !sc.is_empty() { sql_orders.push_str(&format!(" AND REPLACE(date, 'T', ' ') >= '{}'", sc)); }
     }
-    if let Some(ref e) = params.end_date {
-        if !e.is_empty() {
-            let e_clean = if e.len() <= 10 { format!("{} 23:59:59", e) } else { e.clone() };
-            sql_orders.push_str(&format!(" AND date <= '{}'", e_clean));
-        }
+    if let Some(ref ec) = end_clean {
+        sql_orders.push_str(&format!(" AND REPLACE(date, 'T', ' ') <= '{}'", ec));
     }
 
     let imp_q = format!(
@@ -1577,6 +1675,59 @@ pub async fn get_report_inventory_flow(
     let imp_rows = sqlx::query(&imp_q).fetch_all(&pool).await?;
     let exp_rows = sqlx::query(&exp_q).fetch_all(&pool).await?;
 
+    // Compute movements AFTER end_date so endingStock at end_date is mathematically accurate for historical periods
+    let mut post_delta_map: HashMap<i64, f64> = HashMap::new();
+    if let Some(ref ec) = end_clean {
+        let post_order_q = format!(
+            "SELECT od.product_id, \
+             CAST(SUM(CASE WHEN o.type = 'Purchase' THEN od.quantity WHEN o.type = 'Sale' THEN -od.quantity ELSE 0 END) AS REAL) as delta \
+             FROM order_detail od \
+             JOIN \"order\" o ON o.id = od.order_id \
+             WHERE od.product_id IS NOT NULL \
+               AND COALESCE(o.display_id, '') NOT IN ('NODAU', '#NODAU') \
+               AND COALESCE(o.status, '') != 'Draft' \
+               AND COALESCE(o.is_consignment, 0) = 0 \
+               AND REPLACE(o.date, 'T', ' ') > '{}' \
+             GROUP BY od.product_id",
+            ec
+        );
+        if let Ok(rows) = sqlx::query(&post_order_q).fetch_all(&pool).await {
+            for r in rows {
+                if let Ok(pid) = r.try_get::<i64, _>("product_id") {
+                    *post_delta_map.entry(pid).or_insert(0.0) += r.try_get::<f64, _>("delta").unwrap_or(0.0);
+                }
+            }
+        }
+        let post_audit_q = format!(
+            "SELECT iad.product_id, CAST(SUM(iad.discrepancy) AS REAL) as delta \
+             FROM inventory_audit_detail iad \
+             JOIN inventory_audit ia ON ia.id = iad.audit_id \
+             WHERE REPLACE(ia.date, 'T', ' ') > '{}' \
+             GROUP BY iad.product_id",
+            ec
+        );
+        if let Ok(rows) = sqlx::query(&post_audit_q).fetch_all(&pool).await {
+            for r in rows {
+                if let Ok(pid) = r.try_get::<i64, _>("product_id") {
+                    *post_delta_map.entry(pid).or_insert(0.0) += r.try_get::<f64, _>("delta").unwrap_or(0.0);
+                }
+            }
+        }
+        let post_conv_q = format!(
+            "SELECT source_product_id, dest_product_id, CAST(source_qty AS REAL) as sq, CAST(dest_qty_actual AS REAL) as dq \
+             FROM inventory_conversion WHERE REPLACE(date, 'T', ' ') > '{}'",
+            ec
+        );
+        if let Ok(rows) = sqlx::query(&post_conv_q).fetch_all(&pool).await {
+            for r in rows {
+                if let (Ok(sid), Ok(did)) = (r.try_get::<i64, _>("source_product_id"), r.try_get::<i64, _>("dest_product_id")) {
+                    *post_delta_map.entry(sid).or_insert(0.0) -= r.try_get::<f64, _>("sq").unwrap_or(0.0);
+                    *post_delta_map.entry(did).or_insert(0.0) += r.try_get::<f64, _>("dq").unwrap_or(0.0);
+                }
+            }
+        }
+    }
+
     let mut imp_map: HashMap<i64, (f64, f64)> = HashMap::new();
     for r in imp_rows {
         if let Ok(pid) = r.try_get::<i64, _>("product_id") {
@@ -1592,7 +1743,7 @@ pub async fn get_report_inventory_flow(
     }
 
     let brand = params.brand.unwrap_or_else(|| "All".into());
-    let mut prod_q = "SELECT id, code, name, unit, CAST(stock AS REAL) as stock, brand FROM product WHERE 1=1".to_string();
+    let mut prod_q = "SELECT id, code, name, unit, CAST(stock AS REAL) as stock, brand FROM product WHERE is_active = 1".to_string();
     if brand != "All" {
         prod_q.push_str(&format!(" AND brand = '{}'", brand.replace('\'', "''")));
     }
@@ -1604,12 +1755,14 @@ pub async fn get_report_inventory_flow(
         let code: String = p.try_get("code").unwrap_or_default();
         let name: String = p.try_get("name").unwrap_or_default();
         let unit: String = p.try_get("unit").unwrap_or_default();
-        let stock: f64 = p.try_get("stock").unwrap_or(0.0);
+        let current_live_stock: f64 = p.try_get("stock").unwrap_or(0.0);
+        let post_delta = *post_delta_map.get(&pid).unwrap_or(&0.0);
+        let period_end_stock = current_live_stock - post_delta;
 
         let (im_qty, im_val) = *imp_map.get(&pid).unwrap_or(&(0.0, 0.0));
         let (ex_qty, ex_val) = *exp_map.get(&pid).unwrap_or(&(0.0, 0.0));
 
-        if im_qty == 0.0 && ex_qty == 0.0 && stock == 0.0 {
+        if im_qty == 0.0 && ex_qty == 0.0 && period_end_stock == 0.0 {
             continue;
         }
 
@@ -1627,12 +1780,12 @@ pub async fn get_report_inventory_flow(
             "code": code,
             "name": name,
             "unit": unit,
-            "currentStock": stock,
+            "currentStock": period_end_stock,
             "importQty": im_qty,
             "exportQty": ex_qty,
             "importVal": im_val,
             "exportVal": ex_val,
-            "openingStock": stock - im_qty + ex_qty
+            "openingStock": period_end_stock - im_qty + ex_qty
         }));
     }
 
@@ -1683,26 +1836,24 @@ pub async fn get_report_inventory_chart(
          JOIN \"order\" o ON o.id = od.order_id \
          LEFT JOIN product p ON p.id = od.product_id \
          WHERE o.type IN ('Purchase', 'Sale') \
-           AND o.display_id NOT IN ('NODAU', '#NODAU') \
+           AND COALESCE(o.display_id, '') NOT IN ('NODAU', '#NODAU') \
+           AND COALESCE(o.status, '') != 'Draft' \
+           AND COALESCE(o.is_consignment, 0) = 0 \
            AND od.product_id IS NOT NULL",
     );
 
     if let Some(ref s) = params.start_date {
-        if !s.trim().is_empty() {
-            qb.push(" AND o.date >= ");
-            qb.push_bind(s.trim().to_string());
+        let sc = clean_sql_date(s, false);
+        if !sc.is_empty() {
+            qb.push(" AND REPLACE(o.date, 'T', ' ') >= ");
+            qb.push_bind(sc);
         }
     }
     if let Some(ref e) = params.end_date {
-        if !e.trim().is_empty() {
-            let e_trim = e.trim();
-            let e_clean = if e_trim.len() <= 10 {
-                format!("{} 23:59:59", e_trim)
-            } else {
-                e_trim.to_string()
-            };
-            qb.push(" AND o.date <= ");
-            qb.push_bind(e_clean);
+        let ec = clean_sql_date(e, true);
+        if !ec.is_empty() {
+            qb.push(" AND REPLACE(o.date, 'T', ' ') <= ");
+            qb.push_bind(ec);
         }
     }
     if let Some(ref b) = params.brand {
@@ -1759,14 +1910,15 @@ pub async fn get_report_brands(
     State(pool): State<SqlitePool>,
     Query(params): Query<ReportCommonFilterDto>,
 ) -> Result<impl IntoResponse, AppError> {
-    let mut sql_orders = "SELECT id FROM \"order\" WHERE type = 'Sale' AND display_id NOT IN ('NODAU', '#NODAU')".to_string();
+    let mut sql_orders = "SELECT id FROM \"order\" WHERE type = 'Sale' AND COALESCE(display_id, '') NOT IN ('NODAU', '#NODAU') AND COALESCE(status, '') != 'Draft' AND COALESCE(is_consignment, 0) = 0".to_string();
     if let Some(ref s) = params.start_date {
-        if !s.is_empty() { sql_orders.push_str(&format!(" AND date >= '{}'", s)); }
+        let sc = clean_sql_date(s, false);
+        if !sc.is_empty() { sql_orders.push_str(&format!(" AND REPLACE(date, 'T', ' ') >= '{}'", sc)); }
     }
     if let Some(ref e) = params.end_date {
-        if !e.is_empty() {
-            let e_clean = if e.len() <= 10 { format!("{} 23:59:59", e) } else { e.clone() };
-            sql_orders.push_str(&format!(" AND date <= '{}'", e_clean));
+        let ec = clean_sql_date(e, true);
+        if !ec.is_empty() {
+            sql_orders.push_str(&format!(" AND REPLACE(date, 'T', ' ') <= '{}'", ec));
         }
     }
 
@@ -1784,10 +1936,10 @@ pub async fn get_report_brands(
     let q = format!(
         "SELECT COALESCE(NULLIF(TRIM(p.brand), ''), 'Khác') as brand, \
          CAST(SUM(od.price * od.quantity) AS REAL) as revenue, \
-         CAST(SUM((od.price - COALESCE(od.cost_price, p.cost_price, 0)) * od.quantity) AS REAL) as profit, \
+         CAST(SUM(CASE WHEN od.product_id IS NULL THEN 0 ELSE (od.price - COALESCE(NULLIF(od.cost_price, 0), p.cost_price, od.price)) * od.quantity END) AS REAL) as profit, \
          CAST(SUM(od.quantity) AS REAL) as qty \
          FROM order_detail od \
-         JOIN product p ON p.id = od.product_id \
+         LEFT JOIN product p ON p.id = od.product_id \
          JOIN \"order\" o ON o.id = od.order_id \
          WHERE o.id IN ({}) {} \
          GROUP BY COALESCE(NULLIF(TRIM(p.brand), ''), 'Khác')",
@@ -1840,14 +1992,15 @@ pub async fn get_report_purchase_sales(
     State(pool): State<SqlitePool>,
     Query(params): Query<ReportCommonFilterDto>,
 ) -> Result<impl IntoResponse, AppError> {
-    let mut sql_orders = "SELECT id, partner_id, total_amount FROM \"order\" WHERE type = 'Purchase' AND display_id NOT IN ('NODAU', '#NODAU')".to_string();
+    let mut sql_orders = "SELECT id, partner_id, total_amount FROM \"order\" WHERE type = 'Purchase' AND COALESCE(display_id, '') NOT IN ('NODAU', '#NODAU') AND COALESCE(status, '') != 'Draft' AND COALESCE(is_consignment, 0) = 0".to_string();
     if let Some(ref s) = params.start_date {
-        if !s.is_empty() { sql_orders.push_str(&format!(" AND date >= '{}'", s)); }
+        let sc = clean_sql_date(s, false);
+        if !sc.is_empty() { sql_orders.push_str(&format!(" AND REPLACE(date, 'T', ' ') >= '{}'", sc)); }
     }
     if let Some(ref e) = params.end_date {
-        if !e.is_empty() {
-            let e_clean = if e.len() <= 10 { format!("{} 23:59:59", e) } else { e.clone() };
-            sql_orders.push_str(&format!(" AND date <= '{}'", e_clean));
+        let ec = clean_sql_date(e, true);
+        if !ec.is_empty() {
+            sql_orders.push_str(&format!(" AND REPLACE(date, 'T', ' ') <= '{}'", ec));
         }
     }
 

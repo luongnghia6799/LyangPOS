@@ -4,7 +4,7 @@ use axum::{
     response::IntoResponse,
     Json,
 };
-use chrono::{Duration, Local, NaiveDateTime};
+use chrono::{Datelike, Duration, FixedOffset, Local, NaiveDateTime};
 use serde_json::json;
 use sqlx::SqlitePool;
 
@@ -32,7 +32,8 @@ pub fn parse_datetime(dt_str: &str) -> Result<NaiveDateTime, AppError> {
         return Ok(dt);
     }
     if let Ok(dt) = chrono::DateTime::parse_from_rfc3339(clean) {
-        return Ok(dt.naive_local());
+        let vn_offset = FixedOffset::east_opt(7 * 3600).unwrap();
+        return Ok(dt.with_timezone(&vn_offset).naive_local());
     }
     if let Ok(d) = chrono::NaiveDate::parse_from_str(clean, "%Y-%m-%d") {
         if let Some(dt) = d.and_hms_opt(9, 0, 0) {
@@ -47,28 +48,30 @@ pub async fn get_reminders(
     State(pool): State<SqlitePool>,
     Query(query): Query<ReminderQueryDto>,
 ) -> Result<impl IntoResponse, AppError> {
-    let mut sql = String::from(
+    let mut qb: sqlx::QueryBuilder<sqlx::Sqlite> = sqlx::QueryBuilder::new(
         "SELECT id, title, description, remind_at, repeat_type, sound_theme, tts_message, \
          status, priority, color, created_at, completed_at FROM reminder WHERE 1=1"
     );
 
     if let Some(ref st) = query.status {
         if st == "active" || st == "pending" {
-            sql.push_str(" AND status = 'pending'");
+            qb.push(" AND status = 'pending'");
         } else if st == "completed" {
-            sql.push_str(" AND status = 'completed'");
+            qb.push(" AND status = 'completed'");
         } else if st != "all" {
-            sql.push_str(&format!(" AND status = '{}'", st.replace('\'', "''")));
+            qb.push(" AND status = ").push_bind(st.clone());
         }
     }
 
     if let Some(ref d) = query.date {
-        sql.push_str(&format!(" AND date(remind_at) = '{}'", d.replace('\'', "''")));
+        if !d.trim().is_empty() {
+            qb.push(" AND date(remind_at) = ").push_bind(d.trim().to_string());
+        }
     }
 
-    sql.push_str(" ORDER BY remind_at ASC, priority DESC");
+    qb.push(" ORDER BY remind_at ASC, priority DESC");
 
-    let reminders: Vec<Reminder> = sqlx::query_as(&sql).fetch_all(&pool).await?;
+    let reminders: Vec<Reminder> = qb.build_query_as().fetch_all(&pool).await?;
     Ok(Json(reminders))
 }
 
@@ -190,7 +193,7 @@ pub async fn update_reminder(
     let color = payload.color.or(existing.color);
 
     let completed_at = if status.as_deref() == Some("completed") {
-        Some(crate::utils::vn_now())
+        existing.completed_at.or_else(|| Some(crate::utils::vn_now()))
     } else {
         None
     };
@@ -294,12 +297,40 @@ pub async fn complete_reminder(
     let now = crate::utils::vn_now();
 
     if repeat == "daily" || repeat == "weekly" || repeat == "monthly" {
-        let next_time = match repeat {
-            "daily" => existing.remind_at + Duration::days(1),
-            "weekly" => existing.remind_at + Duration::weeks(1),
-            "monthly" => existing.remind_at + Duration::days(30),
-            _ => existing.remind_at,
+        let advance_once = |dt: NaiveDateTime| -> NaiveDateTime {
+            match repeat {
+                "daily" => dt + Duration::days(1),
+                "weekly" => dt + Duration::weeks(1),
+                "monthly" => {
+                    let (mut y, mut m) = (dt.year(), dt.month());
+                    if m == 12 {
+                        y += 1;
+                        m = 1;
+                    } else {
+                        m += 1;
+                    }
+                    let max_day = match m {
+                        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+                        4 | 6 | 9 | 11 => 30,
+                        2 => if (y % 4 == 0 && y % 100 != 0) || y % 400 == 0 { 29 } else { 28 },
+                        _ => 28,
+                    };
+                    let d = dt.day().min(max_day);
+                    chrono::NaiveDate::from_ymd_opt(y, m, d)
+                        .map(|nd| NaiveDateTime::new(nd, dt.time()))
+                        .unwrap_or(dt + Duration::days(30))
+                }
+                _ => dt,
+            }
         };
+
+        let mut next_time = advance_once(existing.remind_at);
+        // Ensure overdue repeating reminders advance into the future instead of re-firing immediately
+        let mut guard = 0;
+        while next_time <= now && guard < 120 {
+            next_time = advance_once(next_time);
+            guard += 1;
+        }
 
         sqlx::query(
             "UPDATE reminder SET remind_at = ?, status = 'pending', completed_at = NULL WHERE id = ?"
@@ -359,10 +390,13 @@ pub async fn delete_reminder(
     })))
 }
 
-// Background Task: Tự động quét kiểm tra nhắc nhở đến hạn mỗi 5 giây và gửi WebSocket REMINDER_DUE
+// Background Task: Tự động quét kiểm tra nhắc nhở đến hạn mỗi 5 giây và gửi WebSocket REMINDER_DUE (có cooldown 60s chống spam)
 pub fn start_reminder_scheduler_task(db: crate::db::AppDb) {
     tokio::spawn(async move {
-        tracing::info!("Reminder scheduler background task started (every 5s)");
+        tracing::info!("Reminder scheduler background task started (every 5s, 60s per-reminder cooldown)");
+        let mut last_notified: std::collections::HashMap<i64, std::time::Instant> = std::collections::HashMap::new();
+        let cooldown = std::time::Duration::from_secs(60);
+
         loop {
             tokio::time::sleep(tokio::time::Duration::from_secs(5)).await;
             let pool = db.pool();
@@ -385,7 +419,17 @@ pub fn start_reminder_scheduler_task(db: crate::db::AppDb) {
                 }
             };
 
+            let due_ids: std::collections::HashSet<i64> = due_reminders.iter().map(|r| r.id).collect();
+            last_notified.retain(|id, _| due_ids.contains(id));
+
+            let instant_now = std::time::Instant::now();
             for r in due_reminders {
+                if let Some(prev) = last_notified.get(&r.id) {
+                    if instant_now.duration_since(*prev) < cooldown {
+                        continue;
+                    }
+                }
+                last_notified.insert(r.id, instant_now);
                 tracing::info!("🔔 Reminder due: [{}] {}", r.id, r.title);
                 broadcast_event(
                     "REMINDER_DUE",

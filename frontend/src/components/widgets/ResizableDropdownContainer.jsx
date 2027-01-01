@@ -155,6 +155,7 @@ function ResizableDropdownContainer({
   return (
     <x.div
       id={id}
+      data-resizable-dropdown="true"
       initial={{ opacity: 0, y: -14 }}
       animate={{
         opacity: 1,
@@ -184,7 +185,7 @@ function ResizableDropdownContainer({
       }}
     >
       {/* Main card body with frosted-glass, rounded-2xl, and overflow-hidden */}
-      <div className={`manga-dropdown w-full flex-1 frosted-glass rounded-2xl overflow-hidden flex flex-col border border-black/10 dark:border-white/10 shadow-2xl relative ${className || ""}`}>
+      <div className={`w-full flex-1 frosted-glass rounded-2xl overflow-hidden flex flex-col border border-black/10 dark:border-white/10 shadow-2xl relative ${className || ""}`}>
         {/* Right Edge Resize Handle */}
         <div
           onPointerDown={(e) => startDrag(e, "width")}

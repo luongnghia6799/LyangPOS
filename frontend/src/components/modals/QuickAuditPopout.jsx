@@ -13,7 +13,6 @@ import {
   Loader2
 } from "lucide-react";
 import { formatNumber, cn } from "../../lib/utils";
-import { sakugaVfx } from "../../lib/sakugaVfx";
 import { useCardGlassStyle, useGlassTheme } from "../../utils/cardGlassStyle";
 
 const QuickAuditPopout = ({
@@ -171,7 +170,6 @@ const QuickAuditPopout = ({
           },
         ],
       });
-      sakugaVfx.impactBurst(window.innerWidth * 0.5, window.innerHeight * 0.45, "ĐÃ KIỂM!", { accent: "#10b981" });
       onClose();
     } catch (err) {
       console.error("Quick Audit failed:", err);
@@ -212,7 +210,7 @@ const QuickAuditPopout = ({
           WebkitBackdropFilter: 'none',
         } : undefined}
         className={cn(
-          "manga-audit-popout w-72 flex flex-col relative z-10 overflow-hidden",
+          "w-72 flex flex-col relative z-10 overflow-hidden",
           isGlassTheme
             ? "rounded-[1.75rem] border"
             : "bg-card rounded-2xl border border-border shadow-2xl"

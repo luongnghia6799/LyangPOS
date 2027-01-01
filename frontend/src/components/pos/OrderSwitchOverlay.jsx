@@ -1,8 +1,7 @@
-import React, { memo, useState, useEffect } from 'react';
+import React, { memo } from 'react';
 import { motion as m, AnimatePresence } from 'framer-motion';
 import { RotateCw, ChevronLeft, ChevronRight, Zap, Sparkles } from 'lucide-react';
 import defaultLogo from '@/assets/logo.png';
-import { getMangaTheme } from '../../lib/sakugaVfx';
 
 /**
  * OrderSwitchOverlay
@@ -24,13 +23,6 @@ const OrderSwitchOverlay = ({
     className = '',
     isAbsolute = true,
 }) => {
-    const [isManga, setIsManga] = useState(() => getMangaTheme());
-    useEffect(() => {
-        const sync = () => setIsManga(getMangaTheme());
-        window.addEventListener('manga_theme_changed', sync);
-        return () => window.removeEventListener('manga_theme_changed', sync);
-    }, []);
-
     if (style === 'none') {
         return null;
     }
@@ -50,31 +42,6 @@ const OrderSwitchOverlay = ({
                     transition={{ duration: 0.18 }}
                     className={`${positionClass} select-none pointer-events-none overflow-hidden rounded-3xl flex items-center justify-center ${className}`}
                 >
-                    {/* STYLE MANGA / ANIME */}
-                    {isManga ? (
-                        <m.div
-                            initial={{ scale: 0.92, opacity: 0 }}
-                            animate={{ scale: 1, opacity: 1 }}
-                            exit={{ scale: 0.92, opacity: 0 }}
-                            transition={{ type: 'spring', stiffness: 420, damping: 28 }}
-                            className="manga-order-switch-card px-7 py-5 rounded-2xl bg-[#fdfbf2] dark:bg-[#161824] border-[2px] border-[#111111] dark:border-[#f8fafc] shadow-[4px_4px_0px_#111111] dark:shadow-[4px_4px_0px_#facc15] flex flex-col items-center justify-center text-center gap-2.5 min-w-[210px]"
-                        >
-                            <div className="relative w-12 h-12 flex items-center justify-center shrink-0">
-                                <m.div
-                                    animate={{ rotate: 360 }}
-                                    transition={{ repeat: Infinity, duration: 1, ease: 'linear' }}
-                                    className="absolute inset-0 rounded-full border-[2.5px] border-dashed border-[#111111] dark:border-[#facc15]"
-                                />
-                                <div className="relative z-10 w-8 h-8 rounded-full bg-[#facc15] border-2 border-[#111111] flex items-center justify-center text-[#111111]">
-                                    <Zap size={16} strokeWidth={2.8} className="fill-[#111111]" />
-                                </div>
-                            </div>
-                            <span className="text-xs font-black italic uppercase tracking-wider text-[#111111] dark:text-[#f8fafc] text-center">
-                                {displayMessage}
-                            </span>
-                        </m.div>
-                    ) : (
-                    <>
                     {/* STYLE 1: VÒNG XOAY VỤ MÙA (AGRI RING) - CHUẨN THIẾT KẾ MẪU */}
                     {style === 'ring' && (
                         <m.div
@@ -186,8 +153,6 @@ const OrderSwitchOverlay = ({
                                 </span>
                             </m.div>
                         </div>
-                    )}
-                    </>
                     )}
                 </m.div>
             )}

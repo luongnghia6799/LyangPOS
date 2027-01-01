@@ -178,7 +178,7 @@ pub async fn ensure_schema(pool: &SqlitePool) -> anyhow::Result<()> {
         "CREATE TABLE IF NOT EXISTS order_detail (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             order_id INTEGER NOT NULL,
-            product_id INTEGER NOT NULL,
+            product_id INTEGER,
             quantity FLOAT NOT NULL,
             price FLOAT NOT NULL,
             product_name_override VARCHAR(200),
@@ -195,9 +195,11 @@ pub async fn ensure_schema(pool: &SqlitePool) -> anyhow::Result<()> {
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             bank_name VARCHAR(100) NOT NULL,
             account_number VARCHAR(50) NOT NULL,
-            account_holder VARCHAR(100) NOT NULL,
+            account_holder VARCHAR(100),
+            balance FLOAT DEFAULT 0,
             current_balance FLOAT DEFAULT 0,
-            is_active BOOLEAN DEFAULT 1
+            is_active BOOLEAN DEFAULT 1,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
         )"
     ).execute(pool).await?;
 
@@ -205,12 +207,11 @@ pub async fn ensure_schema(pool: &SqlitePool) -> anyhow::Result<()> {
         "CREATE TABLE IF NOT EXISTS bank_transaction (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             account_id INTEGER NOT NULL,
-            transaction_type VARCHAR(20) NOT NULL,
+            type VARCHAR(20) NOT NULL DEFAULT 'Deposit',
             amount FLOAT NOT NULL,
-            balance_after FLOAT DEFAULT 0,
-            transaction_date DATETIME DEFAULT CURRENT_TIMESTAMP,
-            reference_type VARCHAR(50),
-            reference_id INTEGER,
+            date DATETIME DEFAULT CURRENT_TIMESTAMP,
+            partner_id INTEGER,
+            order_id INTEGER,
             note TEXT
         )"
     ).execute(pool).await?;
@@ -285,11 +286,12 @@ pub async fn ensure_schema(pool: &SqlitePool) -> anyhow::Result<()> {
     sqlx::query(
         "CREATE TABLE IF NOT EXISTS event (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            title VARCHAR(200) NOT NULL,
-            description TEXT,
-            event_type VARCHAR(50) DEFAULT 'General',
-            scheduled_date DATETIME,
-            status VARCHAR(20) DEFAULT 'Pending',
+            name VARCHAR(200) NOT NULL DEFAULT '',
+            date VARCHAR(50),
+            is_active BOOLEAN DEFAULT 1,
+            gift_types TEXT DEFAULT '[]',
+            icon VARCHAR(50),
+            gift_rules TEXT,
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP
         )"
     ).execute(pool).await?;
@@ -316,8 +318,10 @@ pub async fn ensure_schema(pool: &SqlitePool) -> anyhow::Result<()> {
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             event_id INTEGER NOT NULL,
             partner_id INTEGER,
+            gift_type VARCHAR(100),
             status VARCHAR(20) DEFAULT 'Pending',
             note TEXT,
+            completed_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
         )"
     ).execute(pool).await?;
@@ -470,16 +474,78 @@ pub async fn ensure_schema(pool: &SqlitePool) -> anyhow::Result<()> {
         }
     }
 
-    // 4.5 Auto-migrate event table columns (gift_rules JSON for profit-tier gift suggestions)
+    // 4.5 Auto-migrate bank_account, bank_transaction, event, event_log columns for schema compatibility
+    let bank_acc_cols: Vec<String> = sqlx::query("PRAGMA table_info(bank_account)")
+        .fetch_all(pool)
+        .await?
+        .into_iter()
+        .filter_map(|r| r.try_get::<String, _>("name").ok())
+        .map(|s| s.to_lowercase())
+        .collect();
+    for (col_name, col_def) in [
+        ("balance", "FLOAT DEFAULT 0"),
+        ("created_at", "DATETIME DEFAULT CURRENT_TIMESTAMP"),
+    ] {
+        if !bank_acc_cols.is_empty() && !bank_acc_cols.contains(&col_name.to_string()) {
+            let sql = format!("ALTER TABLE bank_account ADD COLUMN {} {}", col_name, col_def);
+            let _ = sqlx::query(&sql).execute(pool).await;
+        }
+    }
+
+    let bank_tx_cols: Vec<String> = sqlx::query("PRAGMA table_info(bank_transaction)")
+        .fetch_all(pool)
+        .await?
+        .into_iter()
+        .filter_map(|r| r.try_get::<String, _>("name").ok())
+        .map(|s| s.to_lowercase())
+        .collect();
+    for (col_name, col_def) in [
+        ("type", "VARCHAR(20) DEFAULT 'Deposit'"),
+        ("date", "DATETIME DEFAULT CURRENT_TIMESTAMP"),
+        ("partner_id", "INTEGER DEFAULT NULL"),
+        ("order_id", "INTEGER DEFAULT NULL"),
+    ] {
+        if !bank_tx_cols.is_empty() && !bank_tx_cols.contains(&col_name.to_string()) {
+            let sql = format!("ALTER TABLE bank_transaction ADD COLUMN {} {}", col_name, col_def);
+            let _ = sqlx::query(&sql).execute(pool).await;
+        }
+    }
+
     let event_col_rows = sqlx::query("PRAGMA table_info(event)").fetch_all(pool).await?;
     let existing_event_cols: Vec<String> = event_col_rows.iter()
         .filter_map(|r| r.try_get::<String, _>("name").ok())
         .map(|s| s.to_lowercase())
         .collect();
-    if !existing_event_cols.is_empty() && !existing_event_cols.contains(&"gift_rules".to_string()) {
-        let sql = "ALTER TABLE event ADD COLUMN gift_rules TEXT";
-        tracing::info!("Auto-migrating DB: {}", sql);
-        let _ = sqlx::query(sql).execute(pool).await;
+    for (col_name, col_def) in [
+        ("name", "VARCHAR(200) DEFAULT ''"),
+        ("date", "VARCHAR(50) DEFAULT NULL"),
+        ("is_active", "BOOLEAN DEFAULT 1"),
+        ("gift_types", "TEXT DEFAULT '[]'"),
+        ("icon", "VARCHAR(50) DEFAULT NULL"),
+        ("gift_rules", "TEXT"),
+    ] {
+        if !existing_event_cols.is_empty() && !existing_event_cols.contains(&col_name.to_string()) {
+            let sql = format!("ALTER TABLE event ADD COLUMN {} {}", col_name, col_def);
+            tracing::info!("Auto-migrating DB: {}", sql);
+            let _ = sqlx::query(&sql).execute(pool).await;
+        }
+    }
+
+    let event_log_cols: Vec<String> = sqlx::query("PRAGMA table_info(event_log)")
+        .fetch_all(pool)
+        .await?
+        .into_iter()
+        .filter_map(|r| r.try_get::<String, _>("name").ok())
+        .map(|s| s.to_lowercase())
+        .collect();
+    for (col_name, col_def) in [
+        ("gift_type", "VARCHAR(100) DEFAULT NULL"),
+        ("completed_at", "DATETIME DEFAULT CURRENT_TIMESTAMP"),
+    ] {
+        if !event_log_cols.is_empty() && !event_log_cols.contains(&col_name.to_string()) {
+            let sql = format!("ALTER TABLE event_log ADD COLUMN {} {}", col_name, col_def);
+            let _ = sqlx::query(&sql).execute(pool).await;
+        }
     }
 
     // 4.6 Ensure all custom order items (product_id IS NULL) have cost_price = price so profit = 0

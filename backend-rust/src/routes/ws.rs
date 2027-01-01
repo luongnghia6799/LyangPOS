@@ -62,28 +62,40 @@ async fn handle_socket(socket: WebSocket) {
 
     // Task 1: Forward broadcast messages from hub to this client WebSocket
     let mut send_task = tokio::spawn(async move {
-        while let Ok(msg) = rx.recv().await {
-            if sender.send(Message::Text(msg)).await.is_err() {
-                break;
+        loop {
+            match rx.recv().await {
+                Ok(msg) => {
+                    if sender.send(Message::Text(msg)).await.is_err() {
+                        break;
+                    }
+                }
+                Err(broadcast::error::RecvError::Lagged(_)) => {
+                    // Skip dropped messages instead of disconnecting slow clients
+                    continue;
+                }
+                Err(broadcast::error::RecvError::Closed) => break,
             }
         }
     });
 
-    // Task 2: Receive messages from client (if any) and broadcast or log
+    // Task 2: Receive messages from client (if any) and relay only safe UI sync events
     let hub_clone = hub.clone();
     let mut recv_task = tokio::spawn(async move {
         while let Some(Ok(msg)) = receiver.next().await {
             match msg {
                 Message::Text(text) => {
-                    // Try parsing as broadcast message from client
                     if let Ok(mut parsed) = serde_json::from_str::<WsBroadcastMessage>(&text) {
+                        // Never allow clients to spoof server-authoritative payment or scheduler alerts
+                        if matches!(parsed.r#type.as_str(), "BANK_BALANCE_NOTIFY" | "REMINDER_DUE") {
+                            continue;
+                        }
                         parsed.timestamp = chrono::Utc::now().timestamp_millis();
                         if let Ok(re_encoded) = serde_json::to_string(&parsed) {
                             let _ = hub_clone.tx.send(re_encoded);
                         }
                     }
                 }
-                Message::Ping(p) => {
+                Message::Ping(_p) => {
                     // Handled automatically by axum/tungstenite
                 }
                 Message::Close(_) => break,

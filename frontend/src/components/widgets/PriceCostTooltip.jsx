@@ -2,7 +2,6 @@ import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { m, AnimatePresence } from 'framer-motion';
 import { formatNumber } from '@/lib/utils';
-import { useFlatTheme } from '@/utils/cardGlassStyle';
 
 /**
  * Portal-based Solid Glass Price Cost Tooltip (Vốn TB / Nhập cuối)
@@ -24,7 +23,6 @@ export default function PriceCostTooltip({
 
   const [isOpen, setIsOpen] = useState(false);
   const [coords, setCoords] = useState({ top: 0, left: 0, actualPlacement: placement });
-  const isFlatTheme = useFlatTheme();
 
   const updatePosition = useCallback(() => {
     const el = triggerRef.current;
@@ -109,65 +107,22 @@ export default function PriceCostTooltip({
       </div>
 
       {typeof document !== 'undefined' &&
-        (isFlatTheme ? (
-          isOpen &&
-          createPortal(
-            <div
-              style={{
-                position: 'fixed',
-                top: isTop ? undefined : `${coords.top}px`,
-                bottom: isTop ? `${window.innerHeight - coords.top}px` : undefined,
-                left: `${coords.left}px`,
-                transform: 'translateX(-50%)',
-                zIndex: 999999
-              }}
-              className="no-print print:hidden pointer-events-none"
-            >
-              <div
-                role="tooltip"
-                style={{ animation: 'swiss-soft-fade 100ms ease-out both' }}
-                className="luxury-price-cost-tooltip relative bg-[var(--swiss-surface,#ffffff)] border border-[var(--swiss-rule-strong,#8fb384)] rounded-lg p-1.5 flex items-stretch gap-1.5 whitespace-nowrap"
-              >
-                <div className="flex flex-col items-center justify-center px-3.5 py-1.5 rounded-md bg-[var(--swiss-canvas,#eef3ec)] border border-[var(--swiss-rule,#cfe0c9)]">
-                  <span className="text-[9px] uppercase font-black text-foreground/65 leading-none mb-1 tracking-[0.08em]">
-                    Vốn TB
-                  </span>
-                  <span className="text-sm font-black text-foreground tabular-nums leading-tight">
-                    {formatNumber(costPrice || 0)}
-                    <span className="text-[10px] ml-0.5 opacity-60 font-bold">đ</span>
-                  </span>
-                </div>
-
-                <div className="flex flex-col items-center justify-center px-3.5 py-1.5 rounded-md bg-[var(--swiss-green-soft,#e6f2e2)] border border-[var(--swiss-rule-strong,#8fb384)]">
-                  <span className="text-[9px] uppercase font-black text-primary leading-none mb-1 tracking-[0.08em]">
-                    Nhập cuối
-                  </span>
-                  <span className="text-sm font-black text-primary tabular-nums leading-tight">
-                    {formatNumber(latestCostPrice || 0)}
-                    <span className="text-[10px] ml-0.5 opacity-75 font-bold">đ</span>
-                  </span>
-                </div>
-              </div>
-            </div>,
-            document.body
-          )
-        ) : (
-          isOpen &&
-          createPortal(
-            <div
-              style={{
-                position: 'fixed',
-                top: isTop ? undefined : `${coords.top}px`,
-                bottom: isTop ? `${window.innerHeight - coords.top}px` : undefined,
-                left: `${coords.left}px`,
-                transform: 'translateX(-50%)',
-                zIndex: 999999
-              }}
-              className="no-print print:hidden pointer-events-none"
-            >
-              <AnimatePresence>
-                <m.div
-                  key="price-cost-tooltip"
+        isOpen &&
+        createPortal(
+          <div
+            style={{
+              position: 'fixed',
+              top: isTop ? undefined : `${coords.top}px`,
+              bottom: isTop ? `${window.innerHeight - coords.top}px` : undefined,
+              left: `${coords.left}px`,
+              transform: 'translateX(-50%)',
+              zIndex: 999999
+            }}
+            className="no-print print:hidden pointer-events-none"
+          >
+            <AnimatePresence>
+              <m.div
+                key="price-cost-tooltip"
                   initial={{ opacity: 0, scale: 0.96, y: isTop ? 4 : -4 }}
                   animate={{
                     opacity: 1,
@@ -210,11 +165,10 @@ export default function PriceCostTooltip({
                     <div className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-3 h-3 rotate-45 bg-[#faf8f3] dark:bg-[#151c14] border-l border-t border-primary/25 pointer-events-none" />
                   )}
                 </m.div>
-              </AnimatePresence>
-            </div>,
-            document.body
-          )
-        ))}
+            </AnimatePresence>
+          </div>,
+          document.body
+        )}
     </>
   );
 }

@@ -265,15 +265,30 @@ export default function OrderDetailViewModal({
                                     </div>
                                 </div>
 
-                                <ActionTooltip text="Đóng (ESC)" position="bottom-left">
-                                    <button
-                                        type="button"
-                                        onClick={() => onClose?.()}
-                                        className="w-8 h-8 flex items-center justify-center rounded-xl bg-black/[0.04] dark:bg-white/[0.06] hover:bg-rose-500/15 text-slate-500 dark:text-slate-300 hover:text-rose-500 transition-colors active:scale-95 cursor-pointer"
-                                    >
-                                        <X size={16} strokeWidth={2.5} />
-                                    </button>
-                                </ActionTooltip>
+                                <div className="flex items-center gap-2 shrink-0">
+                                    {orderType === 'Sale' && (
+                                        <ActionTooltip text="Hiện mã VietQR to cho khách quét" position="bottom-left">
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowQrModal(true)}
+                                                className="h-8 px-3 flex items-center gap-1.5 rounded-xl bg-primary/10 dark:bg-primary/20 hover:bg-primary text-primary dark:text-emerald-300 hover:text-white border border-primary/20 transition-all active:scale-95 cursor-pointer text-[11px] font-black uppercase tracking-wider whitespace-nowrap"
+                                            >
+                                                <ScanQrCode size={14} strokeWidth={2.4} className="shrink-0" />
+                                                <span>Quét QR</span>
+                                            </button>
+                                        </ActionTooltip>
+                                    )}
+
+                                    <ActionTooltip text="Đóng (ESC)" position="bottom-left">
+                                        <button
+                                            type="button"
+                                            onClick={() => onClose?.()}
+                                            className="w-8 h-8 flex items-center justify-center rounded-xl bg-black/[0.04] dark:bg-white/[0.06] hover:bg-rose-500/15 text-slate-500 dark:text-slate-300 hover:text-rose-500 transition-colors active:scale-95 cursor-pointer"
+                                        >
+                                            <X size={16} strokeWidth={2.5} />
+                                        </button>
+                                    </ActionTooltip>
+                                </div>
                             </div>
 
                             {/* Modal Body */}
@@ -454,18 +469,6 @@ export default function OrderDetailViewModal({
                                                 className="w-9 h-9 bg-black/[0.045] dark:bg-white/[0.06] hover:bg-amber-500/15 text-slate-600 dark:text-slate-300 hover:text-amber-600 rounded-xl transition-colors active:scale-95 flex items-center justify-center cursor-pointer"
                                             >
                                                 <Package size={16} strokeWidth={2.2} />
-                                            </button>
-                                        </ActionTooltip>
-                                    )}
-
-                                    {orderType === 'Sale' && (
-                                        <ActionTooltip position="top-right" text="Hiện mã VietQR to cho khách quét">
-                                            <button
-                                                type="button"
-                                                onClick={() => setShowQrModal(true)}
-                                                className="w-9 h-9 bg-black/[0.045] dark:bg-white/[0.06] hover:bg-primary/15 text-slate-600 dark:text-slate-300 hover:text-primary rounded-xl transition-colors active:scale-95 flex items-center justify-center cursor-pointer"
-                                            >
-                                                <ScanQrCode size={16} strokeWidth={2.3} />
                                             </button>
                                         </ActionTooltip>
                                     )}

@@ -470,7 +470,7 @@ export default function OrderEditPopup({ isOpen, order, partner, onClose, onSave
                         <m.div
                             {...ORDER_POPUP_CARD_MOTION}
                             className={cn(
-                                'manga-order-edit-modal relative z-10 bg-white dark:bg-slate-950 shadow-2xl flex flex-col overflow-hidden text-slate-800 dark:text-white transform-gpu transition-[width,height,border-radius] duration-200 border border-slate-200/80 dark:border-white/10',
+                                'relative z-10 bg-white dark:bg-slate-950 shadow-2xl flex flex-col overflow-hidden text-slate-800 dark:text-white transform-gpu transition-[width,height,border-radius] duration-200 border border-slate-200/80 dark:border-white/10',
                                 isMaximized
                                     ? 'w-[98vw] h-[96vh] max-w-none rounded-2xl'
                                     : 'w-full max-w-[1220px] h-[90vh] max-h-[90vh] rounded-[1.75rem]'

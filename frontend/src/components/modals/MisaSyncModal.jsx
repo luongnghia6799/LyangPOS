@@ -358,6 +358,7 @@ export default function MisaSyncModal({ isOpen, onClose, onSyncSuccess }) {
                 while (true) {
                     const invRes = await axios.post(invUrl, {
                         app_id: config.app_id.trim(),
+                        to_date: config.to_date?.trim() || null,
                         branch_id: config.branch_id?.trim() || null,
                         skip,
                         take,

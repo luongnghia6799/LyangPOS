@@ -12,6 +12,7 @@ import ConfirmModal from '../../components/modals/ConfirmModal';
 import Portal from '../../components/widgets/Portal';
 import VietQrBankSelect from '../../components/forms/VietQrBankSelect';
 import BankNotifySettingsCard from '../../components/panels/BankNotifySettingsCard';
+import BankBalancePanel from '../../components/panels/BankBalancePanel';
 import OrderDetailViewModal from '../../components/modals/OrderDetailViewModal';
 import { useCardGlassStyle, useGlassTheme } from '../../utils/cardGlassStyle';
 
@@ -24,6 +25,8 @@ export default function BankManager() {
     const [transactions, setTransactions] = useState([]);
     const [selectedAccountId, setSelectedAccountId] = useState('ALL'); // 'ALL' or account.id
     const [activeTab, setActiveTab] = useState('notify_settings'); // 'notify_settings' | 'ledger'
+    const [ledgerSubTab, setLedgerSubTab] = useState('notify'); // 'notify' | 'pos'
+    const [notifySummaryCount, setNotifySummaryCount] = useState(null);
     const [loadingTx, setLoadingTx] = useState(false);
     const [toast, setToast] = useState(null);
     const [confirm, setConfirm] = useState(null);
@@ -130,6 +133,16 @@ export default function BankManager() {
             .reduce((s, t) => s + (Number(t.amount) || 0), 0);
         return { totalIn, totalOut, net: totalIn - totalOut };
     }, [filteredTransactions]);
+
+    const selectedAccountObj = useMemo(
+        () => (selectedAccountId === 'ALL' ? null : accounts.find((a) => a.id === selectedAccountId) || null),
+        [accounts, selectedAccountId]
+    );
+
+    const handleNotifySummaryChange = useCallback((summary) => {
+        if (!summary) return;
+        setNotifySummaryCount((summary.countIn || 0) + (summary.countOut || 0));
+    }, []);
 
     const totalBookBalance = useMemo(
         () => accounts.reduce((sum, a) => sum + (Number(a.balance) || 0), 0),
@@ -545,6 +558,74 @@ export default function BankManager() {
                 {/* TAB 1: BANK LEDGER TRANSACTIONS */}
                 {activeTab === 'ledger' && (
                     <div className="space-y-4">
+                        {/* Sub-mode switcher: App NH Balance Fluctuations vs POS Accounting Ledger */}
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div
+                                style={isGlassTheme ? cardGlass : undefined}
+                                className="inline-flex items-center p-1 rounded-xl bg-black/[0.04] dark:bg-white/[0.05] border border-border gap-1"
+                            >
+                                <button
+                                    type="button"
+                                    onClick={() => setLedgerSubTab('notify')}
+                                    className={cn(
+                                        'px-3.5 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer',
+                                        ledgerSubTab === 'notify'
+                                            ? 'bg-primary text-white shadow-xs'
+                                            : 'text-slate-600 dark:text-slate-300 hover:bg-black/5 dark:hover:bg-white/5'
+                                    )}
+                                >
+                                    <Sparkles size={13} />
+                                    Biến động App NH
+                                    {notifySummaryCount !== null && (
+                                        <span className={cn(
+                                            'px-1.5 py-0.2 rounded-md text-[10px] tabular-nums',
+                                            ledgerSubTab === 'notify'
+                                                ? 'bg-white/20 text-white'
+                                                : 'bg-primary/10 text-primary dark:text-emerald-300'
+                                        )}>
+                                            {notifySummaryCount}
+                                        </span>
+                                    )}
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setLedgerSubTab('pos')}
+                                    className={cn(
+                                        'px-3.5 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer',
+                                        ledgerSubTab === 'pos'
+                                            ? 'bg-primary text-white shadow-xs'
+                                            : 'text-slate-600 dark:text-slate-300 hover:bg-black/5 dark:hover:bg-white/5'
+                                    )}
+                                >
+                                    <History size={13} />
+                                    Sổ hạch toán POS
+                                    <span className={cn(
+                                        'px-1.5 py-0.2 rounded-md text-[10px] tabular-nums',
+                                        ledgerSubTab === 'pos'
+                                            ? 'bg-white/20 text-white'
+                                            : 'bg-primary/10 text-primary dark:text-emerald-300'
+                                    )}>
+                                        {transactions.length}
+                                    </span>
+                                </button>
+                            </div>
+                        </div>
+
+                        {ledgerSubTab === 'notify' ? (
+                            <BankBalancePanel
+                                selectedAccount={selectedAccountObj}
+                                bankAccounts={accounts}
+                                defaultDatePreset="all"
+                                onNotifyToast={(t) => setToast(t)}
+                                onLogsSummaryChange={handleNotifySummaryChange}
+                                onViewOrder={handleViewOrder}
+                                onOrderMatched={() => {
+                                    fetchAccounts();
+                                    fetchTransactions(selectedAccountId);
+                                }}
+                            />
+                        ) : (
+                        <>
                         <div className="flex flex-wrap items-center justify-between gap-3">
                             <div className="flex items-center gap-2 flex-wrap">
                                 <select
@@ -719,6 +800,8 @@ export default function BankManager() {
                                 </div>
                             )}
                         </div>
+                        </>
+                        )}
                     </div>
                 )}
 

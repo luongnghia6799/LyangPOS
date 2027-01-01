@@ -639,7 +639,7 @@ pub async fn recalculate_partner_debt_internal(pool: &SqlitePool, partner_id: i6
                 }
             }
             EventType::Voucher { v_type, amount } => {
-                if v_type == "Receipt" {
+                if v_type == "Receipt" || v_type == "DebtDecrease" {
                     running_balance -= amount;
                 } else if v_type == "Payment" || v_type == "DebtIncrease" {
                     running_balance += amount;
@@ -679,32 +679,136 @@ pub async fn recalculate_partner_debt_internal(pool: &SqlitePool, partner_id: i6
     Ok(())
 }
 
+pub async fn calculate_partner_debt_up_to(
+    pool: &SqlitePool,
+    partner_id: i64,
+    cutoff_date: &str,
+) -> anyhow::Result<f64> {
+    let orders = sqlx::query(
+        "SELECT id, type, payment_method, CAST(total_amount AS REAL) as total_amount, status \
+         FROM \"order\" WHERE partner_id = ? AND REPLACE(date, 'T', ' ') <= ?"
+    )
+    .bind(partner_id)
+    .bind(cutoff_date)
+    .fetch_all(pool)
+    .await?;
+
+    let mut order_debt_map: HashMap<i64, bool> = HashMap::new();
+    let mut balance: f64 = 0.0;
+
+    for o in &orders {
+        let o_id: i64 = o.get("id");
+        let o_type: String = o.get("type");
+        let pm: Option<String> = o.get("payment_method");
+        let status: Option<String> = o.get("status");
+        let total: f64 = o.get::<Option<f64>, _>("total_amount").unwrap_or(0.0);
+        let is_debt = pm.as_deref() == Some("Debt") && status.as_deref() != Some("Draft");
+        order_debt_map.insert(o_id, is_debt);
+
+        if is_debt {
+            if o_type == "Sale" {
+                balance += total;
+            } else {
+                balance -= total;
+            }
+        }
+    }
+
+    let vouchers = sqlx::query(
+        "SELECT type, CAST(amount AS REAL) as amount \
+         FROM cash_voucher WHERE partner_id = ? AND source != 'auto' AND REPLACE(date, 'T', ' ') <= ?"
+    )
+    .bind(partner_id)
+    .bind(cutoff_date)
+    .fetch_all(pool)
+    .await?;
+
+    for v in vouchers {
+        let v_type: String = v.get("type");
+        let amount: f64 = v.get::<Option<f64>, _>("amount").unwrap_or(0.0);
+        if v_type == "Receipt" || v_type == "DebtDecrease" {
+            balance -= amount;
+        } else if v_type == "Payment" || v_type == "DebtIncrease" {
+            balance += amount;
+        }
+    }
+
+    let banks = sqlx::query(
+        "SELECT type, CAST(amount AS REAL) as amount, order_id \
+         FROM bank_transaction WHERE partner_id = ? AND REPLACE(date, 'T', ' ') <= ?"
+    )
+    .bind(partner_id)
+    .bind(cutoff_date)
+    .fetch_all(pool)
+    .await?;
+
+    for b in banks {
+        let b_type: String = b.get("type");
+        let amount: f64 = b.get::<Option<f64>, _>("amount").unwrap_or(0.0);
+        let order_id: Option<i64> = b.get("order_id");
+
+        let mut is_debt = true;
+        if let Some(oid) = order_id {
+            if let Some(&order_is_debt) = order_debt_map.get(&oid) {
+                if !order_is_debt {
+                    is_debt = false;
+                }
+            }
+        }
+
+        if is_debt {
+            if b_type == "Deposit" {
+                balance -= amount;
+            } else if b_type == "Withdrawal" {
+                balance += amount;
+            }
+        }
+    }
+
+    Ok(balance)
+}
+
 pub async fn quick_debt(
     State(pool): State<SqlitePool>,
     Path(id): Path<i64>,
     Json(payload): Json<serde_json::Value>,
 ) -> Result<impl IntoResponse, AppError> {
     let amount = payload.get("amount").and_then(|v| v.as_f64()).unwrap_or(0.0);
+    if amount.abs() < 0.001 {
+        return Err(AppError::BadRequest("Số tiền ghi nợ phải khác 0".into()));
+    }
     let note = payload.get("note").and_then(|v| v.as_str()).unwrap_or("Ghi nợ nhanh (Sổ tay)");
     let date_str = payload.get("date").and_then(|v| v.as_str());
 
     let now = if let Some(ds) = date_str {
-        NaiveDate::parse_from_str(ds, "%Y-%m-%d")
-            .map(|d| NaiveDateTime::new(d, NaiveTime::from_hms_opt(12, 0, 0).unwrap()))
+        let clean = ds.trim().replace('T', " ");
+        NaiveDateTime::parse_from_str(&clean, "%Y-%m-%d %H:%M:%S")
+            .or_else(|_| NaiveDateTime::parse_from_str(&clean, "%Y-%m-%d %H:%M"))
+            .or_else(|_| {
+                NaiveDate::parse_from_str(clean.get(..10).unwrap_or(&clean), "%Y-%m-%d")
+                    .map(|d| NaiveDateTime::new(d, NaiveTime::from_hms_opt(12, 0, 0).unwrap()))
+            })
             .unwrap_or_else(|_| crate::utils::vn_now())
     } else {
         crate::utils::vn_now()
+    };
+
+    let (v_type, stored_amount) = if amount > 0.0 {
+        ("DebtIncrease", amount)
+    } else {
+        ("DebtDecrease", -amount)
     };
 
     let mut tx = pool.begin().await?;
 
     sqlx::query(
         "INSERT INTO cash_voucher (partner_id, amount, note, type, source, date) \
-         VALUES (?, ?, ?, 'DebtIncrease', 'quick_debt', ?)"
+         VALUES (?, ?, ?, ?, 'quick_debt', ?)"
     )
     .bind(id)
-    .bind(amount)
+    .bind(stored_amount)
     .bind(note)
+    .bind(v_type)
     .bind(now)
     .execute(&mut *tx)
     .await?;
@@ -751,11 +855,12 @@ pub async fn get_partner_debt_cycles(
     State(pool): State<SqlitePool>,
     Path(id): Path<i64>,
 ) -> Result<impl IntoResponse, AppError> {
-    let mut timeline = Vec::new();
+    let mut timeline: Vec<(NaiveDateTime, u8, i64, &'static str, String, f64)> = Vec::new();
+    let mut order_debt_map: HashMap<i64, bool> = HashMap::new();
 
-    // Orders
+    // Orders (exclude Draft)
     let orders = sqlx::query(
-        "SELECT date, type, payment_method, CAST(total_amount AS REAL) as total_amount \
+        "SELECT id, date, type, payment_method, status, CAST(total_amount AS REAL) as total_amount \
          FROM \"order\" WHERE partner_id = ?"
     )
     .bind(id)
@@ -763,21 +868,25 @@ pub async fn get_partner_debt_cycles(
     .await?;
 
     for o in orders {
+        let o_id: i64 = o.get("id");
         let date: Option<NaiveDateTime> = o.get("date");
         let o_type: String = o.get("type");
         let pm: Option<String> = o.get("payment_method");
-        let total: f64 = o.get("total_amount");
+        let status: Option<String> = o.get("status");
+        let total: f64 = o.get::<Option<f64>, _>("total_amount").unwrap_or(0.0);
+        let is_debt = pm.as_deref() == Some("Debt") && status.as_deref() != Some("Draft");
+        order_debt_map.insert(o_id, is_debt);
 
-        if pm.as_deref() == Some("Debt") {
+        if is_debt {
             if let Some(d) = date {
-                timeline.push((d, "order", o_type, total));
+                timeline.push((d, 0, o_id, "order", o_type, total));
             }
         }
     }
 
     // Cash vouchers
     let vouchers = sqlx::query(
-        "SELECT date, type, CAST(amount AS REAL) as amount \
+        "SELECT id, date, type, CAST(amount AS REAL) as amount \
          FROM cash_voucher WHERE partner_id = ? AND source != 'auto'"
     )
     .bind(id)
@@ -785,23 +894,56 @@ pub async fn get_partner_debt_cycles(
     .await?;
 
     for v in vouchers {
+        let v_id: i64 = v.get("id");
         let date: Option<NaiveDateTime> = v.get("date");
         let v_type: String = v.get("type");
-        let amount: f64 = v.get("amount");
+        let amount: f64 = v.get::<Option<f64>, _>("amount").unwrap_or(0.0);
 
         if let Some(d) = date {
-            timeline.push((d, "voucher", v_type, amount));
+            timeline.push((d, 1, v_id, "voucher", v_type, amount));
         }
     }
 
-    timeline.sort_by_key(|t| t.0);
+    // Bank transactions
+    let banks = sqlx::query(
+        "SELECT id, date, type, CAST(amount AS REAL) as amount, order_id \
+         FROM bank_transaction WHERE partner_id = ?"
+    )
+    .bind(id)
+    .fetch_all(&pool)
+    .await?;
+
+    for b in banks {
+        let b_id: i64 = b.get("id");
+        let date: Option<NaiveDateTime> = b.get("date");
+        let b_type: String = b.get("type");
+        let amount: f64 = b.get::<Option<f64>, _>("amount").unwrap_or(0.0);
+        let order_id: Option<i64> = b.get("order_id");
+
+        let mut is_debt = true;
+        if let Some(oid) = order_id {
+            if let Some(&order_is_debt) = order_debt_map.get(&oid) {
+                if !order_is_debt {
+                    is_debt = false;
+                }
+            }
+        }
+
+        if is_debt {
+            if let Some(d) = date {
+                timeline.push((d, 1, b_id, "bank", b_type, amount));
+            }
+        }
+    }
+
+    timeline.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)).then_with(|| a.2.cmp(&b.2)));
 
     let mut cycles = Vec::new();
     let mut current_cycle: Option<serde_json::Value> = None;
     let mut balance = 0.0;
     let mut cycle_count = 0;
 
-    for (date, kind, sub_type, amount) in timeline {
+    for (date, _, _, kind, sub_type, amount) in timeline {
         let prev_balance = balance;
 
         if kind == "order" {
@@ -811,9 +953,15 @@ pub async fn get_partner_debt_cycles(
                 balance -= amount;
             }
         } else if kind == "voucher" {
-            if sub_type == "Receipt" {
+            if sub_type == "Receipt" || sub_type == "DebtDecrease" {
                 balance -= amount;
-            } else {
+            } else if sub_type == "Payment" || sub_type == "DebtIncrease" {
+                balance += amount;
+            }
+        } else if kind == "bank" {
+            if sub_type == "Deposit" {
+                balance -= amount;
+            } else if sub_type == "Withdrawal" {
                 balance += amount;
             }
         }
@@ -1019,7 +1167,7 @@ pub async fn get_partner_ledger(
         let note: Option<String> = o.get("note");
         let status: Option<String> = o.get("status");
 
-        let is_debt = pm.as_deref() == Some("Debt");
+        let is_debt = pm.as_deref() == Some("Debt") && status.as_deref() != Some("Draft");
         order_debt_map.insert(o_id, is_debt);
 
         if let Some(d) = date {
@@ -1085,10 +1233,12 @@ pub async fn get_partner_ledger(
 
         if let Some(d) = date {
             let desc = note.clone().unwrap_or_else(|| {
-                if v_type == "Receipt" {
-                    "Phiếu thu".into()
-                } else {
-                    "Phiếu chi".into()
+                match v_type.as_str() {
+                    "Receipt" => "Phiếu thu".into(),
+                    "Payment" => "Phiếu chi".into(),
+                    "DebtIncrease" => "Ghi nợ / Điều chỉnh tăng nợ".into(),
+                    "DebtDecrease" => "Điều chỉnh giảm nợ / Phải trả".into(),
+                    _ => "Phiếu thu/chi".into(),
                 }
             });
 
@@ -1168,7 +1318,13 @@ pub async fn get_partner_ledger(
         }
     }
 
-    timeline.sort_by_key(|t| t.date);
+    timeline.sort_by(|a, b| {
+        let pa: u8 = if a.item_type == "Order" { 0 } else { 1 };
+        let pb: u8 = if b.item_type == "Order" { 0 } else { 1 };
+        a.date.cmp(&b.date)
+            .then_with(|| pa.cmp(&pb))
+            .then_with(|| a.id.cmp(&b.id))
+    });
 
     let mut ledger = Vec::new();
     let mut balance = 0.0;
@@ -1188,12 +1344,17 @@ pub async fn get_partner_ledger(
                     balance -= item.total_amount;
                 }
             } else if item.item_type == "Voucher" {
-                if item.sub_type == "Receipt" {
+                if item.sub_type == "Receipt" || item.sub_type == "DebtDecrease" {
                     dec = item.total_amount;
                     balance -= item.total_amount;
-                } else {
-                    inc = item.total_amount;
-                    balance += item.total_amount;
+                } else if item.sub_type == "Payment" || item.sub_type == "DebtIncrease" {
+                    if item.total_amount < 0.0 {
+                        dec = -item.total_amount;
+                        balance += item.total_amount;
+                    } else {
+                        inc = item.total_amount;
+                        balance += item.total_amount;
+                    }
                 }
             } else if item.item_type == "Bank" {
                 if item.sub_type == "Deposit" {
@@ -1425,16 +1586,41 @@ pub async fn fix_opening_balance(
             .execute(&pool)
             .await?;
     } else {
+        // Place opening balance before earliest existing order/voucher/bank tx if any exist
+        let earliest_order: Option<NaiveDateTime> = sqlx::query_scalar(
+            "SELECT MIN(date) FROM \"order\" WHERE partner_id = ? AND (display_id NOT IN ('#NODAU', 'NODAU') OR display_id IS NULL)"
+        )
+        .bind(id)
+        .fetch_optional(&pool)
+        .await?
+        .flatten();
+        let earliest_voucher: Option<NaiveDateTime> = sqlx::query_scalar(
+            "SELECT MIN(date) FROM cash_voucher WHERE partner_id = ? AND source != 'auto'"
+        )
+        .bind(id)
+        .fetch_optional(&pool)
+        .await?
+        .flatten();
+        let earliest = [earliest_order, earliest_voucher]
+            .into_iter()
+            .flatten()
+            .min()
+            .map(|dt| dt - chrono::Duration::seconds(1))
+            .unwrap_or_else(crate::utils::vn_now);
+
         sqlx::query(
             "INSERT INTO \"order\" (partner_id, type, payment_method, display_id, total_amount, note, amount_paid, date) \
-             VALUES (?, ?, 'Debt', '#NODAU', ?, 'Nợ đầu kỳ', 0, datetime('now', '+7 hours'))"
+             VALUES (?, ?, 'Debt', '#NODAU', ?, 'Nợ đầu kỳ', 0, ?)"
         )
         .bind(id)
         .bind(o_type)
         .bind(abs_amount)
+        .bind(earliest)
         .execute(&pool)
         .await?;
     }
+
+    recalculate_partner_debt_internal(&pool, id).await?;
 
     Ok(Json(json!({"message": "Đã ghi nhận nợ đầu kỳ thành công!"})))
 }

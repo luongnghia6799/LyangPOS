@@ -1,11 +1,10 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { m, AnimatePresence } from 'framer-motion';
-import { Palette, X, Timer, ChevronDown, Check, Moon, Sun, Leaf } from 'lucide-react';
+import { X, Timer, Check, Moon, Sun, Leaf, Clock } from 'lucide-react';
 import { Lunar } from 'lunar-javascript';
 import { cn } from '../../lib/utils';
-import { useFlatTheme } from '../../utils/cardGlassStyle';
 import Portal from './Portal';
-import SwissClockScreensaver from './SwissClockScreensaver';
+import LuxuryMechanicalClock from './LuxuryMechanicalClock';
 
 // Vietnamese translations for GanZhi (Can Chi)
 const CAN_MAP = {
@@ -45,13 +44,13 @@ export const SCREENSAVER_COLOR_THEMES = [
 
 // Idle Timeout Options in Seconds
 const TIMEOUT_OPTIONS = [
-    { label: 'Tắt tự động', value: 0 },
-    { label: '1 phút', value: 60 },
-    { label: '2 phút', value: 120 },
-    { label: '3 phút', value: 180 },
-    { label: '5 phút', value: 300 },
-    { label: '10 phút', value: 600 },
-    { label: '15 phút', value: 900 }
+    { label: 'Tắt tự động', short: 'Tắt', value: 0 },
+    { label: '1 phút', short: '1p', value: 60 },
+    { label: '2 phút', short: '2p', value: 120 },
+    { label: '3 phút', short: '3p', value: 180 },
+    { label: '5 phút', short: '5p', value: 300 },
+    { label: '10 phút', short: '10p', value: 600 },
+    { label: '15 phút', short: '15p', value: 900 }
 ];
 
 export default function StandbyScreensaver({
@@ -61,7 +60,6 @@ export default function StandbyScreensaver({
     shopName = 'Lyang POS',
     onThemeSelect
 }) {
-    const isFlatTheme = useFlatTheme();
     const [currentTime, setCurrentTime] = useState(new Date());
 
     // Configurable Screensaver Theme Color
@@ -72,6 +70,11 @@ export default function StandbyScreensaver({
     // Configurable Surface Mode (dark OLED default vs airy botanical light)
     const [surfaceMode, setSurfaceMode] = useState(() => {
         return localStorage.getItem('pos_screensaver_surface') || 'dark';
+    });
+
+    // Configurable Clock Style ('digital' | 'mechanical')
+    const [clockMode, setClockMode] = useState(() => {
+        return localStorage.getItem('pos_screensaver_clock_mode') || 'digital';
     });
 
     // Configurable Idle Timeout
@@ -109,6 +112,11 @@ export default function StandbyScreensaver({
         try { localStorage.setItem('pos_screensaver_surface', next); } catch {}
     };
 
+    const handleClockModeChange = (mode) => {
+        setClockMode(mode);
+        try { localStorage.setItem('pos_screensaver_clock_mode', mode); } catch {}
+    };
+
     const handleTimeoutSelect = (val) => {
         setActiveTimeout(val);
         localStorage.setItem('pos_welcome_screensaver_timeout', String(val));
@@ -127,15 +135,15 @@ export default function StandbyScreensaver({
         }
     }, [isOpen]);
 
-    // Live Clock (Second-based)
+    // Live Clock (1s for Digital; 15s for serene 2-hand Mechanical mode -> 0% CPU/GPU)
     useEffect(() => {
         if (!isOpen) return;
         setCurrentTime(new Date());
         const clockInterval = setInterval(() => {
             setCurrentTime(new Date());
-        }, 1000);
+        }, clockMode === 'mechanical' ? 15000 : 1000);
         return () => clearInterval(clockInterval);
-    }, [isOpen]);
+    }, [isOpen, clockMode]);
 
     // Anti-Burn-In Protection (subtle pixel drift every 30 seconds)
     useEffect(() => {
@@ -232,67 +240,28 @@ export default function StandbyScreensaver({
     const accentMain = isLightSurface ? currentThemeObj.lightColor : currentThemeObj.color;
     const accentSec = currentThemeObj.secondary;
 
-    const activeTimeoutLabel = useMemo(() => {
+    const activeTimeoutShort = useMemo(() => {
         const found = TIMEOUT_OPTIONS.find(o => o.value === activeTimeout);
-        return found ? found.label : `${Math.round(activeTimeout / 60)} phút`;
+        return found ? found.short : `${Math.round(activeTimeout / 60)}p`;
     }, [activeTimeout]);
 
     const backdropGradient = isLightSurface
-        ? `radial-gradient(circle at 0% 0%, ${hexToRgba(accentMain, 0.16)} 0%, transparent 48%), radial-gradient(circle at 100% 100%, ${hexToRgba(accentSec, 0.24)} 0%, transparent 52%)`
-        : `radial-gradient(circle at 0% 0%, ${hexToRgba(accentMain, 0.16)} 0%, transparent 48%), radial-gradient(circle at 100% 100%, ${hexToRgba(accentSec, 0.14)} 0%, transparent 52%)`;
+        ? `radial-gradient(circle at 0% 0%, ${hexToRgba(accentMain, 0.14)} 0%, transparent 48%), radial-gradient(circle at 100% 100%, ${hexToRgba(accentSec, 0.22)} 0%, transparent 52%)`
+        : `radial-gradient(circle at 0% 0%, ${hexToRgba(accentMain, 0.14)} 0%, transparent 48%), radial-gradient(circle at 100% 100%, ${hexToRgba(accentSec, 0.12)} 0%, transparent 52%)`;
 
     const capsuleCardBg = isLightSurface
-        ? `radial-gradient(circle at 0% 0%, ${hexToRgba(accentMain, 0.1)} 0%, transparent 60%), radial-gradient(circle at 100% 100%, ${hexToRgba(accentSec, 0.14)} 0%, transparent 60%)`
-        : `radial-gradient(circle at 0% 0%, ${hexToRgba(accentMain, 0.14)} 0%, transparent 60%), radial-gradient(circle at 100% 100%, ${hexToRgba(accentSec, 0.12)} 0%, transparent 60%)`;
+        ? `radial-gradient(circle at 0% 0%, ${hexToRgba(accentMain, 0.08)} 0%, transparent 60%), radial-gradient(circle at 100% 100%, ${hexToRgba(accentSec, 0.12)} 0%, transparent 60%)`
+        : `radial-gradient(circle at 0% 0%, ${hexToRgba(accentMain, 0.12)} 0%, transparent 60%), radial-gradient(circle at 100% 100%, ${hexToRgba(accentSec, 0.10)} 0%, transparent 60%)`;
 
-    if (isFlatTheme) {
-        return (
-            <Portal>
-                <AnimatePresence>
-                    {isOpen && (
-                        <m.div
-                            key="swiss-flat-screensaver-motion"
-                            initial={{ opacity: 0, scale: 0.985 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            exit={{
-                                opacity: 0,
-                                scale: 1.015,
-                                transition: { duration: 0.24, ease: [0.32, 0.72, 0, 1] }
-                            }}
-                            transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
-                            className="fixed inset-0 z-[99990]"
-                        >
-                            <SwissClockScreensaver
-                                currentTime={currentTime}
-                                hours={hours}
-                                minutes={minutes}
-                                seconds={seconds}
-                                isPm={isPm}
-                                lunarData={lunarData}
-                                formattedDate={formatFullDateVN(currentTime)}
-                                shopName={shopName}
-                                burnInOffset={burnInOffset}
-                                isLightSurface={isLightSurface}
-                                activeTheme={activeTheme}
-                                accentMain={accentMain}
-                                colorThemes={SCREENSAVER_COLOR_THEMES}
-                                activeTimeout={activeTimeout}
-                                activeTimeoutLabel={activeTimeoutLabel}
-                                timeoutOptions={TIMEOUT_OPTIONS}
-                                showTimeoutMenu={showTimeoutMenu}
-                                setShowTimeoutMenu={setShowTimeoutMenu}
-                                onThemeChange={handleThemeChange}
-                                onToggleSurface={toggleSurfaceMode}
-                                onTimeoutSelect={handleTimeoutSelect}
-                                onScreenClick={handleScreenClick}
-                                onClose={onClose}
-                            />
-                        </m.div>
-                    )}
-                </AnimatePresence>
-            </Portal>
-        );
-    }
+    const flipTileStyle = {
+        backgroundImage: isLightSurface
+            ? `linear-gradient(180deg, #ffffff 0%, #f6f3ec 49.5%, #ebe6da 50.5%, #f9f7f2 100%)`
+            : `linear-gradient(180deg, #151c17 0%, #0d130f 49.5%, #070b08 50.5%, #111813 100%)`,
+        borderColor: hexToRgba(accentMain, isLightSurface ? 0.18 : 0.22),
+        boxShadow: isLightSurface
+            ? `0 22px 44px -18px ${hexToRgba(accentMain, 0.22)}, inset 0 1px 0 rgba(255,255,255,0.95)`
+            : `0 24px 52px -16px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255,255,255,0.08)`,
+    };
 
     return (
         <Portal>
@@ -310,7 +279,7 @@ export default function StandbyScreensaver({
                     transition={{ duration: 0.34, ease: [0.32, 0.72, 0, 1] }}
                     onClick={handleScreenClick}
                     className={cn(
-                        "manga-screensaver fixed inset-0 z-[99990] w-screen h-[100dvh] flex flex-col justify-between items-center select-none overflow-hidden cursor-pointer transition-colors duration-500",
+                        "fixed inset-0 z-[99990] w-screen h-[100dvh] flex items-center justify-center select-none overflow-hidden cursor-pointer transition-colors duration-500",
                         isLightSurface ? "bg-[#f6f7f5] text-slate-900" : "bg-[#060b07] text-slate-100"
                     )}
                     style={{ backgroundImage: backdropGradient }}
@@ -319,34 +288,81 @@ export default function StandbyScreensaver({
                     <div
                         className="absolute inset-0 pointer-events-none"
                         style={{
-                            opacity: isLightSurface ? 0.08 : 0.05,
+                            opacity: isLightSurface ? 0.07 : 0.045,
                             backgroundImage: `radial-gradient(${accentMain} 1.2px, transparent 1.2px)`,
                             backgroundSize: '36px 36px'
                         }}
                     />
 
-                    {/* TOP FLOATING BOTANICAL CAPSULE */}
-                    <header className="w-full shrink-0 pt-6 sm:pt-7 px-4 flex justify-center z-30 pointer-events-auto">
+                    {/* RIGHT-SIDE VERTICAL FLOATING CONTROL DOCK */}
+                    <aside
+                        onClick={(e) => e.stopPropagation()}
+                        className="fixed right-3.5 sm:right-5 top-1/2 -translate-y-1/2 z-30 pointer-events-auto"
+                    >
                         <div
-                            onClick={(e) => e.stopPropagation()}
                             style={{ backgroundImage: capsuleCardBg }}
                             className={cn(
-                                "px-3.5 py-2 rounded-full border shadow-xl flex items-center gap-2.5 sm:gap-3 transition-all duration-300 cursor-default",
+                                "px-2 py-2.5 rounded-[28px] border shadow-xl flex flex-col items-center gap-2.5 transition-all duration-300 cursor-default",
                                 isLightSurface
-                                    ? "bg-white/90 border-[#2d5016]/15 shadow-[0_10px_28px_-12px_rgba(45,80,22,0.18)]"
-                                    : "bg-[#0e1510]/90 border-white/12 shadow-[0_14px_36px_-10px_rgba(0,0,0,0.75)]"
+                                    ? "bg-white/92 border-[#2d5016]/15 shadow-[0_14px_32px_-12px_rgba(45,80,22,0.18)]"
+                                    : "bg-[#0e1510]/92 border-white/12 shadow-[0_18px_40px_-10px_rgba(0,0,0,0.78)]"
                             )}
                         >
-                            {/* Color Theme Dots */}
-                            <div className={cn(
-                                "flex items-center gap-1.5 text-[10.5px] font-extrabold uppercase tracking-wider pl-1",
-                                isLightSurface ? "text-slate-500" : "text-white/60"
-                            )}>
-                                <Palette size={13} />
-                                <span className="hidden sm:inline">Màu sắc</span>
+                            {/* Close Button */}
+                            <button
+                                type="button"
+                                onClick={onClose}
+                                title="Đóng màn hình chờ (ESC / F7)"
+                                className={cn(
+                                    "w-8 h-8 rounded-full flex items-center justify-center transition-all cursor-pointer active:scale-90",
+                                    isLightSurface
+                                        ? "bg-slate-100/80 text-slate-500 hover:text-rose-500 hover:bg-rose-50"
+                                        : "bg-white/8 text-white/65 hover:text-white hover:bg-rose-500/25"
+                                )}
+                            >
+                                <X size={14} strokeWidth={2.6} />
+                            </button>
+
+                            <div className={cn("w-5 h-px", isLightSurface ? "bg-slate-200" : "bg-white/15")} />
+
+                            {/* Vertical Clock Style Switcher: Số / Cơ */}
+                            <div
+                                className={cn(
+                                    "flex flex-col items-center p-0.5 rounded-2xl border gap-0.5",
+                                    isLightSurface
+                                        ? "bg-[#f6f7f5] border-slate-200/80"
+                                        : "bg-white/6 border-white/10"
+                                )}
+                                title="Chọn kiểu đồng hồ (Số / Đồng hồ cơ)"
+                            >
+                                {[
+                                    { id: 'digital', label: 'Số' },
+                                    { id: 'mechanical', label: 'Cơ' },
+                                ].map((opt) => {
+                                    const active = clockMode === opt.id;
+                                    return (
+                                        <button
+                                            key={opt.id}
+                                            type="button"
+                                            onClick={() => handleClockModeChange(opt.id)}
+                                            style={active ? { backgroundColor: accentMain } : undefined}
+                                            className={cn(
+                                                "w-8 h-7 rounded-xl text-[10px] font-black uppercase tracking-wide transition-all cursor-pointer flex items-center justify-center gap-0.5",
+                                                active
+                                                    ? (isLightSurface ? "text-white shadow-xs" : "text-slate-950 shadow-xs")
+                                                    : (isLightSurface ? "text-slate-600 hover:text-slate-900" : "text-white/65 hover:text-white")
+                                            )}
+                                        >
+                                            {opt.id === 'mechanical' ? <Clock size={12} strokeWidth={2.5} /> : <span>{opt.label}</span>}
+                                        </button>
+                                    );
+                                })}
                             </div>
-                            <div className={cn("h-3.5 w-px", isLightSurface ? "bg-slate-200" : "bg-white/15")} />
-                            <div className="flex items-center gap-1.5">
+
+                            <div className={cn("w-5 h-px", isLightSurface ? "bg-slate-200" : "bg-white/15")} />
+
+                            {/* Vertical Color Theme Dots */}
+                            <div className="flex flex-col items-center gap-1.5 py-0.5">
                                 {SCREENSAVER_COLOR_THEMES.map((themeOpt) => {
                                     const isSelected = activeTheme === themeOpt.id;
                                     return (
@@ -356,27 +372,27 @@ export default function StandbyScreensaver({
                                             onClick={() => handleThemeChange(themeOpt.id)}
                                             title={themeOpt.name}
                                             className={cn(
-                                                "h-5 rounded-full border-0 outline-none transition-all duration-300 cursor-pointer relative flex items-center justify-center cursor-color-btn",
+                                                "w-5 rounded-full border-0 outline-none transition-all duration-300 cursor-pointer relative flex items-center justify-center cursor-color-btn",
                                                 isSelected
-                                                    ? "w-8 opacity-100 scale-105"
-                                                    : "w-5 opacity-45 hover:opacity-85 "
+                                                    ? "h-7 opacity-100 scale-105"
+                                                    : "h-5 opacity-45 hover:opacity-85"
                                             )}
                                             style={{
                                                 background: `linear-gradient(135deg, ${themeOpt.color} 0%, ${themeOpt.secondary} 100%)`,
                                                 boxShadow: isSelected
-                                                    ? `0 4px 14px -2px ${hexToRgba(themeOpt.color, 0.75)}, inset 0 1px 1px rgba(255,255,255,0.45)`
+                                                    ? `0 4px 12px -2px ${hexToRgba(themeOpt.color, 0.7)}, inset 0 1px 1px rgba(255,255,255,0.45)`
                                                     : 'none',
                                             }}
                                         >
                                             {isSelected && (
-                                                <Check size={11} strokeWidth={3.5} className="text-white " />
+                                                <Check size={10} strokeWidth={3.5} className="text-white" />
                                             )}
                                         </button>
                                     );
                                 })}
                             </div>
 
-                            <div className={cn("h-3.5 w-px", isLightSurface ? "bg-slate-200" : "bg-white/15")} />
+                            <div className={cn("w-5 h-px", isLightSurface ? "bg-slate-200" : "bg-white/15")} />
 
                             {/* Light / Dark Surface Toggle */}
                             <button
@@ -384,43 +400,42 @@ export default function StandbyScreensaver({
                                 onClick={toggleSurfaceMode}
                                 title={isLightSurface ? 'Chuyển nền tối dịu mắt (OLED)' : 'Chuyển nền sáng Botanical'}
                                 className={cn(
-                                    "w-7 h-7 rounded-full flex items-center justify-center transition-all cursor-pointer active:scale-90",
+                                    "w-8 h-8 rounded-full flex items-center justify-center transition-all cursor-pointer active:scale-90",
                                     isLightSurface
                                         ? "bg-[#f6f7f5] hover:bg-slate-200/70 text-slate-600"
                                         : "bg-white/8 hover:bg-white/15 text-amber-300"
                                 )}
                             >
-                                {isLightSurface ? <Moon size={13} /> : <Sun size={13} />}
+                                {isLightSurface ? <Moon size={14} /> : <Sun size={14} />}
                             </button>
 
-                            {/* Idle Timeout Selector Dropdown */}
+                            {/* Idle Timeout Selector Popover (opens to the LEFT of the right dock) */}
                             <div className="relative">
                                 <button
                                     type="button"
                                     onClick={() => setShowTimeoutMenu(prev => !prev)}
                                     className={cn(
-                                        "flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer border",
+                                        "w-8 py-1.5 rounded-2xl text-[10px] font-black transition-all cursor-pointer border flex flex-col items-center justify-center gap-0.5",
                                         isLightSurface
                                             ? "bg-[#f6f7f5] hover:bg-slate-200/60 text-slate-700 border-slate-200/80"
                                             : "bg-white/8 hover:bg-white/14 text-white/90 border-white/12"
                                     )}
-                                    title="Thời gian tự động vào màn hình chờ khi không hoạt động"
+                                    title="Thời gian tự động vào màn hình chờ"
                                 >
                                     <Timer size={12} style={{ color: activeTimeout > 0 ? accentMain : undefined }} className={activeTimeout <= 0 ? 'opacity-40' : ''} />
-                                    <span>{activeTimeoutLabel}</span>
-                                    <ChevronDown size={11} className={cn("transition-transform duration-200 opacity-60", showTimeoutMenu && "rotate-180")} />
+                                    <span className="leading-none tabular-nums">{activeTimeoutShort}</span>
                                 </button>
 
                                 <AnimatePresence>
                                     {showTimeoutMenu && (
                                         <m.div
-                                            initial={{ opacity: 0, scale: 0.95, y: -6 }}
-                                            animate={{ opacity: 1, scale: 1, y: 0 }}
-                                            exit={{ opacity: 0, scale: 0.95, y: -6 }}
+                                            initial={{ opacity: 0, scale: 0.95, x: 8 }}
+                                            animate={{ opacity: 1, scale: 1, x: 0 }}
+                                            exit={{ opacity: 0, scale: 0.95, x: 8 }}
                                             transition={{ duration: 0.16, ease: [0.32, 0.72, 0, 1] }}
                                             style={{ backgroundImage: capsuleCardBg }}
                                             className={cn(
-                                                "absolute top-full mt-2.5 left-1/2 -translate-x-1/2 min-w-[148px] p-1.5 rounded-2xl border shadow-2xl z-50 flex flex-col gap-0.5",
+                                                "absolute right-full mr-3 top-1/2 -translate-y-1/2 min-w-[148px] p-1.5 rounded-2xl border shadow-2xl z-50 flex flex-col gap-0.5",
                                                 isLightSurface
                                                     ? "bg-white border-[#2d5016]/15 text-slate-800"
                                                     : "bg-[#0d140f] border-white/15 text-white"
@@ -459,123 +474,206 @@ export default function StandbyScreensaver({
                                     )}
                                 </AnimatePresence>
                             </div>
-
-                            <div className={cn("h-3.5 w-px", isLightSurface ? "bg-slate-200" : "bg-white/15")} />
-
-                            {/* Close Button */}
-                            <button
-                                type="button"
-                                onClick={onClose}
-                                title="Đóng màn hình chờ (ESC / F7)"
-                                className={cn(
-                                    "w-7 h-7 rounded-full flex items-center justify-center transition-all cursor-pointer active:scale-90",
-                                    isLightSurface
-                                        ? "text-slate-500 hover:text-rose-500 hover:bg-rose-50"
-                                        : "text-white/60 hover:text-white hover:bg-white/15"
-                                )}
-                            >
-                                <X size={14} strokeWidth={2.5} />
-                            </button>
                         </div>
-                    </header>
+                    </aside>
 
-                    {/* CENTER CLOCK STAGE — Editorial Botanical Minimalism */}
+                    {/* CENTER CLOCK STAGE — Uninterrupted Full Canvas */}
                     <main
-                        className="flex-1 w-full flex flex-col items-center justify-center relative z-20 px-6 transition-transform duration-1000"
+                        className="w-full h-full flex flex-col items-center justify-center relative z-20 px-6 pr-16 sm:pr-20 transition-transform duration-1000"
                         style={{
                             transform: `translate3d(${burnInOffset.x}px, ${burnInOffset.y}px, 0)`
                         }}
                     >
                         <div className="text-center flex flex-col items-center max-w-4xl">
-                            {/* Subtle Store Identity Pill */}
-                            <div
-                                style={{
-                                    backgroundColor: hexToRgba(accentMain, isLightSurface ? 0.1 : 0.14),
-                                    borderColor: hexToRgba(accentMain, isLightSurface ? 0.22 : 0.28),
-                                    color: accentMain
-                                }}
-                                className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border text-[11px] font-black uppercase tracking-[0.18em] mb-6"
-                            >
-                                <Leaf size={13} />
-                                <span>{shopName || 'LyangPOS'}</span>
-                            </div>
+                            {clockMode === 'mechanical' ? (
+                                <div className="flex flex-col items-center">
+                                    <LuxuryMechanicalClock
+                                        accentMain={accentMain}
+                                        accentSec={accentSec}
+                                        isLightSurface={isLightSurface}
+                                        shopName={shopName}
+                                    />
 
-                            {/* Oversized Precision Digital Clock */}
-                            <div className="relative flex items-baseline justify-center tracking-tighter select-none tabular-nums">
-                                <span
-                                    style={{
-                                        backgroundImage: `linear-gradient(155deg, ${accentMain} 0%, ${isLightSurface ? '#1e293b' : '#ffffff'} 55%, ${accentSec} 100%)`,
-                                    }}
-                                    className="text-[5.5rem] sm:text-[10.5rem] md:text-[13rem] font-black leading-[0.95] bg-clip-text text-transparent font-mono"
-                                >
-                                    {hours}
-                                    <span className="opacity-70 mx-0.5">:</span>
-                                    {minutes}
-                                </span>
-                                <div className="flex flex-col ml-3 sm:ml-6 text-left">
-                                    <span className={cn(
-                                        "text-2xl sm:text-4xl md:text-5xl font-mono font-bold leading-none tabular-nums",
-                                        isLightSurface ? "text-slate-400" : "text-white/45"
-                                    )}>
-                                        :{seconds}
-                                    </span>
-                                    <span
-                                        style={{
-                                            backgroundColor: hexToRgba(accentSec, isLightSurface ? 0.18 : 0.16),
-                                            color: isLightSurface ? accentMain : accentSec,
-                                        }}
-                                        className="mt-2.5 px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-black uppercase tracking-widest text-center"
-                                    >
-                                        {isPm ? 'PM' : 'AM'}
-                                    </span>
-                                </div>
-                            </div>
-
-                            {/* Solar Date & Lunar Capsule Strip */}
-                            <div className="mt-6 sm:mt-8 flex flex-col items-center gap-3">
-                                <p className={cn(
-                                    "text-lg sm:text-2xl font-extrabold tracking-tight",
-                                    isLightSurface ? "text-slate-800" : "text-white/90"
-                                )}>
-                                    {formatFullDateVN(currentTime)}
-                                </p>
-
-                                <div className="flex flex-wrap items-center justify-center gap-2">
-                                    <span
-                                        style={{
-                                            backgroundImage: capsuleCardBg,
-                                            borderColor: hexToRgba(accentMain, isLightSurface ? 0.2 : 0.25),
-                                        }}
-                                        className={cn(
-                                            "px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold border inline-flex items-center gap-2",
-                                            isLightSurface
-                                                ? "bg-white/85 text-slate-700"
-                                                : "bg-[#0e1510]/85 text-white/85"
-                                        )}
-                                    >
-                                        <Moon size={14} style={{ color: accentSec }} className="shrink-0" />
-                                        <span>
-                                            Âm lịch: <b>{String(lunarData.day).padStart(2, '0')}/{String(lunarData.month).padStart(2, '0')}</b>
-                                            {lunarData.isLeap ? ' (Nhuận)' : ''} · Năm <b>{lunarData.yearGanZhi}</b>
-                                        </span>
-                                    </span>
-                                    {lunarData.dayGanZhi && (
-                                        <span className={cn(
-                                            "px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold border",
-                                            isLightSurface
-                                                ? "bg-white/75 border-slate-200/80 text-slate-600"
-                                                : "bg-white/[0.05] border-white/10 text-white/70"
+                                    {/* Solar/Lunar Strip below Mechanical Dial */}
+                                    <div className="mt-6 flex flex-col items-center gap-2.5">
+                                        <p className={cn(
+                                            "text-lg sm:text-xl font-extrabold tracking-tight",
+                                            isLightSurface ? "text-slate-800" : "text-white/90"
                                         )}>
-                                            Ngày {lunarData.dayGanZhi}
-                                        </span>
-                                    )}
+                                            {formatFullDateVN(currentTime)}
+                                        </p>
+
+                                        <div className="flex flex-wrap items-center justify-center gap-2">
+                                            <span
+                                                style={{
+                                                    backgroundImage: capsuleCardBg,
+                                                    borderColor: hexToRgba(accentMain, isLightSurface ? 0.2 : 0.25),
+                                                }}
+                                                className={cn(
+                                                    "px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold border inline-flex items-center gap-2",
+                                                    isLightSurface
+                                                        ? "bg-white/85 text-slate-700"
+                                                        : "bg-[#0e1510]/85 text-white/85"
+                                                )}
+                                            >
+                                                <Moon size={14} style={{ color: accentSec }} className="shrink-0" />
+                                                <span>
+                                                    Âm lịch: <b>{String(lunarData.day).padStart(2, '0')}/{String(lunarData.month).padStart(2, '0')}</b>
+                                                    {lunarData.isLeap ? ' (Nhuận)' : ''} · Năm <b>{lunarData.yearGanZhi}</b>
+                                                </span>
+                                            </span>
+                                            {lunarData.dayGanZhi && (
+                                                <span className={cn(
+                                                    "px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold border",
+                                                    isLightSurface
+                                                        ? "bg-white/75 border-slate-200/80 text-slate-600"
+                                                        : "bg-white/[0.05] border-white/10 text-white/70"
+                                                )}>
+                                                    Ngày {lunarData.dayGanZhi}
+                                                </span>
+                                            )}
+                                        </div>
+                                    </div>
                                 </div>
-                            </div>
+                            ) : (
+                                /* REDESIGNED ARCHITECTURAL FLIP-STYLE DIGITAL CLOCK */
+                                <div className="flex flex-col items-center">
+                                    {/* Store Identity Eyebrow */}
+                                    <div
+                                        style={{
+                                            backgroundColor: hexToRgba(accentMain, isLightSurface ? 0.09 : 0.12),
+                                            borderColor: hexToRgba(accentMain, isLightSurface ? 0.22 : 0.26),
+                                            color: accentMain
+                                        }}
+                                        className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border text-[11px] font-black uppercase tracking-[0.22em] mb-7"
+                                    >
+                                        <Leaf size={12} />
+                                        <span>{shopName || 'LyangPOS'}</span>
+                                    </div>
+
+                                    {/* Twin Sculpted Flip-Clock Tiles */}
+                                    <div className="flex items-center justify-center gap-3 sm:gap-5 select-none">
+                                        {/* HOURS TILE */}
+                                        <div
+                                            style={flipTileStyle}
+                                            className="relative w-[132px] h-[148px] sm:w-[215px] sm:h-[236px] md:w-[255px] md:h-[272px] rounded-[28px] sm:rounded-[38px] border flex items-center justify-center overflow-hidden"
+                                        >
+                                            {/* AM / PM Corner Stamp */}
+                                            <span
+                                                style={{ color: accentSec }}
+                                                className="absolute top-3.5 left-4 sm:top-5 sm:left-6 text-[10px] sm:text-xs font-black uppercase tracking-[0.2em] opacity-85"
+                                            >
+                                                {isPm ? 'PM' : 'AM'}
+                                            </span>
+
+                                            <span
+                                                style={{
+                                                    color: isLightSurface ? '#1c241d' : '#f8fafc',
+                                                }}
+                                                className="text-[5.2rem] sm:text-[9rem] md:text-[10.8rem] font-black font-mono leading-none tracking-tighter tabular-nums"
+                                            >
+                                                {hours}
+                                            </span>
+
+                                            {/* Classic Mechanical Flip-Clock Center Split Hairline */}
+                                            <div
+                                                aria-hidden="true"
+                                                className={cn(
+                                                    "absolute inset-x-0 top-1/2 -translate-y-1/2 h-[2px] pointer-events-none",
+                                                    isLightSurface ? "bg-black/[0.08]" : "bg-black/65"
+                                                )}
+                                            />
+                                        </div>
+
+                                        {/* Sculpted Vertical Colon */}
+                                        <div className="flex flex-col items-center justify-center gap-4 sm:gap-6 px-0.5">
+                                            <span
+                                                style={{ backgroundColor: accentMain }}
+                                                className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 rounded-full"
+                                            />
+                                            <span
+                                                style={{ backgroundColor: accentSec }}
+                                                className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 rounded-full opacity-85"
+                                            />
+                                        </div>
+
+                                        {/* MINUTES TILE */}
+                                        <div
+                                            style={flipTileStyle}
+                                            className="relative w-[132px] h-[148px] sm:w-[215px] sm:h-[236px] md:w-[255px] md:h-[272px] rounded-[28px] sm:rounded-[38px] border flex items-center justify-center overflow-hidden"
+                                        >
+                                            {/* Crisp Seconds Corner Stamp */}
+                                            <span
+                                                style={{ color: accentMain }}
+                                                className="absolute bottom-3.5 right-4 sm:bottom-5 sm:right-6 text-xs sm:text-base font-mono font-black tracking-wider tabular-nums opacity-85"
+                                            >
+                                                :{seconds}
+                                            </span>
+
+                                            <span
+                                                style={{
+                                                    color: accentMain,
+                                                }}
+                                                className="text-[5.2rem] sm:text-[9rem] md:text-[10.8rem] font-black font-mono leading-none tracking-tighter tabular-nums"
+                                            >
+                                                {minutes}
+                                            </span>
+
+                                            {/* Classic Mechanical Flip-Clock Center Split Hairline */}
+                                            <div
+                                                aria-hidden="true"
+                                                className={cn(
+                                                    "absolute inset-x-0 top-1/2 -translate-y-1/2 h-[2px] pointer-events-none",
+                                                    isLightSurface ? "bg-black/[0.08]" : "bg-black/65"
+                                                )}
+                                            />
+                                        </div>
+                                    </div>
+
+                                    {/* Solar Date & Lunar Capsule Strip */}
+                                    <div className="mt-7 sm:mt-9 flex flex-col items-center gap-3">
+                                        <p className={cn(
+                                            "text-lg sm:text-2xl font-extrabold tracking-tight",
+                                            isLightSurface ? "text-slate-800" : "text-white/90"
+                                        )}>
+                                            {formatFullDateVN(currentTime)}
+                                        </p>
+
+                                        <div className="flex flex-wrap items-center justify-center gap-2">
+                                            <span
+                                                style={{
+                                                    backgroundImage: capsuleCardBg,
+                                                    borderColor: hexToRgba(accentMain, isLightSurface ? 0.2 : 0.25),
+                                                }}
+                                                className={cn(
+                                                    "px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold border inline-flex items-center gap-2",
+                                                    isLightSurface
+                                                        ? "bg-white/85 text-slate-700"
+                                                        : "bg-[#0e1510]/85 text-white/85"
+                                                )}
+                                            >
+                                                <Moon size={14} style={{ color: accentSec }} className="shrink-0" />
+                                                <span>
+                                                    Âm lịch: <b>{String(lunarData.day).padStart(2, '0')}/{String(lunarData.month).padStart(2, '0')}</b>
+                                                    {lunarData.isLeap ? ' (Nhuận)' : ''} · Năm <b>{lunarData.yearGanZhi}</b>
+                                                </span>
+                                            </span>
+                                            {lunarData.dayGanZhi && (
+                                                <span className={cn(
+                                                    "px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold border",
+                                                    isLightSurface
+                                                        ? "bg-white/75 border-slate-200/80 text-slate-600"
+                                                        : "bg-white/[0.05] border-white/10 text-white/70"
+                                                )}>
+                                                    Ngày {lunarData.dayGanZhi}
+                                                </span>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     </main>
-
-                    {/* Bottom balance spacer */}
-                    <div className="h-6 sm:h-8 shrink-0 pointer-events-none" />
                 </m.div>
             )}
         </AnimatePresence>

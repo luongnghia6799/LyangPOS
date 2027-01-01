@@ -443,25 +443,53 @@ const DEFAULT_ING_DOSAGES = {
 /**
  * Thân tooltip chỉ hiển thị danh sách tên các hoạt chất theo đúng theme UI
  */
-export function ActiveIngredientTooltipBody({ activeIngredient }) {
+export function ActiveIngredientTooltipBody({ activeIngredient, onAskAi }) {
     const ingredients = useMemo(() => {
         if (!activeIngredient) return [];
         const parts = parseActiveIngredients(activeIngredient);
         return parts.map(getIngredientDetails).filter(Boolean);
     }, [activeIngredient]);
 
-    if (!ingredients.length) {
+    if (!ingredients.length && !onAskAi) {
         return null;
     }
 
+    if (!ingredients.length && onAskAi) {
+        return (
+            <div className="luxury-ingredient-tooltip-body flex items-center gap-2 p-0.5 text-xs font-sans antialiased">
+                <button
+                    type="button"
+                    onClick={onAskAi}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:brightness-110 text-white font-black text-[11px] uppercase tracking-wider shadow-sm active:scale-95 transition-all cursor-pointer whitespace-nowrap"
+                >
+                    <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                    <span>Hỏi AI về sản phẩm</span>
+                </button>
+            </div>
+        );
+    }
+
     return (
-        <div className="luxury-ingredient-tooltip-body flex flex-col gap-2 p-1 min-w-[200px] text-xs font-sans antialiased select-text">
-            {/* Header: Icon Sparkles + HOẠT CHẤT / THÀNH PHẦN */}
-            <div className="flex items-center gap-1.5 pb-1 border-b border-[#2d5016]/15 dark:border-emerald-500/20">
-                <Sparkles className="w-3.5 h-3.5 text-[#2d5016] dark:text-emerald-400 shrink-0" />
-                <span className="font-extrabold text-[11px] tracking-wider text-[#2d5016] dark:text-emerald-400 uppercase">
-                    HOẠT CHẤT / THÀNH PHẦN
-                </span>
+        <div className="luxury-ingredient-tooltip-body flex flex-col gap-2 p-1 min-w-[210px] text-xs font-sans antialiased select-text">
+            {/* Header: Icon Sparkles + HOẠT CHẤT / THÀNH PHẦN + Optional AI Button */}
+            <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[#2d5016]/15 dark:border-emerald-500/20">
+                <div className="flex items-center gap-1.5 min-w-0">
+                    <Sparkles className="w-3.5 h-3.5 text-[#2d5016] dark:text-emerald-400 shrink-0" />
+                    <span className="font-extrabold text-[10.5px] tracking-wider text-[#2d5016] dark:text-emerald-400 uppercase truncate">
+                        HOẠT CHẤT / THÀNH PHẦN
+                    </span>
+                </div>
+                {onAskAi && (
+                    <button
+                        type="button"
+                        onClick={onAskAi}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 hover:brightness-110 text-white font-black text-[10px] uppercase tracking-wider shadow-xs active:scale-95 transition-all cursor-pointer shrink-0"
+                        title="Tra cứu công dụng, liều dùng & phối hợp thuốc"
+                    >
+                        <Sparkles className="w-3 h-3 shrink-0" />
+                        <span>Hỏi AI</span>
+                    </button>
+                )}
             </div>
 
             {/* Danh sách Pill tên hoạt chất */}
@@ -482,11 +510,13 @@ export function ActiveIngredientTooltipBody({ activeIngredient }) {
 /**
  * Wrapper hiển thị children và bung Tooltip qua React Portal
  */
-export default function ActiveIngredientTooltip({ activeIngredient, children, className = '' }) {
+export default function ActiveIngredientTooltip({ activeIngredient, onAskAi, children, className = '' }) {
     const [isOpen, setIsOpen] = useState(false);
     const [coords, setCoords] = useState({ top: 0, left: 0, placement: 'bottom' });
     const targetRef = useRef(null);
     const closeTimeoutRef = useRef(null);
+
+    const hasContent = Boolean(activeIngredient || onAskAi);
 
     useEffect(() => {
         const handlePrint = () => {
@@ -518,7 +548,7 @@ export default function ActiveIngredientTooltip({ activeIngredient, children, cl
     };
 
     const handleMouseEnter = () => {
-        if (!targetRef.current || !activeIngredient) return;
+        if (!targetRef.current || !hasContent) return;
         clearTimeout(closeTimeoutRef.current);
         updatePosition();
         setIsOpen(true);
@@ -527,7 +557,7 @@ export default function ActiveIngredientTooltip({ activeIngredient, children, cl
     const handleMouseLeave = () => {
         closeTimeoutRef.current = setTimeout(() => {
             setIsOpen(false);
-        }, 120);
+        }, 140);
     };
 
     const handleTooltipMouseEnter = () => {
@@ -538,15 +568,22 @@ export default function ActiveIngredientTooltip({ activeIngredient, children, cl
         handleMouseLeave();
     };
 
+    const handleAskAiClick = onAskAi
+        ? (e) => {
+            setIsOpen(false);
+            onAskAi(e);
+        }
+        : undefined;
+
     if (!children) {
         return (
             <div className={className}>
-                <ActiveIngredientTooltipBody activeIngredient={activeIngredient} />
+                <ActiveIngredientTooltipBody activeIngredient={activeIngredient} onAskAi={handleAskAiClick} />
             </div>
         );
     }
 
-    if (!activeIngredient) {
+    if (!hasContent) {
         return <>{children}</>;
     }
 
@@ -612,7 +649,7 @@ export default function ActiveIngredientTooltip({ activeIngredient, children, cl
                             }}
                             className="no-print print:hidden print-hidden bg-[#faf8f3]/95 dark:bg-[#151c14]/95 border border-[#2d5016]/20 dark:border-emerald-500/25 rounded-2xl p-2.5 shadow-[0_12px_30px_-5px_rgba(45,80,22,0.2)] dark:shadow-[0_12px_30px_-5px_rgba(0,0,0,0.8)] pointer-events-auto"
                         >
-                            <ActiveIngredientTooltipBody activeIngredient={activeIngredient} />
+                            <ActiveIngredientTooltipBody activeIngredient={activeIngredient} onAskAi={handleAskAiClick} />
                             {coords.placement === 'top' ? (
                                 <div className="absolute -bottom-1.5 left-5 w-3 h-3 rotate-45 bg-[#faf8f3] dark:bg-[#151c14] border-r border-b border-[#2d5016]/20 dark:border-emerald-500/25 pointer-events-none" />
                             ) : (

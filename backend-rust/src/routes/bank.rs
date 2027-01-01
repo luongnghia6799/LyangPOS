@@ -251,18 +251,43 @@ pub async fn delete_bank_account(
     State(pool): State<SqlitePool>,
     Path(id): Path<i64>,
 ) -> Result<impl IntoResponse, AppError> {
+    let mut tx = pool.begin().await?;
+
+    let affected_partners: Vec<i64> = sqlx::query_scalar(
+        "SELECT DISTINCT partner_id FROM bank_transaction WHERE account_id = ? AND partner_id IS NOT NULL"
+    )
+    .bind(id)
+    .fetch_all(&mut *tx)
+    .await?;
+
+    let affected_orders: Vec<i64> = sqlx::query_scalar(
+        "SELECT DISTINCT order_id FROM bank_transaction WHERE account_id = ? AND order_id IS NOT NULL"
+    )
+    .bind(id)
+    .fetch_all(&mut *tx)
+    .await?;
+
     sqlx::query("DELETE FROM bank_transaction WHERE account_id = ?")
         .bind(id)
-        .execute(&pool)
+        .execute(&mut *tx)
         .await?;
 
     let res = sqlx::query("DELETE FROM bank_account WHERE id = ?")
         .bind(id)
-        .execute(&pool)
+        .execute(&mut *tx)
         .await?;
 
     if res.rows_affected() == 0 {
         return Err(AppError::NotFound("Tài khoản ngân hàng không tồn tại".into()));
+    }
+
+    tx.commit().await?;
+
+    for oid in affected_orders {
+        let _ = crate::routes::order::sync_order_amount_paid(&pool, oid).await;
+    }
+    for pid in affected_partners {
+        let _ = recalculate_partner_debt_internal(&pool, pid).await;
     }
 
     Ok(Json(json!({
@@ -433,6 +458,9 @@ pub async fn create_bank_transaction(
     if payload.amount <= 0.0 {
         return Err(AppError::BadRequest("Số tiền giao dịch phải lớn hơn 0".into()));
     }
+    if payload.r#type != "Deposit" && payload.r#type != "Withdrawal" {
+        return Err(AppError::BadRequest("Loại giao dịch ngân hàng không hợp lệ (chỉ chấp nhận Deposit hoặc Withdrawal)".into()));
+    }
 
     let date_str = payload.date.as_deref().unwrap_or("");
     let formatted_date = if !date_str.is_empty() {
@@ -481,6 +509,10 @@ pub async fn create_bank_transaction(
 
     tx.commit().await?;
 
+    if let Some(oid) = payload.order_id {
+        crate::routes::order::sync_order_amount_paid(&pool, oid).await?;
+    }
+
     if let Some(pid) = payload.partner_id {
         recalculate_partner_debt_internal(&pool, pid).await?;
     }
@@ -499,17 +531,17 @@ pub async fn delete_bank_transaction(
     State(pool): State<SqlitePool>,
     Path(id): Path<i64>,
 ) -> Result<impl IntoResponse, AppError> {
+    let mut tx = pool.begin().await?;
+
     let existing = sqlx::query_as::<_, BankTransaction>(
         "SELECT id, account_id, CAST(amount AS REAL) as amount, date, type, note, partner_id, order_id \
          FROM bank_transaction WHERE id = ?"
     )
     .bind(id)
-    .fetch_optional(&pool)
+    .fetch_optional(&mut *tx)
     .await?;
 
     let existing = existing.ok_or_else(|| AppError::NotFound("Giao dịch không tồn tại".into()))?;
-
-    let mut tx = pool.begin().await?;
 
     // Revert bank account balance
     let t_type = existing.r#type.as_deref().unwrap_or("Deposit");
@@ -533,6 +565,10 @@ pub async fn delete_bank_transaction(
         .await?;
 
     tx.commit().await?;
+
+    if let Some(oid) = existing.order_id {
+        crate::routes::order::sync_order_amount_paid(&pool, oid).await?;
+    }
 
     if let Some(pid) = existing.partner_id {
         recalculate_partner_debt_internal(&pool, pid).await?;

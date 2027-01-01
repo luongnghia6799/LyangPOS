@@ -82,8 +82,7 @@ import Toast from '../../components/widgets/Toast';
 import LoadingOverlay from '../../components/layout/LoadingOverlay';
 import Portal from '../../components/widgets/Portal';
 import AnimatedNumber from '../../components/widgets/AnimatedNumber';
-import { getMangaTheme, setMangaTheme, sakugaVfx, MANGA_THEME_HIDDEN } from '../../lib/sakugaVfx';
-import { getGlassTheme, setGlassTheme, useGlassTheme, getFlatTheme, setFlatTheme, useFlatTheme, syncGlassCssVars, runThemeTransition } from '../../utils/cardGlassStyle';
+import { getGlassTheme, setGlassTheme, useGlassTheme, syncGlassCssVars, runThemeTransition } from '../../utils/cardGlassStyle';
 import { applyCartThemeToDom } from '../../components/modals/CartColorCustomizerModal';
 
 
@@ -132,206 +131,50 @@ const itemVariants = {
 };
 
 
-const MANGA_BORDER_PRESETS = ['#111111', '#1e293b', '#dc2626', '#059669', '#2563eb', '#9333ea', '#facc15', '#f8fafc'];
-
-const applyMangaBorderVars = (color, borderWidth, shadowSize) => {
-    if (typeof document === 'undefined') return;
-    const root = document.documentElement;
-    if (color) {
-        root.style.setProperty('--manga-ink', color);
-    } else {
-        root.style.removeProperty('--manga-ink');
-    }
-    if (Number.isFinite(borderWidth) && borderWidth !== 1.8) {
-        root.style.setProperty('--manga-border-width', `${borderWidth}px`);
-    } else {
-        root.style.removeProperty('--manga-border-width');
-    }
-    if (Number.isFinite(shadowSize) && shadowSize !== 3) {
-        root.style.setProperty('--manga-shadow-size', `${shadowSize}px`);
-    } else {
-        root.style.removeProperty('--manga-shadow-size');
-    }
-};
-
-const MangaThemeToggleButton = memo(() => {
-    const [activeTheme, setActiveTheme] = useState(() => {
-        if (getFlatTheme()) return 'flat';
-        if (getMangaTheme()) return 'manga';
-        if (getGlassTheme()) return 'glass';
-        return 'blur';
-    });
-    const isManga = activeTheme === 'manga';
+const ThemeToggleButton = memo(() => {
+    const [activeTheme, setActiveTheme] = useState(() => (getGlassTheme() ? 'glass' : 'blur'));
     const isGlass = activeTheme === 'glass';
-    const isFlat = activeTheme === 'flat';
-    const [showMenu, setShowMenu] = useState(false);
-    const [menuPos, setMenuPos] = useState({ top: 0, right: 16 });
-    const [borderColor, setBorderColor] = useState(() => localStorage.getItem('manga_border_color') || '');
-    const [borderWidth, setBorderWidth] = useState(() => {
-        const saved = parseFloat(localStorage.getItem('manga_border_width'));
-        return Number.isFinite(saved) ? saved : 1.8;
-    });
-    const [shadowSize, setShadowSize] = useState(() => {
-        const saved = parseFloat(localStorage.getItem('manga_shadow_size'));
-        return Number.isFinite(saved) ? saved : 3;
-    });
-    const wrapRef = useRef(null);
-
-    useEffect(() => {
-        applyMangaBorderVars(borderColor, borderWidth, shadowSize);
-    }, [borderColor, borderWidth, shadowSize]);
 
     useEffect(() => {
         const sync = () => {
-            if (getFlatTheme()) setActiveTheme('flat');
-            else if (getMangaTheme()) setActiveTheme('manga');
-            else if (getGlassTheme()) setActiveTheme('glass');
-            else setActiveTheme('blur');
+            setActiveTheme(getGlassTheme() ? 'glass' : 'blur');
         };
-        window.addEventListener('manga_theme_changed', sync);
         window.addEventListener('glass_theme_changed', sync);
-        window.addEventListener('flat_theme_changed', sync);
         return () => {
-            window.removeEventListener('manga_theme_changed', sync);
             window.removeEventListener('glass_theme_changed', sync);
-            window.removeEventListener('flat_theme_changed', sync);
         };
     }, []);
 
-    const menuRef = useRef(null);
-
-    useEffect(() => {
-        if (!showMenu) return;
-        const handleOutside = (e) => {
-            if (
-                wrapRef.current && !wrapRef.current.contains(e.target) &&
-                (!menuRef.current || !menuRef.current.contains(e.target))
-            ) {
-                setShowMenu(false);
-            }
-        };
-        document.addEventListener('mousedown', handleOutside);
-        return () => document.removeEventListener('mousedown', handleOutside);
-    }, [showMenu]);
-
-    const updateColor = (c) => {
-        setBorderColor(c);
-        if (c) localStorage.setItem('manga_border_color', c);
-        else localStorage.removeItem('manga_border_color');
-    };
-
-    const updateBorderWidth = (w) => {
-        setBorderWidth(w);
-        localStorage.setItem('manga_border_width', String(w));
-    };
-
-    const updateShadowSize = (w) => {
-        setShadowSize(w);
-        localStorage.setItem('manga_shadow_size', String(w));
-    };
-
     const selectTheme = (mode, e) => {
         e?.stopPropagation();
-        const triggerRect = mode === 'manga' && e?.currentTarget
-            ? e.currentTarget.getBoundingClientRect()
-            : null;
-
         runThemeTransition(() => {
-            if (mode === 'flat') {
-                setMangaTheme(false);
-                setGlassTheme(false);
-                setFlatTheme(true);
-                setActiveTheme('flat');
-                applyCartThemeToDom();
-            } else if (mode === 'manga') {
-                setFlatTheme(false);
-                setGlassTheme(false);
-                setMangaTheme(true);
-                setActiveTheme('manga');
-                applyCartThemeToDom();
-            } else if (mode === 'glass') {
-                setFlatTheme(false);
-                setMangaTheme(false);
+            if (mode === 'glass') {
                 setGlassTheme(true);
                 setActiveTheme('glass');
                 applyCartThemeToDom();
             } else {
-                setFlatTheme(false);
-                setMangaTheme(false);
                 setGlassTheme(false);
                 setActiveTheme('blur');
                 applyCartThemeToDom();
             }
         });
-
-        if (triggerRect) {
-            requestAnimationFrame(() => {
-                sakugaVfx.impactBurst(triggerRect.left + triggerRect.width * 0.5, triggerRect.top + triggerRect.height * 0.5, 'MANGA!', {
-                    accent: '#facc15',
-                    sfxFill: '#facc15',
-                    fontSize: 22
-                });
-            });
-        }
     };
 
     return (
-        <div
-            ref={wrapRef}
-            style={isFlat ? { borderRadius: '4px' } : undefined}
-            className={cn(
-                'relative inline-flex items-center shrink-0 select-none',
-                isFlat
-                    ? 'h-8 p-[2px] gap-0.5 bg-[var(--swiss-surface-alt)] border border-[var(--swiss-rule-strong)]'
-                    : 'gap-0.5 p-0.5 rounded-full bg-primary/[0.06] dark:bg-white/[0.06] border border-primary/15 dark:border-white/10'
-            )}
-        >
+        <div className="relative inline-flex items-center shrink-0 select-none gap-0.5 p-0.5 rounded-full bg-primary/[0.06] dark:bg-white/[0.06] border border-primary/15 dark:border-white/10">
             <button
                 type="button"
                 onClick={(e) => selectTheme('blur', e)}
                 title="Theme Transparent (Giao diện gốc)"
-                style={isFlat ? { borderRadius: '2px' } : undefined}
                 className={cn(
-                    'flex items-center justify-center cursor-pointer transition-all duration-150',
-                    isFlat ? 'w-[26px] h-full' : 'w-7 h-7 rounded-full',
+                    'w-7 h-7 rounded-full flex items-center justify-center cursor-pointer transition-all duration-150',
                     activeTheme === 'blur'
                         ? 'bg-white dark:bg-slate-800 text-primary dark:text-emerald-300 shadow-xs'
-                        : isFlat
-                            ? 'text-[var(--swiss-muted)] hover:text-[var(--swiss-ink)]'
-                            : 'text-slate-500 dark:text-slate-400 hover:text-primary dark:hover:text-white'
+                        : 'text-slate-500 dark:text-slate-400 hover:text-primary dark:hover:text-white'
                 )}
             >
                 <Leaf size={13} strokeWidth={2.5} />
             </button>
-            {!MANGA_THEME_HIDDEN && (
-                <button
-                    type="button"
-                    onClick={(e) => selectTheme('manga', e)}
-                    onContextMenu={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        if (wrapRef.current) {
-                            const rect = wrapRef.current.getBoundingClientRect();
-                            setMenuPos({
-                                top: Math.round(rect.bottom + 8),
-                                right: Math.max(12, Math.round(window.innerWidth - rect.right))
-                            });
-                        }
-                        setShowMenu((v) => !v);
-                    }}
-                    title="Theme Manga / Anime (Chuột phải để chỉnh viền)"
-                    style={isFlat ? { borderRadius: '2px' } : undefined}
-                    className={cn(
-                        'manga-toggle-btn flex items-center justify-center cursor-pointer transition-all duration-150',
-                        isFlat ? 'w-[26px] h-full' : 'w-7 h-7 rounded-full',
-                        isManga
-                            ? 'bg-amber-400 text-zinc-950 shadow-xs'
-                            : 'text-slate-500 dark:text-slate-400 hover:text-amber-600 dark:hover:text-amber-300'
-                    )}
-                >
-                    <Zap size={13} strokeWidth={2.6} />
-                </button>
-            )}
             <button
                 type="button"
                 onClick={(e) => selectTheme('glass', e)}
@@ -346,82 +189,6 @@ const MangaThemeToggleButton = memo(() => {
             >
                 <Droplets size={13} strokeWidth={2.5} />
             </button>
-
-            {showMenu && typeof document !== 'undefined' && createPortal(
-                <div
-                    ref={menuRef}
-                    onClick={(e) => e.stopPropagation()}
-                    style={{ top: menuPos.top, right: menuPos.right }}
-                    className="fixed z-[999999] w-56 p-3 rounded-2xl bg-white dark:bg-zinc-900 border-2 border-zinc-900 dark:border-zinc-100 shadow-[4px_4px_0px_#111111] dark:shadow-[4px_4px_0px_#facc15] space-y-2.5 text-left"
-                >
-                    <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-black uppercase tracking-wider text-zinc-800 dark:text-zinc-100">Viền Anime / Manga</span>
-                        <button
-                            type="button"
-                            onClick={() => { updateColor(''); updateBorderWidth(1.8); updateShadowSize(3); }}
-                            className="text-[10px] font-bold text-rose-600 hover:underline cursor-pointer"
-                        >
-                            Mặc định
-                        </button>
-                    </div>
-                    <div className="space-y-1">
-                        <span className="text-[10px] font-bold text-zinc-500 dark:text-zinc-400">Màu viền</span>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                            {MANGA_BORDER_PRESETS.map((c) => (
-                                <button
-                                    key={c}
-                                    type="button"
-                                    onClick={() => updateColor(c)}
-                                    className={cn(
-                                        'w-5 h-5 rounded-full border transition-transform cursor-pointer',
-                                        borderColor === c ? 'ring-2 ring-amber-400 scale-110 border-zinc-900' : 'border-zinc-400'
-                                    )}
-                                    style={{ backgroundColor: c }}
-                                    title={c}
-                                />
-                            ))}
-                            <input
-                                type="color"
-                                value={borderColor || '#111111'}
-                                onChange={(e) => updateColor(e.target.value)}
-                                className="w-6 h-6 p-0 border-0 rounded cursor-pointer bg-transparent"
-                                title="Chọn màu tùy chỉnh"
-                            />
-                        </div>
-                    </div>
-                    <div className="space-y-1">
-                        <div className="flex items-center justify-between text-[10px] font-bold text-zinc-500 dark:text-zinc-400">
-                            <span>Độ dày viền</span>
-                            <span className="font-black text-zinc-900 dark:text-amber-400">{borderWidth.toFixed(1)}px</span>
-                        </div>
-                        <input
-                            type="range"
-                            min="0"
-                            max="4"
-                            step="0.2"
-                            value={borderWidth}
-                            onChange={(e) => updateBorderWidth(parseFloat(e.target.value))}
-                            className="w-full accent-amber-400 cursor-pointer"
-                        />
-                    </div>
-                    <div className="space-y-1">
-                        <div className="flex items-center justify-between text-[10px] font-bold text-zinc-500 dark:text-zinc-400">
-                            <span>Độ dày mảng bóng viền</span>
-                            <span className="font-black text-zinc-900 dark:text-amber-400">{shadowSize.toFixed(1)}px</span>
-                        </div>
-                        <input
-                            type="range"
-                            min="0"
-                            max="6"
-                            step="0.5"
-                            value={shadowSize}
-                            onChange={(e) => updateShadowSize(parseFloat(e.target.value))}
-                            className="w-full accent-amber-400 cursor-pointer"
-                        />
-                    </div>
-                </div>,
-                document.body
-            )}
         </div>
     );
 });
@@ -595,7 +362,6 @@ export default function Dashboard() {
     });
 
     const isGlassTheme = useGlassTheme();
-    const isFlatTheme = useFlatTheme();
     const chartTheme = useChartTheme();
     const notifyCardGlassChanged = () => {
         syncGlassCssVars();
@@ -667,15 +433,6 @@ export default function Dashboard() {
 
     const getCardGlassStyle = () => {
         const isDark = typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
-        if (isFlatTheme) {
-            return {
-                backgroundColor: isDark ? '#0f1712' : '#ffffff',
-                backgroundImage: 'none',
-                backdropFilter: 'none',
-                WebkitBackdropFilter: 'none',
-                borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(139, 111, 71, 0.18)',
-            };
-        }
         const opacity = (cardGlassOpacity ?? 40) / 100;
         const blur = cardGlassBlur ?? 16;
 
@@ -1355,7 +1112,6 @@ export default function Dashboard() {
     return (
         <MotionConfig
             reducedMotion={gpuDisabled ? "always" : "no-preference"}
-            transition={isFlatTheme ? { type: "tween", ease: [0.22, 1, 0.36, 1], duration: 0.14 } : undefined}
         >
             <m.div
                 id="dashboard-root-container"
@@ -1364,9 +1120,7 @@ export default function Dashboard() {
                 animate="visible"
                 variants={containerVariants}
                 className={cn(
-                    isFlatTheme
-                        ? "manga-dashboard-surface h-screen w-full relative overflow-hidden flex flex-col bg-transparent"
-                        : "manga-dashboard-surface px-2 sm:px-3 lg:px-4 py-2.5 sm:py-3 space-y-4 min-h-screen w-full relative overflow-y-auto no-scrollbar bg-transparent transition-colors duration-200",
+                    "px-2 sm:px-3 lg:px-4 py-2.5 sm:py-3 space-y-4 min-h-screen w-full relative overflow-y-auto no-scrollbar bg-transparent transition-colors duration-200",
                     gpuDisabled ? "gpu-disabled-mode" : ""
                 )}
             >
@@ -1646,7 +1400,7 @@ export default function Dashboard() {
                         {/* Top Row: Integrated Clock & Weather Strip */}
                         <div
                             className={cn(
-                                "manga-split-strip relative overflow-hidden rounded-[2rem] border border-[var(--border-color)] shadow-[var(--shadow-card)] grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-color)] transition-all duration-300",
+                                "pos-split-strip relative overflow-hidden rounded-[2rem] border border-[var(--border-color)] shadow-[var(--shadow-card)] grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-color)] transition-all duration-300",
                                 cardGlassEnabled ? "" : "bg-[var(--card-bg)] shadow-md"
                             )}
                             style={getCardGlassStyle()}
@@ -1789,7 +1543,7 @@ export default function Dashboard() {
 
                             {/* Right: Theme Toggle + IP Badge */}
                             <div className="flex flex-wrap items-center gap-2 ml-auto shrink-0">
-                                <MangaThemeToggleButton />
+                                <ThemeToggleButton />
                                 {remoteInfo && (
                                     <div className="group relative flex items-center gap-2 px-3 py-1.5 bg-primary/10 rounded-full text-[10px] font-black text-primary border border-primary/25 shadow-2xs shrink-0 whitespace-nowrap hover:border-primary transition-all">
                                         <span className="relative flex h-2 w-2 shrink-0">
@@ -1809,14 +1563,14 @@ export default function Dashboard() {
                     <m.div variants={itemVariants} className="md:col-span-12 xl:col-span-12">
                         <div
                             className={cn(
-                                "manga-split-outer relative overflow-hidden rounded-[2rem] border border-[var(--border-color)] shadow-[var(--shadow-card)]",
+                                "pos-split-outer relative overflow-hidden rounded-[2rem] border border-[var(--border-color)] shadow-[var(--shadow-card)]",
                                 cardGlassEnabled ? "" : "bg-[var(--card-bg)] shadow-lg"
                             )}
                             style={{ ...getCardGlassStyle(), contain: 'layout paint' }}
                         >
                             {/* 4 Primary Key Indicators Row */}
                             <div className={cn(
-                                "manga-split-strip grid divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-color)]",
+                                "pos-split-strip grid divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-color)]",
                                 isAdmin ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4" : "grid-cols-1 sm:grid-cols-3 lg:grid-cols-3"
                             )}>
 
@@ -1999,7 +1753,7 @@ export default function Dashboard() {
 
                             {/* Secondary Alerts Strip */}
                             <div className={cn(
-                                "manga-split-strip divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-color)] border-t border-[var(--border-color)] bg-primary/[0.025] dark:bg-white/[0.02]",
+                                "pos-split-strip divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-color)] border-t border-[var(--border-color)] bg-primary/[0.025] dark:bg-white/[0.02]",
                                 isAdmin ? "grid grid-cols-2 lg:grid-cols-4" : "grid grid-cols-1 sm:grid-cols-3"
                             )}>
                                 <button
@@ -2081,7 +1835,7 @@ export default function Dashboard() {
                     <m.div layout="position" variants={itemVariants} className="md:col-span-12 xl:col-span-12">
                         <div
                             className={cn(
-                                "manga-split-strip grid grid-cols-1 xl:grid-cols-12 overflow-hidden rounded-[2rem] border border-[var(--border-color)] shadow-[var(--shadow-card)] divide-y xl:divide-y-0 xl:divide-x divide-[var(--border-color)]",
+                                "pos-split-strip grid grid-cols-1 xl:grid-cols-12 overflow-hidden rounded-[2rem] border border-[var(--border-color)] shadow-[var(--shadow-card)] divide-y xl:divide-y-0 xl:divide-x divide-[var(--border-color)]",
                                 cardGlassEnabled ? "" : "bg-[var(--card-bg)] shadow-lg"
                             )}
                             style={{ ...getCardGlassStyle(), contain: 'layout paint' }}

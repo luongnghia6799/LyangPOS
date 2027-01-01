@@ -188,7 +188,7 @@ export default function ShippingPanel({ isOpen, onClose, onViewOrder }) {
                         <m.div
                             {...drawerMotion}
                             className={cn(
-                                "manga-drawer relative w-full max-w-[620px] h-full rounded-[26px] flex flex-col border shadow-[0_24px_64px_-16px_rgba(0,0,0,0.32)] overflow-hidden text-slate-800 dark:text-slate-100 select-none transform-gpu",
+                                "relative w-full max-w-[620px] h-full rounded-[26px] flex flex-col border shadow-[0_24px_64px_-16px_rgba(0,0,0,0.32)] overflow-hidden text-slate-800 dark:text-slate-100 select-none transform-gpu",
                                 !isGlassTheme && "bg-[#fbfbf9] dark:bg-[#151914] border-black/10 dark:border-white/10"
                             )}
                             style={drawerGlassStyle}

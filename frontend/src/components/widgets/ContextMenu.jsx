@@ -352,7 +352,7 @@ const ContextMenu = () => {
                             exit="exit"
                             style={menuSurfaceStyle}
                             className={cn(
-                                "manga-dropdown relative w-[264px] text-slate-800 dark:text-slate-100 rounded-2xl border shadow-[0_20px_50px_-12px_rgba(0,0,0,0.28)] dark:shadow-[0_25px_60px_rgba(0,0,0,0.7)] p-2 overflow-hidden select-none frosted-glass dropdown-frosted-glass",
+                                "relative w-[264px] text-slate-800 dark:text-slate-100 rounded-2xl border shadow-[0_20px_50px_-12px_rgba(0,0,0,0.28)] dark:shadow-[0_25px_60px_rgba(0,0,0,0.7)] p-2 overflow-hidden select-none frosted-glass dropdown-frosted-glass",
                                 !isGlassTheme && "border-black/[0.08] dark:border-white/[0.1]"
                             )}
                         >

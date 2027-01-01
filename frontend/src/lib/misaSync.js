@@ -162,6 +162,7 @@ export async function fetchMisaInventory(configOverride = null) {
             const invRes = await axios.post(invUrl, {
                 app_id: config.app_id.trim(),
                 branch_id: config.branch_id?.trim() || null,
+                to_date: config.to_date?.trim() || null,
                 skip,
                 take,
                 last_sync_time: null
@@ -246,14 +247,34 @@ export async function executeMisaAccountingSync(productsList, configOverride = n
 
     const matchedResults = matchMisaItemsWithProducts(items, targetProducts);
 
-    // Filter matched and construct update payload - NEVER update unit!
-    const updateList = matchedResults
-        .filter(item => item.matchedProduct)
-        .map(item => ({
-            id: item.matchedProduct.id,
-            accounting_price: item.excelPrice || 0,
-            accounting_stock: item.excelStock || 0
-        }));
+    // Filter matched, aggregate duplicates by product ID, and reset zeroed items when syncing all warehouses
+    const updateMap = new Map();
+    for (const item of matchedResults) {
+        if (!item.matchedProduct) continue;
+        const pid = item.matchedProduct.id;
+        const prev = updateMap.get(pid);
+        if (prev) {
+            prev.accounting_stock += (item.excelStock || 0);
+            if (!prev.accounting_price && item.excelPrice) prev.accounting_price = item.excelPrice;
+        } else {
+            updateMap.set(pid, {
+                id: pid,
+                accounting_price: item.excelPrice || 0,
+                accounting_stock: item.excelStock || 0
+            });
+        }
+    }
+    if (!config.stock_code?.trim()) {
+        for (const p of targetProducts) {
+            if (!updateMap.has(p.id) && Number(p.accounting_stock || 0) !== 0) {
+                updateMap.set(p.id, {
+                    id: p.id,
+                    accounting_stock: 0
+                });
+            }
+        }
+    }
+    const updateList = Array.from(updateMap.values());
 
     if (updateList.length === 0) {
         return {

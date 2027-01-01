@@ -3,6 +3,7 @@ import { AnimatePresence } from 'framer-motion';
 import { User, Plus, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import ResizableDropdownContainer from '@/components/widgets/ResizableDropdownContainer';
+import Portal from '@/components/widgets/Portal';
 import PartnerSearchItem from './PartnerSearchItem';
 
 const MAX_VISIBLE_PARTNERS = 50;
@@ -24,7 +25,10 @@ const POSPartnerDropdown = memo(function POSPartnerDropdown({
   onContextMenu,
   showRetailOption = true,
   defaultWidth = 600,
-  dropdownStyle
+  dropdownStyle,
+  coords = null,
+  usePortal = false,
+  id = 'pos-partner-dropdown'
 }) {
   const cbRef = useRef({ onHover, onSelectPartner, onContextMenu, activeIndex });
   cbRef.current = { onHover, onSelectPartner, onContextMenu, activeIndex };
@@ -47,15 +51,19 @@ const POSPartnerDropdown = memo(function POSPartnerDropdown({
   );
   const hiddenCount = filteredPartners.length - visiblePartners.length;
 
-  return (
+  const shouldShow = usePortal
+    ? isOpen && Boolean(coords && coords.top > 0)
+    : isOpen;
+
+  const dropdownContent = (
     <AnimatePresence>
-      {isOpen && (
+      {shouldShow && (
         <ResizableDropdownContainer
-          key="pos-partner-dropdown"
-          id="pos-partner-dropdown"
-          dropdownKey="pos-partner-dropdown"
+          key={id}
+          id={id}
+          dropdownKey={id}
           storageKey="pos_partner_dropdown_size"
-          coords={null}
+          coords={usePortal ? coords : null}
           defaultWidth={defaultWidth}
           defaultMaxHeight={500}
           className="!z-[3000] frosted-glass dropdown-frosted-glass"
@@ -161,6 +169,12 @@ const POSPartnerDropdown = memo(function POSPartnerDropdown({
       )}
     </AnimatePresence>
   );
+
+  if (usePortal) {
+    return <Portal zIndex={400000}>{dropdownContent}</Portal>;
+  }
+
+  return dropdownContent;
 });
 
 export default POSPartnerDropdown;

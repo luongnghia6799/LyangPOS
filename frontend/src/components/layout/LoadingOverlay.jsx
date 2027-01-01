@@ -3,7 +3,6 @@ import { m, AnimatePresence } from 'framer-motion';
 import { Loader2, Sparkles, Database, RefreshCw, Zap, X } from 'lucide-react';
 import Portal from '../widgets/Portal';
 import logo from '../../assets/logo.png';
-import { getMangaTheme } from '../../lib/sakugaVfx';
 
 const LoadingOverlay = ({ 
     isVisible, 
@@ -22,13 +21,6 @@ const LoadingOverlay = ({
 
     // Effective style is synchronous, avoiding 1-frame style flicker during re-renders or previews
     const effectiveStyle = propStyle || savedStyle || 'ring';
-    const [isManga, setIsManga] = useState(() => getMangaTheme());
-
-    useEffect(() => {
-        const syncManga = () => setIsManga(getMangaTheme());
-        window.addEventListener('manga_theme_changed', syncManga);
-        return () => window.removeEventListener('manga_theme_changed', syncManga);
-    }, []);
 
     const [hintIndex, setHintIndex] = useState(0);
     const hints = [
@@ -96,37 +88,6 @@ const LoadingOverlay = ({
                                     : 'bg-[#faf8f3]/98 dark:bg-[#070c08]/98'
                         }`}
                     >
-                        {/* ============================================================== */}
-                        {/* STYLE: MANGA / ANIME (When Manga Theme is active)              */}
-                        {/* ============================================================== */}
-                        {isManga && !propStyle ? (
-                            <m.div
-                                initial={{ scale: 0.92, opacity: 0 }}
-                                animate={{ scale: 1, opacity: 1 }}
-                                exit={{ scale: 0.92, opacity: 0 }}
-                                transition={{ type: "spring", stiffness: 420, damping: 28 }}
-                                onClick={(e) => e.stopPropagation()}
-                                className="manga-loading-card relative px-8 py-6 rounded-2xl bg-[#fdfbf2] dark:bg-[#161824] border-[2px] border-[#111111] dark:border-[#f8fafc] shadow-[4px_4px_0px_#111111] dark:shadow-[4px_4px_0px_#facc15] flex flex-col items-center justify-center text-center gap-3 min-w-[230px]"
-                            >
-                                <div className="relative w-14 h-14 flex items-center justify-center shrink-0">
-                                    <m.div
-                                        animate={{ rotate: 360 }}
-                                        transition={{ repeat: Infinity, duration: 1.1, ease: "linear" }}
-                                        className="absolute inset-0 rounded-full border-[3px] border-dashed border-[#111111] dark:border-[#facc15]"
-                                    />
-                                    <div className="relative z-10 w-9 h-9 rounded-full bg-[#facc15] border-2 border-[#111111] flex items-center justify-center text-[#111111]">
-                                        <Zap size={18} strokeWidth={2.8} className="fill-[#111111]" />
-                                    </div>
-                                </div>
-                                <div className="px-3 py-0.5 rounded-full bg-[#111111] dark:bg-[#facc15] text-[#facc15] dark:text-[#111111] text-[10px] font-black italic uppercase tracking-widest leading-normal">
-                                    LOADING...
-                                </div>
-                                <p className="text-xs font-black uppercase tracking-wider text-[#111111] dark:text-[#f8fafc] text-center">
-                                    {activeMessage}
-                                </p>
-                            </m.div>
-                        ) : (
-                        <>
                         {/* ============================================================== */}
                         {/* STYLE: AGRI RING (Vòng Xoay Vụ Mùa - Chuẩn Mẫu Thiết Kế Mới)   */}
                         {/* ============================================================== */}
@@ -594,8 +555,6 @@ const LoadingOverlay = ({
                                 <div className="absolute top-0 left-0 w-32 h-32 border-t-2 border-l-2 border-[#2d5016]/10 rounded-br-[100px]" />
                                 <div className="absolute bottom-0 right-0 w-32 h-32 border-b-2 border-r-2 border-[#d4a574]/10 rounded-tl-[100px]" />
                             </>
-                        )}
-                        </>
                         )}
                     </m.div>
                 )}

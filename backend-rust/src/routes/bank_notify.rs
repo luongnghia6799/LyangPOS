@@ -537,6 +537,31 @@ fn is_valid_bank_transaction(title: &str, text: &str) -> bool {
     false
 }
 
+/// Parse Vietnamese currency string ("100,000.00", "100.000,00", "150.000", "500000") safely without multiplying decimals by 100
+fn parse_vnd_number(raw: &str) -> Option<f64> {
+    let trimmed = raw.trim().trim_matches(|c| c == '.' || c == ',');
+    if trimmed.is_empty() {
+        return None;
+    }
+    // Detect trailing 1-2 digit decimal fraction like ".00" or ",50" when preceded by digits
+    let without_decimal = if let Some(sep_idx) = trimmed.rfind(|c| c == '.' || c == ',') {
+        let after = &trimmed[sep_idx + 1..];
+        let before = &trimmed[..sep_idx];
+        if (after.len() == 1 || after.len() == 2) && after.chars().all(|c| c.is_ascii_digit()) && !before.is_empty() {
+            before
+        } else {
+            trimmed
+        }
+    } else {
+        trimmed
+    };
+    let digits: String = without_decimal.chars().filter(|c| c.is_ascii_digit()).collect();
+    if digits.is_empty() {
+        return None;
+    }
+    digits.parse::<f64>().ok()
+}
+
 /// Pure-Rust Vietnamese bank notification amount & direction parser
 fn parse_amount_and_direction(text: &str) -> (f64, String) {
     let bytes = text.as_bytes();
@@ -545,27 +570,44 @@ fn parse_amount_and_direction(text: &str) -> (f64, String) {
     let mut i = 0;
     while i < len {
         if bytes[i] == b'+' || bytes[i] == b'-' {
+            // Require a non-alphanumeric boundary before +/- so dates ("27-12-2026"),
+            // transaction codes ("FT-250123"), and hyphenated accounts ("1234-567890") are skipped
+            if i > 0 && bytes[i - 1].is_ascii_alphanumeric() {
+                i += 1;
+                continue;
+            }
             let sign = if bytes[i] == b'+' { "IN" } else { "OUT" };
             let mut j = i + 1;
             while j < len && bytes[j] == b' ' {
                 j += 1;
             }
             let start = j;
-            let mut digits = String::new();
+            let mut raw_num = String::new();
             let mut sep_count = 0usize;
             while j < len {
                 let c = bytes[j];
                 if c.is_ascii_digit() {
-                    digits.push(c as char);
+                    raw_num.push(c as char);
                 } else if c == b',' || c == b'.' {
+                    raw_num.push(c as char);
                     sep_count += 1;
                 } else {
                     break;
                 }
                 j += 1;
             }
-            if j > start && digits.len() >= 4 {
-                if let Ok(val) = digits.parse::<f64>() {
+            // Skip date/time fragments immediately followed by '/' or ':'
+            if j < len && (bytes[j] == b'/' || bytes[j] == b':') {
+                i = j;
+                continue;
+            }
+            // Skip Vietnamese international phone numbers like +84901234567
+            if bytes[i] == b'+' && sep_count == 0 && raw_num.starts_with("84") && raw_num.len() >= 10 && raw_num.len() <= 12 {
+                i = j;
+                continue;
+            }
+            if j > start {
+                if let Some(val) = parse_vnd_number(&raw_num) {
                     if val >= 1000.0 && (sep_count > 0 || val < 10_000_000_000.0) {
                         return (val, sign.to_string());
                     }
@@ -576,14 +618,26 @@ fn parse_amount_and_direction(text: &str) -> (f64, String) {
     }
 
     let lower = text.to_lowercase();
-    let direction = if lower.contains("ghi no")
-        || lower.contains("ghi nợ")
-        || lower.contains("tru ")
-        || lower.contains("trừ ")
-        || lower.contains("rut ")
-        || lower.contains("rút ")
-        || lower.contains("thanh toan")
-        || lower.contains("thanh toán")
+    let has_explicit_in = lower.contains("bạn vừa nhận")
+        || lower.contains("ban vua nhan")
+        || lower.contains("bạn đã nhận")
+        || lower.contains("ban da nhan")
+        || lower.contains("nhận được")
+        || lower.contains("nhan duoc")
+        || lower.contains("ghi có")
+        || lower.contains("ghi co")
+        || lower.contains("tiền vào")
+        || lower.contains("tien vao");
+
+    let direction = if !has_explicit_in
+        && (lower.contains("ghi no")
+            || lower.contains("ghi nợ")
+            || lower.contains("tru ")
+            || lower.contains("trừ ")
+            || lower.contains("rut ")
+            || lower.contains("rút ")
+            || lower.contains("thanh toan")
+            || lower.contains("thanh toán"))
     {
         "OUT".to_string()
     } else {
@@ -593,22 +647,18 @@ fn parse_amount_and_direction(text: &str) -> (f64, String) {
     for marker in ["vnd", "vnđ", " đ", "đ"] {
         for (pos, _) in lower.match_indices(marker) {
             let prefix = lower[..pos].trim_end();
-            let mut digits = String::new();
+            let mut raw_rev = String::new();
             for ch in prefix.chars().rev() {
-                if ch.is_ascii_digit() {
-                    digits.push(ch);
-                } else if ch == ',' || ch == '.' {
-                    continue;
+                if ch.is_ascii_digit() || ch == ',' || ch == '.' {
+                    raw_rev.push(ch);
                 } else {
                     break;
                 }
             }
-            let fwd: String = digits.chars().rev().collect();
-            if fwd.len() >= 4 {
-                if let Ok(val) = fwd.parse::<f64>() {
-                    if val >= 1000.0 {
-                        return (val, direction);
-                    }
+            let raw_fwd: String = raw_rev.chars().rev().collect();
+            if let Some(val) = parse_vnd_number(&raw_fwd) {
+                if val >= 1000.0 {
+                    return (val, direction);
                 }
             }
         }
@@ -658,7 +708,7 @@ fn parse_balance_after(text: &str) -> Option<f64> {
 
             let after = &lower[pos + marker.len()..];
             let mut started = false;
-            let mut digits = String::new();
+            let mut raw_num = String::new();
             let mut next_char_after_digits: Option<char> = None;
             let mut skipped_alpha = 0usize;
 
@@ -666,7 +716,7 @@ fn parse_balance_after(text: &str) -> Option<f64> {
                 if !started {
                     if ch.is_ascii_digit() {
                         started = true;
-                        digits.push(ch);
+                        raw_num.push(ch);
                     } else if ch == ':' || ch == ' ' || ch == '=' || ch == '-' || ch == '+' {
                         continue;
                     } else if ch.is_alphabetic() && skipped_alpha < 8 {
@@ -676,10 +726,8 @@ fn parse_balance_after(text: &str) -> Option<f64> {
                     } else {
                         break;
                     }
-                } else if ch.is_ascii_digit() {
-                    digits.push(ch);
-                } else if ch == ',' || ch == '.' {
-                    continue;
+                } else if ch.is_ascii_digit() || ch == ',' || ch == '.' {
+                    raw_num.push(ch);
                 } else {
                     next_char_after_digits = Some(ch);
                     break;
@@ -691,10 +739,8 @@ fn parse_balance_after(text: &str) -> Option<f64> {
                 continue;
             }
 
-            if !digits.is_empty() {
-                if let Ok(val) = digits.parse::<f64>() {
-                    return Some(val);
-                }
+            if let Some(val) = parse_vnd_number(&raw_num) {
+                return Some(val);
             }
         }
     }
@@ -721,7 +767,8 @@ pub fn parse_account_number(text: &str) -> Option<String> {
 
     for marker in markers {
         if let Some(pos) = lower.find(marker) {
-            let after = &text[pos + marker.len()..];
+            // Slice on `lower` (same string where `pos` came from) so Unicode case-folding length changes can never panic
+            let after = &lower[pos + marker.len()..];
             let mut started = false;
             let mut acc = String::new();
             let mut digit_count = 0usize;
@@ -958,7 +1005,8 @@ pub async fn receive_bank_webhook(
     let matched_order_id = extract_matched_order_id(&format!("{} {}", content, raw_text));
     let balance_after = parse_balance_after(&raw_text).or_else(|| parse_balance_after(&raw_title));
     let account_number = parse_account_number(&raw_text).or_else(|| parse_account_number(&raw_title));
-    let now_str = Local::now().format("%Y-%m-%d %H:%M:%S").to_string();
+    let vn_now = crate::utils::vn_now();
+    let now_str = vn_now.format("%Y-%m-%d %H:%M:%S").to_string();
 
     if !is_test {
         if let Some(ref acc_no) = account_number {
@@ -966,7 +1014,7 @@ pub async fn receive_bank_webhook(
         }
     }
 
-    let day_bucket = Local::now().format("%Y-%m-%d").to_string();
+    let day_bucket = vn_now.format("%Y-%m-%d").to_string();
     let dedup_hash = if is_test {
         format!("test-{}", chrono::Utc::now().timestamp_nanos_opt().unwrap_or(0))
     } else {

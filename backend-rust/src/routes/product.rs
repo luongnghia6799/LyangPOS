@@ -488,6 +488,11 @@ pub async fn update_product(
 
     let existing = existing.ok_or_else(|| AppError::NotFound("Sản phẩm không tồn tại".into()))?;
 
+    let old_stock = existing.stock.unwrap_or(0.0);
+    let old_cost_price = existing.cost_price.unwrap_or(0.0);
+    let cost_manually_changed = payload.cost_price.map(|c| (c - old_cost_price).abs() > 0.001).unwrap_or(false);
+    let stock_manually_changed = payload.stock.map(|s| (s - old_stock).abs() > 0.001).unwrap_or(false);
+
     let name = payload.name.unwrap_or(existing.name);
     let code = payload.code.or(existing.code);
     let unit = payload.unit.or(existing.unit);
@@ -549,6 +554,9 @@ pub async fn update_product(
             .await?;
 
         for item in items {
+            if item.product_id == id || item.quantity <= 0.0 {
+                continue;
+            }
             sqlx::query(
                 "INSERT INTO combo_item (combo_id, product_id, quantity) VALUES (?, ?, ?)"
             )
@@ -560,16 +568,74 @@ pub async fn update_product(
         }
     }
 
-    if stock <= 0.0 {
-        sqlx::query("UPDATE stock_batch SET current_quantity = 0 WHERE product_id = ? AND current_quantity > 0")
-            .bind(id)
-            .execute(&mut *tx)
-            .await?;
+    if !is_combo {
+        if stock <= 0.0 {
+            sqlx::query("UPDATE stock_batch SET current_quantity = 0 WHERE product_id = ? AND current_quantity > 0")
+                .bind(id)
+                .execute(&mut *tx)
+                .await?;
+        } else if stock_manually_changed {
+            let delta = stock - old_stock;
+            if delta > 0.0 {
+                // Only add batch quantity up to actual positive stock (avoids phantom batches when moving from negative to positive)
+                let add_qty = if old_stock < 0.0 { stock } else { delta };
+                if add_qty > 0.0 {
+                    sqlx::query(
+                        "INSERT INTO stock_batch (product_id, original_quantity, current_quantity, cost_price, created_at) \
+                         VALUES (?, ?, ?, ?, ?)"
+                    )
+                    .bind(id)
+                    .bind(add_qty)
+                    .bind(add_qty)
+                    .bind(cost_price)
+                    .bind(crate::utils::vn_now())
+                    .execute(&mut *tx)
+                    .await?;
+                }
+            } else if delta < 0.0 {
+                let mut rem = -delta;
+                let batches = sqlx::query(
+                    "SELECT id, CAST(current_quantity AS REAL) as current_quantity \
+                     FROM stock_batch WHERE product_id = ? AND current_quantity > 0 ORDER BY created_at ASC, id ASC"
+                )
+                .bind(id)
+                .fetch_all(&mut *tx)
+                .await?;
+                for b in batches {
+                    if rem <= 0.0 { break; }
+                    let b_id: i64 = b.get("id");
+                    let b_qty: f64 = b.get("current_quantity");
+                    let take = rem.min(b_qty);
+                    rem -= take;
+                    sqlx::query("UPDATE stock_batch SET current_quantity = ? WHERE id = ?")
+                        .bind(b_qty - take)
+                        .bind(b_id)
+                        .execute(&mut *tx)
+                        .await?;
+                }
+            }
+        }
+
+        // If user explicitly edited cost_price, update active batches & latest_cost_price so recalculate doesn't overwrite their edit
+        if cost_manually_changed && cost_price >= 0.0 {
+            sqlx::query("UPDATE stock_batch SET cost_price = ? WHERE product_id = ? AND current_quantity > 0")
+                .bind(cost_price)
+                .bind(id)
+                .execute(&mut *tx)
+                .await?;
+            sqlx::query("UPDATE product SET latest_cost_price = ? WHERE id = ?")
+                .bind(cost_price)
+                .bind(id)
+                .execute(&mut *tx)
+                .await?;
+        }
     }
 
     tx.commit().await?;
 
-    let _ = recalculate_product_cost_price(&pool, id).await;
+    if !cost_manually_changed {
+        let _ = recalculate_product_cost_price(&pool, id).await;
+    }
 
     Ok(Json(json!({
         "status": "success",
@@ -582,6 +648,36 @@ pub async fn delete_product(
     Path(id): Path<i64>,
 ) -> Result<impl IntoResponse, AppError> {
     let mut tx = pool.begin().await?;
+
+    let order_refs: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM order_detail WHERE product_id = ?")
+        .bind(id)
+        .fetch_one(&mut *tx)
+        .await
+        .unwrap_or(0);
+    let audit_refs: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM inventory_audit_detail WHERE product_id = ?")
+        .bind(id)
+        .fetch_one(&mut *tx)
+        .await
+        .unwrap_or(0);
+    let conv_refs: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM inventory_conversion WHERE source_product_id = ? OR dest_product_id = ?"
+    )
+    .bind(id)
+    .bind(id)
+    .fetch_one(&mut *tx)
+    .await
+    .unwrap_or(0);
+
+    if order_refs > 0 || audit_refs > 0 || conv_refs > 0 {
+        return Err(AppError::BadRequest(
+            "Không thể xóa vĩnh viễn sản phẩm đã có phát sinh đơn hàng, kiểm kho hoặc quy đổi. Vui lòng chuyển sang trạng thái Ngừng bán (ẩn sản phẩm).".into()
+        ));
+    }
+
+    sqlx::query("DELETE FROM customer_price WHERE product_id = ?")
+        .bind(id)
+        .execute(&mut *tx)
+        .await?;
 
     sqlx::query("DELETE FROM combo_item WHERE combo_id = ? OR product_id = ?")
         .bind(id)
@@ -614,36 +710,126 @@ pub async fn bulk_update_products(
     State(pool): State<SqlitePool>,
     Json(payload): Json<BulkUpdateDto>,
 ) -> Result<impl IntoResponse, AppError> {
-    if payload.ids.is_empty() {
-        return Err(AppError::BadRequest("Không có sản phẩm nào được chọn".into()));
+    let mut tx = pool.begin().await?;
+    let mut updated_count: usize = 0;
+
+    if let Some(ref updates) = payload.individual_updates {
+        if updates.is_empty() {
+            return Err(AppError::BadRequest("Không có sản phẩm nào để cập nhật".into()));
+        }
+        for item in updates {
+            if let Some(ref code) = item.code {
+                sqlx::query("UPDATE product SET code = ? WHERE id = ?").bind(code.trim()).bind(item.id).execute(&mut *tx).await?;
+            }
+            if let Some(ref name) = item.name {
+                sqlx::query("UPDATE product SET name = ? WHERE id = ?").bind(name.trim()).bind(item.id).execute(&mut *tx).await?;
+            }
+            if let Some(ref alias) = item.alias {
+                sqlx::query("UPDATE product SET alias = ? WHERE id = ?").bind(alias.trim()).bind(item.id).execute(&mut *tx).await?;
+            }
+            if let Some(ref unit) = item.unit {
+                sqlx::query("UPDATE product SET unit = ? WHERE id = ?").bind(unit.trim()).bind(item.id).execute(&mut *tx).await?;
+            }
+            if let Some(ref su) = item.secondary_unit {
+                sqlx::query("UPDATE product SET secondary_unit = ? WHERE id = ?").bind(su.trim()).bind(item.id).execute(&mut *tx).await?;
+            }
+            if let Some(m) = item.multiplier {
+                sqlx::query("UPDATE product SET multiplier = ? WHERE id = ?").bind(m).bind(item.id).execute(&mut *tx).await?;
+            }
+            if let Some(cp) = item.cost_price {
+                sqlx::query("UPDATE product SET cost_price = ?, latest_cost_price = ? WHERE id = ?").bind(cp).bind(cp).bind(item.id).execute(&mut *tx).await?;
+                sqlx::query("UPDATE stock_batch SET cost_price = ? WHERE product_id = ? AND current_quantity > 0").bind(cp).bind(item.id).execute(&mut *tx).await?;
+            }
+            if let Some(sp) = item.sale_price {
+                sqlx::query("UPDATE product SET sale_price = ? WHERE id = ?").bind(sp).bind(item.id).execute(&mut *tx).await?;
+            }
+            if let Some(st) = item.stock {
+                sqlx::query("UPDATE product SET stock = ? WHERE id = ?").bind(st).bind(item.id).execute(&mut *tx).await?;
+                if st <= 0.0 {
+                    sqlx::query("UPDATE stock_batch SET current_quantity = 0 WHERE product_id = ? AND current_quantity > 0").bind(item.id).execute(&mut *tx).await?;
+                }
+            }
+            if let Some(ms) = item.min_stock {
+                sqlx::query("UPDATE product SET min_stock = ? WHERE id = ?").bind(ms).bind(item.id).execute(&mut *tx).await?;
+            }
+            if let Some(ap) = item.accounting_price {
+                sqlx::query("UPDATE product SET accounting_price = ? WHERE id = ?").bind(ap).bind(item.id).execute(&mut *tx).await?;
+            }
+            if let Some(ast) = item.accounting_stock {
+                sqlx::query("UPDATE product SET accounting_stock = ? WHERE id = ?").bind(ast).bind(item.id).execute(&mut *tx).await?;
+            }
+            if let Some(ref brand) = item.brand {
+                sqlx::query("UPDATE product SET brand = ? WHERE id = ?").bind(brand.trim()).bind(item.id).execute(&mut *tx).await?;
+            }
+            if let Some(ref ai) = item.active_ingredient {
+                sqlx::query("UPDATE product SET active_ingredient = ? WHERE id = ?").bind(ai.trim()).bind(item.id).execute(&mut *tx).await?;
+            }
+            if let Some(ref exp) = item.expiry_date {
+                sqlx::query("UPDATE product SET expiry_date = ? WHERE id = ?").bind(exp.trim()).bind(item.id).execute(&mut *tx).await?;
+            }
+            if let Some(cat_id) = item.category_id {
+                sqlx::query("UPDATE product SET category_id = ? WHERE id = ?").bind(cat_id).bind(item.id).execute(&mut *tx).await?;
+            }
+            if let Some(active) = item.is_active {
+                sqlx::query("UPDATE product SET is_active = ? WHERE id = ?").bind(active).bind(item.id).execute(&mut *tx).await?;
+            }
+            updated_count += 1;
+        }
+    } else {
+        if payload.ids.is_empty() {
+            return Err(AppError::BadRequest("Không có sản phẩm nào được chọn".into()));
+        }
+        for id in &payload.ids {
+            if let Some(cat_id) = payload.category_id {
+                sqlx::query("UPDATE product SET category_id = ? WHERE id = ?")
+                    .bind(cat_id)
+                    .bind(id)
+                    .execute(&mut *tx)
+                    .await?;
+            }
+            if let Some(ref brand) = payload.brand {
+                sqlx::query("UPDATE product SET brand = ? WHERE id = ?")
+                    .bind(brand)
+                    .bind(id)
+                    .execute(&mut *tx)
+                    .await?;
+            }
+            if let Some(is_active) = payload.is_active {
+                sqlx::query("UPDATE product SET is_active = ? WHERE id = ?")
+                    .bind(is_active)
+                    .bind(id)
+                    .execute(&mut *tx)
+                    .await?;
+            }
+            if let Some(cost_price) = payload.cost_price {
+                sqlx::query("UPDATE product SET cost_price = ?, latest_cost_price = ? WHERE id = ?")
+                    .bind(cost_price)
+                    .bind(cost_price)
+                    .bind(id)
+                    .execute(&mut *tx)
+                    .await?;
+                sqlx::query("UPDATE stock_batch SET cost_price = ? WHERE product_id = ? AND current_quantity > 0")
+                    .bind(cost_price)
+                    .bind(id)
+                    .execute(&mut *tx)
+                    .await?;
+            }
+            if let Some(sale_price) = payload.sale_price {
+                sqlx::query("UPDATE product SET sale_price = ? WHERE id = ?")
+                    .bind(sale_price)
+                    .bind(id)
+                    .execute(&mut *tx)
+                    .await?;
+            }
+            updated_count += 1;
+        }
     }
 
-    for id in &payload.ids {
-        if let Some(cat_id) = payload.category_id {
-            sqlx::query("UPDATE product SET category_id = ? WHERE id = ?")
-                .bind(cat_id)
-                .bind(id)
-                .execute(&pool)
-                .await?;
-        }
-        if let Some(ref brand) = payload.brand {
-            sqlx::query("UPDATE product SET brand = ? WHERE id = ?")
-                .bind(brand)
-                .bind(id)
-                .execute(&pool)
-                .await?;
-        }
-        if let Some(is_active) = payload.is_active {
-            sqlx::query("UPDATE product SET is_active = ? WHERE id = ?")
-                .bind(is_active)
-                .bind(id)
-                .execute(&pool)
-                .await?;
-        }
-    }
+    tx.commit().await?;
 
     Ok(Json(json!({
-        "message": format!("Đã cập nhật {} sản phẩm thành công", payload.ids.len())
+        "message": format!("Đã cập nhật {} sản phẩm thành công", updated_count),
+        "updated_count": updated_count
     })))
 }
 
@@ -655,24 +841,53 @@ pub async fn bulk_delete_products(
         return Err(AppError::BadRequest("Không có sản phẩm nào được chọn".into()));
     }
 
+    let mut tx = pool.begin().await?;
+    let mut deleted_count = 0usize;
+    let mut deactivated_count = 0usize;
+
     for id in &payload.ids {
-        sqlx::query("DELETE FROM combo_item WHERE combo_id = ? OR product_id = ?")
-            .bind(id)
-            .bind(id)
-            .execute(&pool)
-            .await?;
-        sqlx::query("DELETE FROM stock_batch WHERE product_id = ?")
-            .bind(id)
-            .execute(&pool)
-            .await?;
-        sqlx::query("DELETE FROM product WHERE id = ?")
-            .bind(id)
-            .execute(&pool)
-            .await?;
+        let refs: i64 = sqlx::query_scalar(
+            "SELECT \
+                (SELECT COUNT(*) FROM order_detail WHERE product_id = ?) + \
+                (SELECT COUNT(*) FROM inventory_audit_detail WHERE product_id = ?) + \
+                (SELECT COUNT(*) FROM inventory_conversion WHERE source_product_id = ? OR dest_product_id = ?)"
+        )
+        .bind(id)
+        .bind(id)
+        .bind(id)
+        .bind(id)
+        .fetch_one(&mut *tx)
+        .await
+        .unwrap_or(0);
+
+        if refs > 0 {
+            // Soft-deactivate products with historical transactions instead of creating orphan references
+            sqlx::query("UPDATE product SET is_active = 0 WHERE id = ?")
+                .bind(id)
+                .execute(&mut *tx)
+                .await?;
+            deactivated_count += 1;
+        } else {
+            sqlx::query("DELETE FROM customer_price WHERE product_id = ?").bind(id).execute(&mut *tx).await?;
+            sqlx::query("DELETE FROM combo_item WHERE combo_id = ? OR product_id = ?").bind(id).bind(id).execute(&mut *tx).await?;
+            sqlx::query("DELETE FROM stock_batch WHERE product_id = ?").bind(id).execute(&mut *tx).await?;
+            sqlx::query("DELETE FROM product WHERE id = ?").bind(id).execute(&mut *tx).await?;
+            deleted_count += 1;
+        }
     }
 
+    tx.commit().await?;
+
+    let msg = if deactivated_count > 0 {
+        format!("Đã xóa {} sản phẩm và ẩn {} sản phẩm đã có lịch sử giao dịch", deleted_count, deactivated_count)
+    } else {
+        format!("Đã xóa {} sản phẩm thành công", deleted_count)
+    };
+
     Ok(Json(json!({
-        "message": format!("Đã xóa {} sản phẩm thành công", payload.ids.len())
+        "message": msg,
+        "deleted_count": deleted_count,
+        "deactivated_count": deactivated_count
     })))
 }
 
@@ -840,7 +1055,7 @@ pub async fn get_product_orders(
     Path(id): Path<i64>,
     Query(params): Query<HashMap<String, String>>,
 ) -> Result<impl IntoResponse, AppError> {
-    let mut sql = String::from(
+    let mut qb: sqlx::QueryBuilder<sqlx::Sqlite> = sqlx::QueryBuilder::new(
         "SELECT DISTINCT o.id, o.display_id, o.date, o.type, o.payment_method, \
                 CAST(o.total_amount AS REAL) as total_amount, \
                 CAST(o.amount_paid AS REAL) as amount_paid, \
@@ -848,24 +1063,23 @@ pub async fn get_product_orders(
          FROM \"order\" o \
          JOIN order_detail od ON od.order_id = o.id \
          LEFT JOIN partner p ON p.id = o.partner_id \
-         WHERE od.product_id = ?"
+         WHERE od.product_id = "
     );
+    qb.push_bind(id);
 
-    if let Some(y) = params.get("year") {
-        sql.push_str(&format!(" AND strftime('%Y', o.date) = '{}'", y));
+    if let Some(y) = params.get("year").filter(|v| !v.trim().is_empty()) {
+        qb.push(" AND strftime('%Y', o.date) = ").push_bind(y.trim().to_string());
     }
-    if let Some(m) = params.get("month") {
-        let padded = format!("{:0>2}", m);
-        sql.push_str(&format!(" AND strftime('%m', o.date) = '{}'", padded));
+    if let Some(m) = params.get("month").filter(|v| !v.trim().is_empty()) {
+        qb.push(" AND strftime('%m', o.date) = ").push_bind(format!("{:0>2}", m.trim()));
     }
-    if let Some(d) = params.get("day") {
-        let padded = format!("{:0>2}", d);
-        sql.push_str(&format!(" AND strftime('%d', o.date) = '{}'", padded));
+    if let Some(d) = params.get("day").filter(|v| !v.trim().is_empty()) {
+        qb.push(" AND strftime('%d', o.date) = ").push_bind(format!("{:0>2}", d.trim()));
     }
 
-    sql.push_str(" ORDER BY o.date DESC");
+    qb.push(" ORDER BY o.date DESC");
 
-    let rows = sqlx::query(&sql).bind(id).fetch_all(&pool).await?;
+    let rows = qb.build().fetch_all(&pool).await?;
 
     let mut results = Vec::new();
     for r in rows {
@@ -900,55 +1114,160 @@ pub async fn get_product_history(
     Path(id): Path<i64>,
 ) -> Result<impl IntoResponse, AppError> {
     let rows = sqlx::query(
-        "SELECT CAST(od.quantity AS REAL) as quantity, CAST(od.price AS REAL) as price, \
-                o.id as order_id, o.display_id, o.date, o.type as order_type, \
+        "SELECT CAST(od.quantity AS REAL) as quantity, CAST(COALESCE(od.shipped_quantity, od.quantity) AS REAL) as shipped_quantity, \
+                CAST(od.price AS REAL) as price, \
+                o.id as order_id, o.display_id, o.date, o.type as order_type, o.status, o.shipping_status, \
+                CAST(COALESCE(o.is_consignment, 0) AS BOOLEAN) as is_consignment, \
                 p.name as partner_name \
          FROM order_detail od \
          JOIN \"order\" o ON o.id = od.order_id \
          LEFT JOIN partner p ON p.id = o.partner_id \
          WHERE od.product_id = ? \
+           AND COALESCE(o.status, '') != 'Draft' \
+           AND COALESCE(o.display_id, '') NOT IN ('#NODAU', 'NODAU') \
          ORDER BY o.date DESC"
     )
     .bind(id)
     .fetch_all(&pool)
     .await?;
 
-    let mut history = Vec::new();
+    let mut history: Vec<(String, serde_json::Value)> = Vec::new();
     for r in rows {
         let qty: f64 = r.get("quantity");
+        let shipped_qty: f64 = r.get("shipped_quantity");
         let price: f64 = r.get("price");
         let order_id: i64 = r.get("order_id");
         let display_id: Option<String> = r.get("display_id");
         let date: Option<NaiveDateTime> = r.get("date");
         let order_type: String = r.get("order_type");
+        let shipping_status: Option<String> = r.get("shipping_status");
+        let is_consignment: bool = r.get("is_consignment");
         let partner_name: Option<String> = r.get("partner_name");
 
+        let effective_qty = if (order_type == "Purchase" && is_consignment)
+            || (order_type == "Sale" && shipping_status.as_deref() == Some("Shipping"))
+        {
+            shipped_qty
+        } else {
+            qty
+        };
+        if effective_qty.abs() < 1e-9 {
+            continue;
+        }
+
         let (change_qty, type_label) = if order_type == "Sale" {
-            if qty < 0.0 {
-                (qty.abs(), "Khách trả hàng")
+            if effective_qty < 0.0 {
+                (effective_qty.abs(), "Khách trả hàng")
             } else {
-                (-qty, "Bán hàng")
+                (-effective_qty, "Bán hàng")
             }
         } else {
-            if qty < 0.0 {
-                (qty, "Trả hàng NCC")
+            if effective_qty < 0.0 {
+                (effective_qty, "Trả hàng NCC")
+            } else if is_consignment {
+                (effective_qty, "Nhập ký gửi")
             } else {
-                (qty, "Nhập hàng")
+                (effective_qty, "Nhập hàng")
             }
         };
 
-        history.push(json!({
-            "date": date.map(|d| d.to_string()).unwrap_or_default(),
+        let date_str = date.map(|d| d.to_string()).unwrap_or_default();
+        history.push((date_str.clone(), json!({
+            "date": date_str,
             "display_id": display_id.unwrap_or_else(|| order_id.to_string()),
             "order_id": order_id,
             "partner_name": partner_name.unwrap_or_else(|| if order_type == "Sale" { "Khách Lẻ".into() } else { "NCC Vãng Lai".into() }),
             "type": type_label,
             "quantity_change": change_qty,
             "price": price
-        }));
+        })));
     }
 
-    Ok(Json(history))
+    // Include Inventory Audits for this product
+    let audit_rows = sqlx::query(
+        "SELECT ia.id as audit_id, ia.date, ia.note, CAST(iad.discrepancy AS REAL) as discrepancy \
+         FROM inventory_audit_detail iad \
+         JOIN inventory_audit ia ON ia.id = iad.audit_id \
+         WHERE iad.product_id = ? AND ABS(iad.discrepancy) > 0.0001"
+    )
+    .bind(id)
+    .fetch_all(&pool)
+    .await
+    .unwrap_or_default();
+
+    for r in audit_rows {
+        let aid: i64 = r.get("audit_id");
+        let date: Option<NaiveDateTime> = r.get("date");
+        let note: Option<String> = r.get("note");
+        let diff: f64 = r.get("discrepancy");
+        let date_str = date.map(|d| d.to_string()).unwrap_or_default();
+        history.push((date_str.clone(), json!({
+            "date": date_str,
+            "display_id": format!("KK-{}", aid),
+            "order_id": serde_json::Value::Null,
+            "partner_name": note.unwrap_or_else(|| "Kiểm kê kho".into()),
+            "type": "Kiểm kho",
+            "quantity_change": diff,
+            "price": 0.0
+        })));
+    }
+
+    // Include Inventory Conversions (source and destination)
+    let conv_rows = sqlx::query(
+        "SELECT c.id, c.date, c.source_product_id, c.dest_product_id, \
+                CAST(c.source_qty AS REAL) as source_qty, \
+                CAST(c.dest_qty_actual AS REAL) as dest_qty_actual, \
+                CAST(COALESCE(c.cost_price_at_conversion, 0) AS REAL) as cost_price, \
+                sp.name as source_name, dp.name as dest_name \
+         FROM inventory_conversion c \
+         LEFT JOIN product sp ON sp.id = c.source_product_id \
+         LEFT JOIN product dp ON dp.id = c.dest_product_id \
+         WHERE c.source_product_id = ? OR c.dest_product_id = ?"
+    )
+    .bind(id)
+    .bind(id)
+    .fetch_all(&pool)
+    .await
+    .unwrap_or_default();
+
+    for r in conv_rows {
+        let cid: i64 = r.get("id");
+        let date: Option<NaiveDateTime> = r.get("date");
+        let src_id: i64 = r.get("source_product_id");
+        let src_qty: f64 = r.get("source_qty");
+        let dst_qty: f64 = r.get("dest_qty_actual");
+        let cost_price: f64 = r.get("cost_price");
+        let src_name: Option<String> = r.get("source_name");
+        let dst_name: Option<String> = r.get("dest_name");
+        let date_str = date.map(|d| d.to_string()).unwrap_or_default();
+
+        if src_id == id {
+            history.push((date_str.clone(), json!({
+                "date": date_str,
+                "display_id": format!("QĐ-{}", cid),
+                "order_id": serde_json::Value::Null,
+                "partner_name": format!("Xẻ sang {}", dst_name.unwrap_or_else(|| "SP đích".into())),
+                "type": "Quy đổi (Xuất)",
+                "quantity_change": -src_qty,
+                "price": cost_price
+            })));
+        } else {
+            history.push((date_str.clone(), json!({
+                "date": date_str,
+                "display_id": format!("QĐ-{}", cid),
+                "order_id": serde_json::Value::Null,
+                "partner_name": format!("Xẻ từ {}", src_name.unwrap_or_else(|| "SP nguồn".into())),
+                "type": "Quy đổi (Nhập)",
+                "quantity_change": dst_qty,
+                "price": if dst_qty > 0.0 { (src_qty * cost_price) / dst_qty } else { 0.0 }
+            })));
+        }
+    }
+
+    history.sort_by(|a, b| b.0.cmp(&a.0));
+    let sorted: Vec<serde_json::Value> = history.into_iter().map(|(_, v)| v).collect();
+
+    Ok(Json(sorted))
 }
 
 pub async fn get_combo_items(
@@ -993,21 +1312,30 @@ pub async fn set_combo_items(
     Path(combo_id): Path<i64>,
     Json(payload): Json<serde_json::Value>,
 ) -> Result<impl IntoResponse, AppError> {
+    let items_opt = payload
+        .as_array()
+        .or_else(|| payload.get("items").and_then(|v| v.as_array()));
+
+    let Some(arr) = items_opt else {
+        return Err(AppError::BadRequest("Dữ liệu thành phần combo phải là mảng hoặc object có trường items".into()));
+    };
+
     let mut tx = pool.begin().await?;
     sqlx::query("DELETE FROM combo_item WHERE combo_id = ?").bind(combo_id).execute(&mut *tx).await?;
 
-    if let Some(arr) = payload.as_array() {
-        for item in arr {
-            let pid = item.get("product_id").and_then(|v| v.as_i64());
-            let qty = item.get("quantity").and_then(|v| v.as_f64()).unwrap_or(1.0);
-            if let Some(p) = pid {
-                sqlx::query("INSERT INTO combo_item (combo_id, product_id, quantity) VALUES (?, ?, ?)")
-                    .bind(combo_id)
-                    .bind(p)
-                    .bind(qty)
-                    .execute(&mut *tx)
-                    .await?;
+    for item in arr {
+        let pid = item.get("product_id").and_then(|v| v.as_i64());
+        let qty = item.get("quantity").and_then(|v| v.as_f64()).unwrap_or(1.0);
+        if let Some(p) = pid {
+            if p == combo_id || qty <= 0.0 {
+                continue;
             }
+            sqlx::query("INSERT INTO combo_item (combo_id, product_id, quantity) VALUES (?, ?, ?)")
+                .bind(combo_id)
+                .bind(p)
+                .bind(qty)
+                .execute(&mut *tx)
+                .await?;
         }
     }
 
@@ -1018,9 +1346,8 @@ pub async fn set_combo_items(
 pub async fn get_product_summary(
     State(pool): State<SqlitePool>,
 ) -> Result<impl IntoResponse, AppError> {
-    let now = crate::utils::vn_now();
-    let today_str = now.format("%Y-%m-%d").to_string();
-    let thirty_days_later = (now + chrono::Duration::days(30)).format("%Y-%m-%d").to_string();
+    let now_date = crate::utils::vn_now().date();
+    let sixty_days_later = now_date + chrono::Duration::days(60);
 
     let total_products: i64 = sqlx::query_scalar(
         "SELECT COUNT(*) FROM product WHERE is_active = 1"
@@ -1029,24 +1356,35 @@ pub async fn get_product_summary(
     .await?;
 
     let out_of_stock: i64 = sqlx::query_scalar(
-        "SELECT COUNT(*) FROM product WHERE is_active = 1 AND stock <= 0"
+        "SELECT COUNT(*) FROM product WHERE is_active = 1 AND COALESCE(is_combo, 0) = 0 AND stock <= 0"
     )
     .fetch_one(&pool)
     .await?;
 
     let low_stock: i64 = sqlx::query_scalar(
-        "SELECT COUNT(*) FROM product WHERE is_active = 1 AND stock > 0 AND stock <= CASE WHEN min_stock > 0 THEN min_stock ELSE COALESCE(multiplier, 1) END"
+        "SELECT COUNT(*) FROM product WHERE is_active = 1 AND COALESCE(is_combo, 0) = 0 AND stock > 0 AND stock <= CASE WHEN min_stock > 0 THEN min_stock ELSE COALESCE(multiplier, 1) END"
     )
     .fetch_one(&pool)
     .await?;
 
-    let near_expiry: i64 = sqlx::query_scalar(
-        "SELECT COUNT(*) FROM product WHERE is_active = 1 AND expiry_date IS NOT NULL AND expiry_date != '' AND expiry_date >= ? AND expiry_date <= ?"
+    let expiry_rows: Vec<Option<String>> = sqlx::query_scalar(
+        "SELECT expiry_date FROM product WHERE is_active = 1 AND expiry_date IS NOT NULL AND TRIM(expiry_date) != ''"
     )
-    .bind(&today_str)
-    .bind(&thirty_days_later)
-    .fetch_one(&pool)
+    .fetch_all(&pool)
     .await?;
+
+    let mut near_expiry: i64 = 0;
+    for raw_opt in expiry_rows {
+        if let Some(raw) = raw_opt {
+            let norm = crate::utils::normalize_date_sqlite(&raw);
+            let date_part = norm.get(..10).unwrap_or(&norm);
+            if let Ok(exp_date) = chrono::NaiveDate::parse_from_str(date_part, "%Y-%m-%d") {
+                if exp_date >= now_date && exp_date <= sixty_days_later {
+                    near_expiry += 1;
+                }
+            }
+        }
+    }
 
     Ok(Json(json!({
         "total_products": total_products,

@@ -60,11 +60,3 @@ export function syncGlassThemeCss(enabled) {
     () => import('../styles/theme-glass.css?inline')
   );
 }
-
-export function syncMangaThemeCss(enabled) {
-  syncThemeStylesheet(
-    'lyang-theme-manga-css',
-    enabled,
-    () => import('../styles/theme-manga.css?inline')
-  );
-}

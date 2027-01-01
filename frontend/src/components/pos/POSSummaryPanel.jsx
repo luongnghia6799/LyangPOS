@@ -731,7 +731,7 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
   return (
     <div
       className={cn(
-        "manga-pos-right-rail flex flex-col bg-transparent min-h-0 relative z-[3000] shrink-0",
+        "flex flex-col bg-transparent min-h-0 relative z-[3000] shrink-0",
         isSidebarExpanded ? "w-[360px]" : "w-[64px]"
       )}
       style={{
@@ -762,7 +762,7 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
             pointerEvents: isSidebarExpanded ? "auto" : "none",
           }}
           className={cn(
-            "manga-pos-expanded-panel transform-gpu absolute inset-y-1 right-1 w-[352px] flex flex-col border rounded-[2rem] p-3.5 text-slate-800 dark:text-white z-20",
+            "transform-gpu absolute inset-y-1 right-1 w-[352px] flex flex-col border rounded-[2rem] p-3.5 text-slate-800 dark:text-white z-20",
             !isGlassTheme && "bg-white/92 dark:bg-slate-900/92 border-[#8b6f47]/25 dark:border-white/15 shadow-xl"
           )}
         >
@@ -1244,7 +1244,10 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
             visibility: !isSidebarExpanded ? "visible" : "hidden",
             pointerEvents: !isSidebarExpanded ? "auto" : "none",
           }}
-          className="manga-pos-right-rail transform-gpu absolute inset-y-1 right-1 w-[56px] flex flex-col items-center py-3 gap-3 z-10 no-print bg-transparent"
+          className={cn(
+            "transform-gpu absolute top-1 bottom-0 right-1 w-[56px] flex flex-col items-center pt-1 gap-3 z-10 no-print bg-transparent",
+            cartColorConfig?.splitFrameAboveBubbles ? "pb-0" : "pb-2.5"
+          )}
         >
               {/* Optional Vertical Order Tabs (T1, T2, +) at top of Right Rail */}
               {topRailContent && (
@@ -1324,7 +1327,7 @@ const POSSummaryPanel = React.memo(function POSSummaryPanel({
               </div>
 
               {/* Hold, Save, Print Icons */}
-              <div className="flex flex-col items-center gap-2.5 pb-4 px-1">
+              <div className="flex flex-col items-center gap-2.5 px-1">
                 <button
                   type="button"
                   onClick={onHoldOrder}

@@ -11,12 +11,24 @@ use sqlx::SqlitePool;
 use crate::error::AppError;
 use crate::models::event::{CreateEventDto, Event, EventLog, EventLogQueryDto, ToggleEventLogDto, UpdateEventDto};
 
-pub async fn get_events(State(pool): State<SqlitePool>) -> Result<impl IntoResponse, AppError> {
-    let events = sqlx::query_as::<_, Event>(
+pub async fn get_events(
+    State(pool): State<SqlitePool>,
+    Query(params): Query<std::collections::HashMap<String, String>>,
+) -> Result<impl IntoResponse, AppError> {
+    let include_inactive = params
+        .get("include_inactive")
+        .map(|v| v == "true" || v == "1")
+        .unwrap_or(false);
+
+    let sql = if include_inactive {
+        "SELECT id, name, date, is_active, gift_types, icon, gift_rules FROM event ORDER BY date DESC"
+    } else {
         "SELECT id, name, date, is_active, gift_types, icon, gift_rules FROM event WHERE is_active = 1 ORDER BY date DESC"
-    )
-    .fetch_all(&pool)
-    .await?;
+    };
+
+    let events = sqlx::query_as::<_, Event>(sql)
+        .fetch_all(&pool)
+        .await?;
 
     Ok(Json(events))
 }
@@ -98,19 +110,23 @@ pub async fn delete_event(
     State(pool): State<SqlitePool>,
     Path(id): Path<i64>,
 ) -> Result<impl IntoResponse, AppError> {
+    let mut tx = pool.begin().await?;
+
     sqlx::query("DELETE FROM event_log WHERE event_id = ?")
         .bind(id)
-        .execute(&pool)
+        .execute(&mut *tx)
         .await?;
 
     let result = sqlx::query("DELETE FROM event WHERE id = ?")
         .bind(id)
-        .execute(&pool)
+        .execute(&mut *tx)
         .await?;
 
     if result.rows_affected() == 0 {
         return Err(AppError::NotFound("Không tìm thấy sự kiện để xóa".into()));
     }
+
+    tx.commit().await?;
 
     Ok(Json(json!({ "message": "Deleted successfully" })))
 }
@@ -144,12 +160,14 @@ pub async fn toggle_event_log(
     State(pool): State<SqlitePool>,
     Json(payload): Json<ToggleEventLogDto>,
 ) -> Result<impl IntoResponse, AppError> {
+    let mut tx = pool.begin().await?;
+
     let existing = sqlx::query_as::<_, EventLog>(
         "SELECT id, event_id, partner_id, completed_at, note, gift_type FROM event_log WHERE event_id = ? AND partner_id = ?"
     )
     .bind(payload.event_id)
     .bind(payload.partner_id)
-    .fetch_optional(&pool)
+    .fetch_optional(&mut *tx)
     .await?;
 
     let status: bool;
@@ -159,20 +177,20 @@ pub async fn toggle_event_log(
                 sqlx::query("UPDATE event_log SET gift_type = ? WHERE id = ?")
                     .bind(gift_type)
                     .bind(log.id)
-                    .execute(&pool)
+                    .execute(&mut *tx)
                     .await?;
                 status = true;
             } else {
                 sqlx::query("DELETE FROM event_log WHERE id = ?")
                     .bind(log.id)
-                    .execute(&pool)
+                    .execute(&mut *tx)
                     .await?;
                 status = false;
             }
         } else {
             sqlx::query("DELETE FROM event_log WHERE id = ?")
                 .bind(log.id)
-                .execute(&pool)
+                .execute(&mut *tx)
                 .await?;
             status = false;
         }
@@ -186,10 +204,12 @@ pub async fn toggle_event_log(
         .bind(now)
         .bind("")
         .bind(&payload.gift_type)
-        .execute(&pool)
+        .execute(&mut *tx)
         .await?;
         status = true;
     }
+
+    tx.commit().await?;
 
     Ok(Json(json!({
         "status": status,

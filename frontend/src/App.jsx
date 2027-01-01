@@ -26,8 +26,6 @@ import { wsService } from './lib/websocket';
 import { IconProvider } from './context/IconContext';
 import GlobalIconPickerContainer from './components/widgets/GlobalIconPickerContainer';
 import GlobalScreensaver from './components/widgets/GlobalScreensaver';
-import SakugaVFXLayer from './components/widgets/SakugaVFXLayer';
-import { useFlatTheme } from './utils/cardGlassStyle';
 
 const DEFAULT_PORT = import.meta.env.VITE_BACKEND_PORT || '3579';
 
@@ -271,13 +269,6 @@ const RoleManager = lazy(() => import('./pages/LyangPOS/RoleManager'));
 const Gaming = lazy(() => import('./pages/LyangPOS/Gaming'));
 const TypingPractice = lazy(() => import('./pages/LyangPOS/TypingPractice'));
 const AccountingInventory = lazy(() => import('./pages/LyangPOS/AccountingInventory'));
-const POSLite = lazy(() => import('./pages/LyangPOS_lite/poslite'));
-const DashboardLite = lazy(() => import('./pages/LyangPOS_lite/dashboardlite'));
-const PurchaseLite = lazy(() => import('./pages/LyangPOS_lite/purchaselite'));
-const HistoryLite = lazy(() => import('./pages/LyangPOS_lite/historylite'));
-const SummaryLite = lazy(() => import('./pages/LyangPOS_lite/summarylite'));
-const LedgerLite = lazy(() => import('./pages/LyangPOS_lite/ledgerlite'));
-const SettingsLite = lazy(() => import('./pages/LyangPOS_lite/settingslite'));
 const PrintOnly = lazy(() => import('./pages/LyangPOS/PrintOnly'));
 const BacSiSauQuy = lazy(() => import('./pages/LyangPOS/BacSiSauQuy'));
 const AiConsultant = lazy(() => import('./pages/LyangPOS/AiConsultant'));
@@ -307,93 +298,9 @@ const RoleProtectedRoute = ({ children, allowedRoles }) => {
   return children;
 };
 
-const LiteKeepAlive = () => {
-  const location = useLocation();
-  const navigate = useNavigate();
-
-  const liteTabs = [
-    { path: '/' },
-    { path: '/pos' },
-    { path: '/ai-consultant' },
-    { path: '/purchase' },
-    { path: '/history' },
-    { path: '/summary' },
-    { path: '/ledger' },
-    { path: '/settings' }
-  ];
-
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      const tag = e.target.tagName;
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || e.target.isContentEditable) return;
-
-      if (e.ctrlKey) {
-        switch (e.key.toLowerCase()) {
-          case 'p':
-            e.preventDefault();
-            navigate('/pos');
-            break;
-          case 'd':
-            e.preventDefault();
-            navigate('/');
-            break;
-          case 'h':
-            e.preventDefault();
-            navigate('/history');
-            break;
-          case 'pageup':
-            e.preventDefault();
-            const currIdxUp = liteTabs.findIndex(t => t.path === location.pathname);
-            if (currIdxUp > 0) navigate(liteTabs[currIdxUp - 1].path);
-            break;
-          case 'pagedown':
-            e.preventDefault();
-            const currIdxDown = liteTabs.findIndex(t => t.path === location.pathname);
-            if (currIdxDown >= 0 && currIdxDown < liteTabs.length - 1) navigate(liteTabs[currIdxDown + 1].path);
-            break;
-          default:
-            break;
-        }
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [location.pathname, navigate]);
-
-  return (
-    <>
-      <div style={{ display: location.pathname === '/' ? 'block' : 'none', height: '100%', width: '100%' }}>
-        <PageWrapper><DashboardLite /></PageWrapper>
-      </div>
-      <div style={{ display: location.pathname === '/pos' ? 'block' : 'none', height: '100%', width: '100%' }}>
-        <PageWrapper><POSLite /></PageWrapper>
-      </div>
-      <div style={{ display: location.pathname === '/ai-consultant' ? 'block' : 'none', height: '100%', width: '100%' }}>
-        <PageWrapper><AiConsultant /></PageWrapper>
-      </div>
-      <div style={{ display: location.pathname === '/purchase' ? 'block' : 'none', height: '100%', width: '100%' }}>
-        <PageWrapper><PurchaseLite /></PageWrapper>
-      </div>
-      <div style={{ display: location.pathname === '/history' ? 'block' : 'none', height: '100%', width: '100%' }}>
-        <PageWrapper><HistoryLite /></PageWrapper>
-      </div>
-      <div style={{ display: location.pathname === '/summary' ? 'block' : 'none', height: '100%', width: '100%' }}>
-        <PageWrapper><SummaryLite /></PageWrapper>
-      </div>
-      <div style={{ display: location.pathname === '/ledger' ? 'block' : 'none', height: '100%', width: '100%' }}>
-        <PageWrapper><LedgerLite /></PageWrapper>
-      </div>
-      <div style={{ display: location.pathname === '/settings' ? 'block' : 'none', height: '100%', width: '100%' }}>
-        <PageWrapper><SettingsLite /></PageWrapper>
-      </div>
-    </>
-  );
-};
-
 const AppLayout = () => {
   const location = useLocation();
   const isMobile = window.innerWidth <= 768;
-  const isLiteMode = import.meta.env.VITE_APP_MODE === 'lite';
 
   const user = getSafeSessionUser('{}');
   const role = (user.role || 'user').toString().trim().toLowerCase();
@@ -462,14 +369,10 @@ const AppLayout = () => {
       ) : (
         <Layout>
           <Suspense fallback={<LoadingOverlay isVisible={true} message="Đang tải..." />}>
-            {isLiteMode && ['/', '/pos', '/purchase', '/history', '/summary', '/ledger', '/settings'].includes(location.pathname) ? (
-              <LiteKeepAlive />
-            ) : (
               <Routes location={location} key={location.pathname}>
                 <Route path="/" element={
                   isMobile ? <Navigate to="/mobile-dashboard" /> :
-                    (isLiteMode ? <PageWrapper><DashboardLite /></PageWrapper> :
-                      (isAdmin ? (localStorage.getItem('pos_default_landing_page') === 'pos' ? <Navigate to="/pos" replace /> : <PageWrapper><Dashboard /></PageWrapper>) : <Navigate to="/pos" replace />))
+                    (isAdmin ? (localStorage.getItem('pos_default_landing_page') === 'pos' ? <Navigate to="/pos" replace /> : <PageWrapper><Dashboard /></PageWrapper>) : <Navigate to="/pos" replace />)
                 } />
                   <Route path="/barcodes" element={<RoleProtectedRoute allowedRoles={['admin', 'accountant', 'user']}><PageWrapper><BarcodeGenerator /></PageWrapper></RoleProtectedRoute>} />
                   <Route path="/unauthorized" element={<PageWrapper><Unauthorized /></PageWrapper>} />
@@ -483,13 +386,13 @@ const AppLayout = () => {
                 <Route path="/mobile-settings" element={<PageWrapper><MobileSettings /></PageWrapper>} />
                 <Route path="/mobile-inventory" element={<PageWrapper><MobileInventory /></PageWrapper>} />
                 <Route path="/pos" element={
-                  <ProtectedRoute>{isLiteMode ? <PageWrapper><POSLite /></PageWrapper> : <PageWrapper><POS /></PageWrapper>}</ProtectedRoute>
+                  <ProtectedRoute><PageWrapper><POS /></PageWrapper></ProtectedRoute>
                 } />
                 <Route path="/purchase" element={
-                  <ProtectedRoute>{isLiteMode ? <PageWrapper><PurchaseLite /></PageWrapper> : <PageWrapper><Purchase /></PageWrapper>}</ProtectedRoute>
+                  <ProtectedRoute><PageWrapper><Purchase /></PageWrapper></ProtectedRoute>
                 } />
                 <Route path="/history" element={
-                  <ProtectedRoute>{isLiteMode ? <PageWrapper><HistoryLite /></PageWrapper> : <PageWrapper><History /></PageWrapper>}</ProtectedRoute>
+                  <ProtectedRoute><PageWrapper><History /></PageWrapper></ProtectedRoute>
                 } />
 
                 {/* Protected Admin Routes */}
@@ -498,12 +401,9 @@ const AppLayout = () => {
                 <Route path="/vouchers" element={<RoleProtectedRoute allowedRoles={['admin', 'accountant', 'user']}><PageWrapper><CashVoucher /></PageWrapper></RoleProtectedRoute>} />
                 <Route path="/analysis" element={<RoleProtectedRoute allowedRoles={['admin']}><PageWrapper><ReportsBoard /></PageWrapper></RoleProtectedRoute>} />
                 <Route path="/summary" element={
-                  isLiteMode ? <PageWrapper><SummaryLite /></PageWrapper> :
-                    <RoleProtectedRoute allowedRoles={['admin', 'accountant', 'user']}><PageWrapper><Summary /></PageWrapper></RoleProtectedRoute>
+                  <RoleProtectedRoute allowedRoles={['admin', 'accountant', 'user']}><PageWrapper><Summary /></PageWrapper></RoleProtectedRoute>
                 } />
-                <Route path="/ledger" element={
-                  isLiteMode ? <PageWrapper><LedgerLite /></PageWrapper> : <Navigate to="/summary" />
-                } />
+                <Route path="/ledger" element={<Navigate to="/summary" />} />
                 <Route path="/partner-profile" element={<RoleProtectedRoute allowedRoles={['admin', 'accountant', 'user']}><PageWrapper><PartnerProfile /></PageWrapper></RoleProtectedRoute>} />
                 <Route path="/partner-profile/:id" element={<RoleProtectedRoute allowedRoles={['admin', 'accountant', 'user']}><PageWrapper><PartnerProfile /></PageWrapper></RoleProtectedRoute>} />
                 <Route path="/reports" element={<RoleProtectedRoute allowedRoles={['admin']}><PageWrapper><Reports /></PageWrapper></RoleProtectedRoute>} />
@@ -516,12 +416,11 @@ const AppLayout = () => {
                 <Route path="/inventory" element={<RoleProtectedRoute allowedRoles={['admin', 'accountant', 'user']}><PageWrapper><InventoryAudit /></PageWrapper></RoleProtectedRoute>} />
                 <Route path="/inventory/conversion" element={<RoleProtectedRoute allowedRoles={['admin', 'accountant', 'user']}><PageWrapper><StockConversion /></PageWrapper></RoleProtectedRoute>} />
                 <Route path="/store-map" element={<RoleProtectedRoute allowedRoles={['admin', 'accountant', 'user']}><PageWrapper><StoreSimulator /></PageWrapper></RoleProtectedRoute>} />
-                <Route path="/roles" element={<RoleProtectedRoute allowedRoles={['admin', 'accountant', 'user']}><PageWrapper><RoleManager /></PageWrapper></RoleProtectedRoute>} />
+                <Route path="/roles" element={<RoleProtectedRoute allowedRoles={['admin']}><PageWrapper><RoleManager /></PageWrapper></RoleProtectedRoute>} />
                 <Route path="/gaming" element={<RoleProtectedRoute allowedRoles={['admin', 'accountant', 'user']}><PageWrapper><Gaming /></PageWrapper></RoleProtectedRoute>} />
                 <Route path="/typing" element={<RoleProtectedRoute allowedRoles={['admin', 'accountant', 'user']}><PageWrapper><TypingPractice /></PageWrapper></RoleProtectedRoute>} />
                 <Route path="/ai-consultant" element={<PageWrapper><AiConsultant /></PageWrapper>} />
               </Routes>
-            )}
           </Suspense>
         </Layout>
       )}
@@ -656,7 +555,6 @@ const TitleBarColorSync = () => {
 
 function App() {
   const [gpuDisabled, setGpuDisabled] = useState(() => localStorage.getItem("pos_gpu_disabled") === "true");
-  const isFlatTheme = useFlatTheme();
 
   useEffect(() => {
     // Force focus when app starts & listen for close request to checkpoint WAL
@@ -798,16 +696,16 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <LazyMotion features={domMax}>
         <MotionConfig
-          reducedMotion={(gpuDisabled || isFlatTheme) ? "always" : "no-preference"}
+          reducedMotion={gpuDisabled ? "always" : "no-preference"}
           transition={
-            gpuDisabled || isFlatTheme
+            gpuDisabled
               ? { type: "just" }
               : { type: "tween", ease: [0.22, 1, 0.36, 1], duration: 0.25 }
           }
         >
           <IconProvider>
             <GlobalIconPickerContainer />
-            {!isFlatTheme && <CustomCursor />}
+            <CustomCursor />
           <PageMascot
             onOpenAiConsultant={handleMascotOpenAi}
             onOpenSettings={handleMascotOpenSettings}
@@ -877,7 +775,6 @@ function App() {
             <FontLoader />
             <AppWallpaper />
             <GlobalScreensaver />
-            {!isFlatTheme && <SakugaVFXLayer />}
             <NativePrintModal />
             <AppUpdateModal />
 

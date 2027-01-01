@@ -227,7 +227,8 @@ async fn main() -> anyhow::Result<()> {
         )
         .route(
             "/api/inventory/conversions/:id",
-            axum::routing::delete(routes::inventory::delete_conversion),
+            axum::routing::put(routes::inventory::update_conversion)
+                .delete(routes::inventory::delete_conversion),
         )
         // Product extra routes
         .route(

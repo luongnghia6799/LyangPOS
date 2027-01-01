@@ -53,7 +53,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import ActiveIngredientTooltip, { ActiveIngredientTooltipBody as ActiveIngredientTooltipContent } from '../../components/widgets/ActiveIngredientTooltipContent';
 import PriceCostTooltip from '../../components/widgets/PriceCostTooltip';
 import DynamicIcon from '../../components/widgets/DynamicIcon';
-import { useCardGlassStyle, useGlassTheme, useFlatTheme } from '../../utils/cardGlassStyle';
+import { useCardGlassStyle, useGlassTheme } from '../../utils/cardGlassStyle';
 
 
 
@@ -992,7 +992,6 @@ export default function Purchase() {
     };
 
     const isGlassTheme = useGlassTheme();
-    const isFlatTheme = useFlatTheme();
     const dashboardGlassStyle = useCardGlassStyle();
     const buttonGlassStyle = useCardGlassStyle({ opacityScale: 1.15, includeGlow: false });
     const [heldPurchases, setHeldPurchases] = useState(() => {
@@ -1904,7 +1903,7 @@ export default function Purchase() {
                 })),
                 note,
                 amount_paid: amountPaid,
-                bank_account_id: paymentMethod === 'Transfer' ? selectedBankAccountId : null,
+                bank_account_id: paymentMethod === 'Transfer' && selectedBankAccountId ? Number(selectedBankAccountId) : null,
                 is_consignment: isConsignment,
                 date: customOrderDate || (editingOriginalOrder?.date ? editingOriginalOrder.date : undefined),
                 created_by: JSON.parse(sessionStorage.getItem('user') || '{}').name || JSON.parse(sessionStorage.getItem('user') || '{}').username || 'Admin'
@@ -2352,21 +2351,15 @@ export default function Purchase() {
     return (
         <MotionConfig
             reducedMotion={gpuDisabled ? "always" : "no-preference"}
-            transition={
-                gpuDisabled
-                    ? { type: "just" }
-                    : isFlatTheme
-                        ? { type: "tween", ease: [0.22, 1, 0.36, 1], duration: 0.14 }
-                        : undefined
-            }
+            transition={gpuDisabled ? { type: "just" } : undefined}
         >
-            <div id="purchase-root-container" className={cn("flex flex-col h-screen bg-transparent font-sans overflow-hidden transition-colors relative pos-manga-surface", gpuDisabled && "gpu-disabled-mode")}>
+            <div id="purchase-root-container" className={cn("flex flex-col h-screen bg-transparent font-sans overflow-hidden transition-colors relative", gpuDisabled && "gpu-disabled-mode")}>
                 <div className="flex-1 flex flex-col overflow-hidden no-print">
                     {/* Top Bar: Search & Supplier */}
-                    <div className="pos-manga-toolbar p-3.5 px-4 flex gap-3 items-center justify-between print:hidden transition-colors relative z-[2500] bg-transparent">
+                    <div className="p-3.5 px-4 flex gap-3 items-center justify-between print:hidden transition-colors relative z-[2500] bg-transparent">
 
                         {/* Background Decoration Layer */}
-                        {!gpuDisabled && !isFlatTheme && (
+                        {!gpuDisabled && (
                             <div className="absolute inset-0 overflow-hidden pointer-events-none">
                                 <div className="absolute right-[-40px] top-[-40px] opacity-[0.03] dark:opacity-[0.06] -rotate-12 transition-all duration-1000">
                                     <Wheat size={240} className="text-primary" />
@@ -2379,7 +2372,7 @@ export default function Purchase() {
 
                         <div className="flex items-center gap-3 shrink-0 mr-2">
                             <div className="flex items-center gap-3 group cursor-default relative">
-                                <div className="manga-page-brand flex flex-col">
+                                <div className="flex flex-col">
                                     <h1 className="text-2xl font-black text-primary dark:text-[#d4a574] uppercase tracking-tighter flex items-center gap-2 leading-none" style={{ color: cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default' ? cartColorConfig.accentColor : undefined }}>
                                         NHẬP HÀNG
                                     </h1>
@@ -2452,7 +2445,7 @@ export default function Purchase() {
                                             : { backgroundImage: 'var(--button-gradient)' })
                                         : (isGlassTheme ? buttonGlassStyle : undefined)}
                                     className={cn(
-                                        "pos-partner-pop manga-partner-input relative flex items-center rounded-full overflow-hidden w-44 md:w-52 h-9 border",
+                                        "pos-partner-pop relative flex items-center rounded-full overflow-hidden w-44 md:w-52 h-9 border",
                                         (selectedPartner && !isPartnerDropdownOpen)
                                             ? "bg-primary border-primary/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_16px_-4px_rgba(var(--primary-rgb,45,80,22),0.42)] text-white"
                                             : cn("focus-within:border-primary/45 dark:focus-within:border-[#d4a574]", !isGlassTheme && "border-[#8b6f47]/30 dark:border-[#d4a574]/30 bg-[#8b6f47]/[0.05] dark:bg-white/[0.04] shadow-xs")
@@ -2865,7 +2858,7 @@ export default function Purchase() {
                                             exit={{ opacity: 0, y: 8, scale: 0.96 }}
                                             transition={{ type: "spring", stiffness: 440, damping: 28 }}
                                             className={cn(
-                                                "manga-dropdown absolute right-0 top-full mt-2 w-[336px] max-h-[84vh] overflow-y-auto overscroll-contain custom-scrollbar rounded-[1.75rem] border shadow-[0_20px_54px_-14px_rgba(0,0,0,0.32)] p-3 z-[4000] flex flex-col gap-2.5 text-left select-none",
+                                                "absolute right-0 top-full mt-2 w-[336px] max-h-[84vh] overflow-y-auto overscroll-contain custom-scrollbar rounded-[1.75rem] border shadow-[0_20px_54px_-14px_rgba(0,0,0,0.32)] p-3 z-[4000] flex flex-col gap-2.5 text-left select-none",
                                                 !isGlassTheme && "bg-[var(--card-bg)] border-[var(--border-color)]"
                                             )}
                                             style={{
@@ -3264,112 +3257,38 @@ export default function Purchase() {
                                 };
                                 void cartBackdropFilter;
                                 void cartWebkitBackdropFilter;
+                                const cartColGroup = (
+                                    <colgroup>
+                                        <col style={{ width: "4%" }} />
+                                        <col style={{ width: "42%" }} />
+                                        <col style={{ width: "7%" }} />
+                                        <col style={{ width: "9%" }} />
+                                        <col style={{ width: "8%" }} />
+                                        <col style={{ width: "12%" }} />
+                                        <col style={{ width: "14%" }} />
+                                        <col style={{ width: "4%" }} />
+                                    </colgroup>
+                                );
                                 return (
                             <div
-                                data-cart-frame="true"
-                                className={cn(
-                                    "pos-manga-cart-frame flex-1 overflow-hidden relative transition-[border-color,box-shadow] duration-200 rounded-[20px]",
-                                    cartColorConfig.enableBorder !== false ? "border" : "border-0",
-                                    !isGlassTheme && (transparentCartTable && (!cartColorConfig?.overlayColor || cartColorConfig.overlayColor === 'default') ? "bg-card/30 dark:bg-card/25 shadow-[0_0_25px_rgba(139,111,71,0.15),0_8px_32px_rgba(139,111,71,0.1)] dark:shadow-[0_0_30px_rgba(212,165,116,0.18)]" : (!transparentCartTable ? "bg-transparent shadow-[0_0_25px_rgba(139,111,71,0.12),0_4px_20px_rgba(139,111,71,0.06)] dark:shadow-[0_0_28px_rgba(212,165,116,0.15)]" : "shadow-[0_0_25px_rgba(139,111,71,0.15),0_8px_32px_rgba(139,111,71,0.1)] dark:shadow-[0_0_30px_rgba(212,165,116,0.18)]"))
-                                )}
+                                className="flex-1 min-h-0 flex flex-col gap-2 relative"
                                 style={{
-                                    ...cartFrameNonBackdropStyle,
                                     marginBottom: (summaryLayoutMode === 'sidebar' && !isSidebarExpanded && cartColorConfig?.splitFrameAboveBubbles)
                                         ? `${measuredBubbleHeight}px`
                                         : 0,
-                                    border: cartColorConfig.enableBorder === false ? 'none' : undefined,
-                                    borderColor: cartColorConfig.enableBorder === false ? 'transparent' : (cartColorConfig.borderColor !== 'default' ? cartColorConfig.borderColor : (isGlassTheme ? dashboardGlassStyle.borderColor : undefined)),
-                                    borderWidth: cartColorConfig.enableBorder === false ? 0 : (cartColorConfig.borderWidth ? `${cartColorConfig.borderWidth}px` : undefined),
-                                    boxShadow: getCartBoxShadow(cartColorConfig) || (isGlassTheme ? dashboardGlassStyle.boxShadow : undefined)
                                 }}
                             >
-                                {/* Static Glass Backdrop Layer (isolated sibling so scrolling NEVER re-blurs the frame!) */}
-                                <div
-                                    aria-hidden="true"
-                                    className="absolute inset-0 pointer-events-none z-0 rounded-[inherit]"
-                                    style={staticBackdropStyle}
-                                />
-                                {/* Static Background Decoration Layer (outside scroll container) */}
-                                <div
-                                    aria-hidden="true"
-                                    className="absolute inset-0 overflow-hidden rounded-[inherit] pointer-events-none z-0"
-                                    style={{ transform: 'translateZ(0)', contain: 'strict' }}
-                                >
-                                    <div className="absolute right-[-100px] bottom-[-100px] opacity-[0.02] dark:opacity-[0.04] text-[#4a7c59]">
-                                        <Sprout size={600} />
-                                    </div>
-                                    <div className="absolute left-[-50px] top-[-50px] opacity-[0.015] dark:opacity-[0.03] text-muted">
-                                        <Wheat size={400} />
-                                    </div>
-                                </div>
-                                <OrderSwitchOverlay
-                                    isVisible={historyLoading}
-                                    style={orderSwitchAnim}
-                                    direction={navDirection}
-                                    logo={LyangLogo}
-                                    message="Đang đồng bộ dữ liệu..."
-                                />
-                                <div className="w-full h-full relative bg-transparent">
-                                    <div ref={cartScrollContainerRef} className="absolute top-0 left-0 right-0 overflow-y-scroll overscroll-contain no-scrollbar-on-empty z-10 [scrollbar-gutter:stable] transition-[bottom] duration-250 ease-[cubic-bezier(0.16,1,0.3,1)]" style={{ bottom: (summaryLayoutMode === 'sidebar' && !isSidebarExpanded && !cartColorConfig?.splitFrameAboveBubbles) ? (cartColorConfig?.bubbleLayoutStyle === 'classic' ? "128px" : "98px") : 0, willChange: 'scroll-position', transform: 'translateZ(0)', contain: 'layout paint style' }}>
-                                        <div className={cn("w-full transition-colors relative", (summaryLayoutMode === 'sidebar' && !isSidebarExpanded) ? "pb-4" : "pb-6")}>
-                                            <table className="w-full text-left border-collapse table-fixed pos-manga-cart-table">
-                                                <colgroup>
-                                                    <col style={{ width: "4%" }} />
-                                                    <col style={{ width: "42%" }} />
-                                                    <col style={{ width: "7%" }} />
-                                                    <col style={{ width: "9%" }} />
-                                                    <col style={{ width: "8%" }} />
-                                                    <col style={{ width: "12%" }} />
-                                                    <col style={{ width: "14%" }} />
-                                                    <col style={{ width: "4%" }} />
-                                                </colgroup>
-                                                <thead
-                                                    className="sticky top-0 z-[100] print:hidden border-none transition-colors duration-200"
-                                                    style={{
-                                                        backgroundColor: cartColorConfig.headerBg !== 'default' ? cartColorConfig.headerBg : 'transparent'
-                                                    }}
-                                                >
-                                                    <tr className="border-none">
-                                                        <th className="py-2.5 px-2 text-center align-middle font-black uppercase text-[10px] tracking-wider whitespace-nowrap" style={{ color: cartColorConfig.headerText !== 'default' ? cartColorConfig.headerText : undefined }}><span className={cartColorConfig.headerText === 'default' ? "text-[#8b6f47] dark:text-[#d4a574]" : ""}>Stt</span></th>
-                                                        <th className="px-3 py-2.5 align-middle whitespace-nowrap">
-                                                            <div className="flex items-center justify-between w-full gap-2">
-                                                                <span className="font-black uppercase tracking-wider text-[11px]" style={{ color: cartColorConfig.headerText !== 'default' ? cartColorConfig.headerText : undefined }}>
-                                                                    <span className={cartColorConfig.headerText === 'default' ? "text-[#8b6f47] dark:text-[#d4a574]" : ""}>Danh mục sản phẩm nhập hàng</span>
-                                                                </span>
-                                                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary/10 text-primary dark:text-emerald-400 text-[9px] font-black tracking-tight border border-primary/20">
-                                                                    <span className="w-1.5 h-1.5 rounded-full bg-primary dark:bg-emerald-400" />
-                                                                    {totalItems} món
-                                                                </span>
-                                                            </div>
-                                                        </th>
-                                                        <th className="py-2.5 px-3 text-center align-middle font-black uppercase text-[10px] tracking-wider whitespace-nowrap" style={{ color: cartColorConfig.headerText !== 'default' ? cartColorConfig.headerText : undefined }}><span className={cartColorConfig.headerText === 'default' ? "text-[#8b6f47] dark:text-[#d4a574]" : ""}>Đơn vị</span></th>
-                                                        <th className="py-2 px-2 text-center align-middle font-black uppercase text-[10px] tracking-wider whitespace-nowrap" style={{ color: cartColorConfig.headerText !== 'default' ? cartColorConfig.headerText : undefined }}>
-                                                            <div className="flex flex-col items-center justify-center leading-tight">
-                                                                <span className={cartColorConfig.headerText === 'default' ? "text-[#8b6f47] dark:text-[#d4a574]" : ""}>Quy đổi</span>
-                                                                <span className={cn("text-[10px] font-mono tabular-nums transition-colors mt-0.5", totalSecondaryQty > 0 ? (cartColorConfig.headerText !== 'default' ? "" : "text-[#8b6f47] dark:text-[#d4a574]") + " font-black" : "opacity-40 font-normal")}>
-                                                                    {totalSecondaryQty > 0 ? formatNumber(totalSecondaryQty) : "—"}
-                                                                </span>
-                                                            </div>
-                                                        </th>
-                                                        <th className="py-2 px-2 text-center align-middle font-black uppercase text-[10px] tracking-wider whitespace-nowrap" style={{ color: cartColorConfig.headerText !== 'default' ? cartColorConfig.headerText : undefined }}>
-                                                            <div className="flex flex-col items-center justify-center leading-tight">
-                                                                <span className={cartColorConfig.headerText === 'default' ? "text-[#8b6f47] dark:text-[#d4a574]" : ""}>Số lượng</span>
-                                                                <span className={cn("text-[10px] font-mono tabular-nums transition-colors mt-0.5", totalQty > 0 ? "text-primary dark:text-emerald-400 font-black" : "opacity-40 font-normal")}>
-                                                                    {totalQty > 0 ? formatNumber(totalQty) : "—"}
-                                                                </span>
-                                                            </div>
-                                                        </th>
-                                                        <th className="py-2.5 px-3 text-center align-middle font-black uppercase text-[10px] tracking-wider whitespace-nowrap" style={{ color: cartColorConfig.headerText !== 'default' ? cartColorConfig.headerText : undefined }}><span className={cartColorConfig.headerText === 'default' ? "text-[#8b6f47] dark:text-[#d4a574]" : ""}>Giá nhập</span></th>
-                                                        <th className="py-2.5 px-3 text-center align-middle font-black uppercase text-[10px] tracking-wider whitespace-nowrap" style={{ color: cartColorConfig.headerText !== 'default' ? cartColorConfig.headerText : undefined }}><span className={cartColorConfig.headerText === 'default' ? "text-[#8b6f47] dark:text-[#d4a574]" : ""}>Thành tiền</span></th>
-                                                        <th className="py-2.5 px-2 text-center align-middle" />
-                                                    </tr>
-                                                </thead>
-                                                <tbody className="divide-none">
-                                                    {/* Dòng Tìm Kiếm Sản Phẩm - Relocated for Better Workflow */}
+                                {/* PHẦN 1: Working Row (Đứng trên đầu 1 mình, không có nền — giống POS) */}
+                                <div className="pos-cart-working-frame shrink-0 relative z-[160] bg-transparent">
+                                    <div className="w-full relative z-10 bg-transparent">
+                                        <table className="w-full text-left border-collapse table-fixed ">
+                                            {cartColGroup}
+                                            <tbody className="divide-none">
+                                                    {/* Dòng Tìm Kiếm Sản Phẩm */}
                                                     <tr
-                                                        className={cn("sticky top-[42px] z-[150] hover:z-[1000] focus-within:z-[2001] transition-all duration-200 group/working-row cursor-pointer bg-transparent border-b-0")}
+                                                        className="pos-working-row relative z-[150] hover:z-[1000] focus-within:z-[2001] transition-all duration-200 group/working-row cursor-pointer bg-transparent border-b-0"
                                                         style={{
-                                                            backgroundColor: cartColorConfig.rowBg && cartColorConfig.rowBg !== 'default' ? cartColorConfig.rowBg : 'transparent',
+                                                            backgroundColor: 'transparent',
                                                             borderBottom: 'none'
                                                         }}
                                                         onContextMenu={(e) => {
@@ -3791,6 +3710,146 @@ export default function Purchase() {
                                                             )}
                                                         </td>
                                                     </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+
+                                {/* PHẦN 2: Khung bảng danh sách sản phẩm (Giống POS) */}
+                                <div
+                                    data-cart-frame="true"
+                                    className={cn(
+                                        "pos-cart-frame flex-1 min-h-0 flex flex-col overflow-hidden relative transition-[border-color,box-shadow] duration-200 rounded-[20px]",
+                                        cartColorConfig.enableBorder !== false ? "border" : "border-0",
+                                        !isGlassTheme && (transparentCartTable && (!cartColorConfig?.overlayColor || cartColorConfig.overlayColor === 'default') ? "bg-card/30 dark:bg-card/25 shadow-[0_0_25px_rgba(139,111,71,0.15),0_8px_32px_rgba(139,111,71,0.1)] dark:shadow-[0_0_30px_rgba(212,165,116,0.18)]" : (!transparentCartTable ? "bg-transparent shadow-[0_0_25px_rgba(139,111,71,0.12),0_4px_20px_rgba(139,111,71,0.06)] dark:shadow-[0_0_28px_rgba(212,165,116,0.15)]" : "shadow-[0_0_25px_rgba(139,111,71,0.15),0_8px_32px_rgba(139,111,71,0.1)] dark:shadow-[0_0_30px_rgba(212,165,116,0.18)]"))
+                                    )}
+                                    style={{
+                                        ...cartFrameNonBackdropStyle,
+                                        border: cartColorConfig.enableBorder === false ? 'none' : undefined,
+                                        borderColor: cartColorConfig.enableBorder === false ? 'transparent' : (cartColorConfig.borderColor !== 'default' ? cartColorConfig.borderColor : (isGlassTheme ? dashboardGlassStyle.borderColor : undefined)),
+                                        borderWidth: cartColorConfig.enableBorder === false ? 0 : (cartColorConfig.borderWidth ? `${cartColorConfig.borderWidth}px` : undefined),
+                                        boxShadow: getCartBoxShadow(cartColorConfig) || (isGlassTheme ? dashboardGlassStyle.boxShadow : undefined)
+                                    }}
+                                >
+                                    {/* Static Glass Backdrop Layer */}
+                                    <div
+                                        aria-hidden="true"
+                                        className="absolute inset-0 pointer-events-none z-0 rounded-[inherit]"
+                                        style={staticBackdropStyle}
+                                    />
+                                    {/* Static Background Decoration Layer */}
+                                    <div
+                                        aria-hidden="true"
+                                        className="absolute inset-0 overflow-hidden rounded-[inherit] pointer-events-none z-0"
+                                        style={{ transform: 'translateZ(0)', contain: 'strict' }}
+                                    >
+                                        <div className="absolute right-[-100px] bottom-[-100px] opacity-[0.02] dark:opacity-[0.04] text-[#4a7c59]">
+                                            <Sprout size={600} />
+                                        </div>
+                                        <div className="absolute left-[-50px] top-[-50px] opacity-[0.015] dark:opacity-[0.03] text-muted">
+                                            <Wheat size={400} />
+                                        </div>
+                                    </div>
+                                    <OrderSwitchOverlay
+                                        isVisible={historyLoading}
+                                        style={orderSwitchAnim}
+                                        direction={navDirection}
+                                        logo={LyangLogo}
+                                        message="Đang đồng bộ dữ liệu..."
+                                    />
+
+                                    {/* Header bảng cố định ở đỉnh khung danh sách sản phẩm (Giống POS) */}
+                                    <div className="w-full shrink-0 relative z-20 bg-transparent overflow-y-auto [scrollbar-gutter:stable]">
+                                        <table className="w-full text-left border-collapse table-fixed ">
+                                            {cartColGroup}
+                                            <thead
+                                                className={cn(
+                                                    "pos-cart-thead print:hidden transition-colors duration-200 border-b",
+                                                    cartColorConfig.headerBg === 'default'
+                                                        ? (isGlassTheme
+                                                            ? "bg-gradient-to-b from-white/75 via-white/45 to-[#8b6f47]/[0.035] dark:from-white/[0.08] dark:via-white/[0.04] dark:to-transparent border-[#8b6f47]/15 dark:border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.88)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+                                                            : "bg-transparent border-[#8b6f47]/15 dark:border-white/10")
+                                                        : "border-[#8b6f47]/15 dark:border-white/10"
+                                                )}
+                                                style={{
+                                                    backgroundColor: cartColorConfig.headerBg !== 'default' ? cartColorConfig.headerBg : undefined
+                                                }}
+                                            >
+                                                <tr className="border-none">
+                                                    <th className="py-2.5 px-2 text-center align-middle font-black uppercase text-[9.5px] tracking-[0.12em] whitespace-nowrap" style={{ color: cartColorConfig.headerText !== 'default' ? cartColorConfig.headerText : undefined }}>
+                                                        <span className={cn("inline-block", cartColorConfig.headerText === 'default' ? "text-[#8b6f47]/75 dark:text-[#d4a574]/75" : "")}>STT</span>
+                                                    </th>
+                                                    <th className="pl-[18px] pr-3 py-2.5 align-middle whitespace-nowrap">
+                                                        <div className="flex items-center justify-between w-full gap-2">
+                                                            <div className="flex items-center gap-2">
+                                                                <span className="font-black uppercase tracking-[0.1em] text-[10.5px]" style={{ color: cartColorConfig.headerText !== 'default' ? cartColorConfig.headerText : undefined }}>
+                                                                    <span className={cartColorConfig.headerText === 'default' ? "text-[#6b5334] dark:text-[#e6c398]" : ""}>Danh mục sản phẩm nhập</span>
+                                                                </span>
+                                                                <span
+                                                                    className={cn(
+                                                                        "inline-flex items-center gap-1 px-2 py-[1px] rounded-full text-[9.5px] font-black tracking-tight tabular-nums border transition-all duration-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] dark:shadow-none",
+                                                                        totalItems > 0
+                                                                            ? "bg-primary/12 text-primary dark:bg-emerald-500/18 dark:text-emerald-300 border-primary/25 dark:border-emerald-400/30"
+                                                                            : "bg-white/65 dark:bg-white/[0.06] text-[#8b6f47]/85 dark:text-[#d4a574]/80 border-[#8b6f47]/18 dark:border-white/12"
+                                                                    )}
+                                                                    style={cartColorConfig.accentColor && cartColorConfig.accentColor !== 'default' ? { backgroundColor: `${cartColorConfig.accentColor}20`, borderColor: `${cartColorConfig.accentColor}40`, color: cartColorConfig.accentColor } : undefined}
+                                                                >
+                                                                    <span
+                                                                        className={cn("w-1.5 h-1.5 rounded-full", totalItems > 0 ? "bg-primary dark:bg-emerald-400 shadow-[0_0_6px_currentColor]" : "bg-[#8b6f47]/50 dark:bg-[#d4a574]/50")}
+                                                                        style={cartColorConfig.accentColor && cartColorConfig.accentColor !== 'default' ? { backgroundColor: cartColorConfig.accentColor } : undefined}
+                                                                    />
+                                                                    {totalItems} món
+                                                                </span>
+                                                            </div>
+                                                        </div>
+                                                    </th>
+                                                    <th className="py-2.5 px-2 text-center align-middle font-black uppercase text-[9.5px] tracking-[0.1em] whitespace-nowrap relative" style={{ color: cartColorConfig.headerText !== 'default' ? cartColorConfig.headerText : undefined }}>
+                                                        <span className="absolute left-0 top-1/2 -translate-y-1/2 w-px h-3.5 bg-[#8b6f47]/15 dark:bg-white/10" />
+                                                        <span className={cartColorConfig.headerText === 'default' ? "text-[#8b6f47]/85 dark:text-[#d4a574]/85" : ""}>Đơn vị</span>
+                                                    </th>
+                                                    <th className="py-2.5 px-1.5 text-center align-middle font-black uppercase text-[9.5px] tracking-[0.08em] whitespace-nowrap relative" style={{ color: cartColorConfig.headerText !== 'default' ? cartColorConfig.headerText : undefined }}>
+                                                        <span className="absolute left-0 top-1/2 -translate-y-1/2 w-px h-3.5 bg-[#8b6f47]/15 dark:bg-white/10" />
+                                                        <div className="inline-flex items-center justify-center gap-1">
+                                                            <span className={cartColorConfig.headerText === 'default' ? "text-[#8b6f47]/85 dark:text-[#d4a574]/85" : ""}>Quy đổi</span>
+                                                            {totalSecondaryQty > 0 && (
+                                                                <span className="inline-flex items-center justify-center min-w-[20px] px-1.5 py-[1px] rounded-full text-[9.5px] font-mono tabular-nums leading-tight bg-[#8b6f47]/14 dark:bg-[#d4a574]/18 text-[#6b5334] dark:text-[#e6c398] border border-[#8b6f47]/22 font-black">
+                                                                    {formatNumber(totalSecondaryQty)}
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    </th>
+                                                    <th className="py-2.5 px-1.5 text-center align-middle font-black uppercase text-[9.5px] tracking-[0.08em] whitespace-nowrap relative" style={{ color: cartColorConfig.headerText !== 'default' ? cartColorConfig.headerText : undefined }}>
+                                                        <span className="absolute left-0 top-1/2 -translate-y-1/2 w-px h-3.5 bg-[#8b6f47]/15 dark:bg-white/10" />
+                                                        <div className="inline-flex items-center justify-center gap-1">
+                                                            <span className={cartColorConfig.headerText === 'default' ? "text-[#8b6f47]/85 dark:text-[#d4a574]/85" : ""}>Số lượng</span>
+                                                            {totalQty > 0 && (
+                                                                <span className="inline-flex items-center justify-center min-w-[20px] px-1.5 py-[1px] rounded-full text-[9.5px] font-mono tabular-nums leading-tight bg-primary/14 dark:bg-emerald-500/20 text-primary dark:text-emerald-300 border border-primary/25 dark:border-emerald-400/30 font-black">
+                                                                    {formatNumber(totalQty)}
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    </th>
+                                                    <th className="py-2.5 px-2 text-center align-middle font-black uppercase text-[9.5px] tracking-[0.1em] whitespace-nowrap relative" style={{ color: cartColorConfig.headerText !== 'default' ? cartColorConfig.headerText : undefined }}>
+                                                        <span className="absolute left-0 top-1/2 -translate-y-1/2 w-px h-3.5 bg-[#8b6f47]/15 dark:bg-white/10" />
+                                                        <span className={cartColorConfig.headerText === 'default' ? "text-[#8b6f47]/85 dark:text-[#d4a574]/85" : ""}>Giá nhập</span>
+                                                    </th>
+                                                    <th className="py-2.5 px-4 text-right align-middle font-black uppercase text-[9.5px] tracking-[0.1em] whitespace-nowrap relative" style={{ color: cartColorConfig.headerText !== 'default' ? cartColorConfig.headerText : undefined }}>
+                                                        <span className="absolute left-0 top-1/2 -translate-y-1/2 w-px h-3.5 bg-[#8b6f47]/15 dark:bg-white/10" />
+                                                        <span className={cartColorConfig.headerText === 'default' ? "text-[#5a4428] dark:text-[#f0cfa6]" : ""}>Thành tiền</span>
+                                                    </th>
+                                                    <th className="py-2.5 px-2 text-center align-middle" />
+                                                </tr>
+                                            </thead>
+                                        </table>
+                                    </div>
+
+                                    {/* Scrollable Cart Body */}
+                                    <div className="w-full flex-1 min-h-0 relative bg-transparent">
+                                        <div ref={cartScrollContainerRef} className="absolute top-0 left-0 right-0 overflow-y-scroll overscroll-contain no-scrollbar-on-empty z-10 [scrollbar-gutter:stable] transition-[bottom] duration-250 ease-[cubic-bezier(0.16,1,0.3,1)]" style={{ bottom: (summaryLayoutMode === 'sidebar' && !isSidebarExpanded && !cartColorConfig?.splitFrameAboveBubbles) ? (cartColorConfig?.bubbleLayoutStyle === 'classic' ? "128px" : "98px") : 0, willChange: 'scroll-position', transform: 'translateZ(0)', contain: 'layout paint style' }}>
+                                            <div className={cn("w-full transition-colors relative", (summaryLayoutMode === 'sidebar' && !isSidebarExpanded) ? "pb-4" : "pb-6")}>
+                                                <table className="w-full text-left border-collapse table-fixed ">
+                                                    {cartColGroup}
+                                                    <tbody className="divide-none">
 
                                                     <React.Fragment key={`${editOrderId ? `purchase-rows-${editOrderId}` : 'purchase-rows-new'}-${cascadeReplayKey}`}>
                                                         {cart.length > 0 && cart.map((item, idx) => {
@@ -4076,34 +4135,9 @@ export default function Purchase() {
                                                                                 <div className="flex-1 min-w-0 flex flex-col justify-center">
                                                                                     <div className="flex items-center gap-2 flex-wrap">
                                                                                         <div className={cn("min-w-0 flex items-center gap-2", cartColorConfig?.enableTextPills && "px-2.5 py-1 rounded-2xl border transition-all")} style={cartColorConfig?.enableTextPills ? getCartTextPillStyle(cartColorConfig, 'name') : undefined}>
-                                                                                            <MarqueeText
-                                                                                                text={item.product_name}
-                                                                                                className={cn(
-                                                                                                    "text-[17px] font-black tracking-tight leading-snug",
-                                                                                                    (!cartColorConfig?.productTextColor || cartColorConfig.productTextColor === 'default') && "text-emerald-900 dark:text-emerald-300"
-                                                                                                )}
-                                                                                                style={{
-                                                                                                    color: cartColorConfig?.productTextColor && cartColorConfig.productTextColor !== 'default' ? cartColorConfig.productTextColor : undefined,
-                                                                                                    ...getCartTextShadowStyle(cartColorConfig, cartColorConfig?.productTextColor)
-                                                                                                }}
-                                                                                                title={item.product_name}
-                                                                                                onContextMenu={(e) => {
-                                                                                                    e.preventDefault();
-                                                                                                    e.stopPropagation();
-                                                                                                    const p = products.find(prod => prod.id === item.product_id) || item;
-                                                                                                    if (p) {
-                                                                                                        setItemContextMenu({
-                                                                                                            type: 'product',
-                                                                                                            data: p,
-                                                                                                            position: { x: e.clientX, y: e.clientY },
-                                                                                                            onDelete: () => removeFromCart(item.cartId || idx)
-                                                                                                        });
-                                                                                                    }
-                                                                                                }}
-                                                                                            />
-                                                                                            <button
-                                                                                                type="button"
-                                                                                                onClick={(e) => {
+                                                                                            <ActiveIngredientTooltip
+                                                                                                activeIngredient={item.active_ingredient || products.find(s => s.id === item.product_id)?.active_ingredient}
+                                                                                                onAskAi={(e) => {
                                                                                                     e.stopPropagation();
                                                                                                     const prod = products.find(s => s.id === item.product_id) || item;
                                                                                                     const ingInfo = (prod.active_ingredient || item.active_ingredient) ? ` (Hoạt chất: ${prod.active_ingredient || item.active_ingredient})` : '';
@@ -4113,12 +4147,33 @@ export default function Purchase() {
                                                                                                         window.dispatchEvent(new CustomEvent('lyang_ai_query', { detail: { query } }));
                                                                                                     }, 150);
                                                                                                 }}
-                                                                                                className="group/ai-btn opacity-0 group-hover:opacity-100 group-hover/marquee-wrap:opacity-100 focus:opacity-100 inline-flex items-center justify-center w-7 h-7 rounded-xl bg-gradient-to-tr from-emerald-500/20 via-teal-400/20 to-cyan-500/20 text-emerald-700 hover:text-white dark:from-emerald-400/20 dark:via-teal-300/20 dark:to-cyan-400/20 dark:text-emerald-300 dark:hover:text-slate-950 border border-emerald-500/30 hover:border-emerald-400 shadow-sm transition-all duration-300 active:scale-95 shrink-0 cursor-pointer select-none ml-1 relative overflow-hidden "
-                                                                                                title="Hỏi AI: Tra cứu nhanh công dụng, liều dùng & phối hợp thuốc"
                                                                                             >
-                                                                                                <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent -translate-x-full group-hover/ai-btn:animate-[shimmer_1.2s_infinite] pointer-events-none" />
-                                                                                                <Bot size={14} strokeWidth={2.6} className="text-emerald-600 dark:text-emerald-300 group-hover/ai-btn:text-white dark:group-hover/ai-btn:text-slate-950 transition-all duration-300 " />
-                                                                                            </button>
+                                                                                                <MarqueeText
+                                                                                                    text={item.product_name}
+                                                                                                    className={cn(
+                                                                                                        "text-[17px] font-black tracking-tight leading-snug cursor-pointer",
+                                                                                                        (!cartColorConfig?.productTextColor || cartColorConfig.productTextColor === 'default') && "text-emerald-900 dark:text-emerald-300"
+                                                                                                    )}
+                                                                                                    style={{
+                                                                                                        color: cartColorConfig?.productTextColor && cartColorConfig.productTextColor !== 'default' ? cartColorConfig.productTextColor : undefined,
+                                                                                                        ...getCartTextShadowStyle(cartColorConfig, cartColorConfig?.productTextColor)
+                                                                                                    }}
+                                                                                                    title=""
+                                                                                                    onContextMenu={(e) => {
+                                                                                                        e.preventDefault();
+                                                                                                        e.stopPropagation();
+                                                                                                        const p = products.find(prod => prod.id === item.product_id) || item;
+                                                                                                        if (p) {
+                                                                                                            setItemContextMenu({
+                                                                                                                type: 'product',
+                                                                                                                data: p,
+                                                                                                                position: { x: e.clientX, y: e.clientY },
+                                                                                                                onDelete: () => removeFromCart(item.cartId || idx)
+                                                                                                            });
+                                                                                                        }
+                                                                                                    }}
+                                                                                                />
+                                                                                            </ActiveIngredientTooltip>
                                                                                             {item.is_combo && (
                                                                                                 <span className="shrink-0 px-2 py-0.5 rounded-lg bg-amber-500/20 text-amber-700 dark:text-amber-400 text-[10px] font-black tracking-widest border border-amber-500/30">COMBO</span>
                                                                                             )}
@@ -4347,17 +4402,11 @@ export default function Purchase() {
                                                                                 </m.div>
                                                                             )}
                                                                         </AnimatePresence>
-                                                                        {item.active_ingredient && (
-                                                                            <div data-tooltip="active-ingredient" className="no-print print:hidden pointer-events-none absolute left-0 bottom-full mb-2.5 opacity-0 translate-y-2 scale-95 group-hover/search-row:opacity-100 transition-all duration-200 ease-out z-[4000] bg-[#faf8f3]/95 dark:bg-[#141d13]/95 border border-[#8b6f47]/30 dark:border-emerald-500/30 rounded-2xl p-3 shadow-[0_16px_36px_-6px_rgba(45,80,22,0.22)] dark:shadow-[0_16px_36px_-6px_rgba(0,0,0,0.8)]">
-                                                                                <ActiveIngredientTooltipContent activeIngredient={item.active_ingredient} />
-                                                                                <div className="absolute -bottom-1.5 left-6 w-3 h-3 rotate-45 bg-[#faf8f3] dark:bg-[#141d13] border-r border-b border-[#8b6f47]/30 dark:border-emerald-500/30" />
-                                                                            </div>
-                                                                        )}
                                                                     </div>
                                                                 </td>
-                                                                <td className="py-2 px-2 text-center text-slate-500 font-bold text-xs">
+                                                                <td className="py-2 px-2 text-center text-slate-500 font-normal text-xs">
                                                                     <div>{normalizeUOM(item.unit)}</div>
-                                                                    {item.secondary_unit && <div className="text-[10px] text-primary/60 dark:text-emerald-400/60 font-black uppercase tracking-tighter mt-0.5">1 {normalizeUOM(item.secondary_unit)} = {item.multiplier} {normalizeUOM(item.unit)}</div>}
+                                                                    {item.secondary_unit && <div className="text-[10px] text-primary/60 dark:text-emerald-400/60 font-normal uppercase tracking-tighter mt-0.5">1 {normalizeUOM(item.secondary_unit)} = {item.multiplier} {normalizeUOM(item.unit)}</div>}
                                                                 </td>
                                                                 <td className="py-2 px-2">
                                                                     {item.secondary_unit ? (
@@ -4482,7 +4531,7 @@ export default function Purchase() {
                                                                         </button>
                                                                     </div>
                                                                 </td>
-                                                                <td className="py-2 px-2 text-right text-slate-900 dark:text-white font-black text-lg relative">
+                                                                <td className="py-2 px-2 text-right text-slate-900 dark:text-white font-normal text-lg relative">
                                                                     <div className="flex flex-col items-center gap-1 group/price relative">
                                                                         <PriceCostTooltip
                                                                             costPrice={products.find(p => p.id === item.product_id)?.cost_price || 0}
@@ -4502,7 +4551,7 @@ export default function Purchase() {
                                                                                     ...(item.price !== 0 ? getCartTextShadowStyle(cartColorConfig, cartColorConfig?.cartValuesColor) : {})
                                                                                 }}
                                                                                 className={cn(
-                                                                                    "w-full p-2 text-center bg-transparent border-none focus:ring-0 rounded font-black outline-none text-lg tabular-nums transition-colors",
+                                                                                    "w-full p-2 text-center bg-transparent border-none focus:ring-0 rounded font-normal outline-none text-lg tabular-nums transition-colors",
                                                                                     item.price === 0
                                                                                         ? "text-transparent select-none placeholder:text-transparent focus:text-slate-900 dark:focus:text-white"
                                                                                         : "text-primary dark:text-emerald-400"
@@ -4650,6 +4699,7 @@ export default function Purchase() {
 
                                 </div>
                             </div>
+                            </div>
                                 );
                             })()}
 
@@ -4662,6 +4712,10 @@ export default function Purchase() {
                                         remainingDebt={remainingDebt}
                                         cartColorConfig={cartColorConfig}
                                         onOpenPartnerHistory={() => setIsHistoryPanelOpen(true)}
+                                        onOpenPartnerSearch={() => {
+                                            setIsPartnerDropdownOpen(true);
+                                            setTimeout(() => partnerInputRef.current?.focus(), 30);
+                                        }}
                                         onOpenDailyHistory={() => setIsDailyHistoryOpen(true)}
                                         note={note}
                                         isNoteOpen={isNoteModalOpen}
@@ -4669,8 +4723,8 @@ export default function Purchase() {
                                         paymentMethod={paymentMethod}
                                         onSelectPaymentMethod={(method) => {
                                             setPaymentMethod(method);
-                                            if (method === 'Cash') setAmountPaid(totalAmount);
-                                            else setAmountPaid(0);
+                                            if (method === 'Debt') setAmountPaid(0);
+                                            else setAmountPaid(totalAmount);
                                         }}
                                         amountPaid={amountPaid}
                                         onChangeAmountPaid={setAmountPaid}
@@ -4878,7 +4932,7 @@ export default function Purchase() {
                                                 <CustomSelect
                                                     className="flex-1 min-h-[32px] max-h-10 w-full p-1 bg-card/40 border border-primary/25 dark:border-primary/30 rounded-xl font-bold text-xs outline-none text-foreground flex items-center shadow-xs focus-within:border-primary focus-within:shadow-[0_0_15px_var(--primary-color)]/25 "
                                                     value={selectedBankAccountId}
-                                                    onChange={(e) => setSelectedBankAccountId(e.target.value)}
+                                                    onChange={(e) => setSelectedBankAccountId(e.target.value ? Number(e.target.value) : '')}
                                                     options={bankAccounts.map(acc => ({
                                                         value: acc.id,
                                                         label: `${acc.bank_name} - ${acc.account_number}`
@@ -5166,7 +5220,7 @@ export default function Purchase() {
                         {summaryLayoutMode === 'sidebar' && (
                             <div
                                 className={cn(
-                                    "manga-pos-right-rail flex flex-col bg-transparent min-h-0 relative z-[3000] shrink-0",
+                                    "flex flex-col bg-transparent min-h-0 relative z-[3000] shrink-0",
                                     isSidebarExpanded ? "w-[360px]" : "w-[64px]"
                                 )}
                                 style={{
@@ -5197,7 +5251,7 @@ export default function Purchase() {
                                             pointerEvents: isSidebarExpanded ? "auto" : "none",
                                         }}
                                         className={cn(
-                                            "manga-pos-expanded-panel transform-gpu absolute inset-y-1 right-1 w-[352px] flex flex-col p-3.5 z-20",
+                                            "transform-gpu absolute inset-y-1 right-1 w-[352px] flex flex-col p-3.5 z-20",
                                             isGlassTheme
                                                 ? "border rounded-[2rem]"
                                                 : "bg-white/92 dark:bg-slate-900/92 border border-[#8b6f47]/25 dark:border-white/15 rounded-[2rem] shadow-2xl"
@@ -5425,7 +5479,7 @@ export default function Purchase() {
                                                         <CustomSelect
                                                             className="w-full min-w-0 border-none shadow-none text-right justify-end font-bold text-xs bg-transparent dark:text-white outline-none"
                                                             value={selectedBankAccountId}
-                                                            onChange={(e) => setSelectedBankAccountId(e.target.value)}
+                                                            onChange={(e) => setSelectedBankAccountId(e.target.value ? Number(e.target.value) : '')}
                                                             options={bankAccounts.map(acc => ({
                                                                 value: acc.id,
                                                                 label: `${acc.bank_name} - ${acc.account_number}`
@@ -5535,7 +5589,10 @@ export default function Purchase() {
                                             visibility: !isSidebarExpanded ? "visible" : "hidden",
                                             pointerEvents: !isSidebarExpanded ? "auto" : "none",
                                         }}
-                                        className="manga-pos-right-rail transform-gpu absolute inset-y-1 right-1 w-[56px] flex flex-col items-center py-5 gap-4 z-10 no-print bg-transparent"
+                                        className={cn(
+                                            "transform-gpu absolute top-1 bottom-0 right-1 w-[56px] flex flex-col items-center pt-1 gap-3 z-10 no-print bg-transparent",
+                                            cartColorConfig?.splitFrameAboveBubbles ? "pb-0" : "pb-2.5"
+                                        )}
                                     >
                                                 {/* Toggle Button */}
                                                 <div className="flex-1 flex items-center justify-center w-full min-h-[60px] relative">
@@ -5555,7 +5612,7 @@ export default function Purchase() {
                                                 </div>
 
                                                 {/* Actions Mini */}
-                                                <div className="flex flex-col items-center gap-2.5 pb-4">
+                                                <div className="flex flex-col items-center gap-2.5">
                                                     <button
                                                         onClick={handleHold}
                                                         disabled={cart.length === 0}
@@ -5616,46 +5673,34 @@ export default function Purchase() {
                                 <div className="fixed inset-0 z-[3000] flex justify-end items-stretch p-2.5 sm:p-3.5 font-sans" style={{ contain: 'layout style' }}>
                                     <m.div
                                         initial={{ opacity: 0 }}
-                                        animate={isFlatTheme ? { opacity: 1, transition: { duration: 0.16, ease: [0.22, 1, 0.36, 1] } } : { opacity: 1, transition: { duration: 0.2, ease: [0.16, 1, 0.3, 1] } }}
-                                        exit={isFlatTheme ? { opacity: 0, transition: { duration: 0.13, ease: [0.4, 0, 1, 1] } } : { opacity: 0, transition: { duration: 0.16, ease: [0.4, 0, 1, 1] } }}
+                                        animate={{ opacity: 1, transition: { duration: 0.2, ease: [0.16, 1, 0.3, 1] } }}
+                                        exit={{ opacity: 0, transition: { duration: 0.16, ease: [0.4, 0, 1, 1] } }}
                                         className="fixed inset-0 bg-slate-950/45 dark:bg-black/70 transform-gpu"
-                                        style={isFlatTheme ? undefined : { willChange: 'opacity' }}
+                                        style={{ willChange: 'opacity' }}
                                         onClick={() => setIsHeldSidebarOpen(false)}
                                     />
                                     <m.div
-                                        initial={isFlatTheme ? { opacity: 0, x: 36 } : { opacity: 0, x: 44, y: -10, scale: 0.94 }}
-                                        animate={
-                                            isFlatTheme
-                                                ? { opacity: 1, x: 0, transition: { duration: 0.2, ease: [0.16, 1, 0.3, 1] } }
-                                                : {
-                                                      opacity: 1,
-                                                      x: 0,
-                                                      y: 0,
-                                                      scale: 1,
-                                                      transition: { type: "spring", stiffness: 420, damping: 32, mass: 0.85 }
-                                                  }
-                                        }
-                                        exit={
-                                            isFlatTheme
-                                                ? { opacity: 0, x: 24, transition: { duration: 0.14, ease: [0.4, 0, 1, 1] } }
-                                                : {
-                                                      opacity: 0,
-                                                      x: 32,
-                                                      y: -6,
-                                                      scale: 0.955,
-                                                      transition: { duration: 0.16, ease: [0.4, 0, 1, 1] }
-                                                  }
-                                        }
-                                        style={
-                                            isFlatTheme
-                                                ? { contain: 'layout paint style' }
-                                                : {
-                                                      transformOrigin: 'top right',
-                                                      willChange: 'transform, opacity',
-                                                      backfaceVisibility: 'hidden',
-                                                      contain: 'layout paint style'
-                                                  }
-                                        }
+                                        initial={{ opacity: 0, x: 44, y: -10, scale: 0.94 }}
+                                        animate={{
+                                            opacity: 1,
+                                            x: 0,
+                                            y: 0,
+                                            scale: 1,
+                                            transition: { type: "spring", stiffness: 420, damping: 32, mass: 0.85 }
+                                        }}
+                                        exit={{
+                                            opacity: 0,
+                                            x: 32,
+                                            y: -6,
+                                            scale: 0.955,
+                                            transition: { duration: 0.16, ease: [0.4, 0, 1, 1] }
+                                        }}
+                                        style={{
+                                            transformOrigin: 'top right',
+                                            willChange: 'transform, opacity',
+                                            backfaceVisibility: 'hidden',
+                                            contain: 'layout paint style'
+                                        }}
                                         className="relative w-full max-w-[440px] bg-[#f8f4e8] dark:bg-[#1a1714] rounded-[26px] border border-[#8b6f47]/30 dark:border-white/10 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.32)] h-full flex flex-col p-6 z-10 overflow-hidden transform-gpu"
                                     >
                                         <div className="flex justify-between items-center mb-6 pb-4 border-b border-[#8b6f47]/20">

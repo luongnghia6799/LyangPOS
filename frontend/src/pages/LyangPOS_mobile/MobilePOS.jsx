@@ -270,6 +270,7 @@ export default function MobilePOS() {
     const [paymentMethod, setPaymentMethod] = useState('Cash');
     const [bankAccounts, setBankAccounts] = useState([]);
     const [selectedBankAccountId, setSelectedBankAccountId] = useState('');
+    const [isSaving, setIsSaving] = useState(false);
     const [customPrices, setCustomPrices] = useState({});
     const [partnerPurchases, setPartnerPurchases] = useState({});
 
@@ -288,10 +289,10 @@ export default function MobilePOS() {
     }, [selectedPartner]);
 
     useEffect(() => {
-        if (paymentMethod === 'Bank') {
+        if (paymentMethod === 'Transfer') {
             axios.get('/api/bank-accounts').then(res => {
                 setBankAccounts(res.data);
-                if (res.data.length > 0) setSelectedBankAccountId(res.data[0].id);
+                if (res.data.length > 0 && !selectedBankAccountId) setSelectedBankAccountId(res.data[0].id);
             });
         }
     }, [paymentMethod]);
@@ -469,9 +470,10 @@ export default function MobilePOS() {
             } else {
                 setSelectedPartner(null);
             }
-            setPaymentMethod(fullOrder.payment_method || 'Cash');
+            const loadedPm = fullOrder.payment_method || 'Cash';
+            setPaymentMethod(loadedPm === 'Bank' ? 'Transfer' : loadedPm === 'Pending' ? 'Debt' : loadedPm);
             if (fullOrder.bank_account_id) {
-                setSelectedBankAccountId(fullOrder.bank_account_id);
+                setSelectedBankAccountId(Number(fullOrder.bank_account_id));
             }
             setEditingOrder({
                 id: fullOrder.id,
@@ -526,14 +528,17 @@ export default function MobilePOS() {
     };
 
     const handleCheckout = async () => {
-        if (cart.length === 0) return;
+        if (cart.length === 0 || isSaving) return;
+        setIsSaving(true);
         triggerHaptic('success');
         try {
+            const normalizedPm = paymentMethod === 'Bank' ? 'Transfer' : paymentMethod === 'Pending' ? 'Debt' : paymentMethod;
+            const parsedBankId = selectedBankAccountId ? Number(selectedBankAccountId) : null;
             const orderData = {
                 partner_id: selectedPartner ? selectedPartner.id : null,
                 type: 'Sale',
-                payment_method: paymentMethod,
-                bank_account_id: paymentMethod === 'Bank' ? selectedBankAccountId : null,
+                payment_method: normalizedPm,
+                bank_account_id: normalizedPm === 'Transfer' && Number.isFinite(parsedBankId) ? parsedBankId : null,
                 details: cart.map(item => ({
                     product_id: item.product_id,
                     product_name: item.product_name,
@@ -541,7 +546,7 @@ export default function MobilePOS() {
                     price: item.price
                 })),
                 note: editingOrder ? (editingOrder.note || 'Mobile POS Order') : 'Mobile POS Order',
-                amount_paid: paymentMethod === 'Debt' ? 0 : totalAmount,
+                amount_paid: normalizedPm === 'Debt' ? 0 : totalAmount,
                 created_by: JSON.parse(sessionStorage.getItem('user') || '{}').name || JSON.parse(sessionStorage.getItem('user') || '{}').username || 'Unknown'
             };
             const isEditing = Boolean(editingOrder?.id);
@@ -596,6 +601,7 @@ export default function MobilePOS() {
         } catch (err) {
             setToast({ message: editingOrder ? 'Lỗi cập nhật đơn hàng' : 'Lỗi thanh toán đơn', type: 'error' });
         } finally {
+            setIsSaving(false);
             fetchTodaySales();
         }
     };
@@ -1121,7 +1127,7 @@ export default function MobilePOS() {
                                 <div className="flex gap-2">
                                     {[
                                         { id: 'Cash', label: 'Tiền mặt' },
-                                        { id: 'Bank', label: 'Chuyển khoản' },
+                                        { id: 'Transfer', label: 'Chuyển khoản' },
                                         { id: 'Debt', label: 'Ghi nợ' }
                                     ].map(m => (
                                         <button
@@ -1142,10 +1148,10 @@ export default function MobilePOS() {
                                     ))}
                                 </div>
 
-                                {paymentMethod === 'Bank' && bankAccounts.length > 0 && (
+                                {paymentMethod === 'Transfer' && bankAccounts.length > 0 && (
                                     <select
                                         value={selectedBankAccountId}
-                                        onChange={(e) => setSelectedBankAccountId(e.target.value)}
+                                        onChange={(e) => setSelectedBankAccountId(e.target.value ? Number(e.target.value) : '')}
                                         className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold outline-none text-slate-800 dark:text-slate-100"
                                     >
                                         {bankAccounts.map(b => (
@@ -1163,16 +1169,19 @@ export default function MobilePOS() {
 
                                 <button
                                     onClick={handleCheckout}
+                                    disabled={isSaving}
                                     className={cn(
-                                        "w-full py-3.5 text-white rounded-xl font-bold text-sm uppercase tracking-wider shadow-lg active:scale-98 transition-transform",
+                                        "w-full py-3.5 text-white rounded-xl font-bold text-sm uppercase tracking-wider shadow-lg active:scale-98 transition-transform disabled:opacity-60",
                                         editingOrder
                                             ? "bg-amber-500 hover:bg-amber-600 shadow-amber-500/25"
                                             : "bg-primary dark:bg-emerald-600 shadow-primary/25"
                                     )}
                                 >
-                                    {editingOrder
-                                        ? `Lưu Cập Nhật Đơn #${editingOrder.display_id}`
-                                        : 'Xác Nhận Thanh Toán (Lưu Đơn)'}
+                                    {isSaving
+                                        ? 'Đang lưu đơn...'
+                                        : editingOrder
+                                            ? `Lưu Cập Nhật Đơn #${editingOrder.display_id}`
+                                            : 'Xác Nhận Thanh Toán (Lưu Đơn)'}
                                 </button>
                             </div>
             </MobileBottomSheet>

@@ -249,11 +249,59 @@ export const GOOGLE_FONTS_VIETNAMESE = [
     { name: 'Victor Mono', category: 'Monospace' }
 ];
 
+export const APP_FONT_WEIGHT_PRESETS = [
+    {
+        key: 'slim',
+        label: 'Mảnh',
+        maxWeight: 600,
+        previewBoldWeight: 600,
+        previewNormalWeight: 400,
+        map: { black: 600, extrabold: 600, bold: 600, semibold: 500, medium: 400 },
+    },
+    {
+        key: 'balanced',
+        label: 'Vừa',
+        maxWeight: 700,
+        previewBoldWeight: 700,
+        previewNormalWeight: 400,
+        map: { black: 700, extrabold: 700, bold: 600, semibold: 600, medium: 500 },
+    },
+    {
+        key: 'bold',
+        label: 'Đậm',
+        maxWeight: 800,
+        previewBoldWeight: 800,
+        previewNormalWeight: 400,
+        map: { black: 800, extrabold: 800, bold: 700, semibold: 600, medium: 500 },
+    },
+    {
+        key: 'heavy',
+        label: 'Rất đậm',
+        maxWeight: 900,
+        previewBoldWeight: 900,
+        previewNormalWeight: 400,
+        map: null,
+    },
+];
+
+export const getFontWeightPreset = (mode) => {
+    const key = mode || (typeof localStorage !== 'undefined' ? localStorage.getItem('app_font_weight_mode') : null) || 'balanced';
+    return APP_FONT_WEIGHT_PRESETS.find((p) => p.key === key) || APP_FONT_WEIGHT_PRESETS[1];
+};
+
+const buildGoogleFontHref = (formattedFamily, maxWeight = 700) => {
+    const weights = [300, 400, 500, 600, 700, 800, 900].filter((w) => w <= maxWeight);
+    const normalParts = weights.map((w) => `0,${w}`).join(';');
+    const italicParts = maxWeight >= 700 ? '1,400;1,700' : '1,400';
+    return `https://fonts.googleapis.com/css2?family=${formattedFamily}:ital,wght@${normalParts};${italicParts}&display=swap&subset=vietnamese`;
+};
+
 /**
  * Dynamically load a Google Font into the page
  * @param {string} fontName - Name of the font, e.g. "Playfair Display"
+ * @param {number} [maxWeight=700] - Maximum font weight to load (600, 700, 800, or 900)
  */
-export const loadGoogleFont = (fontName) => {
+export const loadGoogleFont = (fontName, maxWeight = 700) => {
     if (!fontName || typeof document === 'undefined') return Promise.resolve();
     
     // Clean font name (remove quotes or fallback)
@@ -268,30 +316,44 @@ export const loadGoogleFont = (fontName) => {
 
     const fontId = `gf-${cleanName.replace(/\s+/g, '-').toLowerCase()}`;
     const formattedFamily = cleanName.replace(/\s+/g, '+');
+    const targetWeight = Math.min(900, Math.max(600, Number(maxWeight) || 700));
 
     const ensureLoadedInDocument = () => {
         if (typeof document !== 'undefined' && document.fonts && document.fonts.load) {
             return Promise.allSettled([
-                document.fonts.load(`14px "${cleanName}"`),
-                document.fonts.load(`bold 14px "${cleanName}"`),
-                document.fonts.load(`italic 14px "${cleanName}"`),
-                document.fonts.load(`700 16px "${cleanName}"`),
-                document.fonts.load(`900 22px "${cleanName}"`),
+                document.fonts.load(`400 14px "${cleanName}"`),
+                document.fonts.load(`${targetWeight} 16px "${cleanName}"`),
                 document.fonts.ready
             ]);
         }
         return Promise.resolve();
     };
 
-    if (document.getElementById(fontId)) {
-        return ensureLoadedInDocument();
+    const existing = document.getElementById(fontId);
+    if (existing) {
+        const existingMax = Number(existing.dataset.maxWeight || 0);
+        if (existingMax >= targetWeight) {
+            return ensureLoadedInDocument();
+        }
+        return new Promise((resolve) => {
+            existing.dataset.maxWeight = String(targetWeight);
+            existing.onload = () => ensureLoadedInDocument().then(resolve).catch(resolve);
+            existing.onerror = () => {
+                existing.onerror = null;
+                existing.href = `https://fonts.googleapis.com/css2?family=${formattedFamily}&display=swap&subset=vietnamese`;
+                existing.onload = () => ensureLoadedInDocument().then(resolve).catch(resolve);
+                existing.onerror = () => resolve();
+            };
+            existing.href = buildGoogleFontHref(formattedFamily, targetWeight);
+        });
     }
 
     return new Promise((resolve) => {
         const link = document.createElement('link');
         link.id = fontId;
         link.rel = 'stylesheet';
-        link.href = `https://fonts.googleapis.com/css2?family=${formattedFamily}:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,700&display=swap&subset=vietnamese`;
+        link.dataset.maxWeight = String(targetWeight);
+        link.href = buildGoogleFontHref(formattedFamily, targetWeight);
         
         link.onload = () => {
             ensureLoadedInDocument().then(resolve).catch(resolve);
@@ -305,6 +367,32 @@ export const loadGoogleFont = (fontName) => {
 
         document.head.appendChild(link);
     });
+};
+
+/**
+ * Lightweight preview loader for the Font Picker modal — injects a minimal 400;700 stylesheet
+ * without triggering blocking document.fonts.load() bursts.
+ */
+export const loadGoogleFontPreview = (fontName) => {
+    if (!fontName || typeof document === 'undefined') return;
+    const cleanName = fontName.replace(/['"]/g, '').split(',')[0].trim();
+    if (!cleanName) return;
+    const standardFonts = ['Arial', 'Times New Roman', 'Courier New', 'Georgia', 'Verdana', 'Tahoma', 'Trebuchet MS', 'Impact', 'sans-serif', 'serif', 'monospace', 'Segoe UI', 'Helvetica'];
+    if (standardFonts.includes(cleanName)) return;
+
+    const fontId = `gf-${cleanName.replace(/\s+/g, '-').toLowerCase()}`;
+    if (document.getElementById(fontId)) return;
+
+    const formattedFamily = cleanName.replace(/\s+/g, '+');
+    const link = document.createElement('link');
+    link.id = fontId;
+    link.rel = 'stylesheet';
+    link.href = `https://fonts.googleapis.com/css2?family=${formattedFamily}:wght@400;700&display=swap&subset=vietnamese`;
+    link.onerror = () => {
+        link.onerror = null;
+        link.href = `https://fonts.googleapis.com/css2?family=${formattedFamily}&display=swap&subset=vietnamese`;
+    };
+    document.head.appendChild(link);
 };
 
 /**
@@ -368,15 +456,16 @@ export const ensureFontLoaded = async (fontFamily, customFontName, getResolvedUr
  */
 export const applyGlobalAppFont = async (fontName, options = {}) => {
     if (typeof document === 'undefined') return;
-    const { displayFont = null, fallbackStack = null } = options || {};
+    const { displayFont = null, fallbackStack = null, weightMode = null } = options || {};
     const cleanName = (fontName || 'Be Vietnam Pro').replace(/['"]/g, '').split(',')[0].trim();
     const cleanDisplay = displayFont ? displayFont.replace(/['"]/g, '').split(',')[0].trim() : null;
+    const weightPreset = getFontWeightPreset(weightMode);
 
-    // 1. Load Google Font stylesheet(s)
+    // 1. Load Google Font stylesheet(s) up to selected maxWeight
     try {
-        const loads = [loadGoogleFont(cleanName)];
+        const loads = [loadGoogleFont(cleanName, weightPreset.maxWeight)];
         if (cleanDisplay) {
-            loads.push(loadGoogleFont(cleanDisplay));
+            loads.push(loadGoogleFont(cleanDisplay, weightPreset.maxWeight));
         }
         await Promise.all(loads);
     } catch (e) {
@@ -400,7 +489,14 @@ export const applyGlobalAppFont = async (fontName, options = {}) => {
         document.head.appendChild(style);
     }
 
-    const displayFontRule = '';
+    const scope = ':not(#print-template):not(#print-template *):not(.font-preview-sample):not(.font-preview-sample *):not(.typing-practice-root):not(.typing-practice-root *)';
+    const displayFontRule = weightPreset.map ? `
+        .font-black${scope} { font-weight: ${weightPreset.map.black} !important; }
+        .font-extrabold${scope} { font-weight: ${weightPreset.map.extrabold} !important; }
+        .font-bold${scope} { font-weight: ${weightPreset.map.bold} !important; }
+        .font-semibold${scope} { font-weight: ${weightPreset.map.semibold} !important; }
+        .font-medium${scope} { font-weight: ${weightPreset.map.medium} !important; }
+    ` : '';
 
     style.innerHTML = `
         :root {

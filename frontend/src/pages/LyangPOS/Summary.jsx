@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } from 'react';
 import axios from 'axios';
 import CustomSelect from '../../components/forms/CustomSelect';
 import {
@@ -143,7 +143,7 @@ const Summary = () => {
                                 <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Theo dõi dòng tiền, công nợ đối tác và nhật ký biến động kho</p>
                             </div>
                         </div>
-                        <div className="manga-tabs-strip pos-card flex p-1 bg-primary/[0.06] dark:bg-primary/[0.12] border border-primary/20 dark:border-emerald-400/20 rounded-2xl relative self-stretch lg:self-auto overflow-x-auto no-scrollbar gap-1 ">
+                        <div className="pos-tabs-strip pos-card flex p-1 bg-primary/[0.06] dark:bg-primary/[0.12] border border-primary/20 dark:border-emerald-400/20 rounded-2xl relative self-stretch lg:self-auto overflow-x-auto no-scrollbar gap-1 ">
                             <TabButton active={activeTab === 'partner'} onClick={() => setActiveTab('partner')} icon={<Users className="w-3.5 h-3.5" />} label="Công Nợ Đối Tác" />
                             <TabButton active={activeTab === 'inventory'} onClick={() => setActiveTab('inventory')} icon={<Package className="w-3.5 h-3.5" />} label="Nhật Ký Kho Hàng" />
                             <TabButton active={activeTab === 'product_movement'} onClick={() => setActiveTab('product_movement')} icon={<BarChart3 className="w-3.5 h-3.5" />} label="Biến Động Hàng Hóa" />
@@ -436,6 +436,44 @@ const TransactionJournal = ({ onEditOrder }) => {
     );
 };
 
+const useAnchorDropdownCoords = (anchorRef, isOpen, preferredWidth = 480) => {
+    const [coords, setCoords] = useState(null);
+
+    useLayoutEffect(() => {
+        if (!isOpen) return;
+        const update = () => {
+            if (!anchorRef.current) return;
+            const rect = anchorRef.current.getBoundingClientRect();
+            const vw = window.innerWidth;
+            const targetW = Math.min(preferredWidth, Math.max(vw - 16, 200));
+            const left = Math.max(8, Math.min(rect.left, vw - targetW - 8));
+            setCoords({
+                top: rect.bottom + 8,
+                left,
+                width: rect.width,
+            });
+        };
+        update();
+        const onScroll = (e) => {
+            if (e?.target?.closest?.('[data-resizable-dropdown="true"]')) return;
+            update();
+        };
+        const ro = typeof ResizeObserver !== 'undefined' && anchorRef.current
+            ? new ResizeObserver(update)
+            : null;
+        if (ro && anchorRef.current) ro.observe(anchorRef.current);
+        window.addEventListener('resize', update);
+        window.addEventListener('scroll', onScroll, true);
+        return () => {
+            ro?.disconnect();
+            window.removeEventListener('resize', update);
+            window.removeEventListener('scroll', onScroll, true);
+        };
+    }, [anchorRef, isOpen, preferredWidth]);
+
+    return coords;
+};
+
 const normalizeSearchStr = (str) =>
     (str || '').toString().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd').toLowerCase().trim();
 
@@ -447,6 +485,7 @@ const PartnerLedgerSearchBox = React.memo(({ selectedPartner, onSelectPartner })
     const [activeIndex, setActiveIndex] = useState(0);
     const wrapRef = useRef(null);
     const scrollRef = useRef(null);
+    const dropdownCoords = useAnchorDropdownCoords(wrapRef, showList, 480);
 
     useEffect(() => {
         let active = true;
@@ -464,7 +503,11 @@ const PartnerLedgerSearchBox = React.memo(({ selectedPartner, onSelectPartner })
 
     useEffect(() => {
         const handleOutside = (e) => {
-            if (wrapRef.current && !wrapRef.current.contains(e.target)) {
+            if (
+                wrapRef.current &&
+                !wrapRef.current.contains(e.target) &&
+                !e.target.closest?.('#summary-partner-dropdown')
+            ) {
                 setShowList(false);
             }
         };
@@ -534,7 +577,10 @@ const PartnerLedgerSearchBox = React.memo(({ selectedPartner, onSelectPartner })
                 )}
             </div>
             <POSPartnerDropdown
+                id="summary-partner-dropdown"
+                usePortal
                 isOpen={showList}
+                coords={dropdownCoords}
                 searchQuery={search}
                 filteredPartners={filteredPartners}
                 activeIndex={activeIndex}
@@ -556,6 +602,7 @@ const InventoryProductSearchBox = React.memo(({ selectedProduct, onSelectProduct
     const [activeIndex, setActiveIndex] = useState(0);
     const wrapRef = useRef(null);
     const scrollRef = useRef(null);
+    const dropdownCoords = useAnchorDropdownCoords(wrapRef, showList, 600);
 
     useEffect(() => {
         let active = true;
@@ -573,7 +620,11 @@ const InventoryProductSearchBox = React.memo(({ selectedProduct, onSelectProduct
 
     useEffect(() => {
         const handleOutside = (e) => {
-            if (wrapRef.current && !wrapRef.current.contains(e.target)) {
+            if (
+                wrapRef.current &&
+                !wrapRef.current.contains(e.target) &&
+                !e.target.closest?.('#inventory-journal-product-dropdown')
+            ) {
                 setShowList(false);
             }
         };
@@ -642,40 +693,42 @@ const InventoryProductSearchBox = React.memo(({ selectedProduct, onSelectProduct
                     </button>
                 )}
             </div>
-            <AnimatePresence>
-                {showList && (
-                    <ResizableDropdownContainer
-                        key="inventory-journal-product-dropdown"
-                        id="inventory-journal-product-dropdown"
-                        dropdownKey="inventory-journal-product-dropdown"
-                        storageKey="pos_product_dropdown_size"
-                        coords={null}
-                        defaultWidth={600}
-                        defaultMaxHeight={420}
-                        className="!z-[3000] frosted-glass dropdown-frosted-glass"
-                        scrollRef={scrollRef}
-                        itemCount={filteredProducts.length}
-                    >
-                        {loadingList && filteredProducts.length === 0 ? (
-                            <div className="p-5 text-center text-xs font-bold text-slate-400">Đang tải danh sách sản phẩm...</div>
-                        ) : filteredProducts.length === 0 ? (
-                            <div className="p-5 text-center text-xs font-bold text-slate-400 italic">Không tìm thấy sản phẩm phù hợp</div>
-                        ) : (
-                            filteredProducts.map((p, idx) => (
-                                <ProductSearchItem
-                                    key={p.id}
-                                    product={p}
-                                    index={idx}
-                                    isActive={activeIndex === idx}
-                                    accountingEnabled={false}
-                                    onHover={setActiveIndex}
-                                    onSelect={handleSelect}
-                                />
-                            ))
-                        )}
-                    </ResizableDropdownContainer>
-                )}
-            </AnimatePresence>
+            <Portal zIndex={400000}>
+                <AnimatePresence>
+                    {showList && dropdownCoords && (
+                        <ResizableDropdownContainer
+                            key="inventory-journal-product-dropdown"
+                            id="inventory-journal-product-dropdown"
+                            dropdownKey="inventory-journal-product-dropdown"
+                            storageKey="pos_product_dropdown_size"
+                            coords={dropdownCoords}
+                            defaultWidth={600}
+                            defaultMaxHeight={420}
+                            className="!z-[3000] frosted-glass dropdown-frosted-glass"
+                            scrollRef={scrollRef}
+                            itemCount={filteredProducts.length}
+                        >
+                            {loadingList && filteredProducts.length === 0 ? (
+                                <div className="p-5 text-center text-xs font-bold text-slate-400">Đang tải danh sách sản phẩm...</div>
+                            ) : filteredProducts.length === 0 ? (
+                                <div className="p-5 text-center text-xs font-bold text-slate-400 italic">Không tìm thấy sản phẩm phù hợp</div>
+                            ) : (
+                                filteredProducts.map((p, idx) => (
+                                    <ProductSearchItem
+                                        key={p.id}
+                                        product={p}
+                                        index={idx}
+                                        isActive={activeIndex === idx}
+                                        accountingEnabled={false}
+                                        onHover={setActiveIndex}
+                                        onSelect={handleSelect}
+                                    />
+                                ))
+                            )}
+                        </ResizableDropdownContainer>
+                    )}
+                </AnimatePresence>
+            </Portal>
         </div>
     );
 });
@@ -747,16 +800,17 @@ const PartnerLedger = ({ onEditOrder }) => {
 
             const res = await axios.get(`/api/partners/${selectedPartner.id}/ledger`, { params });
             const data = res.data;
-            const items = data.timeline || data.items || (Array.isArray(data) ? data : []);
+            const items = data.ledger || data.timeline || data.items || (Array.isArray(data) ? data : []);
 
             const XLSX = await import('xlsx');
             const rows = items.map((t, idx) => ({
                 "STT": idx + 1,
                 "Thời gian": t.date || '',
-                "Mã phiếu": t.display_id || '',
-                "Loại giao dịch": t.desc || t.sub_type || '',
+                "Mã phiếu": t.ref_id || t.display_id || '',
+                "Loại giao dịch": t.desc || t.type || t.sub_type || '',
                 "Phương thức": t.payment_method || '',
-                "Số tiền": Number(t.total_amount) || 0,
+                "Ghi tăng": Number(t.increase) || 0,
+                "Ghi giảm": Number(t.decrease) || 0,
                 "Dư nợ sau giao dịch": t.running_balance !== undefined ? Number(t.running_balance) : '',
                 "Người thực hiện": t.user_name || ''
             }));
@@ -1400,13 +1454,25 @@ const ProductMovementReport = ({ onEditOrder }) => {
     const prodWrapRef = useRef(null);
     const partnerScrollRef = useRef(null);
     const prodScrollRef = useRef(null);
+    const isMovementPartnerOpen = showPartnerList && Boolean(partnerSearch.trim().length > 0);
+    const isMovementProdOpen = showProdList && Boolean(searchProd.trim().length > 0);
+    const partnerDropdownCoords = useAnchorDropdownCoords(partnerWrapRef, isMovementPartnerOpen, 480);
+    const prodDropdownCoords = useAnchorDropdownCoords(prodWrapRef, isMovementProdOpen, 640);
 
     useEffect(() => {
         const handleOutside = (e) => {
-            if (partnerWrapRef.current && !partnerWrapRef.current.contains(e.target)) {
+            if (
+                partnerWrapRef.current &&
+                !partnerWrapRef.current.contains(e.target) &&
+                !e.target.closest?.('#summary-movement-partner-dropdown')
+            ) {
                 setShowPartnerList(false);
             }
-            if (prodWrapRef.current && !prodWrapRef.current.contains(e.target)) {
+            if (
+                prodWrapRef.current &&
+                !prodWrapRef.current.contains(e.target) &&
+                !e.target.closest?.('#summary-product-dropdown')
+            ) {
                 setShowProdList(false);
             }
         };
@@ -1758,7 +1824,10 @@ const ProductMovementReport = ({ onEditOrder }) => {
                             )}
                         </div>
                         <POSPartnerDropdown
-                            isOpen={showPartnerList && Boolean(partnerSearch.trim().length > 0)}
+                            id="summary-movement-partner-dropdown"
+                            usePortal
+                            isOpen={isMovementPartnerOpen}
+                            coords={partnerDropdownCoords}
                             searchQuery={partnerSearch}
                             filteredPartners={partnersList}
                             activeIndex={partnerActiveIndex}
@@ -1811,38 +1880,40 @@ const ProductMovementReport = ({ onEditOrder }) => {
                             )}
                         </div>
 
-                        <AnimatePresence>
-                            {showProdList && Boolean(searchProd.trim().length > 0) && (
-                                <ResizableDropdownContainer
-                                    key="summary-product-dropdown"
-                                    id="summary-product-dropdown"
-                                    dropdownKey="summary-product-dropdown"
-                                    storageKey="pos_product_dropdown_size"
-                                    coords={null}
-                                    defaultWidth={640}
-                                    defaultMaxHeight={420}
-                                    className="!z-[3000] frosted-glass dropdown-frosted-glass"
-                                    scrollRef={prodScrollRef}
-                                    itemCount={products.length}
-                                >
-                                    {products.length === 0 ? (
-                                        <div className="p-5 text-center text-xs font-bold text-slate-400 italic">Không tìm thấy sản phẩm phù hợp</div>
-                                    ) : (
-                                        products.map((p, idx) => (
-                                            <ProductSearchItem
-                                                key={p.id}
-                                                product={p}
-                                                index={idx}
-                                                isActive={productActiveIndex === idx}
-                                                accountingEnabled={false}
-                                                onHover={setProductActiveIndex}
-                                                onSelect={addProduct}
-                                            />
-                                        ))
-                                    )}
-                                </ResizableDropdownContainer>
-                            )}
-                        </AnimatePresence>
+                        <Portal zIndex={400000}>
+                            <AnimatePresence>
+                                {isMovementProdOpen && prodDropdownCoords && (
+                                    <ResizableDropdownContainer
+                                        key="summary-product-dropdown"
+                                        id="summary-product-dropdown"
+                                        dropdownKey="summary-product-dropdown"
+                                        storageKey="pos_product_dropdown_size"
+                                        coords={prodDropdownCoords}
+                                        defaultWidth={640}
+                                        defaultMaxHeight={420}
+                                        className="!z-[3000] frosted-glass dropdown-frosted-glass"
+                                        scrollRef={prodScrollRef}
+                                        itemCount={products.length}
+                                    >
+                                        {products.length === 0 ? (
+                                            <div className="p-5 text-center text-xs font-bold text-slate-400 italic">Không tìm thấy sản phẩm phù hợp</div>
+                                        ) : (
+                                            products.map((p, idx) => (
+                                                <ProductSearchItem
+                                                    key={p.id}
+                                                    product={p}
+                                                    index={idx}
+                                                    isActive={productActiveIndex === idx}
+                                                    accountingEnabled={false}
+                                                    onHover={setProductActiveIndex}
+                                                    onSelect={addProduct}
+                                                />
+                                            ))
+                                        )}
+                                    </ResizableDropdownContainer>
+                                )}
+                            </AnimatePresence>
+                        </Portal>
                     </div>
                 </div>
             </div>

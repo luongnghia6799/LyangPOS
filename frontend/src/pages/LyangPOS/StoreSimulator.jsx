@@ -39,7 +39,6 @@ import {
     ArrowRight,
 } from 'lucide-react';
 import Store3DScene from '../../components/store/Store3DScene';
-import { useFlatTheme } from '../../utils/cardGlassStyle';
 import { cn, removeAccents, playPopSound, playSuccessSound, playTickSound } from '../../lib/utils';
 import { useProductData } from '../../queries/useProductData';
 import {
@@ -85,7 +84,6 @@ const FIXTURE_ICONS = {
 };
 
 export default function StoreSimulator() {
-    const isFlatTheme = useFlatTheme();
     const { data: productsData } = useProductData();
     const products = useMemo(() => {
         if (Array.isArray(productsData)) return productsData;
@@ -1484,7 +1482,7 @@ export default function StoreSimulator() {
                     )}
 
                     {/* 3D Interactive View OR 2D Scrollable Blueprint Area */}
-                    {viewMode === '3d' && !isFlatTheme ? (
+                    {viewMode === '3d' ? (
                         <div className="flex-1 min-h-0 relative">
                             <Store3DScene
                                 layout={layout}

@@ -45,7 +45,6 @@ export const playToneFrequency = (ctx, freq, startTime, duration, volume = 0.3, 
  */
 export const playReminderSound = async (theme = 'tts', customTitle = '', customMessage = '') => {
   // Check if system mute is active
-  if (localStorage.getItem('pos_lite_sounds_muted') === 'true') return;
   if (localStorage.getItem('pos_notifications_muted') === 'true') return;
 
   const ctx = getReminderAudioContext();

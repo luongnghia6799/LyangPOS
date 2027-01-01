@@ -5,7 +5,6 @@ import { getAllLucideIcons, POPULAR_ICONS, getLucideIconComponent } from '../../
 import { getAllDuoIcons } from '../../lib/duoIconsConfig';
 import { FEATURED_ICONIFY_LIST, searchIconifyApi, cacheIconPermanently, isIconifyName } from '../../lib/iconifyConfig';
 import { ICON_PACKS, SOLAR_DUOTONE_LIBRARY_ICONS, getStoredGlobalIconPack, setStoredGlobalIconPack } from '../../lib/iconPacks';
-import { getMangaTheme } from '../../lib/sakugaVfx';
 import { Icon as IconifyIcon } from '@iconify/react';
 import Portal from '../widgets/Portal';
 import { cn } from '../../lib/utils';

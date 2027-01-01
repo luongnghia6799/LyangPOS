@@ -4576,7 +4576,7 @@ Nếu không có sản phẩm phù hợp trong kho, xuất:
         if (onAddToCart) {
             onAddToCart(prod);
         } else {
-            // 1. Dispatch sự kiện để POS (POSnew hoặc poslite) trực tiếp thêm vào giỏ hàng đang mở
+            // 1. Dispatch sự kiện để POS trực tiếp thêm vào giỏ hàng đang mở
             const event = new CustomEvent('pos_add_product_by_id', {
                 detail: { productId: prod.id, product: prod, quantity: 1 }
             });
@@ -4659,7 +4659,7 @@ Nếu không có sản phẩm phù hợp trong kho, xuất:
 
     return (
         <AnimatePresence>
-            {/* Chibi Manga Speech Connector Bubbles - Tự động tính vector nối chuẩn từ Bé Lyang đến khung chat */}
+            {/* Speech Connector Bubbles - Tự động tính vector nối chuẩn từ Bé Lyang đến khung chat */}
             {effectiveIsOpen && !isStandalone && bubbleConfig && bubbleConfig.visible && (
                 <m.div
                     key="ai-consultant-speech-bubbles"
@@ -4760,7 +4760,7 @@ Nếu không có sản phẩm phù hợp trong kho, xuất:
                 >
                     {/* Main Modal Card Container - Màu sắc tùy chỉnh theo Settings, đậm đặc hoàn toàn */}
                     <div
-                        className={isStandalone ? "manga-ai-modal w-full h-full min-h-0 flex-1 flex flex-col overflow-hidden" : "manga-ai-modal w-full h-full text-stone-800 dark:text-stone-100 rounded-3xl shadow-[0_25px_65px_-12px_rgba(0,0,0,0.28),0_4px_16px_-2px_rgba(0,0,0,0.08)] flex flex-col overflow-hidden relative"}
+                        className={isStandalone ? "w-full h-full min-h-0 flex-1 flex flex-col overflow-hidden" : "w-full h-full text-stone-800 dark:text-stone-100 rounded-3xl shadow-[0_25px_65px_-12px_rgba(0,0,0,0.28),0_4px_16px_-2px_rgba(0,0,0,0.08)] flex flex-col overflow-hidden relative"}
                         style={{
                             backgroundColor: isTransparentBg ? 'transparent' : (isDark ? currentThemeConfig.darkBg : currentThemeConfig.lightBg)
                         }}

@@ -7,7 +7,7 @@ use axum::{
 use chrono::{Local, NaiveDate, NaiveDateTime, NaiveTime};
 use serde_json::json;
 use sqlx::{Row, SqliteConnection, SqlitePool};
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 
 use crate::error::AppError;
 use crate::models::order::{
@@ -127,11 +127,15 @@ pub async fn sync_order_amount_paid(pool: &SqlitePool, order_id: i64) -> Result<
 
         let mut total_paid: f64 = 0.0;
         let is_sale = order.r#type.as_deref() == Some("Sale");
+        let is_return = order.total_amount.unwrap_or(0.0) < 0.0;
+        // Normal Sale or Return Purchase expects inflow (Receipt/Deposit);
+        // Normal Purchase or Return Sale expects outflow (Payment/Withdrawal).
+        let expect_inflow = is_sale ^ is_return;
 
         for v in vouchers {
             let v_type: String = v.get("type");
             let v_amount: f64 = v.get("amount");
-            if is_sale {
+            if expect_inflow {
                 if v_type == "Receipt" {
                     total_paid += v_amount;
                 } else if v_type == "Payment" {
@@ -149,7 +153,7 @@ pub async fn sync_order_amount_paid(pool: &SqlitePool, order_id: i64) -> Result<
         for t in bank_txs {
             let t_type: String = t.get("type");
             let t_amount: f64 = t.get("amount");
-            if is_sale {
+            if expect_inflow {
                 if t_type == "Deposit" {
                     total_paid += t_amount;
                 } else if t_type == "Withdrawal" {
@@ -281,9 +285,12 @@ async fn populate_order_details_response(
                 }
 
                 let p_name = d.product_name_override.unwrap_or(p.name);
-                let cost = d.cost_price.unwrap_or(p.cost_price.unwrap_or(0.0));
                 let qty = d.quantity;
                 let price = d.price;
+                let cost = match d.cost_price {
+                    Some(c) if c != 0.0 => c,
+                    _ => p.cost_price.unwrap_or(price),
+                };
 
                 details_resp.push(OrderDetailResponse {
                     id: d.id,
@@ -321,7 +328,10 @@ async fn populate_order_details_response(
         let resolved_cost = if d.product_id.is_none() {
             price
         } else {
-            d.cost_price.unwrap_or(price)
+            match d.cost_price {
+                Some(c) if c != 0.0 => c,
+                _ => price,
+            }
         };
         details_resp.push(OrderDetailResponse {
             id: d.id,
@@ -351,6 +361,15 @@ async fn populate_order_details_response(
         });
     }
 
+    let bank_account_id: Option<i64> = sqlx::query_scalar(
+        "SELECT account_id FROM bank_transaction WHERE order_id = ? ORDER BY id ASC LIMIT 1"
+    )
+    .bind(order.id)
+    .fetch_optional(pool)
+    .await
+    .ok()
+    .flatten();
+
     Ok(OrderResponse {
         id: order.id,
         display_id: order.display_id.clone().unwrap_or_else(|| order.id.to_string()),
@@ -363,6 +382,7 @@ async fn populate_order_details_response(
         total_amount: order.total_amount.unwrap_or(0.0),
         amount_paid: order.amount_paid.unwrap_or(0.0),
         payment_method: order.payment_method.clone(),
+        bank_account_id,
         r#type: order.r#type.clone().unwrap_or_else(|| "Sale".to_string()),
         note: order.note.clone(),
         old_debt: order.old_debt,
@@ -380,6 +400,520 @@ async fn populate_order_details_response(
         invoice_note: order.invoice_note.clone().unwrap_or_default(),
         details: details_resp,
     })
+}
+
+/// High-performance batch populator replacing N+1 queries (~1,000 queries -> 4-5 queries total)
+async fn populate_orders_details_batch(
+    pool: &SqlitePool,
+    orders: &[Order],
+) -> Result<Vec<OrderResponse>, AppError> {
+    if orders.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    use std::collections::{HashMap, HashSet};
+
+    let order_ids: Vec<i64> = orders.iter().map(|o| o.id).collect();
+    let partner_ids: Vec<i64> = orders
+        .iter()
+        .filter_map(|o| o.partner_id)
+        .collect::<HashSet<_>>()
+        .into_iter()
+        .collect();
+
+    // 1. Batch fetch partners
+    let mut partner_map: HashMap<i64, OrderPartnerResponse> = HashMap::new();
+    for chunk in partner_ids.chunks(400) {
+        let mut qb: sqlx::QueryBuilder<sqlx::Sqlite> = sqlx::QueryBuilder::new(
+            "SELECT id, name, phone, address, CAST(debt_balance AS REAL) as debt_balance FROM partner WHERE id IN ("
+        );
+        let mut separated = qb.separated(", ");
+        for id in chunk {
+            separated.push_bind(*id);
+        }
+        separated.push_unseparated(")");
+        let rows = qb.build().fetch_all(pool).await?;
+        for row in rows {
+            let id: i64 = row.get("id");
+            partner_map.insert(id, OrderPartnerResponse {
+                id,
+                name: row.get("name"),
+                phone: row.get("phone"),
+                address: row.get("address"),
+                debt_balance: row.get("debt_balance"),
+            });
+        }
+    }
+
+    // 2. Batch fetch order_details
+    let mut details_by_order: HashMap<i64, Vec<OrderDetail>> = HashMap::new();
+    let mut product_id_set: HashSet<i64> = HashSet::new();
+    for chunk in order_ids.chunks(400) {
+        let mut qb: sqlx::QueryBuilder<sqlx::Sqlite> = sqlx::QueryBuilder::new(
+            "SELECT id, order_id, product_id, product_name_override, \
+             CAST(quantity AS REAL) as quantity, \
+             CAST(shipped_quantity AS REAL) as shipped_quantity, \
+             CAST(price AS REAL) as price, \
+             CAST(cost_price AS REAL) as cost_price, \
+             CAST(is_invoiced AS BOOLEAN) as is_invoiced, \
+             CAST(invoiced_quantity AS REAL) as invoiced_quantity, \
+             invoice_no \
+             FROM order_detail WHERE order_id IN ("
+        );
+        let mut separated = qb.separated(", ");
+        for id in chunk {
+            separated.push_bind(*id);
+        }
+        separated.push_unseparated(") ORDER BY id ASC");
+        let rows: Vec<OrderDetail> = qb.build_query_as().fetch_all(pool).await?;
+        for d in rows {
+            if let Some(pid) = d.product_id {
+                product_id_set.insert(pid);
+            }
+            details_by_order.entry(d.order_id).or_default().push(d);
+        }
+    }
+
+    // 3. Batch fetch products
+    let product_ids: Vec<i64> = product_id_set.into_iter().collect();
+    let mut product_map: HashMap<i64, Product> = HashMap::new();
+    let mut combo_ids: Vec<i64> = Vec::new();
+    for chunk in product_ids.chunks(400) {
+        let mut qb: sqlx::QueryBuilder<sqlx::Sqlite> = sqlx::QueryBuilder::new(
+            "SELECT id, name, code, unit, secondary_unit, \
+             CAST(multiplier AS REAL) as multiplier, \
+             CAST(cost_price AS REAL) as cost_price, \
+             CAST(sale_price AS REAL) as sale_price, \
+             CAST(stock AS REAL) as stock, \
+             expiry_date, active_ingredient, brand, \
+             CAST(is_combo AS BOOLEAN) as is_combo, \
+             CAST(is_active AS BOOLEAN) as is_active, \
+             latest_audit, category_id, \
+             CAST(accounting_price AS REAL) as accounting_price, \
+             CAST(accounting_stock AS REAL) as accounting_stock, \
+             CAST(latest_cost_price AS REAL) as latest_cost_price, \
+             CAST(bulk_quantity AS REAL) as bulk_quantity, \
+             CAST(bulk_price AS REAL) as bulk_price, \
+             alias, CAST(min_stock AS REAL) as min_stock \
+             FROM product WHERE id IN ("
+        );
+        let mut separated = qb.separated(", ");
+        for id in chunk {
+            separated.push_bind(*id);
+        }
+        separated.push_unseparated(")");
+        let rows: Vec<Product> = qb.build_query_as().fetch_all(pool).await?;
+        for p in rows {
+            if p.is_combo.unwrap_or(false) {
+                combo_ids.push(p.id);
+            }
+            product_map.insert(p.id, p);
+        }
+    }
+
+    // 4. Batch fetch combo items (only if needed)
+    let mut combo_items_map: HashMap<i64, Vec<ComboItemResponse>> = HashMap::new();
+    for chunk in combo_ids.chunks(400) {
+        let mut qb: sqlx::QueryBuilder<sqlx::Sqlite> = sqlx::QueryBuilder::new(
+            "SELECT ci.combo_id, ci.id, ci.product_id, p.name as product_name, CAST(ci.quantity AS REAL) as quantity \
+             FROM combo_item ci JOIN product p ON ci.product_id = p.id WHERE ci.combo_id IN ("
+        );
+        let mut separated = qb.separated(", ");
+        for id in chunk {
+            separated.push_bind(*id);
+        }
+        separated.push_unseparated(")");
+        let rows = qb.build().fetch_all(pool).await?;
+        for item in rows {
+            let cid: i64 = item.get("combo_id");
+            combo_items_map.entry(cid).or_default().push(ComboItemResponse {
+                id: item.get("id"),
+                product_id: item.get("product_id"),
+                product_name: item.get("product_name"),
+                quantity: item.get("quantity"),
+            });
+        }
+    }
+
+    // 5. Batch fetch bank_account_id per order
+    let mut bank_map: HashMap<i64, i64> = HashMap::new();
+    for chunk in order_ids.chunks(400) {
+        let mut qb: sqlx::QueryBuilder<sqlx::Sqlite> = sqlx::QueryBuilder::new(
+            "SELECT order_id, account_id FROM bank_transaction WHERE order_id IN ("
+        );
+        let mut separated = qb.separated(", ");
+        for id in chunk {
+            separated.push_bind(*id);
+        }
+        separated.push_unseparated(") ORDER BY id ASC");
+        if let Ok(rows) = qb.build().fetch_all(pool).await {
+            for r in rows {
+                if let (Ok(oid), Ok(aid)) = (r.try_get::<i64, _>("order_id"), r.try_get::<i64, _>("account_id")) {
+                    bank_map.entry(oid).or_insert(aid);
+                }
+            }
+        }
+    }
+
+    // 6. Assemble OrderResponse list in memory (zero DB calls!)
+    let mut results = Vec::with_capacity(orders.len());
+    for order in orders {
+        let partner_res = order.partner_id.and_then(|pid| partner_map.get(&pid).cloned());
+        let (partner_name, partner_phone, partner_address) = if let Some(ref p) = partner_res {
+            (
+                p.name.clone(),
+                p.phone.clone().unwrap_or_default(),
+                p.address.clone().unwrap_or_default(),
+            )
+        } else {
+            (
+                if order.r#type.as_deref() == Some("Purchase") {
+                    "Nhà cung cấp vãng lai".to_string()
+                } else {
+                    "Khách Lẻ".to_string()
+                },
+                String::new(),
+                String::new(),
+            )
+        };
+
+        let mut details_resp: Vec<OrderDetailResponse> = Vec::new();
+        if let Some(detail_rows) = details_by_order.remove(&order.id) {
+            for d in detail_rows {
+                let qty = d.quantity;
+                let price = d.price;
+                if let Some(prod_id) = d.product_id {
+                    if let Some(p) = product_map.get(&prod_id) {
+                        let p_name = d.product_name_override.unwrap_or_else(|| p.name.clone());
+                        let cost = match d.cost_price {
+                            Some(c) if c != 0.0 => c,
+                            _ => p.cost_price.unwrap_or(price),
+                        };
+                        details_resp.push(OrderDetailResponse {
+                            id: d.id,
+                            product_id: Some(p.id),
+                            product_name: p_name,
+                            product_code: p.code.clone().unwrap_or_default(),
+                            unit: p.unit.clone().unwrap_or_else(|| "ĐV".to_string()),
+                            product_unit: p.unit.clone().unwrap_or_else(|| "ĐV".to_string()),
+                            secondary_unit: p.secondary_unit.clone().unwrap_or_default(),
+                            multiplier: p.multiplier.unwrap_or(1.0),
+                            quantity: qty,
+                            shipped_quantity: d.shipped_quantity.unwrap_or(0.0),
+                            price,
+                            unit_price: price,
+                            total_price: qty * price,
+                            cost_price: cost,
+                            latest_cost_price: p.latest_cost_price.unwrap_or(0.0),
+                            stock: p.stock.unwrap_or(0.0),
+                            active_ingredient: p.active_ingredient.clone().unwrap_or_default(),
+                            specification: String::new(),
+                            is_combo: p.is_combo.unwrap_or(false),
+                            combo_items: combo_items_map.get(&p.id).cloned().unwrap_or_default(),
+                            is_invoiced: d.is_invoiced.unwrap_or(false),
+                            invoiced_quantity: d.invoiced_quantity.unwrap_or(if d.is_invoiced.unwrap_or(false) { qty } else { 0.0 }),
+                            invoice_no: d.invoice_no.unwrap_or_default(),
+                            brand: p.brand.clone(),
+                        });
+                        continue;
+                    }
+                }
+
+                let resolved_cost = if d.product_id.is_none() {
+                    price
+                } else {
+                    match d.cost_price {
+                        Some(c) if c != 0.0 => c,
+                        _ => price,
+                    }
+                };
+                details_resp.push(OrderDetailResponse {
+                    id: d.id,
+                    product_id: None,
+                    product_name: d.product_name_override.unwrap_or_else(|| "Sản phẩm tùy chỉnh".to_string()),
+                    product_code: String::new(),
+                    unit: "ĐV".to_string(),
+                    product_unit: "ĐV".to_string(),
+                    secondary_unit: String::new(),
+                    multiplier: 1.0,
+                    quantity: qty,
+                    shipped_quantity: d.shipped_quantity.unwrap_or(0.0),
+                    price,
+                    unit_price: price,
+                    total_price: qty * price,
+                    cost_price: resolved_cost,
+                    latest_cost_price: 0.0,
+                    stock: 0.0,
+                    active_ingredient: String::new(),
+                    specification: String::new(),
+                    is_combo: false,
+                    combo_items: Vec::new(),
+                    is_invoiced: d.is_invoiced.unwrap_or(false),
+                    invoiced_quantity: d.invoiced_quantity.unwrap_or(0.0),
+                    invoice_no: d.invoice_no.unwrap_or_default(),
+                    brand: None,
+                });
+            }
+        }
+
+        results.push(OrderResponse {
+            id: order.id,
+            display_id: order.display_id.clone().unwrap_or_else(|| order.id.to_string()),
+            date: order.date.map(|dt| dt.format("%Y-%m-%dT%H:%M:%S").to_string()).unwrap_or_default(),
+            partner_id: order.partner_id,
+            partner_name,
+            partner_address,
+            partner_phone,
+            partner: partner_res,
+            total_amount: order.total_amount.unwrap_or(0.0),
+            amount_paid: order.amount_paid.unwrap_or(0.0),
+            payment_method: order.payment_method.clone(),
+            bank_account_id: bank_map.get(&order.id).copied(),
+            r#type: order.r#type.clone().unwrap_or_else(|| "Sale".to_string()),
+            note: order.note.clone(),
+            old_debt: order.old_debt,
+            status: order.status.clone(),
+            shipping_status: order.shipping_status.clone(),
+            shipping_address: order.shipping_address.clone(),
+            shipping_phone: order.shipping_phone.clone(),
+            delivery_date: order.delivery_date.map(|dt| dt.format("%Y-%m-%dT%H:%M:%S").to_string()),
+            cash_given: order.cash_given.unwrap_or(0.0),
+            created_by: order.created_by.clone(),
+            is_consignment: order.is_consignment.unwrap_or(false),
+            is_invoiced: order.is_invoiced.unwrap_or(false),
+            invoice_no: order.invoice_no.clone().unwrap_or_default(),
+            invoice_date: order.invoice_date.map(|dt| dt.format("%Y-%m-%dT%H:%M:%S").to_string()),
+            invoice_note: order.invoice_note.clone().unwrap_or_default(),
+            details: details_resp,
+        });
+    }
+
+    Ok(results)
+}
+
+fn apply_order_filters<'a>(
+    qb: &mut sqlx::QueryBuilder<'a, sqlx::Sqlite>,
+    params: &'a OrderQueryDto,
+) {
+    // General search across order ID, partner name/phone, product name/code
+    if let Some(ref s) = params.search {
+        let s_clean = s.trim();
+        if !s_clean.is_empty() {
+            let pat = format!("%{s_clean}%");
+            let norm_pat = format!("%{}%", remove_accents(s_clean));
+            qb.push(" AND (o.display_id LIKE ");
+            qb.push_bind(pat.clone());
+            qb.push(" OR CAST(o.id AS TEXT) LIKE ");
+            qb.push_bind(pat.clone());
+            qb.push(" OR p.phone LIKE ");
+            qb.push_bind(pat.clone());
+            qb.push(" OR p.name LIKE ");
+            qb.push_bind(pat.clone());
+            qb.push(" OR prod.name LIKE ");
+            qb.push_bind(pat.clone());
+            qb.push(" OR prod.code LIKE ");
+            qb.push_bind(pat.clone());
+            qb.push(" OR od.product_name_override LIKE ");
+            qb.push_bind(pat);
+            qb.push(" OR lower(coalesce(p.name, 'KHÁCH LẺ')) LIKE ");
+            qb.push_bind(norm_pat.clone());
+            qb.push(" OR lower(coalesce(prod.name, '')) LIKE ");
+            qb.push_bind(norm_pat);
+            qb.push(")");
+        }
+    }
+
+    if let Some(ref ot) = params.r#type {
+        let ot_clean = ot.trim();
+        if !ot_clean.is_empty() {
+            qb.push(" AND o.type = ");
+            qb.push_bind(ot_clean.to_string());
+        }
+    }
+
+    if let Some(ref pm) = params.payment_method {
+        let pm_clean = pm.trim();
+        if !pm_clean.is_empty() {
+            qb.push(" AND o.payment_method = ");
+            qb.push_bind(pm_clean.to_string());
+        }
+    }
+
+    if let Some(p_id) = params.partner_id {
+        if p_id == 0 {
+            qb.push(" AND o.partner_id IS NULL");
+        } else {
+            qb.push(" AND o.partner_id = ");
+            qb.push_bind(p_id);
+        }
+    }
+
+    if let Some(ref sp) = params.search_partner {
+        let sp_clean = sp.trim();
+        if !sp_clean.is_empty() {
+            let pat = format!("%{sp_clean}%");
+            let norm_pat = format!("%{}%", remove_accents(sp_clean));
+            qb.push(" AND (p.name LIKE ");
+            qb.push_bind(pat.clone());
+            qb.push(" OR p.phone LIKE ");
+            qb.push_bind(pat);
+            qb.push(" OR lower(coalesce(p.name, 'KHÁCH LẺ')) LIKE ");
+            qb.push_bind(norm_pat);
+            qb.push(")");
+        }
+    }
+
+    if let Some(ref sid) = params.search_id {
+        let sid_clean = sid.trim();
+        if !sid_clean.is_empty() {
+            let pat = format!("%{sid_clean}%");
+            qb.push(" AND (o.display_id LIKE ");
+            qb.push_bind(pat.clone());
+            qb.push(" OR CAST(o.id AS TEXT) LIKE ");
+            qb.push_bind(pat);
+            qb.push(")");
+        }
+    }
+
+    if let Some(ref sprod) = params.search_product {
+        let sprod_clean = sprod.trim();
+        if !sprod_clean.is_empty() {
+            let pat = format!("%{sprod_clean}%");
+            let norm_pat = format!("%{}%", remove_accents(sprod_clean));
+            qb.push(" AND (prod.name LIKE ");
+            qb.push_bind(pat.clone());
+            qb.push(" OR prod.code LIKE ");
+            qb.push_bind(pat.clone());
+            qb.push(" OR od.product_name_override LIKE ");
+            qb.push_bind(pat);
+            qb.push(" OR lower(coalesce(prod.name, '')) LIKE ");
+            qb.push_bind(norm_pat);
+            qb.push(")");
+        }
+    }
+
+    if let Some(prod_id) = params.product_id {
+        qb.push(" AND od.product_id = ");
+        qb.push_bind(prod_id);
+    }
+
+    if let Some(ref b) = params.brand {
+        let b_clean = b.trim();
+        if !b_clean.is_empty() && b_clean != "All" {
+            if b_clean == "Khác" || b_clean == "Chưa phân loại" {
+                qb.push(" AND (prod.brand IS NULL OR TRIM(prod.brand) = '' OR prod.brand = 'Khác' OR prod.brand = 'Chưa phân loại')");
+            } else {
+                qb.push(" AND lower(TRIM(prod.brand)) = lower(");
+                qb.push_bind(b_clean.to_string());
+                qb.push(")");
+            }
+        }
+    }
+
+    if let Some(min_p) = params.min_price {
+        qb.push(" AND o.total_amount >= ");
+        qb.push_bind(min_p);
+    }
+
+    if let Some(max_p) = params.max_price {
+        qb.push(" AND o.total_amount <= ");
+        qb.push_bind(max_p);
+    }
+
+    if let Some(ref ss) = params.shipping_status {
+        let ss_clean = ss.trim();
+        if !ss_clean.is_empty() {
+            if ss_clean == "any" {
+                qb.push(" AND o.shipping_status IS NOT NULL");
+            } else {
+                qb.push(" AND o.shipping_status = ");
+                qb.push_bind(ss_clean.to_string());
+            }
+        }
+    }
+
+    if let Some(ref is_c) = params.is_consignment {
+        let is_c_bool = is_c.trim().to_lowercase() == "true";
+        qb.push(" AND COALESCE(o.is_consignment, 0) = ");
+        qb.push_bind(if is_c_bool { 1i64 } else { 0i64 });
+    }
+
+    // Date filters (normalize ISO 'T' separator to space for SQLite DATETIME comparison)
+    if let Some(ref start_d) = params.start_date {
+        let s_clean = start_d.trim().replace('T', " ");
+        if !s_clean.is_empty() {
+            qb.push(" AND REPLACE(o.date, 'T', ' ') >= ");
+            qb.push_bind(s_clean);
+        }
+    }
+    if let Some(ref end_d) = params.end_date {
+        let e_clean = end_d.trim().replace('T', " ");
+        if !e_clean.is_empty() {
+            let end_val = if e_clean.len() <= 10 {
+                format!("{e_clean} 23:59:59")
+            } else {
+                e_clean
+            };
+            qb.push(" AND REPLACE(o.date, 'T', ' ') <= ");
+            qb.push_bind(end_val);
+        }
+    }
+
+    if let Some(ref y) = params.year {
+        let y_clean = y.trim();
+        if !y_clean.is_empty() && y_clean.chars().all(|c| c.is_ascii_digit()) {
+            qb.push(" AND strftime('%Y', o.date) = ");
+            qb.push_bind(y_clean.to_string());
+        }
+    }
+    if let Some(ref m) = params.month {
+        if let Ok(m_num) = m.trim().parse::<i32>() {
+            qb.push(" AND strftime('%m', o.date) = ");
+            qb.push_bind(format!("{:02}", m_num));
+        }
+    }
+    if let Some(ref d) = params.day {
+        if let Ok(d_num) = d.trim().parse::<i32>() {
+            qb.push(" AND strftime('%d', o.date) = ");
+            qb.push_bind(format!("{:02}", d_num));
+        }
+    }
+
+    // Delivery date filters (used by ShippingPanel)
+    if let Some(ref dy) = params.delivered_year {
+        let dy_clean = dy.trim();
+        if !dy_clean.is_empty() && dy_clean.chars().all(|c| c.is_ascii_digit()) {
+            qb.push(" AND strftime('%Y', o.delivery_date) = ");
+            qb.push_bind(dy_clean.to_string());
+        }
+    }
+    if let Some(ref dm) = params.delivered_month {
+        if let Ok(dm_num) = dm.trim().parse::<i32>() {
+            qb.push(" AND strftime('%m', o.delivery_date) = ");
+            qb.push_bind(format!("{:02}", dm_num));
+        }
+    }
+    if let Some(ref dd) = params.delivered_day {
+        if let Ok(dd_num) = dd.trim().parse::<i32>() {
+            qb.push(" AND strftime('%d', o.delivery_date) = ");
+            qb.push_bind(format!("{:02}", dd_num));
+        }
+    }
+
+    if let Some(q) = params.quarter {
+        match q {
+            1 => { qb.push(" AND strftime('%m', o.date) IN ('01', '02', '03')"); }
+            2 => { qb.push(" AND strftime('%m', o.date) IN ('04', '05', '06')"); }
+            3 => { qb.push(" AND strftime('%m', o.date) IN ('07', '08', '09')"); }
+            4 => { qb.push(" AND strftime('%m', o.date) IN ('10', '11', '12')"); }
+            _ => {}
+        }
+    }
+
+    // Exclude opening balance #NODAU unless explicitly searching for partner opening
+    if params.partner_id.is_none() && !params.search_id.as_deref().unwrap_or_default().to_uppercase().contains("NODAU") {
+        qb.push(" AND COALESCE(o.display_id, '') NOT IN ('#NODAU', 'NODAU')");
+    }
 }
 
 // GET /api/orders
@@ -414,7 +948,7 @@ pub async fn get_orders(
     let select_prefix = if needs_detail_join { "SELECT DISTINCT" } else { "SELECT" };
     let count_expr = if needs_detail_join { "COUNT(DISTINCT o.id)" } else { "COUNT(*)" };
 
-    let mut sql = format!(
+    let mut qb: sqlx::QueryBuilder<sqlx::Sqlite> = sqlx::QueryBuilder::new(format!(
         "{select_prefix} o.id, o.date, o.partner_id, CAST(o.total_amount AS REAL) as total_amount, \
          o.payment_method, o.type, o.note, CAST(o.amount_paid AS REAL) as amount_paid, \
          CAST(o.old_debt AS REAL) as old_debt, o.display_id, o.status, o.shipping_status, \
@@ -423,181 +957,44 @@ pub async fn get_orders(
          CAST(o.is_consignment AS BOOLEAN) as is_consignment, \
          CAST(o.is_invoiced AS BOOLEAN) as is_invoiced, o.invoice_no, o.invoice_date, o.invoice_note \
          {from_clause} WHERE 1=1"
-    );
+    ));
+    apply_order_filters(&mut qb, &params);
 
-    let mut count_sql = format!("SELECT {count_expr}{from_clause} WHERE 1=1");
-
-    let mut conditions = String::new();
-
-    // General search across order ID, partner name/phone, product name/code
-    if let Some(ref s) = params.search {
-        let s_clean = s.trim();
-        if !s_clean.is_empty() {
-            let norm = remove_accents(s_clean);
-            conditions.push_str(&format!(
-                " AND (o.display_id LIKE '%{s_clean}%' OR CAST(o.id AS TEXT) LIKE '%{s_clean}%' OR p.phone LIKE '%{s_clean}%' \
-                 OR p.name LIKE '%{s_clean}%' \
-                 OR prod.name LIKE '%{s_clean}%' \
-                 OR prod.code LIKE '%{s_clean}%' \
-                 OR od.product_name_override LIKE '%{s_clean}%' \
-                 OR lower(coalesce(p.name, 'KHÁCH LẺ')) LIKE '%{norm}%' \
-                 OR lower(coalesce(prod.name, '')) LIKE '%{norm}%')"
-            ));
-        }
-    }
-
-    if let Some(ref ot) = params.r#type {
-        conditions.push_str(&format!(" AND o.type = '{ot}'"));
-    }
-
-    if let Some(ref pm) = params.payment_method {
-        conditions.push_str(&format!(" AND o.payment_method = '{pm}'"));
-    }
-
-    if let Some(p_id) = params.partner_id {
-        if p_id == 0 {
-            conditions.push_str(" AND o.partner_id IS NULL");
-        } else {
-            conditions.push_str(&format!(" AND o.partner_id = {p_id}"));
-        }
-    }
-
-    if let Some(ref sp) = params.search_partner {
-        let sp_clean = sp.trim();
-        if !sp_clean.is_empty() {
-            let norm = remove_accents(sp_clean);
-            conditions.push_str(&format!(
-                " AND (p.name LIKE '%{sp_clean}%' OR p.phone LIKE '%{sp_clean}%' OR lower(coalesce(p.name, 'KHÁCH LẺ')) LIKE '%{norm}%')"
-            ));
-        }
-    }
-
-    if let Some(ref sid) = params.search_id {
-        let sid_clean = sid.trim();
-        if !sid_clean.is_empty() {
-            conditions.push_str(&format!(
-                " AND (o.display_id LIKE '%{sid_clean}%' OR CAST(o.id AS TEXT) LIKE '%{sid_clean}%')"
-            ));
-        }
-    }
-
-    if let Some(ref sprod) = params.search_product {
-        let sprod_clean = sprod.trim();
-        if !sprod_clean.is_empty() {
-            let norm = remove_accents(sprod_clean);
-            conditions.push_str(&format!(
-                " AND (prod.name LIKE '%{sprod_clean}%' OR prod.code LIKE '%{sprod_clean}%' OR od.product_name_override LIKE '%{sprod_clean}%' OR lower(coalesce(prod.name, '')) LIKE '%{norm}%')"
-            ));
-        }
-    }
-
-    if let Some(prod_id) = params.product_id {
-        conditions.push_str(&format!(" AND od.product_id = {prod_id}"));
-    }
-
-    if let Some(ref b) = params.brand {
-        let b_clean = b.trim();
-        if !b_clean.is_empty() && b_clean != "All" {
-            if b_clean == "Khác" || b_clean == "Chưa phân loại" {
-                conditions.push_str(" AND (prod.brand IS NULL OR TRIM(prod.brand) = '' OR prod.brand = 'Khác' OR prod.brand = 'Chưa phân loại')");
-            } else {
-                let b_esc = b_clean.replace('\'', "''");
-                conditions.push_str(&format!(" AND lower(TRIM(prod.brand)) = lower('{b_esc}')"));
-            }
-        }
-    }
-
-    if let Some(ref min_p) = params.min_price {
-        conditions.push_str(&format!(" AND o.total_amount >= {min_p}"));
-    }
-
-    if let Some(ref max_p) = params.max_price {
-        conditions.push_str(&format!(" AND o.total_amount <= {max_p}"));
-    }
-
-    if let Some(ref ss) = params.shipping_status {
-        if ss == "any" {
-            conditions.push_str(" AND o.shipping_status IS NOT NULL");
-        } else {
-            conditions.push_str(&format!(" AND o.shipping_status = '{ss}'"));
-        }
-    }
-
-    if let Some(ref is_c) = params.is_consignment {
-        let is_c_bool = is_c.to_lowercase() == "true";
-        conditions.push_str(&format!(" AND o.is_consignment = {}", if is_c_bool { 1 } else { 0 }));
-    }
-
-    // Date filters
-    if let Some(ref start_d) = params.start_date {
-        conditions.push_str(&format!(" AND o.date >= '{start_d}'"));
-    }
-    if let Some(ref end_d) = params.end_date {
-        let end_val = if end_d.len() <= 10 {
-            format!("{end_d}T23:59:59")
-        } else {
-            end_d.clone()
-        };
-        conditions.push_str(&format!(" AND o.date <= '{end_val}'"));
-    }
-
-    if let Some(ref y) = params.year {
-        conditions.push_str(&format!(" AND strftime('%Y', o.date) = '{y}'"));
-    }
-    if let Some(ref m) = params.month {
-        let m_pad = format!("{:02}", m.parse::<i32>().unwrap_or(1));
-        conditions.push_str(&format!(" AND strftime('%m', o.date) = '{m_pad}'"));
-    }
-    if let Some(ref d) = params.day {
-        let d_pad = format!("{:02}", d.parse::<i32>().unwrap_or(1));
-        conditions.push_str(&format!(" AND strftime('%d', o.date) = '{d_pad}'"));
-    }
-
-    if let Some(q) = params.quarter {
-        match q {
-            1 => conditions.push_str(" AND strftime('%m', o.date) IN ('01', '02', '03')"),
-            2 => conditions.push_str(" AND strftime('%m', o.date) IN ('04', '05', '06')"),
-            3 => conditions.push_str(" AND strftime('%m', o.date) IN ('07', '08', '09')"),
-            4 => conditions.push_str(" AND strftime('%m', o.date) IN ('10', '11', '12')"),
-            _ => {}
-        }
-    }
-
-    // Exclude opening balance #NODAU unless explicitly searching for partner opening
-    if params.partner_id.is_none() && !params.search_id.as_deref().unwrap_or_default().to_uppercase().contains("NODAU") {
-        conditions.push_str(" AND o.display_id NOT IN ('#NODAU', 'NODAU')");
-    }
-
-    sql.push_str(&conditions);
-    count_sql.push_str(&conditions);
-
-    // Sorting
-    let sort_by = params.sort_by.as_deref().unwrap_or("date");
-    let sort_order = params.sort_order.as_deref().unwrap_or("desc");
+    // Sorting (strictly whitelisted)
+    let sort_order = if params.sort_order.as_deref().unwrap_or("desc").eq_ignore_ascii_case("asc") {
+        "ASC"
+    } else {
+        "DESC"
+    };
     let order_clause = match sort_by {
-        "id" => format!(" ORDER BY o.display_id {sort_order}, o.id {sort_order}"),
+        "id" | "display_id" => format!(" ORDER BY o.display_id {sort_order}, o.id {sort_order}"),
         "partner_name" => format!(" ORDER BY coalesce(p.name, 'KHÁCH LẺ') {sort_order}, o.id {sort_order}"),
         "total_amount" => format!(" ORDER BY o.total_amount {sort_order}, o.id {sort_order}"),
         "payment_method" => format!(" ORDER BY o.payment_method {sort_order}, o.id {sort_order}"),
         _ => format!(" ORDER BY o.date {sort_order}, o.id {sort_order}"),
     };
-
-    sql.push_str(&order_clause);
+    qb.push(order_clause);
 
     // Pagination
-    if let Some(limit) = params.limit {
-        let total: i64 = sqlx::query_scalar(&count_sql).fetch_one(&pool).await?;
+    if let Some(raw_limit) = params.limit {
+        let limit = raw_limit.max(1);
+        let mut count_qb: sqlx::QueryBuilder<sqlx::Sqlite> = sqlx::QueryBuilder::new(format!(
+            "SELECT {count_expr}{from_clause} WHERE 1=1"
+        ));
+        apply_order_filters(&mut count_qb, &params);
+
+        let total: i64 = count_qb.build_query_scalar().fetch_one(&pool).await?;
         let page = params.page.unwrap_or(1).max(1);
         let offset = (page - 1) * limit;
         let pages = (total as f64 / limit as f64).ceil() as i64;
 
-        sql.push_str(&format!(" LIMIT {limit} OFFSET {offset}"));
+        qb.push(" LIMIT ");
+        qb.push_bind(limit);
+        qb.push(" OFFSET ");
+        qb.push_bind(offset);
 
-        let orders: Vec<Order> = sqlx::query_as(&sql).fetch_all(&pool).await?;
-        let mut items = Vec::new();
-        for o in &orders {
-            items.push(populate_order_details_response(&pool, o).await?);
-        }
+        let orders: Vec<Order> = qb.build_query_as().fetch_all(&pool).await?;
+        let items = populate_orders_details_batch(&pool, &orders).await?;
 
         return Ok(Json(json!({
             "items": items,
@@ -607,11 +1004,8 @@ pub async fn get_orders(
         })));
     }
 
-    let orders: Vec<Order> = sqlx::query_as(&sql).fetch_all(&pool).await?;
-    let mut items = Vec::new();
-    for o in &orders {
-        items.push(populate_order_details_response(&pool, o).await?);
-    }
+    let orders: Vec<Order> = qb.build_query_as().fetch_all(&pool).await?;
+    let items = populate_orders_details_batch(&pool, &orders).await?;
 
     Ok(Json(json!(items)))
 }
@@ -728,6 +1122,12 @@ pub async fn deduct_product_stock_fifo(
                     .execute(&mut *conn)
                     .await?;
             }
+            if new_c_stock <= 0.0 {
+                sqlx::query("UPDATE stock_batch SET current_quantity = 0 WHERE product_id = ? AND current_quantity > 0")
+                    .bind(child_id)
+                    .execute(&mut *conn)
+                    .await?;
+            }
         }
     } else {
         let new_stock = prod.stock.unwrap_or(0.0) - qty;
@@ -761,6 +1161,12 @@ pub async fn deduct_product_stock_fifo(
             sqlx::query("UPDATE stock_batch SET current_quantity = ? WHERE id = ?")
                 .bind(b.current_quantity)
                 .bind(b.id)
+                .execute(&mut *conn)
+                .await?;
+        }
+        if new_stock <= 0.0 {
+            sqlx::query("UPDATE stock_batch SET current_quantity = 0 WHERE product_id = ? AND current_quantity > 0")
+                .bind(prod.id)
                 .execute(&mut *conn)
                 .await?;
         }
@@ -891,6 +1297,22 @@ pub async fn restore_product_stock_fifo(
     Ok(())
 }
 
+fn parse_order_date_str(raw: &str, fallback_time: NaiveTime) -> Option<NaiveDateTime> {
+    let trimmed = raw.trim().trim_end_matches('Z');
+    if trimmed.is_empty() {
+        return None;
+    }
+    let clean = trimmed.split('.').next().unwrap_or(trimmed).replace('T', " ");
+    NaiveDateTime::parse_from_str(&clean, "%Y-%m-%d %H:%M:%S")
+        .or_else(|_| NaiveDateTime::parse_from_str(&clean, "%Y-%m-%d %H:%M"))
+        .ok()
+        .or_else(|| {
+            NaiveDate::parse_from_str(clean.get(..10).unwrap_or(&clean), "%Y-%m-%d")
+                .ok()
+                .map(|d| d.and_time(fallback_time))
+        })
+}
+
 // POST /api/orders
 pub async fn create_order(
     State(pool): State<SqlitePool>,
@@ -900,10 +1322,8 @@ pub async fn create_order(
     let mut order_date = local_now;
 
     if let Some(ref d_str) = payload.date {
-        if let Ok(dt) = NaiveDateTime::parse_from_str(d_str, "%Y-%m-%dT%H:%M:%S") {
+        if let Some(dt) = parse_order_date_str(d_str, local_now.time()) {
             order_date = dt;
-        } else if let Ok(d) = NaiveDate::parse_from_str(d_str, "%Y-%m-%d") {
-            order_date = d.and_time(local_now.time());
         }
     }
 
@@ -911,16 +1331,13 @@ pub async fn create_order(
     let start_of_day = order_date.date().and_time(NaiveTime::MIN);
     let end_of_day = order_date.date().and_time(NaiveTime::from_hms_micro_opt(23, 59, 59, 999_999).unwrap());
 
-    let count_today: i64 = sqlx::query_scalar(
-        "SELECT COUNT(*) FROM \"order\" WHERE date >= ? AND date <= ? AND type = ? AND display_id NOT IN ('#NODAU', 'NODAU')"
-    )
-    .bind(start_of_day)
-    .bind(end_of_day)
-    .bind(&payload.r#type)
-    .fetch_one(&pool)
-    .await?;
+    // Normalize legacy/variant payment method names from Lite ("Pending") and Mobile ("Bank")
+    let payment_method = match payload.payment_method.as_str() {
+        "Pending" => "Debt".to_string(),
+        "Bank" => "Transfer".to_string(),
+        other => other.to_string(),
+    };
 
-    let display_id = format!("{}.{}", count_today + 1, today_str);
     let is_consignment_order = payload.is_consignment.unwrap_or(false);
     let order_status = payload.status.clone().unwrap_or_else(|| {
         if payload.r#type == "Purchase" { "Completed".to_string() } else { "Pending".to_string() }
@@ -928,8 +1345,26 @@ pub async fn create_order(
     let is_draft_order = order_status == "Draft";
     let is_shipping_order = payload.shipping_status.as_deref() == Some("Shipping");
 
-    // Start database transaction
+    // Start database transaction BEFORE generating display_id to avoid duplicate IDs under concurrency
     let mut tx = pool.begin().await?;
+
+    let existing_display_ids: Vec<Option<String>> = sqlx::query_scalar(
+        "SELECT display_id FROM \"order\" WHERE date >= ? AND date <= ? AND type = ? AND (display_id NOT IN ('#NODAU', 'NODAU') OR display_id IS NULL)"
+    )
+    .bind(start_of_day)
+    .bind(end_of_day)
+    .bind(&payload.r#type)
+    .fetch_all(&mut *tx)
+    .await?;
+
+    let max_seq = existing_display_ids
+        .iter()
+        .filter_map(|d| d.as_deref())
+        .filter_map(|s| s.split('.').next()?.parse::<i64>().ok())
+        .max()
+        .unwrap_or(0);
+    let next_seq = max_seq.max(existing_display_ids.len() as i64) + 1;
+    let display_id = format!("{}.{}", next_seq, today_str);
 
     // Create Order record first
     let insert_res = sqlx::query(
@@ -939,7 +1374,7 @@ pub async fn create_order(
     )
     .bind(order_date)
     .bind(payload.partner_id)
-    .bind(&payload.payment_method)
+    .bind(&payment_method)
     .bind(&payload.r#type)
     .bind(&payload.note)
     .bind(payload.amount_paid.unwrap_or(0.0))
@@ -1019,13 +1454,9 @@ pub async fn create_order(
             avg_cost = prod.cost_price.unwrap_or(0.0);
         } else if payload.r#type == "Sale" {
             if item_qty < 0.0 {
-                // Return transaction
-                let new_stock = prod.stock.unwrap_or(0.0) - item_qty;
-                sqlx::query("UPDATE product SET stock = ? WHERE id = ?")
-                    .bind(new_stock)
-                    .bind(prod.id)
-                    .execute(&mut *tx)
-                    .await?;
+                // Return transaction: restore stock & FIFO batches consistently for both combo children and regular products
+                let return_qty = -item_qty;
+                restore_product_stock_fifo(&mut *tx, prod.id, return_qty).await?;
 
                 if prod.is_combo.unwrap_or(false) {
                     let mut total_combo_cost = 0.0;
@@ -1038,12 +1469,15 @@ pub async fn create_order(
                     .await?;
 
                     for ci in combo_items {
+                        let child_id: i64 = ci.get("product_id");
                         let c_qty: f64 = ci.get("quantity");
                         let c_cost: Option<f64> = ci.get("child_cost");
                         total_combo_cost += c_qty * c_cost.unwrap_or(0.0);
+                        affected_product_ids.push(child_id);
                     }
                     avg_cost = total_combo_cost;
                 } else {
+                    affected_product_ids.push(prod.id);
                     avg_cost = prod.cost_price.unwrap_or(0.0);
                 }
             } else {
@@ -1175,19 +1609,74 @@ pub async fn create_order(
             }
         } else if payload.r#type == "Purchase" {
             if !is_consignment_order {
-                if prod.is_combo.unwrap_or(false) {
+                if item_qty < 0.0 {
+                    // Purchase return: deduct stock & FIFO batches instead of creating negative stock_batch
+                    let return_qty = -item_qty;
+                    deduct_product_stock_fifo(&mut *tx, prod.id, return_qty).await?;
+                    if prod.is_combo.unwrap_or(false) {
+                        let combo_items = sqlx::query("SELECT product_id FROM combo_item WHERE combo_id = ?")
+                            .bind(prod.id)
+                            .fetch_all(&mut *tx)
+                            .await?;
+                        for ci in combo_items {
+                            let child_id: i64 = ci.get("product_id");
+                            let c_stock: f64 = sqlx::query_scalar("SELECT CAST(COALESCE(stock, 0) AS REAL) FROM product WHERE id = ?")
+                                .bind(child_id)
+                                .fetch_one(&mut *tx)
+                                .await
+                                .unwrap_or(0.0);
+                            if c_stock <= 0.0 {
+                                sqlx::query("UPDATE stock_batch SET current_quantity = 0 WHERE product_id = ? AND current_quantity > 0")
+                                    .bind(child_id)
+                                    .execute(&mut *tx)
+                                    .await?;
+                            }
+                            affected_product_ids.push(child_id);
+                        }
+                    } else {
+                        let p_stock: f64 = sqlx::query_scalar("SELECT CAST(COALESCE(stock, 0) AS REAL) FROM product WHERE id = ?")
+                            .bind(prod.id)
+                            .fetch_one(&mut *tx)
+                            .await
+                            .unwrap_or(0.0);
+                        if p_stock <= 0.0 {
+                            sqlx::query("UPDATE stock_batch SET current_quantity = 0 WHERE product_id = ? AND current_quantity > 0")
+                                .bind(prod.id)
+                                .execute(&mut *tx)
+                                .await?;
+                        }
+                        affected_product_ids.push(prod.id);
+                    }
+                } else if prod.is_combo.unwrap_or(false) {
                     let combo_items = sqlx::query(
-                        "SELECT product_id, CAST(quantity AS REAL) as quantity FROM combo_item WHERE combo_id = ?"
+                        "SELECT ci.product_id, CAST(ci.quantity AS REAL) as quantity, CAST(COALESCE(p.cost_price, 0) AS REAL) as child_ref_cost \
+                         FROM combo_item ci JOIN product p ON ci.product_id = p.id WHERE ci.combo_id = ?"
                     )
                     .bind(prod.id)
                     .fetch_all(&mut *tx)
                     .await?;
 
+                    let total_ref_value: f64 = combo_items
+                        .iter()
+                        .map(|ci| ci.get::<f64, _>("quantity") * ci.get::<f64, _>("child_ref_cost"))
+                        .sum();
+                    let total_ci_qty: f64 = combo_items
+                        .iter()
+                        .map(|ci| ci.get::<f64, _>("quantity"))
+                        .sum();
+
                     for ci in combo_items {
                         let child_id: i64 = ci.get("product_id");
                         let ci_qty: f64 = ci.get("quantity");
+                        let child_ref_cost: f64 = ci.get("child_ref_cost");
                         let child_incoming = item_qty * ci_qty;
-                        let child_cost = if ci_qty > 0.0 { item_price / ci_qty } else { 0.0 };
+                        let child_cost = if total_ref_value > 0.0 {
+                            item_price * (child_ref_cost / total_ref_value)
+                        } else if total_ci_qty > 0.0 {
+                            item_price / total_ci_qty
+                        } else {
+                            0.0
+                        };
 
                         let b_res = sqlx::query(
                             "INSERT INTO stock_batch (product_id, purchase_order_id, original_quantity, current_quantity, cost_price, created_at) \
@@ -1286,7 +1775,7 @@ pub async fn create_order(
                 .execute(&mut *tx)
                 .await?;
 
-            if payload.payment_method == "Debt" {
+            if payment_method == "Debt" {
                 let upfront = payload.amount_paid.unwrap_or(0.0);
                 if payload.r#type == "Sale" {
                     let mut new_bal = old_debt + total_amount;
@@ -1354,7 +1843,7 @@ pub async fn create_order(
         }
 
         // Cash Payment (Sổ tiền mặt auto voucher)
-        if payload.payment_method == "Cash" {
+        if payment_method == "Cash" {
             let (v_type, v_note, v_amount) = if payload.r#type == "Sale" {
                 if total_amount >= 0.0 {
                     ("Receipt", format!("Thu tiền bán lẻ - Đơn {display_id}"), total_amount)
@@ -1390,7 +1879,7 @@ pub async fn create_order(
         }
 
         // Bank Transfer
-        if payload.payment_method == "Transfer" {
+        if payment_method == "Transfer" {
             if let Some(acc_id) = payload.bank_account_id {
                 let upfront = payload.amount_paid.unwrap_or(total_amount);
                 let upfront_val = if upfront == 0.0 { total_amount } else { upfront };
@@ -1515,6 +2004,8 @@ pub async fn delete_order(
     State(pool): State<SqlitePool>,
     Path(id): Path<i64>,
 ) -> Result<impl IntoResponse, AppError> {
+    let mut tx = pool.begin().await?;
+
     let order_opt: Option<Order> = sqlx::query_as(
         "SELECT id, date, partner_id, CAST(total_amount AS REAL) as total_amount, \
          payment_method, type, note, CAST(amount_paid AS REAL) as amount_paid, \
@@ -1526,7 +2017,7 @@ pub async fn delete_order(
          FROM \"order\" WHERE id = ?"
     )
     .bind(id)
-    .fetch_optional(&pool)
+    .fetch_optional(&mut *tx)
     .await?;
 
     let order = match order_opt {
@@ -1535,188 +2026,151 @@ pub async fn delete_order(
     };
 
     let partner_id = order.partner_id;
+    let is_draft = order.status.as_deref() == Some("Draft");
+    let is_shipping = order.shipping_status.as_deref() == Some("Shipping");
     let mut affected_product_ids = Vec::new();
 
-    let mut tx = pool.begin().await?;
+    // 1. Reverse Inventory & FIFO Batches (ONLY if order was NOT a Draft)
+    if !is_draft {
+        if order.r#type.as_deref() == Some("Purchase") {
+            let batches: Vec<StockBatch> = sqlx::query_as(
+                "SELECT id, product_id, purchase_order_id, \
+                 CAST(original_quantity AS REAL) as original_quantity, \
+                 CAST(current_quantity AS REAL) as current_quantity, \
+                 CAST(cost_price AS REAL) as cost_price, created_at \
+                 FROM stock_batch WHERE purchase_order_id = ?"
+            )
+            .bind(order.id)
+            .fetch_all(&mut *tx)
+            .await?;
 
-    // 1. Reverse Inventory & FIFO Batches
-    if order.r#type.as_deref() == Some("Purchase") {
-        let batches: Vec<StockBatch> = sqlx::query_as(
-            "SELECT id, product_id, purchase_order_id, \
-             CAST(original_quantity AS REAL) as original_quantity, \
-             CAST(current_quantity AS REAL) as current_quantity, \
-             CAST(cost_price AS REAL) as cost_price, created_at \
-             FROM stock_batch WHERE purchase_order_id = ?"
+            for b in batches {
+                affected_product_ids.push(b.product_id);
+                sqlx::query("DELETE FROM stock_batch WHERE id = ?")
+                    .bind(b.id)
+                    .execute(&mut *tx)
+                    .await?;
+            }
+        }
+
+        let details: Vec<OrderDetail> = sqlx::query_as(
+            "SELECT id, order_id, product_id, product_name_override, \
+             CAST(quantity AS REAL) as quantity, \
+             CAST(shipped_quantity AS REAL) as shipped_quantity, \
+             CAST(price AS REAL) as price, \
+             CAST(cost_price AS REAL) as cost_price, \
+             CAST(is_invoiced AS BOOLEAN) as is_invoiced, \
+             CAST(invoiced_quantity AS REAL) as invoiced_quantity, \
+             invoice_no \
+             FROM order_detail WHERE order_id = ? ORDER BY id ASC"
         )
         .bind(order.id)
         .fetch_all(&mut *tx)
         .await?;
 
-        for b in batches {
-            affected_product_ids.push(b.product_id);
-            sqlx::query("DELETE FROM stock_batch WHERE id = ?")
-                .bind(b.id)
-                .execute(&mut *tx)
+        for d in details {
+            if let Some(prod_id) = d.product_id {
+                affected_product_ids.push(prod_id);
+                let prod_opt: Option<Product> = sqlx::query_as(
+                    "SELECT id, name, code, unit, secondary_unit, \
+                     CAST(multiplier AS REAL) as multiplier, \
+                     CAST(cost_price AS REAL) as cost_price, \
+                     CAST(sale_price AS REAL) as sale_price, \
+                     CAST(stock AS REAL) as stock, \
+                     expiry_date, active_ingredient, brand, \
+                     CAST(is_combo AS BOOLEAN) as is_combo, \
+                     CAST(is_active AS BOOLEAN) as is_active, \
+                     latest_audit, category_id, \
+                     CAST(accounting_price AS REAL) as accounting_price, \
+                     CAST(accounting_stock AS REAL) as accounting_stock, \
+                     CAST(latest_cost_price AS REAL) as latest_cost_price, \
+                     CAST(bulk_quantity AS REAL) as bulk_quantity, \
+                     CAST(bulk_price AS REAL) as bulk_price, \
+                     alias, CAST(min_stock AS REAL) as min_stock \
+                     FROM product WHERE id = ?"
+                )
+                .bind(prod_id)
+                .fetch_optional(&mut *tx)
                 .await?;
-        }
-    }
 
-    let details: Vec<OrderDetail> = sqlx::query_as(
-        "SELECT id, order_id, product_id, product_name_override, \
-         CAST(quantity AS REAL) as quantity, \
-         CAST(shipped_quantity AS REAL) as shipped_quantity, \
-         CAST(price AS REAL) as price, \
-         CAST(cost_price AS REAL) as cost_price, \
-         CAST(is_invoiced AS BOOLEAN) as is_invoiced, \
-         CAST(invoiced_quantity AS REAL) as invoiced_quantity, \
-         invoice_no \
-         FROM order_detail WHERE order_id = ? ORDER BY id ASC"
-    )
-    .bind(order.id)
-    .fetch_all(&mut *tx)
-    .await?;
+                if let Some(prod) = prod_opt {
+                    if order.r#type.as_deref() == Some("Sale") {
+                        let qty_effect = if is_shipping {
+                            d.shipped_quantity.unwrap_or(0.0)
+                        } else {
+                            d.quantity
+                        };
 
-    for d in details {
-        if let Some(prod_id) = d.product_id {
-            affected_product_ids.push(prod_id);
-            let prod_opt: Option<Product> = sqlx::query_as(
-                "SELECT id, name, code, unit, secondary_unit, \
-                 CAST(multiplier AS REAL) as multiplier, \
-                 CAST(cost_price AS REAL) as cost_price, \
-                 CAST(sale_price AS REAL) as sale_price, \
-                 CAST(stock AS REAL) as stock, \
-                 expiry_date, active_ingredient, brand, \
-                 CAST(is_combo AS BOOLEAN) as is_combo, \
-                 CAST(is_active AS BOOLEAN) as is_active, \
-                 latest_audit, category_id, \
-                 CAST(accounting_price AS REAL) as accounting_price, \
-                 CAST(accounting_stock AS REAL) as accounting_stock, \
-                 CAST(latest_cost_price AS REAL) as latest_cost_price, \
-                 CAST(bulk_quantity AS REAL) as bulk_quantity, \
-                 CAST(bulk_price AS REAL) as bulk_price, \
-                 alias, CAST(min_stock AS REAL) as min_stock \
-                 FROM product WHERE id = ?"
-            )
-            .bind(prod_id)
-            .fetch_optional(&mut *tx)
-            .await?;
+                        if qty_effect.abs() < 1e-9 {
+                            continue;
+                        }
 
-            if let Some(prod) = prod_opt {
-                let mut qty_to_restore = d.quantity;
-
-                if order.r#type.as_deref() == Some("Sale") {
-                    if prod.is_combo.unwrap_or(false) {
-                        let combo_items = sqlx::query(
-                            "SELECT product_id, CAST(quantity AS REAL) as quantity FROM combo_item WHERE combo_id = ?"
-                        )
-                        .bind(prod.id)
-                        .fetch_all(&mut *tx)
-                        .await?;
-
-                        for ci in combo_items {
-                            let child_id: i64 = ci.get("product_id");
-                            let ci_qty: f64 = ci.get("quantity");
-                            let mut child_needed = qty_to_restore * ci_qty;
-
-                            sqlx::query("UPDATE product SET stock = coalesce(stock, 0) + ? WHERE id = ?")
-                                .bind(child_needed)
-                                .bind(child_id)
-                                .execute(&mut *tx)
-                                .await?;
-
-                            let c_batches: Vec<StockBatch> = sqlx::query_as(
-                                "SELECT id, product_id, purchase_order_id, \
-                                 CAST(original_quantity AS REAL) as original_quantity, \
-                                 CAST(current_quantity AS REAL) as current_quantity, \
-                                 CAST(cost_price AS REAL) as cost_price, created_at \
-                                 FROM stock_batch WHERE product_id = ? AND current_quantity < original_quantity \
-                                 ORDER BY created_at DESC, id DESC"
+                        if prod.is_combo.unwrap_or(false) {
+                            let combo_items = sqlx::query(
+                                "SELECT product_id FROM combo_item WHERE combo_id = ?"
                             )
-                            .bind(child_id)
+                            .bind(prod.id)
+                            .fetch_all(&mut *tx)
+                            .await?;
+                            for ci in &combo_items {
+                                affected_product_ids.push(ci.get::<i64, _>("product_id"));
+                            }
+                        }
+
+                        if qty_effect > 0.0 {
+                            restore_product_stock_fifo(&mut *tx, prod.id, qty_effect).await?;
+                        } else {
+                            // Reverse a Sale return (which had previously added stock)
+                            deduct_product_stock_fifo(&mut *tx, prod.id, -qty_effect).await?;
+                        }
+                    } else if order.r#type.as_deref() == Some("Purchase") {
+                        let qty_to_subtract = if order.is_consignment.unwrap_or(false) {
+                            d.shipped_quantity.unwrap_or(0.0)
+                        } else {
+                            d.quantity
+                        };
+
+                        if qty_to_subtract.abs() < 1e-9 {
+                            continue;
+                        }
+
+                        if qty_to_subtract < 0.0 {
+                            // Reverse a Purchase return (which had previously deducted stock via FIFO)
+                            restore_product_stock_fifo(&mut *tx, prod.id, -qty_to_subtract).await?;
+                            if prod.is_combo.unwrap_or(false) {
+                                let combo_items = sqlx::query("SELECT product_id FROM combo_item WHERE combo_id = ?")
+                                    .bind(prod.id)
+                                    .fetch_all(&mut *tx)
+                                    .await?;
+                                for ci in combo_items {
+                                    affected_product_ids.push(ci.get::<i64, _>("product_id"));
+                                }
+                            }
+                        } else if prod.is_combo.unwrap_or(false) {
+                            let combo_items = sqlx::query(
+                                "SELECT product_id, CAST(quantity AS REAL) as quantity FROM combo_item WHERE combo_id = ?"
+                            )
+                            .bind(prod.id)
                             .fetch_all(&mut *tx)
                             .await?;
 
-                            for mut cb in c_batches {
-                                if child_needed <= 0.0 {
-                                    break;
-                                }
-                                let can_add = cb.original_quantity - cb.current_quantity;
-                                let take = child_needed.min(can_add);
-                                cb.current_quantity += take;
-                                child_needed -= take;
-
-                                sqlx::query("UPDATE stock_batch SET current_quantity = ? WHERE id = ?")
-                                    .bind(cb.current_quantity)
-                                    .bind(cb.id)
+                            for ci in combo_items {
+                                let child_id: i64 = ci.get("product_id");
+                                let ci_qty: f64 = ci.get("quantity");
+                                affected_product_ids.push(child_id);
+                                sqlx::query("UPDATE product SET stock = coalesce(stock, 0) - ? WHERE id = ?")
+                                    .bind(qty_to_subtract * ci_qty)
+                                    .bind(child_id)
                                     .execute(&mut *tx)
                                     .await?;
                             }
-                        }
-                    } else {
-                        sqlx::query("UPDATE product SET stock = coalesce(stock, 0) + ? WHERE id = ?")
-                            .bind(qty_to_restore)
-                            .bind(prod.id)
-                            .execute(&mut *tx)
-                            .await?;
-
-                        let p_batches: Vec<StockBatch> = sqlx::query_as(
-                            "SELECT id, product_id, purchase_order_id, \
-                             CAST(original_quantity AS REAL) as original_quantity, \
-                             CAST(current_quantity AS REAL) as current_quantity, \
-                             CAST(cost_price AS REAL) as cost_price, created_at \
-                             FROM stock_batch WHERE product_id = ? AND current_quantity < original_quantity \
-                             ORDER BY created_at DESC, id DESC"
-                        )
-                        .bind(prod.id)
-                        .fetch_all(&mut *tx)
-                        .await?;
-
-                        for mut pb in p_batches {
-                            if qty_to_restore <= 0.0 {
-                                break;
-                            }
-                            let can_add = pb.original_quantity - pb.current_quantity;
-                            let take = qty_to_restore.min(can_add);
-                            pb.current_quantity += take;
-                            qty_to_restore -= take;
-
-                            sqlx::query("UPDATE stock_batch SET current_quantity = ? WHERE id = ?")
-                                .bind(pb.current_quantity)
-                                .bind(pb.id)
-                                .execute(&mut *tx)
-                                .await?;
-                        }
-                    }
-                } else if order.r#type.as_deref() == Some("Purchase") {
-                    let qty_to_subtract = if order.is_consignment.unwrap_or(false) {
-                        d.shipped_quantity.unwrap_or(0.0)
-                    } else {
-                        d.quantity
-                    };
-
-                    if prod.is_combo.unwrap_or(false) {
-                        let combo_items = sqlx::query(
-                            "SELECT product_id, CAST(quantity AS REAL) as quantity FROM combo_item WHERE combo_id = ?"
-                        )
-                        .bind(prod.id)
-                        .fetch_all(&mut *tx)
-                        .await?;
-
-                        for ci in combo_items {
-                            let child_id: i64 = ci.get("product_id");
-                            let ci_qty: f64 = ci.get("quantity");
+                        } else {
                             sqlx::query("UPDATE product SET stock = coalesce(stock, 0) - ? WHERE id = ?")
-                                .bind(qty_to_subtract * ci_qty)
-                                .bind(child_id)
+                                .bind(qty_to_subtract)
+                                .bind(prod.id)
                                 .execute(&mut *tx)
                                 .await?;
                         }
-                    } else {
-                        sqlx::query("UPDATE product SET stock = coalesce(stock, 0) - ? WHERE id = ?")
-                            .bind(qty_to_subtract)
-                            .bind(prod.id)
-                            .execute(&mut *tx)
-                            .await?;
                     }
                 }
             }
@@ -1776,6 +2230,8 @@ pub async fn delete_order(
     tx.commit().await?;
 
     // 5. Recalculate cost prices and partner debt
+    affected_product_ids.sort_unstable();
+    affected_product_ids.dedup();
     for pid in affected_product_ids {
         let _ = recalculate_product_cost_price(&pool, pid).await;
     }
@@ -1811,6 +2267,9 @@ pub async fn update_order(
     Path(id): Path<i64>,
     Json(payload): Json<UpdateOrderDto>,
 ) -> Result<impl IntoResponse, AppError> {
+    // Start transaction BEFORE reading order to eliminate TOCTOU race conditions
+    let mut tx = pool.begin().await?;
+
     let order_opt: Option<Order> = sqlx::query_as(
         "SELECT id, date, partner_id, CAST(total_amount AS REAL) as total_amount, \
          payment_method, type, note, CAST(amount_paid AS REAL) as amount_paid, \
@@ -1822,7 +2281,7 @@ pub async fn update_order(
          FROM \"order\" WHERE id = ?"
     )
     .bind(id)
-    .fetch_optional(&pool)
+    .fetch_optional(&mut *tx)
     .await?;
 
     let order = match order_opt {
@@ -1840,8 +2299,10 @@ pub async fn update_order(
             .bind(new_type)
             .bind(&payload.note)
             .bind(order.id)
-            .execute(&pool)
+            .execute(&mut *tx)
             .await?;
+
+        tx.commit().await?;
 
         if let Some(p_id) = order.partner_id {
             let _ = recalculate_partner_debt_internal(&pool, p_id).await;
@@ -1864,9 +2325,12 @@ pub async fn update_order(
         return Ok(Json(populate_order_details_response(&pool, &updated).await?));
     }
 
-    // For general order update: Safest approach is to reverse order stock & batches and reapply
-    // Start transaction
-    let mut tx = pool.begin().await?;
+    // Normalize legacy/variant payment method names from Lite ("Pending") and Mobile ("Bank")
+    let payment_method = match payload.payment_method.as_str() {
+        "Pending" => "Debt".to_string(),
+        "Bank" => "Transfer".to_string(),
+        other => other.to_string(),
+    };
 
     let is_old_draft = order.status.as_deref() == Some("Draft");
     let is_old_shipping = order.shipping_status.as_deref() == Some("Shipping");
@@ -1876,6 +2340,7 @@ pub async fn update_order(
     let final_shipping_address = payload.shipping_address.clone().or_else(|| order.shipping_address.clone());
     let final_shipping_phone = payload.shipping_phone.clone().or_else(|| order.shipping_phone.clone());
     let is_new_shipping = final_shipping_status.as_deref() == Some("Shipping");
+    let mut affected_product_ids: Vec<i64> = Vec::new();
 
     // 1. Reverse Previous Inventory (only if old order was NOT a draft)
     let old_details: Vec<OrderDetail> = sqlx::query_as(
@@ -1893,123 +2358,53 @@ pub async fn update_order(
     .fetch_all(&mut *tx)
     .await?;
 
+    // Preserve prior invoice tracking metadata per (product_id, name_override)
+    let mut old_invoice_map: HashMap<(Option<i64>, Option<String>), VecDeque<(bool, f64, Option<String>)>> = HashMap::new();
+    for d in &old_details {
+        let key = (d.product_id, d.product_name_override.clone());
+        old_invoice_map
+            .entry(key)
+            .or_default()
+            .push_back((
+                d.is_invoiced.unwrap_or(false),
+                d.invoiced_quantity.unwrap_or(0.0),
+                d.invoice_no.clone(),
+            ));
+    }
+
     if !is_old_draft {
         if order.r#type.as_deref() == Some("Sale") {
             for d in &old_details {
                 if let Some(prod_id) = d.product_id {
-                    let mut qty_to_restore = if is_old_shipping {
+                    let qty_effect = if is_old_shipping {
                         d.shipped_quantity.unwrap_or(0.0)
                     } else {
                         d.quantity
                     };
-                    if qty_to_restore <= 0.0 {
+                    if qty_effect.abs() < 1e-9 {
                         continue;
                     }
-                    let prod_opt: Option<Product> = sqlx::query_as(
-                        "SELECT id, name, code, unit, secondary_unit, \
-                         CAST(multiplier AS REAL) as multiplier, \
-                         CAST(cost_price AS REAL) as cost_price, \
-                         CAST(sale_price AS REAL) as sale_price, \
-                         CAST(stock AS REAL) as stock, \
-                         expiry_date, active_ingredient, brand, \
-                         CAST(is_combo AS BOOLEAN) as is_combo, \
-                         CAST(is_active AS BOOLEAN) as is_active, \
-                         latest_audit, category_id, \
-                         CAST(accounting_price AS REAL) as accounting_price, \
-                         CAST(accounting_stock AS REAL) as accounting_stock, \
-                         CAST(latest_cost_price AS REAL) as latest_cost_price, \
-                         CAST(bulk_quantity AS REAL) as bulk_quantity, \
-                         CAST(bulk_price AS REAL) as bulk_price, \
-                         alias, CAST(min_stock AS REAL) as min_stock \
-                         FROM product WHERE id = ?"
-                    )
-                    .bind(prod_id)
-                    .fetch_optional(&mut *tx)
-                    .await?;
-
-                    if let Some(prod) = prod_opt {
-                        if prod.is_combo.unwrap_or(false) {
-                            let combo_items = sqlx::query(
-                                "SELECT product_id, CAST(quantity AS REAL) as quantity FROM combo_item WHERE combo_id = ?"
-                            )
-                            .bind(prod.id)
+                    affected_product_ids.push(prod_id);
+                    let is_combo: bool = sqlx::query_scalar("SELECT CAST(COALESCE(is_combo, 0) AS BOOLEAN) FROM product WHERE id = ?")
+                        .bind(prod_id)
+                        .fetch_optional(&mut *tx)
+                        .await?
+                        .unwrap_or(false);
+                    if is_combo {
+                        let combo_items = sqlx::query("SELECT product_id FROM combo_item WHERE combo_id = ?")
+                            .bind(prod_id)
                             .fetch_all(&mut *tx)
                             .await?;
-
-                            for ci in combo_items {
-                                let child_id: i64 = ci.get("product_id");
-                                let ci_qty: f64 = ci.get("quantity");
-                                let mut child_needed = qty_to_restore * ci_qty;
-
-                                sqlx::query("UPDATE product SET stock = coalesce(stock, 0) + ? WHERE id = ?")
-                                    .bind(child_needed)
-                                    .bind(child_id)
-                                    .execute(&mut *tx)
-                                    .await?;
-
-                                let c_batches: Vec<StockBatch> = sqlx::query_as(
-                                    "SELECT id, product_id, purchase_order_id, \
-                                     CAST(original_quantity AS REAL) as original_quantity, \
-                                     CAST(current_quantity AS REAL) as current_quantity, \
-                                     CAST(cost_price AS REAL) as cost_price, created_at \
-                                     FROM stock_batch WHERE product_id = ? AND current_quantity < original_quantity \
-                                     ORDER BY created_at DESC, id DESC"
-                                )
-                                .bind(child_id)
-                                .fetch_all(&mut *tx)
-                                .await?;
-
-                                for mut cb in c_batches {
-                                    if child_needed <= 0.0 {
-                                        break;
-                                    }
-                                    let can_add = cb.original_quantity - cb.current_quantity;
-                                    let take = child_needed.min(can_add);
-                                    cb.current_quantity += take;
-                                    child_needed -= take;
-
-                                    sqlx::query("UPDATE stock_batch SET current_quantity = ? WHERE id = ?")
-                                        .bind(cb.current_quantity)
-                                        .bind(cb.id)
-                                        .execute(&mut *tx)
-                                        .await?;
-                                }
-                            }
-                        } else {
-                            sqlx::query("UPDATE product SET stock = coalesce(stock, 0) + ? WHERE id = ?")
-                                .bind(qty_to_restore)
-                                .bind(prod.id)
-                                .execute(&mut *tx)
-                                .await?;
-
-                            let p_batches: Vec<StockBatch> = sqlx::query_as(
-                                "SELECT id, product_id, purchase_order_id, \
-                                 CAST(original_quantity AS REAL) as original_quantity, \
-                                 CAST(current_quantity AS REAL) as current_quantity, \
-                                 CAST(cost_price AS REAL) as cost_price, created_at \
-                                 FROM stock_batch WHERE product_id = ? AND current_quantity < original_quantity \
-                                 ORDER BY created_at DESC, id DESC"
-                            )
-                            .bind(prod.id)
-                            .fetch_all(&mut *tx)
-                            .await?;
-
-                            for mut pb in p_batches {
-                                if qty_to_restore <= 0.0 {
-                                    break;
-                                }
-                                let can_add = pb.original_quantity - pb.current_quantity;
-                                let take = qty_to_restore.min(can_add);
-                                pb.current_quantity += take;
-                                qty_to_restore -= take;
-
-                                sqlx::query("UPDATE stock_batch SET current_quantity = ? WHERE id = ?")
-                                    .bind(pb.current_quantity)
-                                    .bind(pb.id)
-                                    .execute(&mut *tx)
-                                    .await?;
-                            }
+                        for ci in combo_items {
+                            affected_product_ids.push(ci.get::<i64, _>("product_id"));
                         }
+                    }
+
+                    if qty_effect > 0.0 {
+                        restore_product_stock_fifo(&mut *tx, prod_id, qty_effect).await?;
+                    } else {
+                        // Reverse old Sale return (which had previously added stock)
+                        deduct_product_stock_fifo(&mut *tx, prod_id, -qty_effect).await?;
                     }
                 }
             }
@@ -2027,6 +2422,7 @@ pub async fn update_order(
             .await?;
 
             for b in batches {
+                affected_product_ids.push(b.product_id);
                 sqlx::query("UPDATE product SET stock = coalesce(stock, 0) - ? WHERE id = ?")
                     .bind(b.original_quantity)
                     .bind(b.product_id)
@@ -2038,26 +2434,45 @@ pub async fn update_order(
                     .execute(&mut *tx)
                     .await?;
             }
+
+            // Reverse any negative-qty Purchase return lines (which did not create stock_batches)
+            if !order.is_consignment.unwrap_or(false) {
+                for d in &old_details {
+                    if d.quantity < 0.0 {
+                        if let Some(prod_id) = d.product_id {
+                            affected_product_ids.push(prod_id);
+                            restore_product_stock_fifo(&mut *tx, prod_id, -d.quantity).await?;
+                        }
+                    }
+                }
+            }
         }
     }
 
-    // Clean old linked vouchers and bank transactions
-    sqlx::query("DELETE FROM cash_voucher WHERE order_id = ?")
+    // Clean ONLY order-generated vouchers (preserve manual debt payment vouchers linked to this order!)
+    sqlx::query("DELETE FROM cash_voucher WHERE order_id = ? AND source IN ('auto', 'settlement')")
         .bind(order.id)
         .execute(&mut *tx)
         .await?;
 
-    let old_bank_txs = sqlx::query(
-        "SELECT account_id, type, CAST(amount AS REAL) as amount FROM bank_transaction WHERE order_id = ?"
+    // Clean ONLY order-generated auto bank transactions (preserve manual bank payments linked to this order)
+    let old_auto_bank_txs = sqlx::query(
+        "SELECT id, account_id, type, CAST(amount AS REAL) as amount FROM bank_transaction \
+         WHERE order_id = ? AND (note LIKE 'Thanh toán đơn %' OR note LIKE 'Cập nhật đơn %')"
     )
     .bind(order.id)
     .fetch_all(&mut *tx)
     .await?;
 
-    for bt in old_bank_txs {
+    let mut fallback_bank_account_id: Option<i64> = None;
+    for bt in old_auto_bank_txs {
+        let bt_id: i64 = bt.get("id");
         let acc_id: i64 = bt.get("account_id");
         let t_type: String = bt.get("type");
         let amount: f64 = bt.get("amount");
+        if fallback_bank_account_id.is_none() {
+            fallback_bank_account_id = Some(acc_id);
+        }
         if t_type == "Deposit" {
             sqlx::query("UPDATE bank_account SET balance = coalesce(balance, 0) - ? WHERE id = ?")
                 .bind(amount)
@@ -2071,12 +2486,11 @@ pub async fn update_order(
                 .execute(&mut *tx)
                 .await?;
         }
+        sqlx::query("DELETE FROM bank_transaction WHERE id = ?")
+            .bind(bt_id)
+            .execute(&mut *tx)
+            .await?;
     }
-
-    sqlx::query("DELETE FROM bank_transaction WHERE order_id = ?")
-        .bind(order.id)
-        .execute(&mut *tx)
-        .await?;
 
     sqlx::query("DELETE FROM order_detail WHERE order_id = ?")
         .bind(order.id)
@@ -2086,10 +2500,8 @@ pub async fn update_order(
     // 2. Parse Date
     let mut order_date = order.date.unwrap_or_else(get_vn_time);
     if let Some(ref d_str) = payload.date {
-        if let Ok(dt) = NaiveDateTime::parse_from_str(d_str, "%Y-%m-%dT%H:%M:%S") {
+        if let Some(dt) = parse_order_date_str(d_str, order_date.time()) {
             order_date = dt;
-        } else if let Ok(d) = NaiveDate::parse_from_str(d_str, "%Y-%m-%d") {
-            order_date = d.and_time(order_date.time());
         }
     }
 
@@ -2098,7 +2510,8 @@ pub async fn update_order(
 
     // 3. Re-apply Details and Stock FIFO
     let mut total_amount: f64 = 0.0;
-    let mut affected_product_ids = Vec::new();
+    let mut positive_detail_count: usize = 0;
+    let mut invoiced_detail_count: usize = 0;
 
     for item in &payload.details {
         let item_qty = item.quantity;
@@ -2107,9 +2520,23 @@ pub async fn update_order(
         if item.product_id.is_none() {
             // Custom item (món thêm ngoài): cost_price = price so profit = 0
             let name_override = item.product_name.clone().or_else(|| item.name.clone());
+            let (old_inv, old_inv_qty, old_inv_no) = old_invoice_map
+                .get_mut(&(None, name_override.clone()))
+                .and_then(|q| q.pop_front())
+                .unwrap_or((false, 0.0, None));
+            let new_inv_qty = if item_qty > 0.0 { old_inv_qty.min(item_qty) } else { 0.0 };
+            let new_is_inv = item_qty > 0.0 && old_inv && (new_inv_qty + 0.001 >= item_qty);
+            let new_inv_no = if new_is_inv || new_inv_qty > 0.0 { old_inv_no } else { None };
+            if item_qty > 0.0 {
+                positive_detail_count += 1;
+                if new_is_inv {
+                    invoiced_detail_count += 1;
+                }
+            }
+
             sqlx::query(
-                "INSERT INTO order_detail (order_id, product_id, product_name_override, quantity, shipped_quantity, price, cost_price, is_invoiced, invoiced_quantity) \
-                 VALUES (?, NULL, ?, ?, ?, ?, ?, 0, 0)"
+                "INSERT INTO order_detail (order_id, product_id, product_name_override, quantity, shipped_quantity, price, cost_price, is_invoiced, invoiced_quantity, invoice_no) \
+                 VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?)"
             )
             .bind(order.id)
             .bind(name_override)
@@ -2117,6 +2544,9 @@ pub async fn update_order(
             .bind(if is_consignment || is_new_draft || is_new_shipping { 0.0 } else { item_qty })
             .bind(item_price)
             .bind(item_price)
+            .bind(if new_is_inv { 1 } else { 0 })
+            .bind(new_inv_qty)
+            .bind(new_inv_no)
             .execute(&mut *tx)
             .await?;
 
@@ -2158,12 +2588,28 @@ pub async fn update_order(
             avg_cost = prod.cost_price.unwrap_or(0.0);
         } else if order_type == "Sale" {
             if item_qty < 0.0 {
-                sqlx::query("UPDATE product SET stock = coalesce(stock, 0) - ? WHERE id = ?")
-                    .bind(item_qty)
+                // Return transaction: restore stock & FIFO batches consistently (including combo children)
+                restore_product_stock_fifo(&mut *tx, prod.id, -item_qty).await?;
+                if prod.is_combo.unwrap_or(false) {
+                    let mut total_combo_cost = 0.0;
+                    let combo_items = sqlx::query(
+                        "SELECT ci.product_id, CAST(ci.quantity AS REAL) as quantity, CAST(p.cost_price AS REAL) as child_cost \
+                         FROM combo_item ci JOIN product p ON ci.product_id = p.id WHERE ci.combo_id = ?"
+                    )
                     .bind(prod.id)
-                    .execute(&mut *tx)
+                    .fetch_all(&mut *tx)
                     .await?;
-                avg_cost = prod.cost_price.unwrap_or(0.0);
+                    for ci in combo_items {
+                        affected_product_ids.push(ci.get::<i64, _>("product_id"));
+                        let c_qty: f64 = ci.get("quantity");
+                        let c_cost: Option<f64> = ci.get("child_cost");
+                        total_combo_cost += c_qty * c_cost.unwrap_or(0.0);
+                    }
+                    avg_cost = total_combo_cost;
+                } else {
+                    affected_product_ids.push(prod.id);
+                    avg_cost = prod.cost_price.unwrap_or(0.0);
+                }
             } else {
                 if prod.is_combo.unwrap_or(false) {
                     let mut total_combo_cost = 0.0;
@@ -2182,8 +2628,9 @@ pub async fn update_order(
                         let child_stock: Option<f64> = ci.get("stock");
 
                         let needed_qty = item_qty * ci_qty;
+                        let new_c_stock = child_stock.unwrap_or(0.0) - needed_qty;
                         sqlx::query("UPDATE product SET stock = ? WHERE id = ?")
-                            .bind(child_stock.unwrap_or(0.0) - needed_qty)
+                            .bind(new_c_stock)
                             .bind(child_id)
                             .execute(&mut *tx)
                             .await?;
@@ -2223,12 +2670,21 @@ pub async fn update_order(
                             child_cost += remaining_needed * child_cost_price.unwrap_or(0.0);
                         }
 
+                        if new_c_stock <= 0.0 {
+                            sqlx::query("UPDATE stock_batch SET current_quantity = 0 WHERE product_id = ? AND current_quantity > 0")
+                                .bind(child_id)
+                                .execute(&mut *tx)
+                                .await?;
+                        }
+                        affected_product_ids.push(child_id);
+
                         total_combo_cost += child_cost;
                     }
                     avg_cost = if item_qty > 0.0 { total_combo_cost / item_qty } else { 0.0 };
                 } else {
-                    sqlx::query("UPDATE product SET stock = coalesce(stock, 0) - ? WHERE id = ?")
-                        .bind(item_qty)
+                    let new_stock = prod.stock.unwrap_or(0.0) - item_qty;
+                    sqlx::query("UPDATE product SET stock = ? WHERE id = ?")
+                        .bind(new_stock)
                         .bind(prod.id)
                         .execute(&mut *tx)
                         .await?;
@@ -2268,24 +2724,63 @@ pub async fn update_order(
                         total_sale_cost += remaining_needed * prod.cost_price.unwrap_or(0.0);
                     }
 
+                    if new_stock <= 0.0 {
+                        sqlx::query("UPDATE stock_batch SET current_quantity = 0 WHERE product_id = ? AND current_quantity > 0")
+                            .bind(prod.id)
+                            .execute(&mut *tx)
+                            .await?;
+                    }
+                    affected_product_ids.push(prod.id);
+
                     avg_cost = if item_qty > 0.0 { total_sale_cost / item_qty } else { 0.0 };
                 }
             }
         } else if order_type == "Purchase" {
             if !is_consignment {
-                if prod.is_combo.unwrap_or(false) {
+                if item_qty < 0.0 {
+                    // Purchase return: deduct stock & FIFO instead of inserting negative stock_batch
+                    deduct_product_stock_fifo(&mut *tx, prod.id, -item_qty).await?;
+                    if prod.is_combo.unwrap_or(false) {
+                        let combo_items = sqlx::query("SELECT product_id FROM combo_item WHERE combo_id = ?")
+                            .bind(prod.id)
+                            .fetch_all(&mut *tx)
+                            .await?;
+                        for ci in combo_items {
+                            affected_product_ids.push(ci.get::<i64, _>("product_id"));
+                        }
+                    } else {
+                        affected_product_ids.push(prod.id);
+                    }
+                } else if prod.is_combo.unwrap_or(false) {
                     let combo_items = sqlx::query(
-                        "SELECT product_id, CAST(quantity AS REAL) as quantity FROM combo_item WHERE combo_id = ?"
+                        "SELECT ci.product_id, CAST(ci.quantity AS REAL) as quantity, CAST(COALESCE(p.cost_price, 0) AS REAL) as child_ref_cost \
+                         FROM combo_item ci JOIN product p ON ci.product_id = p.id WHERE ci.combo_id = ?"
                     )
                     .bind(prod.id)
                     .fetch_all(&mut *tx)
                     .await?;
 
+                    let total_ref_value: f64 = combo_items
+                        .iter()
+                        .map(|ci| ci.get::<f64, _>("quantity") * ci.get::<f64, _>("child_ref_cost"))
+                        .sum();
+                    let total_ci_qty: f64 = combo_items
+                        .iter()
+                        .map(|ci| ci.get::<f64, _>("quantity"))
+                        .sum();
+
                     for ci in combo_items {
                         let child_id: i64 = ci.get("product_id");
                         let ci_qty: f64 = ci.get("quantity");
+                        let child_ref_cost: f64 = ci.get("child_ref_cost");
                         let child_incoming = item_qty * ci_qty;
-                        let child_cost = if ci_qty > 0.0 { item_price / ci_qty } else { 0.0 };
+                        let child_cost = if total_ref_value > 0.0 {
+                            item_price * (child_ref_cost / total_ref_value)
+                        } else if total_ci_qty > 0.0 {
+                            item_price / total_ci_qty
+                        } else {
+                            0.0
+                        };
 
                         sqlx::query(
                             "INSERT INTO stock_batch (product_id, purchase_order_id, original_quantity, current_quantity, cost_price, created_at) \
@@ -2339,9 +2834,30 @@ pub async fn update_order(
             item_qty
         };
 
+        let (old_inv, old_inv_qty, old_inv_no) = old_invoice_map
+            .get_mut(&(Some(prod.id), name_override.clone()))
+            .and_then(|q| q.pop_front())
+            .or_else(|| {
+                old_invoice_map
+                    .iter_mut()
+                    .find(|((pid, _), q)| *pid == Some(prod.id) && !q.is_empty())
+                    .and_then(|(_, q)| q.pop_front())
+            })
+            .unwrap_or((false, 0.0, None));
+
+        let new_inv_qty = if item_qty > 0.0 { old_inv_qty.min(item_qty) } else { 0.0 };
+        let new_is_inv = item_qty > 0.0 && old_inv && (new_inv_qty + 0.001 >= item_qty);
+        let new_inv_no = if new_is_inv || new_inv_qty > 0.0 { old_inv_no } else { None };
+        if item_qty > 0.0 {
+            positive_detail_count += 1;
+            if new_is_inv {
+                invoiced_detail_count += 1;
+            }
+        }
+
         sqlx::query(
-            "INSERT INTO order_detail (order_id, product_id, product_name_override, quantity, shipped_quantity, price, cost_price, is_invoiced, invoiced_quantity) \
-             VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0)"
+            "INSERT INTO order_detail (order_id, product_id, product_name_override, quantity, shipped_quantity, price, cost_price, is_invoiced, invoiced_quantity, invoice_no) \
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
         )
         .bind(order.id)
         .bind(prod.id)
@@ -2350,23 +2866,29 @@ pub async fn update_order(
         .bind(shipped_qty)
         .bind(item_price)
         .bind(if order_type == "Sale" { avg_cost } else { item_price })
+        .bind(if new_is_inv { 1 } else { 0 })
+        .bind(new_inv_qty)
+        .bind(new_inv_no)
         .execute(&mut *tx)
         .await?;
 
         total_amount += item_qty * item_price;
     }
 
+    // Keep parent order.is_invoiced strictly synchronized with its regenerated details
+    let synced_order_invoiced = positive_detail_count > 0 && invoiced_detail_count == positive_detail_count;
+
     // Update main Order
     let display_id = order.display_id.clone().unwrap_or_else(|| order.id.to_string());
     sqlx::query(
         "UPDATE \"order\" SET date = ?, partner_id = ?, total_amount = ?, payment_method = ?, type = ?, \
          note = ?, amount_paid = ?, cash_given = ?, is_consignment = ?, status = ?, shipping_status = ?, \
-         shipping_address = ?, shipping_phone = ? WHERE id = ?"
+         shipping_address = ?, shipping_phone = ?, is_invoiced = ? WHERE id = ?"
     )
     .bind(order_date)
     .bind(payload.partner_id)
     .bind(total_amount)
-    .bind(&payload.payment_method)
+    .bind(&payment_method)
     .bind(order_type)
     .bind(&payload.note)
     .bind(payload.amount_paid.unwrap_or(0.0))
@@ -2376,6 +2898,7 @@ pub async fn update_order(
     .bind(&final_shipping_status)
     .bind(&final_shipping_address)
     .bind(&final_shipping_phone)
+    .bind(if synced_order_invoiced { 1 } else { 0 })
     .bind(order.id)
     .execute(&mut *tx)
     .await?;
@@ -2383,21 +2906,51 @@ pub async fn update_order(
     // Debt & Payment records (ONLY if NOT draft order)
     if !is_new_draft {
         if let Some(p_id) = payload.partner_id {
-            if payload.payment_method == "Debt" {
-                let upfront = payload.amount_paid.unwrap_or(0.0);
-                if upfront > 0.0 {
-                    let v_type = if (order_type == "Sale" && total_amount >= 0.0) || (order_type == "Purchase" && total_amount < 0.0) {
-                        "Receipt"
+            if payment_method == "Debt" {
+                let expect_inflow = (order_type == "Sale") ^ (total_amount < 0.0);
+                let retained_vouchers = sqlx::query(
+                    "SELECT type, CAST(amount AS REAL) as amount FROM cash_voucher WHERE order_id = ?"
+                )
+                .bind(order.id)
+                .fetch_all(&mut *tx)
+                .await?;
+                let retained_banks = sqlx::query(
+                    "SELECT type, CAST(amount AS REAL) as amount FROM bank_transaction WHERE order_id = ?"
+                )
+                .bind(order.id)
+                .fetch_all(&mut *tx)
+                .await?;
+                let mut retained_paid: f64 = 0.0;
+                for v in retained_vouchers {
+                    let vt: String = v.get("type");
+                    let va: f64 = v.get("amount");
+                    if expect_inflow {
+                        if vt == "Receipt" { retained_paid += va; } else if vt == "Payment" { retained_paid -= va; }
                     } else {
-                        "Payment"
-                    };
+                        if vt == "Payment" { retained_paid += va; } else if vt == "Receipt" { retained_paid -= va; }
+                    }
+                }
+                for b in retained_banks {
+                    let bt: String = b.get("type");
+                    let ba: f64 = b.get("amount");
+                    if expect_inflow {
+                        if bt == "Deposit" { retained_paid += ba; } else if bt == "Withdrawal" { retained_paid -= ba; }
+                    } else {
+                        if bt == "Withdrawal" { retained_paid += ba; } else if bt == "Deposit" { retained_paid -= ba; }
+                    }
+                }
+
+                let upfront = payload.amount_paid.unwrap_or(0.0);
+                let settlement_diff = upfront - retained_paid;
+                if settlement_diff > 0.001 {
+                    let v_type = if expect_inflow { "Receipt" } else { "Payment" };
 
                     sqlx::query(
                         "INSERT INTO cash_voucher (partner_id, amount, note, type, source, order_id, date) \
                          VALUES (?, ?, ?, ?, 'settlement', ?, ?)"
                     )
                     .bind(p_id)
-                    .bind(upfront)
+                    .bind(settlement_diff)
                     .bind(format!("Thanh toán cho đơn {display_id}"))
                     .bind(v_type)
                     .bind(order.id)
@@ -2408,7 +2961,7 @@ pub async fn update_order(
             }
         }
 
-        if payload.payment_method == "Cash" {
+        if payment_method == "Cash" {
             let (v_type, v_note, v_amount) = if order_type == "Sale" {
                 if total_amount >= 0.0 {
                     ("Receipt", format!("Thu tiền bán lẻ - Đơn {display_id}"), total_amount)
@@ -2443,8 +2996,8 @@ pub async fn update_order(
                 .await?;
         }
 
-        if payload.payment_method == "Transfer" {
-            if let Some(acc_id) = payload.bank_account_id {
+        if payment_method == "Transfer" {
+            if let Some(acc_id) = payload.bank_account_id.or(fallback_bank_account_id) {
                 let upfront = payload.amount_paid.unwrap_or(total_amount);
                 let upfront_val = if upfront == 0.0 { total_amount } else { upfront };
 
@@ -2493,10 +3046,10 @@ pub async fn update_order(
 
     tx.commit().await?;
 
-    if !is_new_draft {
-        for pid in affected_product_ids {
-            let _ = recalculate_product_cost_price(&pool, pid).await;
-        }
+    affected_product_ids.sort_unstable();
+    affected_product_ids.dedup();
+    for pid in affected_product_ids {
+        let _ = recalculate_product_cost_price(&pool, pid).await;
     }
 
     if let Some(p_id) = payload.partner_id {
@@ -2901,6 +3454,9 @@ pub async fn import_consignment(
     if order.r#type.as_deref() != Some("Purchase") {
         return Err(AppError::BadRequest("Đơn hàng không phải là đơn nhập hàng".into()));
     }
+    if !order.is_consignment.unwrap_or(false) {
+        return Err(AppError::BadRequest("Đơn hàng này không phải đơn nhập hàng ký gửi".into()));
+    }
 
     if payload.details.is_empty() {
         return Err(AppError::BadRequest("Không có sản phẩm nào được chọn để nhập kho".into()));
@@ -2934,7 +3490,9 @@ pub async fn import_consignment(
             continue;
         }
 
-        let detail = match details.iter().find(|d| d.product_id == Some(item.product_id)) {
+        let detail = match details.iter().find(|d| {
+            d.product_id == Some(item.product_id) && (d.quantity - d.shipped_quantity.unwrap_or(0.0)) > 1e-9
+        }) {
             Some(d) => d,
             None => continue,
         };
@@ -2987,17 +3545,35 @@ pub async fn import_consignment(
 
         if prod.is_combo.unwrap_or(false) {
             let combo_items = sqlx::query(
-                "SELECT product_id, CAST(quantity AS REAL) as quantity FROM combo_item WHERE combo_id = ?"
+                "SELECT ci.product_id, CAST(ci.quantity AS REAL) as quantity, CAST(COALESCE(p.cost_price, 0) AS REAL) as child_ref_cost \
+                 FROM combo_item ci JOIN product p ON ci.product_id = p.id WHERE ci.combo_id = ?"
             )
             .bind(prod.id)
             .fetch_all(&mut *tx)
             .await?;
 
+            let total_ref_value: f64 = combo_items
+                .iter()
+                .map(|ci| ci.get::<f64, _>("quantity") * ci.get::<f64, _>("child_ref_cost"))
+                .sum();
+            let total_ci_qty: f64 = combo_items
+                .iter()
+                .map(|ci| ci.get::<f64, _>("quantity"))
+                .sum();
+
             for ci in combo_items {
                 let child_id: i64 = ci.get("product_id");
                 let ci_qty: f64 = ci.get("quantity");
+                let child_ref_cost: f64 = ci.get("child_ref_cost");
                 let child_import = actual_import * ci_qty;
-                let child_cost = if ci_qty > 0.0 { detail.price / ci_qty } else { 0.0 };
+                let child_cost = if total_ref_value > 0.0 {
+                    detail.price * (child_ref_cost / total_ref_value)
+                } else if total_ci_qty > 0.0 {
+                    detail.price / total_ci_qty
+                } else {
+                    0.0
+                };
+                imported_product_ids.push(child_id);
 
                 sqlx::query("UPDATE product SET stock = coalesce(stock, 0) + ? WHERE id = ?")
                     .bind(child_import)

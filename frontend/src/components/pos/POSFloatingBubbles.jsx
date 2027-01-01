@@ -1,9 +1,9 @@
-import React, { useRef, useEffect, memo, useMemo } from 'react';
+import React, { useRef, useEffect, useState, memo, useMemo } from 'react';
 import { m, AnimatePresence } from 'framer-motion';
 import { 
   Sprout, Phone, Package, MapPin, Wallet, Truck, 
-  RefreshCcw, History, Activity, ChevronDown, TrendingUp,
-  ArrowLeftRight, ArrowRight, Coins, Landmark
+  RefreshCcw, History, Activity, ChevronDown, ChevronUp, TrendingUp,
+  ArrowLeftRight, ArrowRight, Coins, Landmark, Check, Banknote, BookOpen
 } from 'lucide-react';
 import { formatNumber, cn } from '@/lib/utils';
 import OrderNotePopup from '@/components/widgets/OrderNotePopup';
@@ -15,9 +15,291 @@ import {
   getBadgeComputedStyle 
 } from '@/components/modals/CartColorCustomizerModal';
 import { checkIsAdmin } from '@/lib/auth';
-import { sakugaVfx } from '@/lib/sakugaVfx';
 import { useCardGlassStyle, useGlassTheme } from '@/utils/cardGlassStyle';
 import AnimatedNumber from '@/components/widgets/AnimatedNumber';
+import SmartDebtPaymentBubble from '@/components/widgets/SmartDebtPaymentBubble';
+
+const PAYMENT_ROLL_VARIANTS = {
+  enter: (dir) => ({ opacity: 0, y: dir * 16, scale: 0.88 }),
+  center: { opacity: 1, y: 0, scale: 1 },
+  exit: (dir) => ({ opacity: 0, y: -dir * 16, scale: 0.88 }),
+};
+
+const PAYMENT_STACK_OPTIONS = [
+  {
+    key: "Cash",
+    label: "Tiền mặt",
+    vfxText: "TIỀN MẶT!",
+    vfxDir: -1,
+    Icon: Banknote,
+    activeGradient: "bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-700",
+    activeShadow: "shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_6px_16px_-4px_rgba(16,185,129,0.5)]",
+    activeRing: "border-emerald-400/60 dark:border-emerald-400/50",
+    iconBadgeIdle: "bg-emerald-500/15 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300",
+    rowHover: "hover:bg-emerald-500/10 dark:hover:bg-emerald-400/10 hover:text-emerald-700 dark:hover:text-emerald-300",
+    dotColor: "bg-emerald-500",
+  },
+  {
+    key: "Transfer",
+    label: "Chuyển khoản",
+    shortLabel: "Bank",
+    vfxText: "CHUYỂN KHOẢN!",
+    vfxDir: 1,
+    Icon: Landmark,
+    activeGradient: "bg-gradient-to-br from-blue-500 via-blue-600 to-indigo-700",
+    activeShadow: "shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_6px_16px_-4px_rgba(37,99,235,0.5)]",
+    activeRing: "border-blue-400/60 dark:border-blue-400/50",
+    iconBadgeIdle: "bg-blue-500/15 text-blue-700 dark:bg-blue-400/15 dark:text-blue-300",
+    rowHover: "hover:bg-blue-500/10 dark:hover:bg-blue-400/10 hover:text-blue-700 dark:hover:text-blue-300",
+    dotColor: "bg-blue-500",
+  },
+  {
+    key: "Debt",
+    label: "Ghi nợ",
+    vfxText: "GHI NỢ!",
+    vfxDir: 1,
+    Icon: BookOpen,
+    activeGradient: "bg-gradient-to-br from-rose-500 via-rose-600 to-pink-700",
+    activeShadow: "shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_6px_16px_-4px_rgba(225,29,72,0.5)]",
+    activeRing: "border-rose-400/60 dark:border-rose-400/50",
+    iconBadgeIdle: "bg-rose-500/15 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300",
+    rowHover: "hover:bg-rose-500/10 dark:hover:bg-rose-400/10 hover:text-rose-700 dark:hover:text-rose-300",
+    dotColor: "bg-rose-500",
+  },
+];
+
+const PaymentStackPicker = memo(function PaymentStackPicker({
+  currentPayMethod,
+  hasPartner,
+  rightLayoutKey,
+  bubbleGlassStyle,
+  paymentStyle,
+  isGlassTheme,
+  onSelectPaymentMethod,
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [switchDir, setSwitchDir] = useState(1);
+  const stackRef = useRef(null);
+  const lastWheelAtRef = useRef(0);
+  const prevIdxRef = useRef(0);
+
+  const options = useMemo(
+    () => (hasPartner ? PAYMENT_STACK_OPTIONS : PAYMENT_STACK_OPTIONS.slice(0, 2)),
+    [hasPartner]
+  );
+
+  const activeIndex = useMemo(() => {
+    const idx = options.findIndex((o) => o.key === currentPayMethod);
+    return idx >= 0 ? idx : 0;
+  }, [options, currentPayMethod]);
+
+  const activeOption = options[activeIndex] || options[0];
+
+  useEffect(() => {
+    prevIdxRef.current = activeIndex;
+  }, [activeIndex]);
+
+  // Scroll wheel on button to quickly cycle payment methods
+  useEffect(() => {
+    const el = stackRef.current;
+    if (!el) return;
+    const handleWheel = (e) => {
+      if (Math.abs(e.deltaY) < 4) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const now = Date.now();
+      if (now - lastWheelAtRef.current < 150) return;
+      lastWheelAtRef.current = now;
+      const dir = e.deltaY > 0 ? 1 : -1;
+      const nextIdx = (activeIndex + dir + options.length) % options.length;
+      const nextOpt = options[nextIdx];
+      if (nextOpt && nextOpt.key !== activeOption.key) {
+        setSwitchDir(dir);
+        onSelectPaymentMethod?.(nextOpt.key);
+      }
+    };
+    el.addEventListener("wheel", handleWheel, { passive: false });
+    return () => el.removeEventListener("wheel", handleWheel);
+  }, [options, activeIndex, activeOption.key, onSelectPaymentMethod]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handlePointerDown = (e) => {
+      if (stackRef.current && !stackRef.current.contains(e.target)) {
+        setIsOpen(false);
+      }
+    };
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") setIsOpen(false);
+    };
+    document.addEventListener("pointerdown", handlePointerDown, true);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown, true);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen]);
+
+  const ActiveIcon = activeOption.Icon;
+
+  return (
+    <div
+      ref={stackRef}
+      data-bubble="payment"
+      onMouseDown={(e) => e.stopPropagation()}
+      onTouchStart={(e) => e.stopPropagation()}
+      className={cn(
+        "relative w-[78px] h-full pointer-events-auto select-none shrink-0",
+        isOpen ? "z-40" : "z-20"
+      )}
+    >
+      {/* Compact floating popover menu above the button */}
+      <AnimatePresence>
+        {isOpen && (
+          <m.div
+            key="payment-method-popover"
+            initial={{ opacity: 0, y: 8, scale: 0.94 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 6, scale: 0.95 }}
+            transition={{ type: "spring", stiffness: 520, damping: 34, mass: 0.7 }}
+            style={{
+              ...(isGlassTheme ? bubbleGlassStyle : undefined),
+              transformOrigin: "bottom right",
+            }}
+            className={cn(
+              "absolute bottom-[calc(100%+10px)] right-0 min-w-[156px] p-1.5 flex flex-col gap-1 z-50",
+              isGlassTheme
+                ? "rounded-2xl border border-white/60 dark:border-white/15 bg-white/92 dark:bg-slate-900/92 backdrop-blur-xl shadow-[0_14px_34px_-8px_rgba(15,23,42,0.28)] dark:shadow-[0_16px_38px_-8px_rgba(0,0,0,0.75)]"
+                : "rounded-2xl border border-[#8b6f47]/25 dark:border-[#d4a574]/25 bg-[#fdfbf7]/98 dark:bg-[#1c2019]/98 shadow-[0_14px_32px_-8px_rgba(92,70,40,0.28)] dark:shadow-[0_16px_36px_-8px_rgba(0,0,0,0.75)]"
+            )}
+          >
+            {options.map((opt, idx) => {
+              const isActive = opt.key === activeOption.key;
+              const Icon = opt.Icon;
+              return (
+                <button
+                  key={opt.key}
+                  type="button"
+                  data-payment-active={isActive ? "true" : "false"}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (!isActive) {
+                      setSwitchDir(idx > activeIndex ? 1 : -1);
+                      onSelectPaymentMethod?.(opt.key);
+                    }
+                    setIsOpen(false);
+                  }}
+                  className={cn(
+                    "w-full px-2 py-1.5 rounded-xl flex items-center gap-2 text-left transition-all duration-150 cursor-pointer active:scale-[0.98]",
+                    isActive
+                      ? cn(opt.activeGradient, "text-white shadow-sm")
+                      : cn(
+                          "text-slate-700 dark:text-slate-200",
+                          opt.rowHover
+                        )
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "w-6 h-6 rounded-lg flex items-center justify-center shrink-0 transition-colors",
+                      isActive ? "bg-white/20 text-white" : opt.iconBadgeIdle
+                    )}
+                  >
+                    <Icon size={13} strokeWidth={2.4} />
+                  </span>
+                  <span className="flex-1 text-[11px] font-extrabold uppercase tracking-wide whitespace-nowrap leading-none">
+                    {opt.label}
+                  </span>
+                  {isActive && (
+                    <Check size={13} strokeWidth={3} className="text-white/95 shrink-0" />
+                  )}
+                </button>
+              );
+            })}
+          </m.div>
+        )}
+      </AnimatePresence>
+
+      {/* Main compact trigger button */}
+      <m.button
+        type="button"
+        data-payment-active="true"
+        whileTap={{ scale: 0.96 }}
+        onClick={(e) => {
+          e.stopPropagation();
+          setIsOpen((prev) => !prev);
+        }}
+        style={paymentStyle?.borderColor ? { borderColor: paymentStyle.borderColor } : undefined}
+        className={cn(
+          "w-full h-full flex flex-col items-center justify-center px-1.5 relative overflow-hidden cursor-pointer border text-white transition-[border-color,box-shadow,filter] duration-250",
+          isGlassTheme ? "rounded-[1.125rem]" : "rounded-xl",
+          activeOption.activeRing,
+          activeOption.activeShadow,
+          "hover:brightness-105"
+        )}
+      >
+        {/* Crossfading gradient backdrop so color transitions smoothly */}
+        <AnimatePresence initial={false}>
+          <m.span
+            key={activeOption.key}
+            aria-hidden="true"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className={cn("absolute inset-0 pointer-events-none", activeOption.activeGradient)}
+          />
+        </AnimatePresence>
+
+        {/* Top-right expand chevron */}
+        <span className="absolute top-1.5 right-2 opacity-80 pointer-events-none z-10">
+          <ChevronUp
+            size={11}
+            strokeWidth={2.8}
+            className={cn(
+              "transition-transform duration-200",
+              isOpen ? "rotate-180" : "rotate-0"
+            )}
+          />
+        </span>
+
+        {/* Smooth directional wheel-roll for icon + label */}
+        <div className="relative z-10 w-full h-[40px] flex items-center justify-center overflow-hidden">
+          <AnimatePresence mode="popLayout" initial={false} custom={switchDir}>
+            <m.div
+              key={activeOption.key}
+              custom={switchDir}
+              variants={PAYMENT_ROLL_VARIANTS}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              transition={{ type: "spring", stiffness: 460, damping: 32, mass: 0.75 }}
+              className="flex flex-col items-center justify-center gap-1.5"
+            >
+              <ActiveIcon size={18} strokeWidth={2.3} className="shrink-0 drop-shadow-xs" />
+              <span className="text-[9.5px] font-black uppercase tracking-wider leading-none whitespace-nowrap drop-shadow-xs">
+                {activeOption.shortLabel || activeOption.label}
+              </span>
+            </m.div>
+          </AnimatePresence>
+        </div>
+
+        {/* Subtle method indicator dots at bottom */}
+        <span className="relative z-10 flex items-center gap-1 mt-0.5 pointer-events-none">
+          {options.map((opt) => (
+            <span
+              key={opt.key}
+              className={cn(
+                "h-[3px] rounded-full transition-all duration-250 ease-out",
+                opt.key === activeOption.key ? "w-3.5 bg-white" : "w-1 bg-white/40"
+              )}
+            />
+          ))}
+        </span>
+      </m.button>
+    </div>
+  );
+});
 
 /**
  * POSFloatingBubbles - High-performance isolated component for floating summary bubbles
@@ -97,7 +379,7 @@ function POSFloatingBubbles({
     ? remoteState?.total_amount || (remoteState?.cart || []).reduce((acc, it) => acc + (Number(it.price || it.sale_price) || 0) * (Number(it.quantity) || 1), 0)
     : totalAmount;
 
-  const hasPartner = !!(partner || isRemoteInspect);
+  const hasPartner = !!(partner || (isRemoteInspect && (remoteState?.partner_id || (remoteState?.partner_name && remoteState.partner_name !== 'Khách bán lẻ'))));
   const rawPayMethod = isRemoteInspect ? remoteState?.payment_method || "Cash" : paymentMethod;
   const currentPayMethod = (!hasPartner && rawPayMethod === "Debt") ? "Cash" : rawPayMethod;
   const isCash = currentPayMethod === "Cash";
@@ -109,9 +391,11 @@ function POSFloatingBubbles({
   const effectiveDebtAfter = isRemoteInspect
     ? (isDebt ? effectiveDebtBefore + (effectiveTotal >= 0 ? effectiveTotal - effectiveAmountPaid : effectiveTotal + effectiveAmountPaid) : effectiveDebtBefore)
     : debtAfterOrder;
+  const showRetailChangeBubble = !hasPartner && effectiveCashGiven > effectiveTotal;
+  const showDebtOrChangeBubble = hasPartner || showRetailChangeBubble;
 
   // Strict layoutDependency keys: Framer Motion skips all DOM FLIP measurements during cart edits/typing
-  const leftLayoutKey = `${partner?.id || (isRemoteInspect ? 'remote' : 'retail')}-${isClassic ? 1 : 0}-${hasFertilizer ? 1 : 0}`;
+  const leftLayoutKey = `${partner?.id || (isRemoteInspect && hasPartner ? 'remote' : 'retail')}-${isClassic ? 1 : 0}-${hasFertilizer ? 1 : 0}-${showDebtOrChangeBubble ? 1 : 0}`;
   const rightLayoutKey = `${hasPartner ? 1 : 0}-${isClassic ? 1 : 0}-${currentPayMethod}-${cashGiven > 0 ? 1 : 0}`;
 
   return (
@@ -382,14 +666,24 @@ function POSFloatingBubbles({
               </m.div>
             </>
           ) : (
-            /* Modern mode: Debt Delta / Change Bubble */
+            /* Modern mode: Debt Delta / Change Bubble — hidden for retail customers unless displaying cash change */
+            <AnimatePresence mode="popLayout" initial={false}>
+            {showDebtOrChangeBubble && (
             <m.div
               key="debt-card-bubble"
               id="debt-card-bubble"
               data-bubble="debt"
               layout="position"
               layoutDependency={leftLayoutKey}
-              transition={{ layout: { type: "spring", stiffness: 380, damping: 28, mass: 0.9 } }}
+              initial={{ opacity: 0, scale: 0.92, x: -12 }}
+              animate={{ opacity: 1, scale: 1, x: 0 }}
+              exit={{ opacity: 0, scale: 0.92, x: -12, transition: { duration: 0.14, ease: [0.4, 0, 1, 1] } }}
+              transition={{
+                layout: { type: "spring", stiffness: 380, damping: 28, mass: 0.9 },
+                type: "spring",
+                stiffness: 420,
+                damping: 30
+              }}
               onClick={e => {
                 e.stopPropagation();
                 if (partner) {
@@ -405,7 +699,7 @@ function POSFloatingBubbles({
                   ? "rounded-[1.375rem] border hover:border-primary/50 dark:hover:border-emerald-400/50 hover:brightness-105"
                   : "rounded-2xl border-2 border-[#8b6f47]/40 dark:border-[#d4a574]/35 bg-[#fbf9f4] dark:bg-[#1a1e17] hover:border-primary shadow-[0_10px_22px_-2px_rgba(139,111,71,0.24)]"
               )}
-              title="Biến động công nợ"
+              title={showRetailChangeBubble ? "Tiền thừa trả khách" : "Biến động công nợ"}
             >
               {/* Top row: Title + Delta Badge */}
               <div className="flex items-center justify-between relative z-10 pt-0.5">
@@ -442,32 +736,40 @@ function POSFloatingBubbles({
 
               {/* Bottom row: Before -> Arrow -> After */}
               <div className="flex items-center justify-between gap-1.5 mt-auto relative z-10 pb-0.5">
-                {/* Before */}
+                {/* Before (or Cash Given for retail change) */}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1 leading-none mb-0.5">
-                    <span className="text-[8px] font-bold text-slate-400 dark:text-slate-500 uppercase leading-none">Trước</span>
-                    {effectiveDebtBefore !== 0 ? (
-                      <span className={cn(
-                        "text-[7.5px] font-black uppercase px-1 py-0.5 rounded-md border leading-none shrink-0",
-                        effectiveDebtBefore > 0 ? "text-rose-600 bg-rose-500/10 border-rose-500/25 dark:text-rose-400" : "text-emerald-600 bg-emerald-500/10 border-emerald-500/25 dark:text-emerald-400"
-                      )}>
-                        {effectiveDebtBefore > 0 ? "Khách nợ" : "Mình nợ"}
-                      </span>
+                    {showRetailChangeBubble ? (
+                      <span className="text-[8px] font-bold text-slate-400 dark:text-slate-500 uppercase leading-none">Khách đưa</span>
                     ) : (
-                      <span className="text-[7.5px] font-bold text-slate-400 dark:text-slate-500 uppercase shrink-0 leading-none">Hết nợ</span>
+                      <>
+                        <span className="text-[8px] font-bold text-slate-400 dark:text-slate-500 uppercase leading-none">Trước</span>
+                        {effectiveDebtBefore !== 0 ? (
+                          <span className={cn(
+                            "text-[7.5px] font-black uppercase px-1 py-0.5 rounded-md border leading-none shrink-0",
+                            effectiveDebtBefore > 0 ? "text-rose-600 bg-rose-500/10 border-rose-500/25 dark:text-rose-400" : "text-emerald-600 bg-emerald-500/10 border-emerald-500/25 dark:text-emerald-400"
+                          )}>
+                            {effectiveDebtBefore > 0 ? "Khách nợ" : "Mình nợ"}
+                          </span>
+                        ) : (
+                          <span className="text-[7.5px] font-bold text-slate-400 dark:text-slate-500 uppercase shrink-0 leading-none">Hết nợ</span>
+                        )}
+                      </>
                     )}
                   </div>
                   <m.div
-                    key={Math.abs(effectiveDebtBefore)}
+                    key={showRetailChangeBubble ? effectiveCashGiven : Math.abs(effectiveDebtBefore)}
                     initial={{ opacity: 0, scale: 0.95 }}
                     animate={{ opacity: 1, scale: 1 }}
                     transition={{ duration: 0.25 }}
                     className={cn(
                       "text-xs font-black tracking-tight tabular-nums truncate leading-tight",
-                      effectiveDebtBefore > 0 ? "text-rose-500" : effectiveDebtBefore < 0 ? "text-emerald-500" : "text-slate-500 dark:text-slate-400"
+                      showRetailChangeBubble
+                        ? "text-slate-700 dark:text-slate-200"
+                        : effectiveDebtBefore > 0 ? "text-rose-500" : effectiveDebtBefore < 0 ? "text-emerald-500" : "text-slate-500 dark:text-slate-400"
                     )}
                   >
-                    {formatNumber(Math.abs(effectiveDebtBefore))}
+                    {formatNumber(showRetailChangeBubble ? effectiveCashGiven : Math.abs(effectiveDebtBefore))}
                     <span className="text-[9px] font-normal ml-0.5">đ</span>
                   </m.div>
                 </div>
@@ -496,7 +798,9 @@ function POSFloatingBubbles({
                         Hết nợ
                       </span>
                     )}
-                    <span className="text-[8px] font-bold text-slate-400 dark:text-slate-500 uppercase leading-none">Sau đơn</span>
+                    {!showRetailChangeBubble && (
+                      <span className="text-[8px] font-bold text-slate-400 dark:text-slate-500 uppercase leading-none">Sau đơn</span>
+                    )}
                   </div>
                   <m.div
                     key={effectiveCashGiven > effectiveTotal ? Math.max(0, effectiveCashGiven - effectiveTotal) : Math.abs(effectiveDebtAfter)}
@@ -520,6 +824,8 @@ function POSFloatingBubbles({
                 </div>
               </div>
             </m.div>
+            )}
+            </AnimatePresence>
           )}
         </div>
       </m.div>
@@ -545,25 +851,22 @@ function POSFloatingBubbles({
         style={{ willChange: "transform, opacity", transformOrigin: "bottom right" }}
         className={cn("transform-gpu absolute z-[110] pointer-events-none flex items-end gap-2", cartColorConfig?.splitFrameAboveBubbles ? "bottom-0 right-0" : "bottom-2.5 right-2.5")}
       >
-        <AnimatePresence mode="popLayout" initial={false}>
+        <AnimatePresence mode="wait" initial={false}>
         {/* In Classic mode: Show Cash Given (F1) Bubble when isCash */}
         {isClassic && isCash && (
           <m.div
             key="cash-bubble"
             id="cash-bubble"
             data-bubble="cash"
-            layout
-            layoutDependency={rightLayoutKey}
-            initial={{ opacity: 0, scale: 0.92, x: 16 }}
+            initial={{ opacity: 0, scale: 0.92, x: 14 }}
             animate={{ opacity: 1, scale: 1, x: 0 }}
-            exit={{ opacity: 0, scale: 0.92, x: 16, transition: { duration: 0.15, ease: [0.4, 0, 1, 1] } }}
+            exit={{ opacity: 0, scale: 0.92, x: 14, transition: { duration: 0.14, ease: [0.4, 0, 1, 1] } }}
             transition={{
-              layout: { type: "spring", stiffness: 420, damping: 30, mass: 0.85 },
               type: "spring",
-              stiffness: 420,
-              damping: 28
+              stiffness: 440,
+              damping: 30
             }}
-            style={{ ...bubbleGlassStyle, ...cashStyle }}
+            style={{ ...bubbleGlassStyle, ...cashStyle, transformOrigin: "right center" }}
             onClick={() => {
               cashGivenInputRef?.current?.focus();
               cashGivenInputRef?.current?.select();
@@ -638,253 +941,27 @@ function POSFloatingBubbles({
           </m.div>
         )}
 
-        {/* In Debt mode: Show Amount Paid (F1) Bubble */}
+        {/* In Debt mode: Show Smart Amount Paid (F1) Bubble */}
         {isDebt && (
-          <m.div
-            key="debt-payment-bubble"
+          <SmartDebtPaymentBubble
             id="debt-payment-bubble"
-            data-bubble="debt-payment"
-            layout
-            layoutDependency={rightLayoutKey}
-            initial={{ opacity: 0, scale: 0.92, x: 16 }}
-            animate={{ opacity: 1, scale: 1, x: 0 }}
-            exit={{ opacity: 0, scale: 0.92, x: 16, transition: { duration: 0.15, ease: [0.4, 0, 1, 1] } }}
-            transition={{
-              layout: { type: "spring", stiffness: 420, damping: 30, mass: 0.85 },
-              type: "spring",
-              stiffness: 420,
-              damping: 28
-            }}
-            style={{ ...bubbleGlassStyle, ...cashStyle }}
-            onClick={() => {
-              activeAmountPaidRef?.current?.focus();
-              activeAmountPaidRef?.current?.select();
-            }}
-            className={cn(
-              "transform-gpu pointer-events-auto flex items-center group/pay-calculator cursor-pointer transition-[border-color,background-color,box-shadow] duration-150 py-1.5 px-3 relative overflow-hidden min-w-[200px] h-[60px]",
-              isGlassTheme
-                ? "rounded-[1.375rem] border hover:border-primary/50 dark:hover:border-emerald-400/50"
-                : "rounded-2xl border-[1.5px] border-[#8b6f47]/35 dark:border-[#d4a574]/30 bg-[#fbf9f4] dark:bg-[#1a1e17] hover:border-primary dark:hover:border-emerald-400 shadow-[0_6px_16px_-4px_rgba(139,111,71,0.2)] dark:shadow-[0_8px_18px_-4px_rgba(0,0,0,0.6)]"
-            )}
-          >
-            <Coins 
-              className={cn(
-                "absolute -right-2.5 -bottom-2.5 w-14 h-14 -rotate-12 transition-transform pointer-events-none select-none",
-                isGlassTheme ? "text-primary/[0.07] dark:text-emerald-400/[0.08]" : "text-[#8b6f47]/8 dark:text-[#d4a574]/8"
-              )}
-              style={cashStyle?.color ? { color: cashStyle.color, opacity: 0.08 } : undefined} 
-            />
-            <div className="flex flex-col justify-between h-full relative z-10 w-full py-0.5">
-              <div className="flex items-center justify-between leading-none gap-2">
-                <span 
-                  className={cn(
-                    "text-[8.5px] font-black uppercase tracking-[0.1em] whitespace-nowrap",
-                    isGlassTheme ? "text-slate-500 dark:text-slate-400" : "text-[#8b6f47] dark:text-[#d4a574]"
-                  )}
-                  style={cashStyle?.color ? { color: cashStyle.color } : undefined}
-                >
-                  Thanh toán (F1)
-                </span>
-                <div className="flex items-center gap-1 z-20">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onChangeAmountPaid?.(effectiveTotal);
-                    }}
-                    className={cn(
-                      "px-1.5 py-[1.5px] rounded-full text-[7.5px] font-black uppercase tracking-wider border transition-colors cursor-pointer active:scale-95 leading-tight",
-                      isGlassTheme
-                        ? "bg-primary/12 hover:bg-primary text-primary hover:text-white border-primary/25"
-                        : "bg-emerald-600/15 hover:bg-emerald-600 text-emerald-700 hover:text-white dark:text-emerald-400 dark:hover:text-white border-emerald-500/30 rounded-md"
-                    )}
-                    title="Khách trả toàn bộ tiền đơn này"
-                  >
-                    Trả hết
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onChangeAmountPaid?.(0);
-                    }}
-                    className={cn(
-                      "px-1.5 py-[1.5px] rounded-full text-[7.5px] font-black uppercase tracking-wider border transition-colors cursor-pointer active:scale-95 leading-tight",
-                      isGlassTheme
-                        ? "bg-rose-500/12 hover:bg-rose-500 text-rose-600 dark:text-rose-400 hover:text-white border-rose-500/25"
-                        : "bg-rose-600/15 hover:bg-rose-600 text-rose-700 hover:text-white dark:text-rose-400 dark:hover:text-white border-rose-500/30 rounded-md"
-                    )}
-                    title="Khách nợ toàn bộ (trả 0đ)"
-                  >
-                    Nợ hết
-                  </button>
-                </div>
-              </div>
-              <div className="flex items-end justify-between gap-2.5">
-                <div className="relative flex items-center min-w-[68px] group/input-wrapper flex-1">
-                  <span className="invisible whitespace-pre font-black text-base px-0.5 pointer-events-none tabular-nums select-none leading-none">
-                    {formatNumber(effectiveAmountPaid) || "0"}
-                  </span>
-                  <input 
-                    id="debt-amount-paid-compact" 
-                    ref={activeAmountPaidRef} 
-                    type="text" 
-                    readOnly={isRemoteInspect}
-                    style={cashStyle?.color ? { color: cashStyle.color } : undefined} 
-                    className={cn(
-                      "absolute inset-0 w-full h-full bg-transparent border-b outline-none font-black text-base p-0 tabular-nums leading-none transition-colors z-10",
-                      isGlassTheme
-                        ? "border-primary/25 dark:border-emerald-400/25 focus:border-primary dark:focus:border-emerald-400 text-primary dark:text-emerald-400"
-                        : "border-[#8b6f47]/30 focus:border-[#2d5016] dark:focus:border-emerald-400 text-[#2d5016] dark:text-emerald-400",
-                      isRemoteInspect && "opacity-75 cursor-not-allowed"
-                    )}
-                    value={formatNumber(effectiveAmountPaid)} 
-                    autoComplete="off" 
-                    onChange={e => onChangeAmountPaid?.(parseFloat(e.target.value.replace(/,/g, "")) || 0)} 
-                    onFocus={e => e.target.select()} 
-                  />
-                </div>
-                <div className={cn(
-                  "flex flex-col items-end border-l pl-2.5 overflow-hidden shrink-0",
-                  isGlassTheme ? "border-black/[0.08] dark:border-white/[0.1]" : "border-[#8b6f47]/20 dark:border-[#d4a574]/20"
-                )}>
-                  <span 
-                    className={cn(
-                      "text-[7px] font-black uppercase leading-none mb-0.5 whitespace-nowrap",
-                      isGlassTheme ? "text-slate-500 dark:text-slate-400" : "text-[#8b6f47] dark:text-[#d4a574]"
-                    )}
-                    style={cashStyle?.color ? { color: cashStyle.color } : undefined}
-                  >
-                    {effectiveAmountPaid > effectiveTotal ? "Giảm nợ cũ" : "Còn nợ đơn"}
-                  </span>
-                  <span className={cn(
-                    "text-sm font-black tabular-nums leading-none transition-colors", 
-                    effectiveAmountPaid > effectiveTotal 
-                      ? "text-sky-600 dark:text-sky-400" 
-                      : ((effectiveTotal - effectiveAmountPaid) > 0 ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400")
-                  )}>
-                    {formatNumber(effectiveAmountPaid > effectiveTotal ? (effectiveAmountPaid - effectiveTotal) : Math.max(0, effectiveTotal - effectiveAmountPaid))}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </m.div>
+            inputId="debt-amount-paid-compact"
+            inputRef={activeAmountPaidRef}
+            label="Thanh toán"
+            overpayLabel="Giảm nợ cũ"
+            amountPaid={effectiveAmountPaid}
+            totalAmount={effectiveTotal}
+            oldDebtToClear={Math.max(0, effectiveDebtBefore)}
+            readOnly={isRemoteInspect}
+            isGlassTheme={isGlassTheme}
+            bubbleGlassStyle={bubbleGlassStyle}
+            cashStyle={cashStyle}
+            onChangeAmountPaid={onChangeAmountPaid}
+          />
         )}
         </AnimatePresence>
 
-        <AnimatePresence mode="popLayout" initial={false}>
-        {/* Payment Toggle Pill: Retail = Cash + Transfer; Named Partner = Cash + Transfer + Debt */}
-        {(() => {
-          const activeIndex = hasPartner
-            ? (isCash ? 0 : isTransfer ? 1 : 2)
-            : (isCash ? 0 : 1);
-          const pillWidth = hasPartner ? "w-[calc(33.333%-2.67px)]" : "w-[calc(50%-4px)]";
-          return (
-          <m.div
-            key="payment-toggle-bubble"
-            data-bubble="payment"
-            layout="position"
-            layoutDependency={rightLayoutKey}
-            initial={{ opacity: 0, scale: 0.92, x: 16 }}
-            animate={{ opacity: 1, scale: 1, x: 0 }}
-            exit={{ opacity: 0, scale: 0.92, x: 16, transition: { duration: 0.15, ease: [0.4, 0, 1, 1] } }}
-            transition={{
-              layout: { type: "spring", stiffness: 420, damping: 30, mass: 0.85 },
-              type: "spring",
-              stiffness: 420,
-              damping: 28
-            }}
-            style={{ ...bubbleGlassStyle, ...paymentStyle }}
-            className={cn(
-              hasPartner ? "w-[206px]" : "w-[144px]",
-              "pointer-events-auto flex items-center p-1 group/payment-toggle relative h-[60px] transition-[width,border-color,background-color] duration-200",
-              isGlassTheme
-                ? "rounded-[1.375rem] border hover:border-primary/50 dark:hover:border-emerald-400/50"
-                : "bg-[#fbf9f4] dark:bg-[#1a1e17] rounded-2xl border-[1.5px] border-[#8b6f47]/35 dark:border-[#d4a574]/30 shadow-[0_6px_16px_-4px_rgba(139,111,71,0.2)] dark:shadow-[0_8px_18px_-4px_rgba(0,0,0,0.6)] hover:border-primary dark:hover:border-emerald-400"
-            )}
-          >
-            <div
-              className={cn(
-                "manga-payment-pill absolute top-1 bottom-1 left-1 shadow-md z-0 pointer-events-none transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)]",
-                pillWidth,
-                isGlassTheme ? "rounded-[1.125rem]" : "rounded-xl"
-              )}
-              style={{
-                ...getBubbleBadgeStyle(cartColorConfig, 'payment'),
-                transform: `translate3d(${activeIndex * 100}%, 0, 0)`
-              }}
-            />
-            <button
-              type="button"
-              data-payment-active={isCash ? "true" : "false"}
-              onClick={e => {
-                e.stopPropagation();
-                if (!isCash) {
-                  const rect = e.currentTarget.getBoundingClientRect();
-                  sakugaVfx.smearSplash(rect.left + rect.width * 0.5, rect.top + rect.height * 0.5, -1, "TIỀN MẶT!");
-                }
-                onSelectPaymentMethod?.("Cash");
-              }}
-              style={{
-                color: isCash 
-                  ? (getBubbleBadgeStyle(cartColorConfig, "payment").color || "#ffffff") 
-                  : (paymentStyle?.color || undefined)
-              }}
-              className={cn("flex-1 h-full rounded-lg flex flex-col items-center justify-center transition-colors duration-200 relative z-10 gap-0.5 cursor-pointer", isCash ? "" : "text-[#8b6f47] dark:text-[#d4a574] hover:text-primary dark:hover:text-emerald-400")}
-            >
-              <RefreshCcw size={12} className={cn("transition-transform duration-300", isCash ? "opacity-100 scale-110 rotate-0" : "opacity-45 scale-95 -rotate-45")} />
-              <span className="text-[8.5px] font-black uppercase tracking-wider leading-none whitespace-nowrap">Tiền mặt</span>
-            </button>
-            <button
-              type="button"
-              data-payment-active={isTransfer ? "true" : "false"}
-              onClick={e => {
-                e.stopPropagation();
-                if (!isTransfer) {
-                  const rect = e.currentTarget.getBoundingClientRect();
-                  sakugaVfx.smearSplash(rect.left + rect.width * 0.5, rect.top + rect.height * 0.5, 1, "CHUYỂN KHOẢN!");
-                }
-                onSelectPaymentMethod?.("Transfer");
-              }}
-              style={{
-                color: isTransfer 
-                  ? (getBubbleBadgeStyle(cartColorConfig, "payment").color || "#ffffff") 
-                  : (paymentStyle?.color || undefined)
-              }}
-              className={cn("flex-1 h-full rounded-lg flex flex-col items-center justify-center transition-colors duration-200 relative z-10 gap-0.5 cursor-pointer", isTransfer ? "" : "text-[#8b6f47] dark:text-[#d4a574] hover:text-blue-600 dark:hover:text-blue-400")}
-            >
-              <Landmark size={12} className={cn("transition-transform duration-300", isTransfer ? "opacity-100 scale-110" : "opacity-45 scale-95")} />
-              <span className="text-[8.5px] font-black uppercase tracking-wider leading-none whitespace-nowrap">C/K</span>
-            </button>
-            {hasPartner && (
-              <button
-                type="button"
-                data-payment-active={isDebt ? "true" : "false"}
-                onClick={e => {
-                  e.stopPropagation();
-                  if (!isDebt) {
-                    const rect = e.currentTarget.getBoundingClientRect();
-                    sakugaVfx.smearSplash(rect.left + rect.width * 0.5, rect.top + rect.height * 0.5, 1, "GHI NỢ!");
-                  }
-                  onSelectPaymentMethod?.("Debt");
-                }}
-                style={{
-                  color: isDebt 
-                    ? (getBubbleBadgeStyle(cartColorConfig, "payment").color || "#ffffff") 
-                    : (paymentStyle?.color || undefined)
-                }}
-                className={cn("flex-1 h-full rounded-lg flex flex-col items-center justify-center transition-colors duration-200 relative z-10 gap-0.5 cursor-pointer", isDebt ? "" : "text-[#8b6f47] dark:text-[#d4a574] hover:text-primary dark:hover:text-emerald-400")}
-              >
-                <History size={12} className={cn("transition-transform duration-300", isDebt ? "opacity-100 scale-110 rotate-0" : "opacity-45 scale-95 rotate-12")} />
-                <span className="text-[8.5px] font-black uppercase tracking-wider leading-none whitespace-nowrap">Ghi nợ</span>
-              </button>
-            )}
-          </m.div>
-          );
-        })()}
-        </AnimatePresence>
-
-        {/* Total Amount Bubble Wrapper (relative for zero-reflow floating Secret Profit card) */}
+        {/* Unified Payment Method + Total Amount Bubble (relative for zero-reflow floating Secret Profit card) */}
         <div className="relative pointer-events-auto">
           {/* Pure-GPU Secret Profit Popover (always mounted, zero layout reflow, 60/120fps) */}
           {isAdmin && (
@@ -921,63 +998,76 @@ function POSFloatingBubbles({
             </div>
           )}
 
-          {/* Total Amount Bubble — fixed dimensions, never reflows on press-hold */}
+          {/* Unified Dual-Zone Card: Embedded Payment Method (Left) + Total Amount (Right) */}
           <div
             key="total-amount-bubble"
             id="total-amount-bubble"
             data-bubble="total"
-            onMouseDown={isAdmin ? onMouseDownProfit : undefined}
-            onMouseUp={isAdmin ? onMouseUpProfit : undefined}
-            onMouseLeave={isAdmin ? onMouseUpProfit : undefined}
-            onTouchStart={isAdmin ? onMouseDownProfit : undefined}
-            onTouchEnd={isAdmin ? onMouseUpProfit : undefined}
             style={{ ...bubbleGlassStyle, ...totalStyle }}
             className={cn(
-              "px-4.5 py-2 min-h-[74px] min-w-[165px] flex flex-col justify-center items-end group/total relative overflow-hidden select-none cursor-pointer transition-[border-color,transform] duration-150 ",
+              "p-1 h-[74px] flex items-stretch gap-1 group/total relative overflow-visible select-none transition-[border-color,transform] duration-150",
               isGlassTheme
                 ? cn("rounded-[1.375rem] border", (isAdmin && isProfitRevealed) ? "border-emerald-500" : "hover:border-primary/50 dark:hover:border-emerald-400/50")
                 : cn("rounded-2xl border-[1.5px] bg-[#fbf9f4] dark:bg-[#1a1e17] shadow-[0_6px_16px_-4px_rgba(139,111,71,0.2)]", (isAdmin && isProfitRevealed) ? "border-emerald-500" : "border-[#8b6f47]/35 dark:border-[#d4a574]/30 hover:border-primary")
             )}
-            title={isAdmin ? "Bấm giữ để mở Lợi nhuận bí mật đơn hàng" : "Tổng tiền đơn hàng"}
           >
-            {/* Header Label */}
-            <div className="flex items-center gap-1.5 mb-0.5 z-10 relative leading-none">
-              <div
-                className={cn("w-1.5 h-1.5 rounded-full transition-colors duration-150", (isAdmin && isProfitRevealed) && "bg-emerald-500")}
-                style={!(isAdmin && isProfitRevealed) ? {
-                  backgroundColor: (cartColorConfig?.bubbleBorderColor && cartColorConfig.bubbleBorderColor !== 'default')
-                    ? cartColorConfig.bubbleBorderColor
-                    : (cartColorConfig?.accentColor && cartColorConfig.accentColor !== 'default')
-                      ? cartColorConfig.accentColor
-                      : '#10b981'
-                } : undefined}
-              />
-              <span
-                className={cn(
-                  "text-[8.5px] font-black uppercase tracking-[0.12em] flex items-center gap-1 transition-colors leading-none",
-                  (isAdmin && isProfitRevealed) ? "text-emerald-700 dark:text-emerald-300" : "text-[#8b6f47] dark:text-[#d4a574]"
-                )}
-                style={(!(isAdmin && isProfitRevealed) && totalStyle?.color) ? { color: totalStyle.color } : undefined}
-              >
-                Tổng thanh toán
-              </span>
-            </div>
-
-            {/* Main Total Number - Prominent & Compact */}
-            <div className="relative z-10 overflow-hidden flex items-baseline justify-end min-h-[32px] w-full">
-              <div
-                className="text-2xl sm:text-[30px] font-black tracking-tighter tabular-nums flex items-baseline gap-0.5 ml-auto text-[#2d5016] dark:text-emerald-400 whitespace-nowrap leading-none"
-                style={totalStyle?.color ? { color: totalStyle.color } : undefined}
-              >
-                <AnimatedNumber value={effectiveTotal} duration={280} />
+            {/* Left Zone: Total Amount (press & hold for Admin Secret Profit) */}
+            <div
+              onMouseDown={isAdmin ? onMouseDownProfit : undefined}
+              onMouseUp={isAdmin ? onMouseUpProfit : undefined}
+              onMouseLeave={isAdmin ? onMouseUpProfit : undefined}
+              onTouchStart={isAdmin ? onMouseDownProfit : undefined}
+              onTouchEnd={isAdmin ? onMouseUpProfit : undefined}
+              className="flex-1 min-w-[144px] px-3.5 py-1 flex flex-col justify-center items-end cursor-pointer"
+              title={isAdmin ? "Bấm giữ để mở Lợi nhuận bí mật đơn hàng" : "Tổng tiền đơn hàng"}
+            >
+              {/* Header Label */}
+              <div className="flex items-center gap-1.5 mb-0.5 z-10 relative leading-none">
+                <div
+                  className={cn(
+                    "w-1.5 h-1.5 rounded-full transition-colors duration-200",
+                    isDebt ? "bg-rose-500" : isTransfer ? "bg-blue-500" : "bg-emerald-500"
+                  )}
+                />
                 <span
-                  className="text-sm font-black ml-0.5 text-emerald-600 dark:text-emerald-400"
-                  style={totalStyle?.color ? { color: totalStyle.color } : undefined}
+                  className={cn(
+                    "text-[8.5px] font-black uppercase tracking-[0.12em] flex items-center gap-1 transition-colors leading-none whitespace-nowrap",
+                    (isAdmin && isProfitRevealed) ? "text-emerald-700 dark:text-emerald-300" : "text-[#8b6f47] dark:text-[#d4a574]"
+                  )}
+                  style={(!(isAdmin && isProfitRevealed) && totalStyle?.color) ? { color: totalStyle.color } : undefined}
                 >
-                  đ
+                  Tổng thanh toán
                 </span>
               </div>
+
+              {/* Main Total Number - Prominent & Compact */}
+              <div className="relative z-10 overflow-hidden flex items-baseline justify-end min-h-[32px] w-full">
+                <div
+                  className="text-2xl sm:text-[30px] font-black tracking-tighter tabular-nums flex items-baseline gap-0.5 ml-auto text-[#2d5016] dark:text-emerald-400 whitespace-nowrap leading-none"
+                  style={totalStyle?.color ? { color: totalStyle.color } : undefined}
+                >
+                  <AnimatedNumber value={effectiveTotal} duration={140} />
+                  <span
+                    className="text-sm font-black ml-0.5 text-emerald-600 dark:text-emerald-400"
+                    style={totalStyle?.color ? { color: totalStyle.color } : undefined}
+                  >
+                    đ
+                  </span>
+                </div>
+              </div>
             </div>
+
+            {/* Right Zone (Fixed Position): Embedded Color-Coded Payment Switcher */}
+            <PaymentStackPicker
+              currentPayMethod={currentPayMethod}
+              hasPartner={hasPartner}
+              rightLayoutKey={rightLayoutKey}
+              bubbleGlassStyle={bubbleGlassStyle}
+              paymentStyle={paymentStyle}
+              cartColorConfig={cartColorConfig}
+              isGlassTheme={isGlassTheme}
+              onSelectPaymentMethod={onSelectPaymentMethod}
+            />
           </div>
         </div>
       </m.div>
@@ -992,7 +1082,7 @@ function POSFloatingBubbles({
             exit={{ opacity: 0, y: 10, scale: 0.8 }}
             transition={{ type: "spring", stiffness: 450, damping: 25 }}
             onClick={onScrollDownCart}
-            className={cn("manga-scroll-down-pill absolute left-1/2 -translate-x-1/2 z-[115] cursor-pointer flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#fbf9f4]/96 dark:bg-[#1a1e17]/96 border border-[#8b6f47]/40 dark:border-[#d4a574]/40 shadow-[0_4px_14px_rgba(0,0,0,0.12)] text-[#2d5016] dark:text-emerald-400 hover:border-primary dark:hover:border-emerald-400 transition-colors duration-150 active:scale-95 select-none group pointer-events-auto", cartColorConfig?.splitFrameAboveBubbles ? "bottom-2" : "bottom-3")}
+            className={cn("absolute left-1/2 -translate-x-1/2 z-[115] cursor-pointer flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#fbf9f4]/96 dark:bg-[#1a1e17]/96 border border-[#8b6f47]/40 dark:border-[#d4a574]/40 shadow-[0_4px_14px_rgba(0,0,0,0.12)] text-[#2d5016] dark:text-emerald-400 hover:border-primary dark:hover:border-emerald-400 transition-colors duration-150 active:scale-95 select-none group pointer-events-auto", cartColorConfig?.splitFrameAboveBubbles ? "bottom-2" : "bottom-3")}
             title="Còn sản phẩm bên dưới - Bấm để cuộn xuống"
           >
             <span className="relative flex h-2 w-2 shrink-0">

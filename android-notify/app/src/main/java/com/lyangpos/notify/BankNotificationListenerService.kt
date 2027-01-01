@@ -11,7 +11,9 @@ import kotlinx.coroutines.launch
 class BankNotificationListenerService : NotificationListenerService() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val recentlySentKeys = LinkedHashSet<String>()
+    // Map dedupKey -> epochMillis with 60s TTL so legitimate repeat transactions later in the day aren't dropped
+    private val recentlySentKeys = LinkedHashMap<String, Long>()
+    private val dedupTtlMs = 60_000L
 
     companion object {
         // Known Vietnamese banking & e-wallet app package keywords -> display name
@@ -111,6 +113,14 @@ class BankNotificationListenerService : NotificationListenerService() {
 
         private val SIGNED_AMOUNT_REGEX = Regex("(?<![a-z0-9])[+-]\\s*(\\d{1,3}([.,]\\d{3})+|\\d{4,10})")
 
+        private val INCOMING_KEYWORDS = listOf(
+            "bạn vừa nhận", "ban vua nhan",
+            "bạn đã nhận", "ban da nhan",
+            "nhận được", "nhan duoc",
+            "ghi có", "ghi co",
+            "tiền vào", "tien vao"
+        )
+
         private val OUTGOING_KEYWORDS = listOf(
             "ghi nợ", "ghi no", "trừ ", "tru ", "rút ", "rut ", "thanh toán", "thanh toan"
         )
@@ -118,8 +128,18 @@ class BankNotificationListenerService : NotificationListenerService() {
 
     private fun resolveBankName(packageName: String): String? {
         val pkg = packageName.lowercase()
+        val segments = pkg.split('.')
         for ((keys, displayName) in BANK_PACKAGE_KEYWORDS) {
-            if (keys.any { pkg.contains(it) }) {
+            val matched = keys.any { key ->
+                // Short 3-4 letter codes (vib, acb, shb, tpb, vcb, lpb, klb, cake) must match a full package segment
+                // so apps like com.viber.voip are never mistaken for VIB.
+                if (key.length <= 4) {
+                    segments.any { seg -> seg == key }
+                } else {
+                    pkg.contains(key)
+                }
+            }
+            if (matched) {
                 return displayName
             }
         }
@@ -144,8 +164,9 @@ class BankNotificationListenerService : NotificationListenerService() {
 
     private fun isOutgoingOnly(title: String, text: String): Boolean {
         val combined = "$title $text".lowercase()
-        if (Regex("\\+\\s*\\d").containsMatchIn(combined)) return false
-        if (Regex("-\\s*\\d{1,3}([.,]\\d{3})+").containsMatchIn(combined)) return true
+        if (Regex("(?<![a-z0-9])\\+\\s*\\d").containsMatchIn(combined)) return false
+        if (INCOMING_KEYWORDS.any { combined.contains(it) }) return false
+        if (Regex("(?<![a-z0-9])-\\s*\\d{1,3}([.,]\\d{3})+").containsMatchIn(combined)) return true
         return OUTGOING_KEYWORDS.any { combined.contains(it) }
     }
 
@@ -175,22 +196,26 @@ class BankNotificationListenerService : NotificationListenerService() {
             return
         }
 
-        // Local in-memory dedup so re-posted un-dismissed notifications are never re-sent
+        // Local in-memory dedup with 60s TTL; remove entry on send failure so transient Wi-Fi drops can retry
         val dedupKey = "$pkg|$title|$text"
+        val nowMs = System.currentTimeMillis()
         synchronized(recentlySentKeys) {
-            if (recentlySentKeys.contains(dedupKey)) return
-            recentlySentKeys.add(dedupKey)
-            if (recentlySentKeys.size > 100) {
-                val iter = recentlySentKeys.iterator()
-                if (iter.hasNext()) {
-                    iter.next()
+            val prevTs = recentlySentKeys[dedupKey]
+            if (prevTs != null && (nowMs - prevTs) < dedupTtlMs) return
+            recentlySentKeys[dedupKey] = nowMs
+            val iter = recentlySentKeys.entries.iterator()
+            while (iter.hasNext()) {
+                val entry = iter.next()
+                if ((nowMs - entry.value) >= dedupTtlMs || recentlySentKeys.size > 100) {
                     iter.remove()
+                } else {
+                    break
                 }
             }
         }
 
         serviceScope.launch {
-            WebhookSender.postNotification(
+            val result = WebhookSender.postNotification(
                 ctx = applicationContext,
                 packageName = pkg,
                 bankName = bankName,
@@ -198,6 +223,11 @@ class BankNotificationListenerService : NotificationListenerService() {
                 text = text,
                 isTest = false
             )
+            if (!result.ok) {
+                synchronized(recentlySentKeys) {
+                    recentlySentKeys.remove(dedupKey)
+                }
+            }
         }
     }
 }

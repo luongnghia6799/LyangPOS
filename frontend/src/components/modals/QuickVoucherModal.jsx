@@ -3,10 +3,11 @@ import axios from 'axios';
 import { m, AnimatePresence } from 'framer-motion';
 import {
     X, ReceiptIcon, Wallet, Calendar, Clock, RotateCcw,
-    ArrowRight, Sparkles, CheckCircle2, Trash2
+    ArrowRight, Sparkles, CheckCircle2, Trash2, Banknote, Landmark
 } from 'lucide-react';
 import { cn, formatNumber, getLocalDateString } from '../../lib/utils';
 import Portal from '../widgets/Portal';
+import CustomSelect from '../forms/CustomSelect';
 import { useCardGlassStyle, useGlassTheme } from '../../utils/cardGlassStyle';
 
 const QUICK_ADD_AMOUNTS = [
@@ -17,8 +18,8 @@ const QUICK_ADD_AMOUNTS = [
 ];
 
 const NOTE_CHIPS = {
-    Receipt: ['Tiền mặt', 'Chuyển khoản', 'Thu nợ cũ', 'Trả tiền hàng'],
-    Payment: ['Trả tiền hàng', 'Chuyển khoản', 'Trả nợ NCC', 'Chi phí'],
+    Receipt: ['Thu nợ cũ', 'Trả tiền hàng', 'Thanh toán đơn', 'Đặt cọc'],
+    Payment: ['Trả tiền hàng', 'Trả nợ NCC', 'Chi phí', 'Tạm ứng'],
 };
 
 const SMART_BACKDROP_MOTION = {
@@ -71,6 +72,10 @@ const QuickVoucherModal = ({ isOpen, onClose, partner, onSave, initialData }) =>
 
     const [amount, setAmount] = useState('');
     const [type, setType] = useState('Receipt'); // 'Receipt' or 'Payment'
+    const [paymentMethod, setPaymentMethod] = useState('Cash'); // 'Cash' or 'Transfer'
+    const [bankAccounts, setBankAccounts] = useState([]);
+    const [selectedBankId, setSelectedBankId] = useState('');
+    const [loadingBanks, setLoadingBanks] = useState(false);
     const [note, setNote] = useState('');
     const [date, setDate] = useState(() => getLocalDateString());
     const [day, setDay] = useState(() => new Date().getDate().toString().padStart(2, '0'));
@@ -122,6 +127,7 @@ const QuickVoucherModal = ({ isOpen, onClose, partner, onSave, initialData }) =>
             } else {
                 setAmount('');
                 setType('Receipt');
+                setPaymentMethod('Cash');
                 setNote('');
                 const d = getLocalDateString();
                 dObj = new Date();
@@ -129,6 +135,9 @@ const QuickVoucherModal = ({ isOpen, onClose, partner, onSave, initialData }) =>
                 const now = new Date();
                 setHour(String(now.getHours()).padStart(2, '0'));
                 setMinute(String(now.getMinutes()).padStart(2, '0'));
+            }
+            if (initialData) {
+                setPaymentMethod('Cash');
             }
             setDay(dObj.getDate().toString().padStart(2, '0'));
             setMonth((dObj.getMonth() + 1).toString().padStart(2, '0'));
@@ -140,6 +149,35 @@ const QuickVoucherModal = ({ isOpen, onClose, partner, onSave, initialData }) =>
             requestAnimationFrame(() => amountRef.current?.focus());
         }
     }, [isOpen, initialData, partner]);
+
+    // Load bank accounts for Transfer option when creating a new voucher
+    useEffect(() => {
+        if (!isOpen || initialData?.id) return;
+        let cancelled = false;
+        setLoadingBanks(true);
+        axios.get('/api/bank-accounts')
+            .then((res) => {
+                if (cancelled) return;
+                const list = Array.isArray(res.data) ? res.data : [];
+                setBankAccounts(list);
+                if (list.length > 0) {
+                    const savedId = localStorage.getItem('lyang_last_voucher_bank_id');
+                    const matched = list.find((b) => String(b.id) === String(savedId));
+                    setSelectedBankId(matched ? matched.id : list[0].id);
+                } else {
+                    setSelectedBankId('');
+                }
+            })
+            .catch(() => {
+                if (!cancelled) setBankAccounts([]);
+            })
+            .finally(() => {
+                if (!cancelled) setLoadingBanks(false);
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [isOpen, initialData?.id]);
 
     // Fetch exact historical debt snapshot at the time of this voucher when editing
     useEffect(() => {
@@ -307,43 +345,71 @@ const QuickVoucherModal = ({ isOpen, onClose, partner, onSave, initialData }) =>
             return;
         }
 
+        const isTransferNew = !initialData?.id && paymentMethod === 'Transfer';
+        if (isTransferNew && !selectedBankId) {
+            setError('Vui lòng chọn tài khoản ngân hàng để lập phiếu chuyển khoản');
+            return;
+        }
+
         setLoading(true);
         try {
             const parsedAmount = parseFloat(amount);
             const curH = (hour || '12').padStart(2, '0');
             const curM = (minute || '00').padStart(2, '0');
             const fullDate = `${date} ${curH}:${curM}:00`;
-            const payload = {
-                partner_id: currentPartner?.id || null,
-                amount: parsedAmount,
-                type,
-                note,
-                date: fullDate,
-                source: 'manual'
-            };
 
             let res;
-            if (initialData?.id) {
-                res = await axios.put(`/api/vouchers/${initialData.id}`, payload);
+            if (isTransferNew) {
+                const bankPayload = {
+                    account_id: Number(selectedBankId),
+                    amount: parsedAmount,
+                    type: type === 'Receipt' ? 'Deposit' : 'Withdrawal',
+                    note: note.trim() || (type === 'Receipt' ? 'Thu tiền chuyển khoản' : 'Chi tiền chuyển khoản'),
+                    partner_id: currentPartner?.id || null,
+                    date: fullDate,
+                };
+                res = await axios.post('/api/bank-transactions', bankPayload);
+                localStorage.setItem('lyang_last_voucher_bank_id', String(selectedBankId));
             } else {
-                res = await axios.post('/api/vouchers', payload);
+                const payload = {
+                    partner_id: currentPartner?.id || null,
+                    amount: parsedAmount,
+                    type,
+                    note,
+                    date: fullDate,
+                    source: 'manual'
+                };
+
+                if (initialData?.id) {
+                    res = await axios.put(`/api/vouchers/${initialData.id}`, payload);
+                } else {
+                    res = await axios.post('/api/vouchers', payload);
+                }
             }
 
-            if (currentPartner?.id) {
+            if (currentPartner?.id || isTransferNew) {
                 const syncChannel = new BroadcastChannel('pos_data_sync');
-                syncChannel.postMessage({ type: 'PARTNER_UPDATED', partnerId: currentPartner.id });
+                if (currentPartner?.id) {
+                    syncChannel.postMessage({ type: 'PARTNER_UPDATED', partnerId: currentPartner.id });
+                    window.dispatchEvent(new CustomEvent('pos_data_sync', { detail: { type: 'PARTNER_UPDATED', partnerId: currentPartner.id } }));
+                }
+                if (isTransferNew) {
+                    syncChannel.postMessage({ type: 'BANK_UPDATED', accountId: Number(selectedBankId) });
+                    window.dispatchEvent(new CustomEvent('pos_data_sync', { detail: { type: 'BANK_UPDATED', accountId: Number(selectedBankId) } }));
+                }
                 syncChannel.close();
-                window.dispatchEvent(new CustomEvent('pos_data_sync', { detail: { type: 'PARTNER_UPDATED', partnerId: currentPartner.id } }));
 
-                const isEditReq = Boolean(initialData?.id);
-                const newEff = type === 'Receipt' ? -parsedAmount : parsedAmount;
-                const oldEff = isEditReq
-                    ? ((initialData.type || 'Receipt') === 'Receipt'
-                        ? -(parseFloat(initialData.amount) || 0)
-                        : (parseFloat(initialData.amount) || 0))
-                    : 0;
-                const delta = newEff - oldEff;
-                setLivePartner(prev => prev ? ({ ...prev, debt_balance: (prev.debt_balance || 0) + delta }) : null);
+                if (currentPartner?.id) {
+                    const isEditReq = Boolean(initialData?.id);
+                    const newEff = type === 'Receipt' ? -parsedAmount : parsedAmount;
+                    const oldEff = isEditReq
+                        ? ((initialData.type || 'Receipt') === 'Receipt'
+                            ? -(parseFloat(initialData.amount) || 0)
+                            : (parseFloat(initialData.amount) || 0))
+                        : 0;
+                    const delta = newEff - oldEff;
+                    setLivePartner(prev => prev ? ({ ...prev, debt_balance: (prev.debt_balance || 0) + delta }) : null);
+                }
             }
 
             if (onSave) {
@@ -351,7 +417,15 @@ const QuickVoucherModal = ({ isOpen, onClose, partner, onSave, initialData }) =>
             }
 
             const isEdit = Boolean(initialData?.id);
-            setSuccessMessage(isEdit ? 'Đã cập nhật phiếu thành công!' : `Đã lập ${type === 'Receipt' ? 'phiếu thu' : 'phiếu chi'} ${formatNumber(parsedAmount)} đ!`);
+            const selectedBank = bankAccounts.find((b) => String(b.id) === String(selectedBankId));
+            const methodLabel = isTransferNew
+                ? `chuyển khoản${selectedBank ? ` (${selectedBank.bank_name})` : ''}`
+                : 'tiền mặt';
+            setSuccessMessage(
+                isEdit
+                    ? 'Đã cập nhật phiếu thành công!'
+                    : `Đã lập ${type === 'Receipt' ? 'phiếu thu' : 'phiếu chi'} ${methodLabel} ${formatNumber(parsedAmount)} đ!`
+            );
 
             if (isEdit) {
                 setTimeout(() => {
@@ -538,6 +612,118 @@ const QuickVoucherModal = ({ isOpen, onClose, partner, onSave, initialData }) =>
                                             );
                                         })}
                                     </div>
+
+                                    {/* Payment Method Switcher: Cash vs Bank Transfer (for new vouchers) */}
+                                    {!isEditMode && (
+                                        <div className="space-y-2">
+                                            <div className={cn(
+                                                "relative grid grid-cols-2 p-1 rounded-xl border",
+                                                isGlassTheme
+                                                    ? "bg-black/[0.03] dark:bg-white/[0.04] border-black/[0.06] dark:border-white/[0.08]"
+                                                    : "bg-[#f3eee4]/80 dark:bg-white/[0.04] border-[#8b6f47]/15 dark:border-[#d4a574]/18"
+                                            )}>
+                                                {[
+                                                    {
+                                                        id: 'Cash',
+                                                        label: 'Tiền mặt',
+                                                        Icon: Banknote,
+                                                        activeClass: isGlassTheme
+                                                            ? 'bg-white dark:bg-white/15 text-emerald-700 dark:text-emerald-300 shadow-xs border border-emerald-500/25'
+                                                            : 'bg-white dark:bg-[#26231e] text-[#2d5016] dark:text-emerald-400 shadow-xs border border-[#8b6f47]/20 dark:border-emerald-500/30',
+                                                    },
+                                                    {
+                                                        id: 'Transfer',
+                                                        label: 'Chuyển khoản',
+                                                        Icon: Landmark,
+                                                        activeClass: 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm shadow-blue-600/25',
+                                                    },
+                                                ].map((mItem) => {
+                                                    const active = paymentMethod === mItem.id;
+                                                    const MethodIcon = mItem.Icon;
+                                                    return (
+                                                        <button
+                                                            key={mItem.id}
+                                                            type="button"
+                                                            onClick={() => {
+                                                                setPaymentMethod(mItem.id);
+                                                                setError(null);
+                                                            }}
+                                                            className={cn(
+                                                                "relative py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wider transition-colors cursor-pointer z-10 flex items-center justify-center gap-1.5",
+                                                                active
+                                                                    ? (mItem.id === 'Transfer' ? 'text-white' : (isGlassTheme ? 'text-emerald-700 dark:text-emerald-300' : 'text-[#2d5016] dark:text-emerald-400'))
+                                                                    : isGlassTheme
+                                                                        ? "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white"
+                                                                        : "text-[#7a6b55] dark:text-[#b7a589] hover:text-[#1b221c] dark:hover:text-white"
+                                                            )}
+                                                        >
+                                                            {active && (
+                                                                <m.div
+                                                                    layoutId="quick-voucher-method-pill"
+                                                                    transition={{ type: 'spring', stiffness: 520, damping: 34 }}
+                                                                    className={cn("absolute inset-0 rounded-lg -z-10", mItem.activeClass)}
+                                                                />
+                                                            )}
+                                                            <MethodIcon size={13} strokeWidth={2.3} />
+                                                            <span>{mItem.label}</span>
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+
+                                            <AnimatePresence initial={false}>
+                                                {paymentMethod === 'Transfer' && (
+                                                    <m.div
+                                                        key="qv-bank-picker"
+                                                        initial={{ opacity: 0, height: 0, y: -4 }}
+                                                        animate={{ opacity: 1, height: 'auto', y: 0 }}
+                                                        exit={{ opacity: 0, height: 0, y: -4 }}
+                                                        transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                                                        className="overflow-hidden"
+                                                    >
+                                                        {loadingBanks ? (
+                                                            <div className="px-3 py-2 rounded-xl text-[11px] font-bold text-slate-500 bg-blue-500/8 border border-blue-500/20">
+                                                                Đang tải danh sách tài khoản ngân hàng...
+                                                            </div>
+                                                        ) : bankAccounts.length === 0 ? (
+                                                            <div className="px-3 py-2 rounded-xl text-[11px] font-bold text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/25">
+                                                                Chưa có tài khoản ngân hàng. Hãy thêm tài khoản trong mục Ngân hàng trước.
+                                                            </div>
+                                                        ) : (
+                                                            <div className={cn(
+                                                                "flex items-center gap-2 px-2.5 py-1.5 rounded-xl border",
+                                                                isGlassTheme
+                                                                    ? "bg-blue-500/[0.06] dark:bg-blue-500/[0.1] border-blue-500/25"
+                                                                    : "bg-blue-50/75 dark:bg-blue-950/30 border-blue-500/25"
+                                                            )}>
+                                                                <Landmark size={14} className="text-blue-600 dark:text-blue-400 shrink-0" />
+                                                                <span className="text-[10px] font-black uppercase tracking-wider text-blue-700 dark:text-blue-300 whitespace-nowrap shrink-0">
+                                                                    {isReceipt ? 'TK nhận:' : 'TK chi:'}
+                                                                </span>
+                                                                <div className="flex-1 min-w-0">
+                                                                    <CustomSelect
+                                                                        className="w-full min-h-[28px] py-0.5 px-2 rounded-lg text-xs font-bold bg-white/80 dark:bg-slate-900/60 border border-blue-500/20 text-slate-800 dark:text-white"
+                                                                        value={selectedBankId}
+                                                                        onChange={(e) => {
+                                                                            const val = e?.target ? e.target.value : e;
+                                                                            setSelectedBankId(val);
+                                                                        }}
+                                                                        options={bankAccounts.map((acc) => ({
+                                                                            value: acc.id,
+                                                                            label: `${acc.bank_name} - ${acc.account_number}`,
+                                                                            subLabel: acc.account_holder
+                                                                                ? `${acc.account_holder} • Số dư: ${formatNumber(acc.balance || 0)} đ`
+                                                                                : `Số dư: ${formatNumber(acc.balance || 0)} đ`,
+                                                                        }))}
+                                                                    />
+                                                                </div>
+                                                            </div>
+                                                        )}
+                                                    </m.div>
+                                                )}
+                                            </AnimatePresence>
+                                        </div>
+                                    )}
 
                                     {/* Smart Before -> After Debt Comparison Card */}
                                     <div className={cn(
@@ -1073,14 +1259,18 @@ const QuickVoucherModal = ({ isOpen, onClose, partner, onSave, initialData }) =>
                                 )}>
                                     <button
                                         type="submit"
-                                        disabled={loading || !amount}
+                                        disabled={loading || !amount || (!isEditMode && paymentMethod === 'Transfer' && !selectedBankId)}
                                         className={cn(
                                             "w-full h-11 font-black text-[12px] rounded-xl uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]",
                                             "disabled:cursor-not-allowed disabled:bg-none disabled:bg-slate-200 disabled:dark:bg-white/[0.08] disabled:text-slate-500 disabled:dark:text-slate-400 disabled:shadow-none disabled:border disabled:border-black/[0.06] disabled:dark:border-white/[0.08]",
                                             "text-white shadow-md",
-                                            isReceipt
-                                                ? "bg-gradient-to-r from-emerald-600 to-teal-600 hover:brightness-105 shadow-emerald-600/25"
-                                                : "bg-gradient-to-r from-rose-600 to-pink-600 hover:brightness-105 shadow-rose-600/25"
+                                            !isEditMode && paymentMethod === 'Transfer'
+                                                ? (isReceipt
+                                                    ? "bg-gradient-to-r from-blue-600 to-indigo-600 hover:brightness-105 shadow-blue-600/25"
+                                                    : "bg-gradient-to-r from-rose-600 via-pink-600 to-indigo-600 hover:brightness-105 shadow-rose-600/25")
+                                                : (isReceipt
+                                                    ? "bg-gradient-to-r from-emerald-600 to-teal-600 hover:brightness-105 shadow-emerald-600/25"
+                                                    : "bg-gradient-to-r from-rose-600 to-pink-600 hover:brightness-105 shadow-rose-600/25")
                                         )}
                                     >
                                         {loading ? (
@@ -1088,9 +1278,13 @@ const QuickVoucherModal = ({ isOpen, onClose, partner, onSave, initialData }) =>
                                         ) : isEditMode ? (
                                             <span>Lưu thay đổi {numericAmount > 0 ? `• ${formatNumber(numericAmount)} đ` : ''}</span>
                                         ) : numericAmount > 0 ? (
-                                            <span>{isReceipt ? 'Thu ngay' : 'Chi ngay'} • {formatNumber(numericAmount)} đ</span>
+                                            <span>
+                                                {isReceipt ? 'Thu' : 'Chi'} {paymentMethod === 'Transfer' ? 'C/K' : 'tiền mặt'} • {formatNumber(numericAmount)} đ
+                                            </span>
                                         ) : (
-                                            <span>{isReceipt ? 'Lập phiếu thu ngay' : 'Lập phiếu chi ngay'}</span>
+                                            <span>
+                                                {isReceipt ? 'Lập phiếu thu' : 'Lập phiếu chi'} {paymentMethod === 'Transfer' ? 'chuyển khoản' : 'tiền mặt'}
+                                            </span>
                                         )}
                                     </button>
                                 </div>

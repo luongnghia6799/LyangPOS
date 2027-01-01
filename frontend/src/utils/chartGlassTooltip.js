@@ -130,10 +130,7 @@ export function createGlassTooltip({
         activeTooltips.add(el);
 
         const isDark = document.documentElement.classList.contains('dark');
-        const isFlat = document.documentElement.classList.contains('theme-flat');
-        el.style.transition = isFlat
-            ? 'opacity 100ms ease-out'
-            : 'transform 130ms cubic-bezier(0.22, 1, 0.36, 1), opacity 120ms ease';
+        el.style.transition = 'transform 130ms cubic-bezier(0.22, 1, 0.36, 1), opacity 120ms ease';
         const font = getFontFamily();
         const rootStyle = getComputedStyle(document.documentElement);
         const livePrimary = rootStyle.getPropertyValue('--primary-color')?.trim() || (isDark ? '#4ade80' : '#2d5016');
@@ -142,17 +139,11 @@ export function createGlassTooltip({
         const rows = getRows ? getRows(context) : [];
         const footer = getFooter ? getFooter(context) : null;
 
-        const bg = isFlat
-            ? (isDark ? '#121412' : '#ffffff')
-            : (isDark ? 'rgba(13, 20, 14, 0.94)' : 'rgba(253, 250, 244, 0.96)');
-        const border = isFlat
-            ? (isDark ? '#363c36' : '#cbc7ba')
-            : (isDark ? 'rgba(212, 165, 116, 0.28)' : 'rgba(139, 111, 71, 0.22)');
-        const shadow = isFlat
-            ? 'none'
-            : (isDark
-                ? '0 24px 55px -12px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255,255,255,0.06) inset'
-                : '0 20px 46px -12px rgba(45, 80, 22, 0.20), 0 8px 18px -4px rgba(107, 68, 35, 0.08)');
+        const bg = isDark ? 'rgba(13, 20, 14, 0.94)' : 'rgba(253, 250, 244, 0.96)';
+        const border = isDark ? 'rgba(212, 165, 116, 0.28)' : 'rgba(139, 111, 71, 0.22)';
+        const shadow = isDark
+            ? '0 24px 55px -12px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255,255,255,0.06) inset'
+            : '0 20px 46px -12px rgba(45, 80, 22, 0.20), 0 8px 18px -4px rgba(107, 68, 35, 0.08)';
         const titleColor = isDark ? '#f5f1e8' : '#262018';
         const mutedColor = isDark ? '#b8a993' : '#7b6340';
         const dividerColor = isDark ? 'rgba(212, 165, 116, 0.14)' : 'rgba(139, 111, 71, 0.14)';
@@ -181,7 +172,7 @@ export function createGlassTooltip({
                 max-width:320px;
                 background:${bg};
                 border:1px solid ${border};
-                border-radius:${isFlat ? '6px' : '16px'};
+                border-radius:16px;
                 box-shadow:${shadow};
                 padding:12px 14px;
                 color:${titleColor};

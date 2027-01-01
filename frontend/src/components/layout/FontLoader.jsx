@@ -27,28 +27,30 @@ export default function FontLoader() {
         let lastAppliedKey = '';
         let syncScheduled = false;
 
-        const syncAppFontForTheme = (explicitUserFont = null) => {
+        const syncAppFontForTheme = (explicitUserFont = null, explicitWeightMode = null) => {
+            const weightMode = explicitWeightMode || localStorage.getItem('app_font_weight_mode') || 'balanced';
             if (explicitUserFont) {
-                const key = `${explicitUserFont}|`;
+                const key = `${explicitUserFont}|${weightMode}`;
                 if (key === lastAppliedKey) return;
                 lastAppliedKey = key;
-                applyGlobalAppFont(explicitUserFont);
+                applyGlobalAppFont(explicitUserFont, { weightMode });
                 return;
             }
             const savedAppFont = localStorage.getItem('app_font_family') || 'Be Vietnam Pro';
-            const key = `${savedAppFont}|`;
+            const key = `${savedAppFont}|${weightMode}`;
             if (key === lastAppliedKey) return;
             lastAppliedKey = key;
-            applyGlobalAppFont(savedAppFont);
+            applyGlobalAppFont(savedAppFont, { weightMode });
         };
 
         syncAppFontForTheme();
 
         const handleFontChangeEvent = (e) => {
             const explicit = e?.detail?.font || null;
-            syncAppFontForTheme(explicit);
+            const explicitWeight = e?.detail?.weightMode || null;
+            syncAppFontForTheme(explicit, explicitWeight);
         };
-        // Coalesce burst theme events (manga/glass fired in one click) into 1 font update
+        // Coalesce burst theme events into 1 font update
         const handleThemeFontSync = () => {
             if (syncScheduled) return;
             syncScheduled = true;
@@ -61,13 +63,11 @@ export default function FontLoader() {
         window.addEventListener('app_font_changed', handleFontChangeEvent);
         window.addEventListener('storage', handleFontChangeEvent);
         window.addEventListener('glass_theme_changed', handleThemeFontSync);
-        window.addEventListener('manga_theme_changed', handleThemeFontSync);
 
         return () => {
             window.removeEventListener('app_font_changed', handleFontChangeEvent);
             window.removeEventListener('storage', handleFontChangeEvent);
             window.removeEventListener('glass_theme_changed', handleThemeFontSync);
-            window.removeEventListener('manga_theme_changed', handleThemeFontSync);
         };
     }, []);
 

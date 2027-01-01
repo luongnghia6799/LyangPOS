@@ -57,10 +57,12 @@ pub fn start_auto_backup_task(db: AppDb) {
     tokio::spawn(async move {
         loop {
             tokio::time::sleep(tokio::time::Duration::from_secs(30)).await;
-            let pool = checkpoint_db.pool();
-            let _ = sqlx::query("PRAGMA wal_checkpoint(TRUNCATE);")
-                .execute(&pool)
-                .await;
+            if let Ok(_guard) = checkpoint_db.restore_lock.try_lock() {
+                let pool = checkpoint_db.pool();
+                let _ = sqlx::query("PRAGMA wal_checkpoint(TRUNCATE);")
+                    .execute(&pool)
+                    .await;
+            }
         }
     });
 
@@ -91,6 +93,9 @@ pub fn start_auto_backup_task(db: AppDb) {
                     };
 
                     if should_backup {
+                        let Ok(_guard) = db.restore_lock.try_lock() else {
+                            continue;
+                        };
                         let pool = db.pool();
                         let timestamp = crate::utils::vn_now().format("%Y%m%d_%H%M%S").to_string();
                         let backup_file = backup_dir.join(format!("lyangpos_backup_{}.db", timestamp));
@@ -336,17 +341,30 @@ pub async fn restore_backup(
     let _ = sqlx::query("PRAGMA wal_checkpoint(TRUNCATE);").execute(&old_pool).await;
     old_pool.close().await;
 
-    // 4. Xóa sạch db cũ + sidecar (-wal, -shm, -journal) rồi thay bằng file mới sạch sẽ
+    // 4. Lưu bản dự phòng rollback trước khi thay thế file DB chính
     let (wal_path, shm_path, journal_path) = sidecar_paths(&db_path);
     let _ = fs::remove_file(&wal_path).await;
     let _ = fs::remove_file(&shm_path).await;
     let _ = fs::remove_file(&journal_path).await;
-    let _ = fs::remove_file(&db_path).await;
+
+    let rollback_path = db_path.with_extension("db.pre_restore");
+    let _ = fs::remove_file(&rollback_path).await;
+    let has_rollback = if db_path.exists() {
+        fs::rename(&db_path, &rollback_path).await.is_ok()
+    } else {
+        false
+    };
 
     if let Err(rename_err) = fs::rename(&staging_path, &db_path).await {
         tracing::warn!("Atomic rename failed ({:?}), falling back to fs::copy", rename_err);
         if let Err(copy_err) = fs::copy(&staging_path, &db_path).await {
             let _ = fs::remove_file(&staging_path).await;
+            if has_rollback {
+                let _ = fs::rename(&rollback_path, &db_path).await;
+                if let Ok(restored_old) = crate::db::create_pool(&db.database_url).await {
+                    db.swap_pool(restored_old);
+                }
+            }
             return Err(AppError::Internal(anyhow::anyhow!(
                 "Lỗi thay thế file database: {}",
                 copy_err
@@ -356,9 +374,23 @@ pub async fn restore_backup(
     }
 
     // 5. Mở lại SqlitePool hoàn toàn mới trên easypos.db vừa khôi phục và swap vào AppDb
-    let new_pool = crate::db::create_pool(&db.database_url)
-        .await
-        .map_err(|e| AppError::Internal(anyhow::anyhow!("Lỗi khởi tạo lại pool sau khi khôi phục: {}", e)))?;
+    let new_pool = match crate::db::create_pool(&db.database_url).await {
+        Ok(p) => p,
+        Err(e) => {
+            if has_rollback {
+                let _ = fs::remove_file(&db_path).await;
+                let _ = fs::rename(&rollback_path, &db_path).await;
+                if let Ok(restored_old) = crate::db::create_pool(&db.database_url).await {
+                    db.swap_pool(restored_old);
+                }
+            }
+            return Err(AppError::Internal(anyhow::anyhow!(
+                "Lỗi khởi tạo lại pool sau khi khôi phục: {}",
+                e
+            )));
+        }
+    };
+    let _ = fs::remove_file(&rollback_path).await;
     let _ = sqlx::query("PRAGMA optimize;").execute(&new_pool).await;
     db.swap_pool(new_pool);
 
@@ -376,17 +408,20 @@ pub struct ResetDatabaseDto {
 }
 
 pub async fn reset_database(
-    State(pool): State<SqlitePool>,
+    State(db): State<AppDb>,
     Json(payload): Json<ResetDatabaseDto>,
 ) -> Result<impl IntoResponse, AppError> {
     if payload.password.as_deref() != Some("admin.reset") {
         return Err(AppError::Unauthorized("Sai mật khẩu xác nhận xóa!".into()));
     }
 
+    let _guard = db.restore_lock.lock().await;
+    let pool = db.pool();
     let mut tx = pool.begin().await?;
 
-    // 1. Transactions, vouchers & audits
+    // 1. Transactions, vouchers, bank logs & audits
     sqlx::query("DELETE FROM bank_transaction").execute(&mut *tx).await?;
+    let _ = sqlx::query("DELETE FROM bank_notification_log").execute(&mut *tx).await;
     sqlx::query("DELETE FROM cash_voucher").execute(&mut *tx).await?;
     sqlx::query("DELETE FROM event_log").execute(&mut *tx).await?;
     sqlx::query("DELETE FROM inventory_audit_detail").execute(&mut *tx).await?;
@@ -398,19 +433,24 @@ pub async fn reset_database(
     sqlx::query("DELETE FROM order_detail").execute(&mut *tx).await?;
     sqlx::query("DELETE FROM \"order\"").execute(&mut *tx).await?;
 
-    // 3. Product dependencies
+    // 3. Product & accounting dependencies
     sqlx::query("DELETE FROM combo_item").execute(&mut *tx).await?;
     sqlx::query("DELETE FROM customer_price").execute(&mut *tx).await?;
+    let _ = sqlx::query("DELETE FROM accounting_mapping").execute(&mut *tx).await;
+    let _ = sqlx::query("DELETE FROM accounting_template").execute(&mut *tx).await;
 
-    // 4. Core Entities
+    // 4. Core Entities (keep print_template so custom invoice designs are preserved)
     sqlx::query("DELETE FROM product").execute(&mut *tx).await?;
+    sqlx::query("DELETE FROM category").execute(&mut *tx).await?;
     sqlx::query("DELETE FROM partner").execute(&mut *tx).await?;
     sqlx::query("DELETE FROM bank_account").execute(&mut *tx).await?;
-    sqlx::query("DELETE FROM print_template").execute(&mut *tx).await?;
     sqlx::query("DELETE FROM event").execute(&mut *tx).await?;
     sqlx::query("DELETE FROM reminder").execute(&mut *tx).await?;
 
     tx.commit().await?;
+
+    let _ = sqlx::query("VACUUM;").execute(&pool).await;
+    let _ = sqlx::query("PRAGMA wal_checkpoint(TRUNCATE);").execute(&pool).await;
 
     Ok(Json(json!({
         "message": "Đã xóa toàn bộ dữ liệu thành công!"

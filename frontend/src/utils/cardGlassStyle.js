@@ -1,10 +1,7 @@
 import { useSyncExternalStore } from "react";
-import { MANGA_THEME_HIDDEN } from "../lib/sakugaVfx";
 import { syncGlassThemeCss } from "./themeCssLoader";
 
 const GLASS_THEME_KEY = "lyang_glass_theme";
-const MANGA_THEME_KEY = "lyang_manga_theme";
-const FLAT_THEME_KEY = "lyang_flat_theme";
 
 const hexToRgba = (hex, alpha) => {
   if (!hex) return `rgba(16, 185, 129, ${alpha})`;
@@ -16,16 +13,11 @@ const hexToRgba = (hex, alpha) => {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 };
 
-export function getFlatTheme() {
-  return false;
-}
-
 export function getGlassTheme() {
   if (typeof window === "undefined") return false;
   try {
-    if (!MANGA_THEME_HIDDEN && localStorage.getItem(MANGA_THEME_KEY) === "true") return false;
     const saved = localStorage.getItem(GLASS_THEME_KEY);
-    // Default to Glass theme if user hasn't explicitly chosen Blur or Manga
+    // Default to Glass theme if user hasn't explicitly chosen Blur
     return saved === null ? true : saved === "true";
   } catch {
     return false;
@@ -59,39 +51,15 @@ export function applyGlassThemeClass(enabled) {
   }
 }
 
-export function applyFlatThemeClass() {
-  if (typeof document === "undefined") return;
-  document.documentElement.classList.remove("theme-flat");
-  syncGlassCssVars();
-}
-
-export function setFlatTheme() {
-  try {
-    localStorage.removeItem(FLAT_THEME_KEY);
-  } catch {
-    // ignore
-  }
-  applyFlatThemeClass();
-}
-
 export function setGlassTheme(enabled) {
   const val = Boolean(enabled);
   try {
     localStorage.setItem(GLASS_THEME_KEY, val ? "true" : "false");
-    if (val) {
-      localStorage.setItem(FLAT_THEME_KEY, "false");
-    }
   } catch {
     // ignore
   }
-  if (val) {
-    applyFlatThemeClass(false);
-  }
   applyGlassThemeClass(val);
   if (typeof window !== "undefined") {
-    if (val) {
-      window.dispatchEvent(new CustomEvent("flat_theme_changed", { detail: { enabled: false } }));
-    }
     window.dispatchEvent(new CustomEvent("glass_theme_changed", { detail: { enabled: val } }));
     window.dispatchEvent(new Event("lyang-card-glass-changed"));
   }
@@ -117,9 +85,7 @@ export function runThemeTransition(applyFn) {
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const ecoOrNoGpu =
     root.classList.contains("gpu-disabled") ||
-    root.classList.contains("gpu-disabled-mode") ||
-    root.classList.contains("lite-eco-mode") ||
-    root.classList.contains("theme-flat");
+    root.classList.contains("gpu-disabled-mode");
 
   const runInstant = () => {
     root.classList.add("theme-switching");
@@ -158,13 +124,18 @@ export function runThemeTransition(applyFn) {
   }
 }
 
-// Auto-apply saved Glass theme class on module import (and clean up removed Luxury/Studio/Flat themes)
+// Auto-apply saved Glass theme class on module import (and clean up legacy removed themes)
 if (typeof window !== "undefined") {
   try {
     localStorage.removeItem("lyang_luxury_theme");
     localStorage.removeItem("lyang_studio_theme");
     localStorage.removeItem("lyang_flat_theme");
-    document.documentElement.classList.remove("theme-luxury", "theme-studio", "theme-flat");
+    localStorage.removeItem("lyang_manga_theme");
+    localStorage.removeItem("manga_border_color");
+    localStorage.removeItem("manga_border_width");
+    localStorage.removeItem("manga_shadow_size");
+    localStorage.removeItem("pos_lite_mode");
+    document.documentElement.classList.remove("theme-luxury", "theme-studio", "theme-flat", "theme-manga", "lite-eco-mode");
   } catch {
     // ignore
   }
@@ -172,20 +143,17 @@ if (typeof window !== "undefined") {
   window.addEventListener("lyang-card-glass-changed", syncGlassCssVars);
 }
 
-// Shared singleton observer + event hub for all glass/flat theme & card surface consumers
+// Shared singleton observer + event hub for all glass theme & card surface consumers
 // (Replaces N duplicate MutationObservers + 4*N window listeners with 1 shared instance)
 let glassRevision = 0;
 let cachedGlassTheme = getGlassTheme();
-let cachedFlatTheme = getFlatTheme();
 const styleSnapshotCache = new Map();
 const glassListeners = new Set();
 let glassHubInitialized = false;
 
 const bumpGlassHub = () => {
   const nextGlass = getGlassTheme();
-  const nextFlat = getFlatTheme();
   cachedGlassTheme = nextGlass;
-  cachedFlatTheme = nextFlat;
 
   let anyChanged = false;
   styleSnapshotCache.forEach((entry, key) => {
@@ -224,8 +192,6 @@ const ensureGlassHub = () => {
 
   window.addEventListener("lyang-card-glass-changed", scheduleBump);
   window.addEventListener("glass_theme_changed", scheduleBump);
-  window.addEventListener("flat_theme_changed", scheduleBump);
-  window.addEventListener("manga_theme_changed", scheduleBump);
   window.addEventListener("storage", scheduleBump);
 
   if (typeof MutationObserver !== "undefined" && typeof document !== "undefined") {
@@ -254,24 +220,12 @@ export const useGlassTheme = () => {
   );
 };
 
-export const useFlatTheme = () => {
-  return useSyncExternalStore(
-    subscribeGlassHub,
-    () => {
-      ensureGlassHub();
-      return cachedFlatTheme;
-    },
-    () => false
-  );
-};
-
 /**
  * Mirrors Dashboard's getCardGlassStyle() when Theme Glass is active.
- * Returns {} when in Theme Blur (Original), Theme Manga, or Theme Flat so solid styles apply cleanly.
+ * Returns {} when in Theme Blur (Original) so solid styles apply cleanly.
  */
 export const getDashboardCardGlassStyle = ({ opacityScale = 1, includeGlow = true, force = false } = {}) => {
   if (typeof document === "undefined") return {};
-  if (getFlatTheme()) return {};
   const isGlass = getGlassTheme();
   if (!force && !isGlass) return {};
 

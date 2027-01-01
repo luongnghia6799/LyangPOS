@@ -189,12 +189,47 @@ pub struct UpdateProductDto {
 }
 
 #[derive(Debug, Deserialize)]
+pub struct IndividualProductUpdateDto {
+    pub id: i64,
+    pub code: Option<String>,
+    pub name: Option<String>,
+    pub alias: Option<String>,
+    pub unit: Option<String>,
+    pub secondary_unit: Option<String>,
+    #[serde(default, deserialize_with = "crate::utils::empty_string_as_none")]
+    pub multiplier: Option<f64>,
+    #[serde(default, deserialize_with = "crate::utils::empty_string_as_none")]
+    pub cost_price: Option<f64>,
+    #[serde(default, deserialize_with = "crate::utils::empty_string_as_none")]
+    pub sale_price: Option<f64>,
+    #[serde(default, deserialize_with = "crate::utils::empty_string_as_none")]
+    pub stock: Option<f64>,
+    #[serde(default, deserialize_with = "crate::utils::empty_string_as_none")]
+    pub min_stock: Option<f64>,
+    #[serde(default, deserialize_with = "crate::utils::empty_string_as_none")]
+    pub accounting_price: Option<f64>,
+    #[serde(default, deserialize_with = "crate::utils::empty_string_as_none")]
+    pub accounting_stock: Option<f64>,
+    pub brand: Option<String>,
+    pub active_ingredient: Option<String>,
+    pub expiry_date: Option<String>,
+    #[serde(default, deserialize_with = "crate::utils::empty_string_as_none")]
+    pub category_id: Option<i64>,
+    pub is_active: Option<bool>,
+}
+
+#[derive(Debug, Deserialize)]
 pub struct BulkUpdateDto {
+    #[serde(default)]
     pub ids: Vec<i64>,
+    pub individual_updates: Option<Vec<IndividualProductUpdateDto>>,
+    #[serde(default, deserialize_with = "crate::utils::empty_string_as_none")]
     pub category_id: Option<i64>,
     pub brand: Option<String>,
     pub is_active: Option<bool>,
+    #[serde(default, deserialize_with = "crate::utils::empty_string_as_none")]
     pub cost_price: Option<f64>,
+    #[serde(default, deserialize_with = "crate::utils::empty_string_as_none")]
     pub sale_price: Option<f64>,
 }
 

@@ -12,7 +12,7 @@ use crate::models::user::{LoginDto, RegisterDto, UpdateUserDto, User};
 
 pub async fn get_users(State(pool): State<SqlitePool>) -> Result<impl IntoResponse, AppError> {
     let users = sqlx::query_as::<_, User>(
-        "SELECT id, username, password_hash, display_name, role, created_at FROM user ORDER BY id ASC"
+        "SELECT id, username, '' as password_hash, display_name, role, created_at FROM user ORDER BY id ASC"
     )
     .fetch_all(&pool)
     .await?;
@@ -94,7 +94,7 @@ pub async fn register(
         return Err(AppError::BadRequest("Tên đăng nhập và mật khẩu không được để trống".into()));
     }
 
-    let hashed = bcrypt::hash(&payload.password, 4).map_err(|e| AppError::Internal(anyhow::anyhow!(e)))?;
+    let hashed = bcrypt::hash(&payload.password, 10).map_err(|e| AppError::Internal(anyhow::anyhow!(e)))?;
     let role = payload.role.unwrap_or_else(|| "User".to_string());
     let display_name = payload.display_name.unwrap_or_else(|| payload.username.clone());
 
@@ -151,17 +151,15 @@ pub async fn update_user(
     let display_name = payload.display_name.unwrap_or(existing.display_name.unwrap_or_default());
     let role = payload.role.unwrap_or(existing.role.unwrap_or_else(|| "User".to_string()));
 
-    if let Some(new_pass) = payload.password {
-        if !new_pass.trim().is_empty() {
-            let hashed = bcrypt::hash(&new_pass, 4).map_err(|e| AppError::Internal(anyhow::anyhow!(e)))?;
-            sqlx::query("UPDATE user SET display_name = ?, role = ?, password_hash = ? WHERE id = ?")
-                .bind(&display_name)
-                .bind(&role)
-                .bind(&hashed)
-                .bind(id)
-                .execute(&pool)
-                .await?;
-        }
+    if let Some(new_pass) = payload.password.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        let hashed = bcrypt::hash(new_pass, 10).map_err(|e| AppError::Internal(anyhow::anyhow!(e)))?;
+        sqlx::query("UPDATE user SET display_name = ?, role = ?, password_hash = ? WHERE id = ?")
+            .bind(&display_name)
+            .bind(&role)
+            .bind(&hashed)
+            .bind(id)
+            .execute(&pool)
+            .await?;
     } else {
         sqlx::query("UPDATE user SET display_name = ?, role = ? WHERE id = ?")
             .bind(&display_name)

@@ -214,7 +214,6 @@ export const smartSortItems = (items) => {
 };
 
 export const playSuccessSound = (profileOverride) => {
-  if (localStorage.getItem('pos_lite_sounds_muted') === 'true') return;
   if (localStorage.getItem('pos_notifications_muted') === 'true') return;
   const profile = profileOverride || localStorage.getItem('pos_sound_theme_success') || 'chime';
   if (profile === 'off') return;
@@ -307,7 +306,6 @@ export const playSuccessSound = (profileOverride) => {
 };
 
 export const playAddToCartSound = (profileOverride) => {
-  if (localStorage.getItem('pos_lite_sounds_muted') === 'true') return;
   if (localStorage.getItem('pos_notifications_muted') === 'true') return;
   const profile = profileOverride || localStorage.getItem('pos_sound_theme_cart_add') || 'barcode_beep';
   if (profile === 'off') return;
@@ -442,7 +440,6 @@ export const playAddToCartSound = (profileOverride) => {
 };
 
 export const playTickSound = () => {
-  if (localStorage.getItem('pos_lite_sounds_muted') === 'true') return;
   if (localStorage.getItem('pos_notifications_muted') === 'true') return;
   try {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -471,7 +468,6 @@ export const playTickSound = () => {
 };
 
 export const playPopSound = (profileOverride) => {
-  if (localStorage.getItem('pos_lite_sounds_muted') === 'true') return;
   if (localStorage.getItem('pos_notifications_muted') === 'true') return;
   const profile = profileOverride || localStorage.getItem('pos_sound_theme_action') || 'pop_bubble';
   if (profile === 'off') return;
@@ -578,7 +574,6 @@ export const playPopSound = (profileOverride) => {
 };
 
 export const playNotificationSound = () => {
-  if (localStorage.getItem('pos_lite_sounds_muted') === 'true') return;
   if (localStorage.getItem('pos_notifications_muted') === 'true') return;
   try {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -606,7 +601,6 @@ export const playNotificationSound = () => {
 };
 
 export const playErrorSound = (profileOverride) => {
-  if (localStorage.getItem('pos_lite_sounds_muted') === 'true') return;
   if (localStorage.getItem('pos_notifications_muted') === 'true') return;
   const profile = profileOverride || localStorage.getItem('pos_sound_theme_error') || 'buzz_low';
   if (profile === 'off') return;
@@ -658,7 +652,6 @@ export const playErrorSound = (profileOverride) => {
 };
 
 export const playTabSound = () => {
-  if (localStorage.getItem('pos_lite_sounds_muted') === 'true') return;
   if (localStorage.getItem('pos_notifications_muted') === 'true') return;
   try {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -685,7 +678,6 @@ export const playTabSound = () => {
 };
 
 export const playTypingSound = (profileOverride) => {
-  if (localStorage.getItem('pos_lite_sounds_muted') === 'true') return;
   if (localStorage.getItem('pos_notifications_muted') === 'true') return;
   if (localStorage.getItem('pos_typing_sound_enabled') === 'false') return;
   const profile = profileOverride || localStorage.getItem('pos_sound_theme_typing') || 'mechanical';
@@ -1872,7 +1864,6 @@ let lastSpokenTime = 0;
 
 export const speakNumber = (num, isCurrency = false, partnerName = "", customTemplate = "") => {
   if (localStorage.getItem('pos_tts_mode') === 'off') return;
-  if (localStorage.getItem('pos_lite_sounds_muted') === 'true') return;
   if (localStorage.getItem('pos_notifications_muted') === 'true') return;
   try {
     // Clean partner name: ignore defaults like "Khách lẻ"
@@ -2009,7 +2000,6 @@ let currentSequenceId = 0;
 
 export const speakAudioSequence = async (items = []) => {
   if (localStorage.getItem('pos_tts_mode') === 'off') return;
-  if (localStorage.getItem('pos_lite_sounds_muted') === 'true') return;
   if (localStorage.getItem('pos_notifications_muted') === 'true') return;
 
   const validItems = items.filter(it => it !== null && it !== undefined && it !== "");
@@ -2176,7 +2166,6 @@ export const speakVi = (text) => speakNumber(text);
  */
 export const speakCurrencySpliced = async (amount, template = "dạ {amount} đồng", partnerDisplay = "") => {
   if (localStorage.getItem('pos_tts_mode') === 'off') return;
-  if (localStorage.getItem('pos_lite_sounds_muted') === 'true') return;
   if (localStorage.getItem('pos_notifications_muted') === 'true') return;
 
   const roundedAmount = Math.round(Number(amount) || 0);
@@ -2317,7 +2306,6 @@ export const speakCurrencySpliced = async (amount, template = "dạ {amount} đ�
  */
 export const speakChangeSpliced = async (changeAmount, partnerName = "", customTemplate = "") => {
   if (localStorage.getItem('pos_tts_mode') === 'off') return;
-  if (localStorage.getItem('pos_lite_sounds_muted') === 'true') return;
   if (localStorage.getItem('pos_notifications_muted') === 'true') return;
 
   const roundedChange = Math.round(Number(changeAmount) || 0);

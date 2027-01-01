@@ -33,7 +33,7 @@ export default function HeldOrdersDrawer({
             <m.div
               {...drawerMotion}
               style={drawerStyle}
-              className="manga-drawer relative w-full max-w-[440px] h-full bg-[#f8f6f0] dark:bg-[#05241c] rounded-[26px] flex flex-col border border-[#8b6f47]/20 dark:border-white/10 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.32)] overflow-hidden transform-gpu"
+              className="relative w-full max-w-[440px] h-full bg-[#f8f6f0] dark:bg-[#05241c] rounded-[26px] flex flex-col border border-[#8b6f47]/20 dark:border-white/10 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.32)] overflow-hidden transform-gpu"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Header */}

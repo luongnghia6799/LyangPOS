@@ -1,12 +1,12 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, startTransition, memo } from 'react';
 import axios from 'axios';
 import { m, AnimatePresence } from 'framer-motion';
 import {
     History, Clock, Search, X, SquarePen, Trash2, Eye, EyeOff, User, FileText,
     Calendar, RefreshCcw, ShoppingBag, Printer, Package,
-    ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight,
+    ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ChevronDown, ChevronUp,
     Maximize2, Minimize2, TrendingUp, Coins, Banknote, CreditCard, AlertCircle,
-    Camera, Check, Loader2, Landmark, ArrowDownLeft, ArrowUpRight, Wallet
+    Camera, Check, Loader2, Landmark, ArrowDownLeft, ArrowUpRight, Wallet, ArrowUpDown
 } from 'lucide-react';
 import Portal from '../widgets/Portal';
 import OrderDetailViewModal from './OrderDetailViewModal';
@@ -50,22 +50,49 @@ const extractBalanceAfter = (log) => {
     return Number.isFinite(num) && digits.length > 0 ? num : null;
 };
 
-const calculateOrderProfit = (order) => {
-    if (!order || !order.details || !Array.isArray(order.details) || order.details.length === 0) return 0;
-    return order.details.reduce((sum, item) => {
-        if (!item.product_id) return sum; // Sản phẩm thêm ngoài không tính lợi nhuận
-        const qty = Number(item.quantity) || 0;
-        const sellPrice = item.price !== undefined ? Number(item.price) : (Number(item.unit_price) || 0);
-        const costPrice = (item.cost_price !== undefined && item.cost_price !== null && item.cost_price !== '')
-            ? Number(item.cost_price)
-            : (Number(item.latest_cost_price) || 0);
-        const lineRevenue = item.total_price !== undefined && item.total_price !== null ? Number(item.total_price) : (sellPrice * qty);
-        const lineCost = costPrice * qty;
-        return sum + (lineRevenue - lineCost);
-    }, 0);
+const formatCompactMoney = (val) => {
+    const num = Math.abs(Number(val) || 0);
+    if (num >= 1_000_000) {
+        const m = num / 1_000_000;
+        return `${m >= 10 ? m.toFixed(1).replace(/\.0$/, '') : m.toFixed(2).replace(/\.?0+$/, '')}tr`;
+    }
+    if (num >= 1_000) {
+        return `${Math.round(num / 1_000)}k`;
+    }
+    return `${Math.round(num)}đ`;
 };
 
-export default function DailyOrderHistoryModal({
+const DATE_SLIDE_VARIANTS = {
+    enter: (dir) => ({ opacity: 0, x: dir * 28 }),
+    center: { opacity: 1, x: 0 },
+    exit: (dir) => ({ opacity: 0, x: -dir * 28 }),
+};
+
+const calculateOrderProfit = (order) => {
+    if (!order || !order.details || !Array.isArray(order.details) || order.details.length === 0) return 0;
+    const orderRevenue = Number(order.total_amount !== undefined ? order.total_amount : (order.total || 0)) || 0;
+    const totalCost = order.details.reduce((sum, item) => {
+        const qty = Number(item.quantity) || 0;
+        const sellPrice = item.price !== undefined ? Number(item.price) : (Number(item.unit_price) || 0);
+        if (!item.product_id) {
+            const resolvedCost = (item.cost_price !== undefined && item.cost_price !== null && item.cost_price !== '' && Number(item.cost_price) !== 0)
+                ? Number(item.cost_price)
+                : sellPrice;
+            return sum + (resolvedCost * qty);
+        }
+        const costPrice = (item.cost_price !== undefined && item.cost_price !== null && item.cost_price !== '')
+            ? Number(item.cost_price)
+            : (Number(item.latest_cost_price) || sellPrice);
+        return sum + (costPrice * qty);
+    }, 0);
+    return orderRevenue - totalCost;
+};
+
+// Lightweight in-memory cache so re-opening the modal renders immediately on frame 0
+const dailyOrdersCache = new Map();
+const dailyBankLogsCache = new Map();
+
+function DailyOrderHistoryModal({
     isOpen,
     onClose,
     onEditOrder,
@@ -97,8 +124,40 @@ export default function DailyOrderHistoryModal({
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedPaymentMethod, setSelectedPaymentMethod] = useState('ALL');
     const [selectedDate, setSelectedDate] = useState(() => getLocalDateString());
+    const [dateSlideDir, setDateSlideDir] = useState(0);
+    const [sortBy, setSortBy] = useState('newest'); // 'newest' | 'amount' | 'profit'
+    const [expandedOrderIds, setExpandedOrderIds] = useState({});
     const [isMaximized, setIsMaximized] = useState(false);
     const searchInputRef = useRef(null);
+
+    const todayStr = getLocalDateString();
+
+    const handleStepDate = (deltaDays) => {
+        const parts = String(selectedDate || todayStr).split('-').map(Number);
+        const base = parts.length === 3
+            ? new Date(parts[0], parts[1] - 1, parts[2])
+            : new Date();
+        base.setDate(base.getDate() + deltaDays);
+        const y = base.getFullYear();
+        const mStr = String(base.getMonth() + 1).padStart(2, '0');
+        const dStr = String(base.getDate()).padStart(2, '0');
+        const nextStr = `${y}-${mStr}-${dStr}`;
+        if (nextStr > todayStr) return;
+        setDateSlideDir(deltaDays > 0 ? 1 : -1);
+        setExpandedOrderIds({});
+        setSelectedDate(nextStr);
+    };
+
+    const handlePickDate = (nextStr) => {
+        if (!nextStr || nextStr === selectedDate) return;
+        setDateSlideDir(nextStr > selectedDate ? 1 : -1);
+        setExpandedOrderIds({});
+        setSelectedDate(nextStr);
+    };
+
+    const toggleExpandOrder = (orderId) => {
+        setExpandedOrderIds((prev) => ({ ...prev, [orderId]: !prev[orderId] }));
+    };
 
     // Pagination state
     const [currentPage, setCurrentPage] = useState(1);
@@ -173,8 +232,12 @@ export default function DailyOrderHistoryModal({
                 }
             });
             const items = res.data.items || res.data || [];
-            setOrders(Array.isArray(items) ? items : []);
-            setCurrentPage(1);
+            const normalized = Array.isArray(items) ? items : [];
+            dailyOrdersCache.set(`${type}:${selectedDate}`, normalized);
+            startTransition(() => {
+                setOrders(normalized);
+                setCurrentPage(1);
+            });
         } catch (err) {
             console.error('Error fetching daily orders:', err);
             try {
@@ -185,8 +248,11 @@ export default function DailyOrderHistoryModal({
                     const od = getLocalDateString(o.date);
                     return od === selectedDate;
                 });
-                setOrders(filtered);
-                setCurrentPage(1);
+                dailyOrdersCache.set(`${type}:${selectedDate}`, filtered);
+                startTransition(() => {
+                    setOrders(filtered);
+                    setCurrentPage(1);
+                });
             } catch (e2) {
                 console.error(e2);
             }
@@ -202,7 +268,11 @@ export default function DailyOrderHistoryModal({
             const res = await axios.get('/api/bank-notify/logs', {
                 params: { date: selectedDate, limit: 200 }
             });
-            setBankLogs(Array.isArray(res.data) ? res.data : []);
+            const list = Array.isArray(res.data) ? res.data : [];
+            dailyBankLogsCache.set(selectedDate, list);
+            startTransition(() => {
+                setBankLogs(list);
+            });
         } catch {
             setBankLogs([]);
         } finally {
@@ -221,15 +291,21 @@ export default function DailyOrderHistoryModal({
 
     useEffect(() => {
         if (!isOpen) return;
-        fetchDailyBankLogs();
-        // Defer background refresh until open animation settles when we already have cached orders
-        if (orders.length > 0) {
-            const timer = setTimeout(() => {
-                fetchDailyOrders();
-            }, 210);
-            return () => clearTimeout(timer);
+        const cacheKey = `${type}:${selectedDate}`;
+        const cachedOrders = dailyOrdersCache.get(cacheKey);
+        const cachedLogs = dailyBankLogsCache.get(selectedDate);
+        if (cachedOrders) {
+            setOrders(cachedOrders);
         }
-        fetchDailyOrders();
+        if (cachedLogs && type === 'Sale') {
+            setBankLogs(cachedLogs);
+        }
+        // Always defer network fetches until after the modal open animation settles so opening is 60/120fps smooth
+        const timer = setTimeout(() => {
+            fetchDailyOrders();
+            fetchDailyBankLogs();
+        }, cachedOrders ? 220 : 160);
+        return () => clearTimeout(timer);
     }, [isOpen, selectedDate]);
 
     useEffect(() => {
@@ -271,20 +347,19 @@ export default function DailyOrderHistoryModal({
         return () => window.removeEventListener('keydown', handleKeyDown, true);
     }, [isOpen, selectedDetailOrder, onClose]);
 
-    // Reset to page 1 whenever filters change
+    // Reset to page 1 whenever filters or sort change
     useEffect(() => {
         setCurrentPage(1);
-    }, [searchTerm, selectedPaymentMethod, pageSize]);
+    }, [searchTerm, selectedPaymentMethod, pageSize, sortBy]);
 
-    const filteredOrders = useMemo(() => {
+    // 1. Search-matched orders (used for KPI strip so clicking a KPI filter never zeros out sibling cards)
+    const searchMatchedOrders = useMemo(() => {
         const trimmedTerm = searchTerm.trim();
         const termLower = trimmedTerm.toLowerCase();
         const termNoAccent = removeAccents(termLower);
 
-        // Pre-parse total amount search query if applicable
         let amountCondition = null;
         if (trimmedTerm) {
-            // 1. Comparison query: e.g. "> 500k", ">= 1tr", "< 100.000", "<= 200000", "= 75k"
             const compMatch = trimmedTerm.match(/^([><]=?|=)\s*([0-9.,]+)\s*(k|nghin|nghìn|ngan|ngàn|tr|trieu|triệu|m)?$/i);
             if (compMatch) {
                 const op = compMatch[1];
@@ -315,7 +390,6 @@ export default function DailyOrderHistoryModal({
                     return false;
                 };
             } else {
-                // 2. Shorthand query: e.g. "220k", "1.955tr", "50 nghin", "2tr"
                 const shorthandMatch = trimmedTerm.match(/^([0-9]+(?:[.,][0-9]+)?)\s*(k|nghin|nghìn|ngan|ngàn|tr|trieu|triệu|m)$/i);
                 if (shorthandMatch) {
                     const num = parseFloat(shorthandMatch[1].replace(',', '.'));
@@ -334,7 +408,6 @@ export default function DailyOrderHistoryModal({
                         };
                     }
                 } else {
-                    // 3. Numeric / formatted currency: e.g. "220000", "220.000", "220,000", "220.000đ", "220 000"
                     const isNumericOrCurrency = /^[\d.,\s]+([đ₫d]|vnd)?$/i.test(trimmedTerm);
                     if (isNumericOrCurrency) {
                         const cleanDigits = trimmedTerm.replace(/[.,\sđ₫d]|vnd/gi, '');
@@ -347,14 +420,8 @@ export default function DailyOrderHistoryModal({
                                 const totStr = String(tot);
                                 const absTotStr = String(absTot);
 
-                                if (isAllZeroes) {
-                                    return tot === 0;
-                                }
-
-                                if (cleanDigits.length === 1) {
-                                    return totStr === cleanDigits;
-                                }
-
+                                if (isAllZeroes) return tot === 0;
+                                if (cleanDigits.length === 1) return totStr === cleanDigits;
                                 return totStr.includes(cleanDigits) || absTotStr.includes(cleanDigits);
                             };
                         }
@@ -363,12 +430,9 @@ export default function DailyOrderHistoryModal({
             }
         }
 
-        return orders.filter(order => {
-            if (selectedPaymentMethod !== 'ALL' && order.payment_method !== selectedPaymentMethod) {
-                return false;
-            }
-            if (!trimmedTerm) return true;
+        if (!trimmedTerm) return orders;
 
+        return orders.filter(order => {
             const idMatch = (order.id?.toString() || '').includes(termLower) || (order.display_id?.toString() || '').includes(termLower);
             const defaultPartnerName = type === 'Purchase' ? 'ncc vãng lai' : 'khách lẻ';
             const currentPartnerName = order.partner_name || order.partner?.name || defaultPartnerName;
@@ -382,7 +446,6 @@ export default function DailyOrderHistoryModal({
                 return pName.includes(termLower) || removeAccents(pName).includes(termNoAccent);
             });
 
-            // Total amount match
             let totalMatch = false;
             const orderTotal = Number(order.total_amount !== undefined ? order.total_amount : (order.total || 0)) || 0;
             if (amountCondition) {
@@ -398,25 +461,50 @@ export default function DailyOrderHistoryModal({
 
             return idMatch || partnerMatch || phoneMatch || noteMatch || productMatch || totalMatch;
         });
-    }, [orders, selectedPaymentMethod, searchTerm, type]);
+    }, [orders, searchTerm, type]);
 
+    // 2. Payment-filtered & sorted orders for the list
+    const filteredOrders = useMemo(() => {
+        const list = (selectedPaymentMethod === 'ALL' || selectedPaymentMethod === 'BankNotify')
+            ? searchMatchedOrders
+            : searchMatchedOrders.filter(order => order.payment_method === selectedPaymentMethod);
+
+        if (sortBy === 'amount') {
+            return [...list].sort((a, b) => (Number(b.total_amount) || 0) - (Number(a.total_amount) || 0));
+        }
+        if (sortBy === 'profit') {
+            return [...list].sort((a, b) => calculateOrderProfit(b) - calculateOrderProfit(a));
+        }
+        return list;
+    }, [searchMatchedOrders, selectedPaymentMethod, sortBy]);
+
+    // KPI summary computed from searchMatchedOrders so cards stay informative while filtering by payment method
     const stats = useMemo(() => {
-        const totalAmount = filteredOrders.reduce((sum, o) => sum + (o.total_amount || 0), 0);
-        const cashAmount = filteredOrders.filter(o => o.payment_method === 'Cash').reduce((sum, o) => sum + (o.total_amount || 0), 0);
-        const debtAmount = filteredOrders.filter(o => o.payment_method === 'Debt').reduce((sum, o) => sum + ((o.total_amount || 0) - (o.amount_paid || 0)), 0);
-        const transferAmount = filteredOrders.filter(o => o.payment_method === 'Transfer').reduce((sum, o) => sum + (o.total_amount || 0), 0);
-        const totalProfit = filteredOrders.reduce((sum, o) => sum + calculateOrderProfit(o), 0);
+        const base = searchMatchedOrders;
+        const totalAmount = base.reduce((sum, o) => sum + (o.total_amount || 0), 0);
+        const cashOrders = base.filter(o => o.payment_method === 'Cash');
+        const debtOrders = base.filter(o => o.payment_method === 'Debt');
+        const transferOrders = base.filter(o => o.payment_method === 'Transfer');
+        const cashAmount = cashOrders.reduce((sum, o) => sum + (o.total_amount || 0), 0);
+        const debtAmount = debtOrders.reduce((sum, o) => sum + ((o.total_amount || 0) - (o.amount_paid || 0)), 0);
+        const transferAmount = transferOrders.reduce((sum, o) => sum + (o.total_amount || 0), 0);
+        const totalProfit = base.reduce((sum, o) => sum + calculateOrderProfit(o), 0);
         const profitMargin = totalAmount > 0 ? (totalProfit / totalAmount) * 100 : 0;
+        const avgOrder = base.length > 0 ? totalAmount / base.length : 0;
         return {
-            count: filteredOrders.length,
+            count: base.length,
+            cashCount: cashOrders.length,
+            debtCount: debtOrders.length,
+            transferCount: transferOrders.length,
             totalAmount,
+            avgOrder,
             cashAmount,
             debtAmount,
             transferAmount,
             totalProfit,
             profitMargin
         };
-    }, [filteredOrders]);
+    }, [searchMatchedOrders]);
 
     // Pagination computations
     const totalPages = Math.ceil(filteredOrders.length / pageSize) || 1;
@@ -504,13 +592,46 @@ export default function DailyOrderHistoryModal({
                                 </div>
 
                                 <div className="flex items-center gap-1.5 shrink-0">
-                                    {/* Custom Date Picker */}
-                                    <CustomDatePicker
-                                        value={selectedDate}
-                                        onChange={(e) => setSelectedDate(e.target.value)}
-                                        className="manga-date-pill w-auto"
-                                        inputClassName="!bg-white/75 dark:!bg-white/[0.06] hover:!bg-white dark:hover:!bg-white/[0.1] border border-black/[0.08] dark:border-white/[0.1] text-slate-800 dark:text-white shadow-none h-9 px-3 rounded-xl font-bold text-xs transition-all"
-                                    />
+                                    {/* 1-Click Date Stepper + Picker */}
+                                    <div className="flex items-center gap-1">
+                                        <ActionTooltip text="Ngày trước" position="bottom">
+                                            <button
+                                                type="button"
+                                                onClick={() => handleStepDate(-1)}
+                                                className="w-8 h-8 flex items-center justify-center rounded-xl hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-slate-600 dark:text-slate-300 hover:text-primary transition-colors active:scale-95 cursor-pointer"
+                                            >
+                                                <ChevronLeft size={16} strokeWidth={2.5} />
+                                            </button>
+                                        </ActionTooltip>
+
+                                        <CustomDatePicker
+                                            value={selectedDate}
+                                            onChange={(e) => handlePickDate(e.target.value)}
+                                            className="w-auto"
+                                            inputClassName="!bg-white/85 dark:!bg-white/[0.08] hover:!bg-white dark:hover:!bg-white/[0.12] border border-black/[0.08] dark:border-white/[0.1] text-slate-800 dark:text-white shadow-none h-9 px-3 rounded-xl font-bold text-xs transition-all"
+                                        />
+
+                                        <ActionTooltip text="Ngày sau" position="bottom">
+                                            <button
+                                                type="button"
+                                                onClick={() => handleStepDate(1)}
+                                                disabled={selectedDate >= todayStr}
+                                                className="w-8 h-8 flex items-center justify-center rounded-xl hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-slate-600 dark:text-slate-300 hover:text-primary disabled:opacity-30 disabled:pointer-events-none transition-colors active:scale-95 cursor-pointer"
+                                            >
+                                                <ChevronRight size={16} strokeWidth={2.5} />
+                                            </button>
+                                        </ActionTooltip>
+                                    </div>
+
+                                    {selectedDate !== todayStr && (
+                                        <button
+                                            type="button"
+                                            onClick={() => handlePickDate(todayStr)}
+                                            className="h-9 px-2.5 rounded-xl bg-primary/12 hover:bg-primary text-primary hover:text-white text-[11px] font-extrabold transition-colors active:scale-95 cursor-pointer whitespace-nowrap"
+                                        >
+                                            Hôm nay
+                                        </button>
+                                    )}
 
                                     <ActionTooltip text={isMaximized ? "Thu nhỏ" : "Phóng to"} position="bottom">
                                         <button
@@ -545,216 +666,308 @@ export default function DailyOrderHistoryModal({
                                 </div>
                             </div>
 
-                            {/* Bento Executive KPI Strip (hidden on Biến động số dư tab) */}
+                            {/* Compact Interactive KPI Strip — click any card to filter! */}
                             {selectedPaymentMethod !== 'BankNotify' && (
-                            <div className="relative z-10 px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08] shrink-0">
+                            <div className="relative z-10 px-5 py-2.5 border-b border-black/[0.06] dark:border-white/[0.08] shrink-0">
                                 <div className={cn(
-                                    "grid gap-2.5",
+                                    "grid gap-2",
                                     type === 'Sale' && isAdmin ? "grid-cols-2 sm:grid-cols-3 lg:grid-cols-5" : "grid-cols-2 lg:grid-cols-4"
                                 )}>
-                                    {/* Metric 1: Total Revenue (Hero Primary Soft Gradient) */}
-                                    <div className="rounded-[20px] px-3.5 py-2.5 bg-gradient-to-br from-primary/[0.11] via-white/80 to-white/65 dark:from-primary/[0.18] dark:via-white/[0.06] dark:to-white/[0.03] border border-primary/18 flex flex-col justify-between min-w-0 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)]">
-                                        <div className="flex items-center justify-between gap-1.5">
-                                            <span className="text-[10px] font-extrabold uppercase tracking-wider text-primary truncate">
-                                                {type === 'Purchase' ? "Tổng tiền nhập" : "Doanh thu"}
+                                    {/* Metric 1: Total Revenue (click -> All) */}
+                                    <button
+                                        type="button"
+                                        onClick={() => setSelectedPaymentMethod('ALL')}
+                                        className={cn(
+                                            "text-left rounded-2xl px-3 py-2 border flex flex-col justify-between min-w-0 transition-all cursor-pointer active:scale-[0.985]",
+                                            selectedPaymentMethod === 'ALL'
+                                                ? "bg-gradient-to-br from-primary/[0.13] via-white/85 to-white/70 dark:from-primary/[0.22] dark:via-white/[0.07] dark:to-white/[0.04] border-primary/50 ring-2 ring-primary/15 shadow-xs"
+                                                : "bg-white/70 dark:bg-white/[0.045] border-black/[0.06] dark:border-white/[0.08] hover:border-primary/35"
+                                        )}
+                                    >
+                                        <div className="flex items-center justify-between gap-1.5 w-full">
+                                            <span className="text-[9.5px] font-extrabold uppercase tracking-wider text-primary truncate">
+                                                {type === 'Purchase' ? "Tổng nhập" : "Doanh thu"}
                                             </span>
-                                            <Coins size={13} strokeWidth={2.4} className="text-primary shrink-0" />
+                                            <Coins size={12} strokeWidth={2.4} className="text-primary shrink-0" />
                                         </div>
-                                        <div className="text-[17px] font-black text-slate-900 dark:text-white tabular-nums tracking-tight mt-1 truncate">
+                                        <div className="text-[15.5px] font-black text-slate-900 dark:text-white tabular-nums tracking-tight mt-0.5 truncate">
                                             {formatCurrency(stats.totalAmount)}
                                         </div>
-                                        <div className="text-[10.5px] font-bold text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
-                                            {stats.count} đơn hàng
+                                        <div className="flex items-center justify-between gap-1 text-[9.5px] font-bold text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+                                            <span>{stats.count} đơn</span>
+                                            {stats.count > 0 && (
+                                                <span className="text-primary/85 dark:text-emerald-400/90 font-extrabold">
+                                                    TB {formatCompactMoney(stats.avgOrder)}
+                                                </span>
+                                            )}
                                         </div>
-                                    </div>
+                                    </button>
 
-                                    {/* Metric 2: Profit (Admin Sale) */}
+                                    {/* Metric 2: Profit (Admin Sale — click -> sort by profit) */}
                                     {type === 'Sale' && isAdmin && (
-                                        <div className="rounded-2xl px-3.5 py-2.5 bg-white/70 dark:bg-white/[0.05] border border-black/[0.06] dark:border-white/[0.08] flex flex-col justify-between min-w-0">
-                                            <div className="flex items-center justify-between gap-1.5">
-                                                <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 truncate">
-                                                    Lợi nhuận ước tính
+                                        <button
+                                            type="button"
+                                            onClick={() => setSortBy(prev => prev === 'profit' ? 'newest' : 'profit')}
+                                            className={cn(
+                                                "text-left rounded-2xl px-3 py-2 border flex flex-col justify-between min-w-0 transition-all cursor-pointer active:scale-[0.985]",
+                                                sortBy === 'profit'
+                                                    ? "bg-emerald-500/[0.1] dark:bg-emerald-500/[0.16] border-emerald-500/50 ring-2 ring-emerald-500/15 shadow-xs"
+                                                    : "bg-white/70 dark:bg-white/[0.045] border-black/[0.06] dark:border-white/[0.08] hover:border-emerald-500/40"
+                                            )}
+                                            title="Bấm để sắp xếp theo đơn lãi cao nhất"
+                                        >
+                                            <div className="flex items-center justify-between gap-1.5 w-full">
+                                                <span className="text-[9.5px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 truncate">
+                                                    Lợi nhuận
                                                 </span>
-                                                <TrendingUp size={13} strokeWidth={2.4} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+                                                <TrendingUp size={12} strokeWidth={2.4} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
                                             </div>
-                                            <div className="text-[17px] font-black text-emerald-600 dark:text-emerald-400 tabular-nums tracking-tight mt-1 truncate">
-                                                {formatCurrency(stats.totalProfit)}
+                                            <div className="text-[15.5px] font-black text-emerald-600 dark:text-emerald-400 tabular-nums tracking-tight mt-0.5 truncate">
+                                                {formatCurrency(Math.round(stats.totalProfit))}
                                             </div>
-                                            <div className="mt-1">
-                                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9.5px] font-extrabold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 tabular-nums">
-                                                    Tỷ suất {stats.profitMargin.toFixed(1)}%
+                                            <div className="flex items-center justify-between gap-1 mt-0.5">
+                                                <span className="inline-flex items-center px-1.5 py-[1px] rounded-full text-[9px] font-extrabold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 tabular-nums leading-tight">
+                                                    Biên {stats.profitMargin.toFixed(1)}%
                                                 </span>
+                                                {sortBy === 'profit' && (
+                                                    <span className="text-[8.5px] font-black text-emerald-600 uppercase">↓ Lãi cao</span>
+                                                )}
                                             </div>
-                                        </div>
+                                        </button>
                                     )}
 
-                                    {/* Metric 3: Cash */}
-                                    <div className="rounded-2xl px-3.5 py-2.5 bg-white/70 dark:bg-white/[0.05] border border-black/[0.06] dark:border-white/[0.08] flex flex-col justify-between min-w-0">
-                                        <div className="flex items-center justify-between gap-1.5">
-                                            <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
-                                                {type === 'Purchase' ? "Trả tiền mặt" : "Tiền mặt"}
+                                    {/* Metric 3: Cash (click -> filter Cash) */}
+                                    <button
+                                        type="button"
+                                        onClick={() => setSelectedPaymentMethod(prev => prev === 'Cash' ? 'ALL' : 'Cash')}
+                                        className={cn(
+                                            "text-left rounded-2xl px-3 py-2 border flex flex-col justify-between min-w-0 transition-all cursor-pointer active:scale-[0.985]",
+                                            selectedPaymentMethod === 'Cash'
+                                                ? "bg-teal-500/[0.1] dark:bg-teal-500/[0.16] border-teal-500/55 ring-2 ring-teal-500/15 shadow-xs"
+                                                : "bg-white/70 dark:bg-white/[0.045] border-black/[0.06] dark:border-white/[0.08] hover:border-teal-500/40"
+                                        )}
+                                    >
+                                        <div className="flex items-center justify-between gap-1.5 w-full">
+                                            <span className="text-[9.5px] font-extrabold uppercase tracking-wider text-teal-700 dark:text-teal-400 truncate">
+                                                {type === 'Purchase' ? "Tiền mặt" : "Tiền mặt"} ({stats.cashCount})
                                             </span>
-                                            <Banknote size={13} strokeWidth={2.4} className="text-teal-600 dark:text-teal-400 shrink-0" />
+                                            <Banknote size={12} strokeWidth={2.4} className="text-teal-600 dark:text-teal-400 shrink-0" />
                                         </div>
-                                        <div className="text-[17px] font-black text-slate-900 dark:text-white tabular-nums tracking-tight mt-1 truncate">
+                                        <div className="text-[15.5px] font-black text-slate-900 dark:text-white tabular-nums tracking-tight mt-0.5 truncate">
                                             {formatCurrency(stats.cashAmount)}
                                         </div>
-                                        <div className="flex items-center gap-2 mt-1.5">
+                                        <div className="flex items-center gap-1.5 mt-1 w-full">
                                             <div className="flex-1 h-1 rounded-full bg-black/[0.06] dark:bg-white/10 overflow-hidden">
                                                 <div className="h-full rounded-full bg-teal-500" style={{ width: `${Math.min(100, cashPct)}%` }} />
                                             </div>
-                                            <span className="text-[10px] font-extrabold text-slate-500 dark:text-slate-400 tabular-nums shrink-0">{cashPct}%</span>
+                                            <span className="text-[9.5px] font-extrabold text-slate-500 dark:text-slate-400 tabular-nums shrink-0">{cashPct}%</span>
                                         </div>
-                                    </div>
+                                    </button>
 
-                                    {/* Metric 4: Transfer */}
-                                    <div className="rounded-2xl px-3.5 py-2.5 bg-white/70 dark:bg-white/[0.05] border border-black/[0.06] dark:border-white/[0.08] flex flex-col justify-between min-w-0">
-                                        <div className="flex items-center justify-between gap-1.5">
-                                            <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
-                                                Chuyển khoản
+                                    {/* Metric 4: Transfer (click -> filter Transfer) */}
+                                    <button
+                                        type="button"
+                                        onClick={() => setSelectedPaymentMethod(prev => prev === 'Transfer' ? 'ALL' : 'Transfer')}
+                                        className={cn(
+                                            "text-left rounded-2xl px-3 py-2 border flex flex-col justify-between min-w-0 transition-all cursor-pointer active:scale-[0.985]",
+                                            selectedPaymentMethod === 'Transfer'
+                                                ? "bg-blue-500/[0.1] dark:bg-blue-500/[0.16] border-blue-500/55 ring-2 ring-blue-500/15 shadow-xs"
+                                                : "bg-white/70 dark:bg-white/[0.045] border-black/[0.06] dark:border-white/[0.08] hover:border-blue-500/40"
+                                        )}
+                                    >
+                                        <div className="flex items-center justify-between gap-1.5 w-full">
+                                            <span className="text-[9.5px] font-extrabold uppercase tracking-wider text-blue-700 dark:text-blue-400 truncate">
+                                                Chuyển khoản ({stats.transferCount})
                                             </span>
-                                            <CreditCard size={13} strokeWidth={2.4} className="text-blue-600 dark:text-blue-400 shrink-0" />
+                                            <CreditCard size={12} strokeWidth={2.4} className="text-blue-600 dark:text-blue-400 shrink-0" />
                                         </div>
-                                        <div className="text-[17px] font-black text-slate-900 dark:text-white tabular-nums tracking-tight mt-1 truncate">
+                                        <div className="text-[15.5px] font-black text-slate-900 dark:text-white tabular-nums tracking-tight mt-0.5 truncate">
                                             {formatCurrency(stats.transferAmount)}
                                         </div>
-                                        <div className="flex items-center gap-2 mt-1.5">
+                                        <div className="flex items-center gap-1.5 mt-1 w-full">
                                             <div className="flex-1 h-1 rounded-full bg-black/[0.06] dark:bg-white/10 overflow-hidden">
                                                 <div className="h-full rounded-full bg-blue-500" style={{ width: `${Math.min(100, transferPct)}%` }} />
                                             </div>
-                                            <span className="text-[10px] font-extrabold text-slate-500 dark:text-slate-400 tabular-nums shrink-0">{transferPct}%</span>
+                                            <span className="text-[9.5px] font-extrabold text-slate-500 dark:text-slate-400 tabular-nums shrink-0">{transferPct}%</span>
                                         </div>
-                                    </div>
+                                    </button>
 
-                                    {/* Metric 5: Debt */}
-                                    <div className={cn(
-                                        "rounded-[20px] px-3.5 py-2.5 border flex flex-col justify-between min-w-0 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)]",
-                                        stats.debtAmount > 0
-                                            ? "bg-gradient-to-br from-rose-500/[0.09] via-white/75 to-white/65 dark:from-rose-500/[0.14] dark:via-white/[0.05] dark:to-white/[0.03] border-rose-500/20"
-                                            : "bg-white/75 dark:bg-white/[0.05] border-white/70 dark:border-white/[0.08]"
-                                    )}>
-                                        <div className="flex items-center justify-between gap-1.5">
+                                    {/* Metric 5: Debt (click -> filter Debt) */}
+                                    <button
+                                        type="button"
+                                        onClick={() => setSelectedPaymentMethod(prev => prev === 'Debt' ? 'ALL' : 'Debt')}
+                                        className={cn(
+                                            "text-left rounded-2xl px-3 py-2 border flex flex-col justify-between min-w-0 transition-all cursor-pointer active:scale-[0.985]",
+                                            selectedPaymentMethod === 'Debt'
+                                                ? "bg-rose-500/[0.12] dark:bg-rose-500/[0.2] border-rose-500/60 ring-2 ring-rose-500/18 shadow-xs"
+                                                : stats.debtAmount > 0
+                                                    ? "bg-gradient-to-br from-rose-500/[0.08] via-white/75 to-white/65 dark:from-rose-500/[0.13] dark:via-white/[0.05] dark:to-white/[0.03] border-rose-500/20 hover:border-rose-500/45"
+                                                    : "bg-white/70 dark:bg-white/[0.045] border-black/[0.06] dark:border-white/[0.08] hover:border-rose-500/35"
+                                        )}
+                                    >
+                                        <div className="flex items-center justify-between gap-1.5 w-full">
                                             <span className={cn(
-                                                "text-[10px] font-extrabold uppercase tracking-wider truncate",
+                                                "text-[9.5px] font-extrabold uppercase tracking-wider truncate",
                                                 stats.debtAmount > 0 ? "text-rose-600 dark:text-rose-400" : "text-slate-500 dark:text-slate-400"
                                             )}>
-                                                {type === 'Purchase' ? "Nợ NCC" : "Nợ phát sinh"}
+                                                {type === 'Purchase' ? "Nợ NCC" : "Nợ phát sinh"} ({stats.debtCount})
                                             </span>
-                                            <AlertCircle size={13} strokeWidth={2.4} className={stats.debtAmount > 0 ? "text-rose-500 shrink-0" : "text-slate-400 shrink-0"} />
+                                            <AlertCircle size={12} strokeWidth={2.4} className={stats.debtAmount > 0 ? "text-rose-500 shrink-0" : "text-slate-400 shrink-0"} />
                                         </div>
                                         <div className={cn(
-                                            "text-[17px] font-black tabular-nums tracking-tight mt-1 truncate",
+                                            "text-[15.5px] font-black tabular-nums tracking-tight mt-0.5 truncate",
                                             stats.debtAmount > 0 ? "text-rose-600 dark:text-rose-400" : "text-slate-900 dark:text-white"
                                         )}>
                                             {formatCurrency(stats.debtAmount)}
                                         </div>
-                                        <div className="flex items-center gap-2 mt-1.5">
+                                        <div className="flex items-center gap-1.5 mt-1 w-full">
                                             {stats.debtAmount > 0 ? (
                                                 <>
                                                     <div className="flex-1 h-1 rounded-full bg-rose-500/15 overflow-hidden">
                                                         <div className="h-full rounded-full bg-rose-500" style={{ width: `${Math.min(100, debtPct)}%` }} />
                                                     </div>
-                                                    <span className="text-[10px] font-extrabold text-rose-600 dark:text-rose-400 tabular-nums shrink-0">{debtPct}%</span>
+                                                    <span className="text-[9.5px] font-extrabold text-rose-600 dark:text-rose-400 tabular-nums shrink-0">{debtPct}%</span>
                                                 </>
                                             ) : (
-                                                <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500">
-                                                    Không có nợ đọng
+                                                <span className="text-[9.5px] font-bold text-slate-400 dark:text-slate-500">
+                                                    Không có nợ
                                                 </span>
                                             )}
                                         </div>
-                                    </div>
+                                    </button>
                                 </div>
                             </div>
                             )}
 
-                            {/* Unified Segmented Filters & Search Toolbar */}
-                            <div className="relative z-10 px-5 py-3 flex flex-col sm:flex-row items-center justify-between gap-3 border-b border-black/[0.06] dark:border-white/[0.08] shrink-0">
-                                {/* Segmented Control */}
-                                <div className="flex items-center p-1 rounded-2xl bg-black/[0.045] dark:bg-white/[0.06] border border-black/[0.05] dark:border-white/[0.08] overflow-x-auto w-full sm:w-auto no-scrollbar gap-0.5">
-                                    {[
-                                        { key: 'ALL', label: 'Tất cả' },
-                                        { key: 'Cash', label: 'Tiền mặt' },
-                                        { key: 'Debt', label: type === 'Purchase' ? 'Nợ NCC' : 'Ghi nợ' },
-                                        { key: 'Transfer', label: 'Chuyển khoản' },
-                                        ...(type === 'Sale' ? [{ key: 'BankNotify', label: 'Biến động số dư', count: bankLogs.length }] : [])
-                                    ].map(filter => (
+                            {/* Streamlined Smart Toolbar: Sort + Bank Notify Tab + Search + Page Size */}
+                            <div className="relative z-10 px-5 py-2.5 flex flex-col sm:flex-row items-center justify-between gap-2.5 border-b border-black/[0.06] dark:border-white/[0.08] shrink-0">
+                                <div className="flex items-center gap-2 overflow-x-auto w-full sm:w-auto no-scrollbar">
+                                    {/* View switcher: Orders vs Bank Notify */}
+                                    {type === 'Sale' && (
                                         <button
-                                            key={filter.key}
                                             type="button"
-                                            onClick={() => setSelectedPaymentMethod(filter.key)}
+                                            onClick={() => setSelectedPaymentMethod(prev => prev === 'BankNotify' ? 'ALL' : 'BankNotify')}
                                             className={cn(
-                                                "px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-all shrink-0 cursor-pointer flex items-center gap-1.5",
-                                                selectedPaymentMethod === filter.key
-                                                    ? "bg-primary text-white shadow-sm"
-                                                    : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
+                                                "h-8 px-3 rounded-xl text-[11px] font-extrabold transition-all shrink-0 cursor-pointer flex items-center gap-1.5 border",
+                                                selectedPaymentMethod === 'BankNotify'
+                                                    ? "bg-primary text-white border-primary shadow-xs"
+                                                    : "bg-white/75 dark:bg-white/[0.06] text-slate-700 dark:text-slate-200 border-black/[0.07] dark:border-white/[0.1] hover:border-primary/40 hover:text-primary"
                                             )}
                                         >
-                                            {filter.key === 'BankNotify' && <Landmark size={12} strokeWidth={2.5} />}
-                                            <span>{filter.label}</span>
-                                            {filter.key === 'BankNotify' && filter.count > 0 && (
-                                                <span className={cn(
-                                                    "px-1.5 py-0.2 rounded-full text-[10px] font-black tabular-nums",
-                                                    selectedPaymentMethod === 'BankNotify'
-                                                        ? "bg-white/25 text-white"
-                                                        : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                                                )}>
-                                                    {filter.count}
+                                            <Landmark size={12} strokeWidth={2.5} />
+                                            <span>{selectedPaymentMethod === 'BankNotify' ? '← Quay lại Hóa đơn' : 'Biến động số dư'}</span>
+                                            {selectedPaymentMethod !== 'BankNotify' && bankLogs.length > 0 && (
+                                                <span className="px-1.5 py-[1px] rounded-full text-[10px] font-black tabular-nums bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                                                    {bankLogs.length}
                                                 </span>
                                             )}
                                         </button>
-                                    ))}
+                                    )}
+
+                                    {/* Smart Sort Pills (shown on Orders view) */}
+                                    {selectedPaymentMethod !== 'BankNotify' && (
+                                        <div className="flex items-center p-0.5 rounded-xl bg-black/[0.045] dark:bg-white/[0.06] border border-black/[0.05] dark:border-white/[0.08] gap-0.5 shrink-0">
+                                            {[
+                                                { key: 'newest', label: 'Mới nhất' },
+                                                { key: 'amount', label: 'Tiền cao' },
+                                                ...(type === 'Sale' && isAdmin ? [{ key: 'profit', label: 'Lãi cao' }] : []),
+                                            ].map((opt) => (
+                                                <button
+                                                    key={opt.key}
+                                                    type="button"
+                                                    onClick={() => setSortBy(opt.key)}
+                                                    className={cn(
+                                                        "px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-all cursor-pointer whitespace-nowrap",
+                                                        sortBy === opt.key
+                                                            ? "bg-white dark:bg-slate-800 text-primary dark:text-emerald-400 shadow-2xs"
+                                                            : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white"
+                                                    )}
+                                                >
+                                                    {opt.label}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    )}
+
+                                    {/* Active Payment Filter Chip (when filtered via KPI card) */}
+                                    {selectedPaymentMethod !== 'ALL' && selectedPaymentMethod !== 'BankNotify' && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setSelectedPaymentMethod('ALL')}
+                                            className="h-8 px-2.5 rounded-xl bg-primary/12 text-primary text-[11px] font-extrabold flex items-center gap-1.5 hover:bg-primary/20 transition-colors cursor-pointer shrink-0"
+                                            title="Bỏ lọc phương thức"
+                                        >
+                                            <span>
+                                                Lọc: {selectedPaymentMethod === 'Cash' ? 'Tiền mặt' : selectedPaymentMethod === 'Transfer' ? 'Chuyển khoản' : (type === 'Purchase' ? 'Nợ NCC' : 'Ghi nợ')}
+                                            </span>
+                                            <X size={12} strokeWidth={2.8} />
+                                        </button>
+                                    )}
                                 </div>
 
                                 {/* Search Input & Page Size */}
                                 <div className="flex items-center gap-2 w-full sm:w-auto">
-                                    <div className="relative flex-1 sm:w-72">
-                                        <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                                    <div className="relative flex-1 sm:w-64 md:w-72">
+                                        <Search size={13.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                                         <input
                                             ref={searchInputRef}
                                             type="text"
-                                            placeholder={type === 'Purchase' ? "Tìm NCC, mã đơn, tiền, SP..." : "Tìm khách, mã đơn, tiền, SP..."}
+                                            placeholder={type === 'Purchase' ? "Tìm NCC, mã đơn, >500k, SP..." : "Tìm khách, mã đơn, >500k, SP..."}
                                             value={searchTerm}
                                             onChange={(e) => setSearchTerm(e.target.value)}
                                             onFocus={(e) => e.target.select()}
-                                            className="w-full h-9 pl-9 pr-8 bg-white/80 dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.1] rounded-2xl text-xs font-semibold outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/15 text-slate-800 dark:text-white placeholder:text-slate-400 transition-all"
+                                            className="w-full h-8 pl-8 pr-7 bg-white/80 dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.1] rounded-xl text-xs font-semibold outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/15 text-slate-800 dark:text-white placeholder:text-slate-400 transition-all"
                                         />
                                         {searchTerm && (
                                             <button
                                                 type="button"
                                                 onClick={() => setSearchTerm('')}
-                                                className="absolute right-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-black/[0.06] dark:bg-white/10 text-slate-500 hover:text-slate-900 dark:hover:text-white flex items-center justify-center cursor-pointer"
+                                                className="absolute right-2 top-1/2 -translate-y-1/2 w-4.5 h-4.5 rounded-full bg-black/[0.06] dark:bg-white/10 text-slate-500 hover:text-slate-900 dark:hover:text-white flex items-center justify-center cursor-pointer"
                                             >
-                                                <X size={11} strokeWidth={2.5} />
+                                                <X size={10} strokeWidth={2.5} />
                                             </button>
                                         )}
                                     </div>
 
-                                    <div className="flex items-center gap-1.5 shrink-0">
-                                        <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 whitespace-nowrap hidden md:inline">Hiển thị</span>
-                                        <CustomSelect
-                                            value={pageSize}
-                                            onChange={(val) => {
-                                                setPageSize(Number(val));
-                                                setCurrentPage(1);
-                                            }}
-                                            options={[
-                                                { value: 10, label: '10' },
-                                                { value: 20, label: '20' },
-                                                { value: 50, label: '50' },
-                                                { value: 100, label: '100' }
-                                            ]}
-                                            className="min-w-[68px]"
-                                            buttonClassName="h-9 bg-white/80 dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.1] rounded-2xl px-3 text-xs font-extrabold text-slate-700 dark:text-slate-200 hover:border-primary/40"
-                                        />
-                                    </div>
+                                    {selectedPaymentMethod !== 'BankNotify' && (
+                                        <div className="flex items-center gap-1.5 shrink-0">
+                                            <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 whitespace-nowrap hidden md:inline">Hiển thị</span>
+                                            <CustomSelect
+                                                value={pageSize}
+                                                onChange={(val) => {
+                                                    setPageSize(Number(val));
+                                                    setCurrentPage(1);
+                                                }}
+                                                options={[
+                                                    { value: 10, label: '10' },
+                                                    { value: 20, label: '20' },
+                                                    { value: 50, label: '50' },
+                                                    { value: 100, label: '100' }
+                                                ]}
+                                                className="min-w-[64px]"
+                                                buttonClassName="h-8 bg-white/80 dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.1] rounded-xl px-2.5 text-xs font-extrabold text-slate-700 dark:text-slate-200 hover:border-primary/40"
+                                            />
+                                        </div>
+                                    )}
                                 </div>
                             </div>
 
-                            {/* Orders List Content — own GPU scroll layer */}
+                            {/* Orders List Content — own GPU scroll layer + Smooth Date Slide Transition */}
                             <div
-                                className="relative z-10 flex-1 overflow-y-auto overscroll-contain px-5 py-3.5 space-y-2.5 custom-scrollbar"
+                                className="relative z-10 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-5 py-3 custom-scrollbar"
                                 style={{ willChange: 'scroll-position', transform: 'translateZ(0)', contain: 'layout paint style' }}
                             >
+                                <AnimatePresence mode="wait" initial={false} custom={dateSlideDir}>
+                                <m.div
+                                    key={`${selectedDate}-${selectedPaymentMethod === 'BankNotify' ? 'bank' : 'orders'}`}
+                                    custom={dateSlideDir}
+                                    variants={DATE_SLIDE_VARIANTS}
+                                    initial={dateSlideDir === 0 ? false : 'enter'}
+                                    animate="center"
+                                    exit="exit"
+                                    transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                                    className="space-y-2"
+                                >
                                 {selectedPaymentMethod === 'BankNotify' ? (() => {
                                     const q = removeAccents(String(searchTerm || '').trim().toLowerCase());
                                     const filteredBankLogs = bankLogs.filter((log) => {
@@ -951,6 +1164,13 @@ export default function DailyOrderHistoryModal({
                                         const isReturn = (order.total_amount || 0) < 0;
                                         const isDebt = order.payment_method === 'Debt';
                                         const isTransfer = order.payment_method === 'Transfer';
+                                        const unpaidAmount = isDebt ? Math.max(0, (Number(order.total_amount) || 0) - (Number(order.amount_paid) || 0)) : 0;
+                                        const orderProfit = (type === 'Sale' && isAdmin) ? Math.round(calculateOrderProfit(order)) : 0;
+                                        const orderMargin = (type === 'Sale' && isAdmin && (order.total_amount || 0) > 0)
+                                            ? ((orderProfit / order.total_amount) * 100).toFixed(1)
+                                            : null;
+                                        const isExpanded = Boolean(expandedOrderIds[order.id]);
+                                        const details = Array.isArray(order.details) ? order.details : [];
                                         const statusAccentBar = isReturn
                                             ? "bg-purple-500"
                                             : isDebt
@@ -962,170 +1182,224 @@ export default function DailyOrderHistoryModal({
                                         return (
                                             <div
                                                 key={order.id}
-                                                className="p-3.5 px-4 bg-white/78 dark:bg-white/[0.045] hover:bg-white/95 dark:hover:bg-white/[0.08] rounded-[20px] border border-white/70 dark:border-white/[0.07] hover:border-primary/25 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.04)] transition-[background-color,border-color,box-shadow] duration-150 flex flex-col md:flex-row md:items-center justify-between gap-3 group"
+                                                className="px-3.5 py-2.5 bg-white/80 dark:bg-white/[0.045] hover:bg-white/95 dark:hover:bg-white/[0.08] rounded-2xl border border-black/[0.06] dark:border-white/[0.07] hover:border-primary/25 shadow-[0_1px_6px_-2px_rgba(0,0,0,0.04)] transition-[background-color,border-color,box-shadow] duration-150 flex flex-col gap-2 group"
                                             >
-                                                {/* Left: Status Bar + Order Info */}
-                                                <div className="flex items-stretch gap-3 flex-1 min-w-0">
-                                                    <div className={cn("w-1 rounded-full shrink-0 opacity-80", statusAccentBar)} />
-                                                    <div className="flex-1 min-w-0">
-                                                        <div className="flex items-center gap-2 flex-wrap">
-                                                            <span className="font-mono font-extrabold text-[11px] text-slate-600 dark:text-slate-300 bg-black/[0.045] dark:bg-white/[0.08] px-2 py-0.5 rounded-lg">
-                                                                #{order.display_id || order.id}
-                                                            </span>
-                                                            <span className="flex items-center gap-1 text-[11px] font-semibold text-slate-400 dark:text-slate-500 tabular-nums">
-                                                                <Clock size={11} /> {orderTime}
-                                                            </span>
-                                                            <span className={cn(
-                                                                "text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full",
-                                                                isReturn
-                                                                    ? "bg-purple-500/12 text-purple-600 dark:text-purple-400"
-                                                                    : isDebt
-                                                                        ? "bg-rose-500/12 text-rose-600 dark:text-rose-400"
-                                                                        : isTransfer
-                                                                            ? "bg-blue-500/12 text-blue-600 dark:text-blue-400"
-                                                                            : "bg-primary/12 text-primary"
-                                                            )}>
-                                                                {isReturn ? (type === 'Purchase' ? 'Trả NCC' : 'Trả hàng') : (isDebt ? 'Ghi nợ' : (isTransfer ? 'Chuyển khoản' : 'Tiền mặt'))}
-                                                            </span>
-                                                        </div>
-
-                                                        <div className="flex items-center gap-2 mt-1">
-                                                            <span className="font-black text-[13.5px] uppercase tracking-tight text-slate-900 dark:text-white truncate max-w-[280px]">
-                                                                {partnerName}
-                                                            </span>
-                                                            {partnerPhone && (
-                                                                <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 tabular-nums">
-                                                                    • {partnerPhone}
+                                                <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+                                                    {/* Left: Status Bar + Compact 2-Line Order Info */}
+                                                    <div className="flex items-stretch gap-2.5 flex-1 min-w-0">
+                                                        <div className={cn("w-1 rounded-full shrink-0 opacity-85", statusAccentBar)} />
+                                                        <div className="flex-1 min-w-0">
+                                                            {/* Line 1: ID + Time + Partner + Payment Pill + Unpaid Chip */}
+                                                            <div className="flex items-center gap-1.5 flex-wrap">
+                                                                <span className="font-mono font-bold text-[10.5px] text-slate-600 dark:text-slate-300 bg-black/[0.045] dark:bg-white/[0.08] px-1.5 py-[1px] rounded-md">
+                                                                    #{order.display_id || order.id}
                                                                 </span>
-                                                            )}
-                                                        </div>
-
-                                                        {/* Products Preview Chips */}
-                                                        {order.details && order.details.length > 0 && (
-                                                            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                                                                {order.details.slice(0, 3).map((d, i) => (
-                                                                    <span
-                                                                        key={i}
-                                                                        className="text-[10.5px] font-semibold bg-black/[0.035] dark:bg-white/[0.06] px-2 py-0.5 rounded-lg text-slate-700 dark:text-slate-300 truncate max-w-[190px]"
-                                                                    >
-                                                                        {d.product_name} <span className="font-black text-primary ml-0.5">×{d.quantity}</span>
+                                                                <span className="flex items-center gap-0.5 text-[10.5px] font-semibold text-slate-400 dark:text-slate-500 tabular-nums">
+                                                                    <Clock size={10} /> {orderTime}
+                                                                </span>
+                                                                <span className="font-black text-[13px] uppercase tracking-tight text-slate-900 dark:text-white truncate max-w-[230px]">
+                                                                    {partnerName}
+                                                                </span>
+                                                                {partnerPhone && (
+                                                                    <span className="text-[10.5px] font-medium text-slate-400 dark:text-slate-500 tabular-nums hidden sm:inline">
+                                                                        {partnerPhone}
                                                                     </span>
-                                                                ))}
-                                                                {order.details.length > 3 && (
-                                                                    <span className="text-[10px] font-extrabold text-primary/80 px-1.5">
-                                                                        +{order.details.length - 3} món
+                                                                )}
+                                                                <span className={cn(
+                                                                    "text-[9.5px] font-extrabold uppercase px-1.5 py-[1px] rounded-md",
+                                                                    isReturn
+                                                                        ? "bg-purple-500/12 text-purple-600 dark:text-purple-400"
+                                                                        : isDebt
+                                                                            ? "bg-rose-500/12 text-rose-600 dark:text-rose-400"
+                                                                            : isTransfer
+                                                                                ? "bg-blue-500/12 text-blue-600 dark:text-blue-400"
+                                                                                : "bg-primary/12 text-primary"
+                                                                )}>
+                                                                    {isReturn ? (type === 'Purchase' ? 'Trả NCC' : 'Trả hàng') : (isDebt ? 'Ghi nợ' : (isTransfer ? 'C/K' : 'Tiền mặt'))}
+                                                                </span>
+                                                                {unpaidAmount > 0 && (
+                                                                    <span className="text-[9.5px] font-extrabold px-1.5 py-[1px] rounded-md bg-rose-500/15 text-rose-600 dark:text-rose-400 tabular-nums">
+                                                                        Còn nợ {formatCurrency(unpaidAmount)}
                                                                     </span>
                                                                 )}
                                                             </div>
-                                                        )}
 
-                                                        {order.note && (
-                                                            <div className="text-[11px] font-semibold text-amber-600 dark:text-amber-400 mt-1 italic truncate">
-                                                                Ghi chú: {order.note}
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                </div>
+                                                            {/* Line 2: Compact Product Chips + Inline Expand Button */}
+                                                            {details.length > 0 && (
+                                                                <div className="mt-1 flex flex-wrap items-center gap-1">
+                                                                    {details.slice(0, 3).map((d, i) => (
+                                                                        <span
+                                                                            key={i}
+                                                                            className="text-[10.5px] font-medium bg-black/[0.035] dark:bg-white/[0.06] px-1.5 py-[1px] rounded-md text-slate-700 dark:text-slate-300 truncate max-w-[180px]"
+                                                                        >
+                                                                            {d.product_name} <span className="font-extrabold text-primary ml-0.5">×{d.quantity}</span>
+                                                                        </span>
+                                                                    ))}
+                                                                    {details.length > 3 && (
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => toggleExpandOrder(order.id)}
+                                                                            className="inline-flex items-center gap-0.5 text-[10px] font-extrabold text-primary bg-primary/10 hover:bg-primary/18 px-2 py-[1px] rounded-md transition-colors cursor-pointer"
+                                                                        >
+                                                                            <span>{isExpanded ? 'Thu gọn' : `+${details.length - 3} món`}</span>
+                                                                            {isExpanded ? <ChevronUp size={11} /> : <ChevronDown size={11} />}
+                                                                        </button>
+                                                                    )}
+                                                                </div>
+                                                            )}
 
-                                                {/* Right: Total + Cohesive Action Dock */}
-                                                <div className="flex items-center justify-between md:justify-end gap-4 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-black/[0.05] dark:border-white/[0.06]">
-                                                    <div className="text-right">
-                                                        <div className="text-[17px] font-black text-slate-900 dark:text-white tabular-nums leading-tight">
-                                                            {formatCurrency(order.total_amount)}
+                                                            {order.note && (
+                                                                <div className="text-[10.5px] font-medium text-amber-600 dark:text-amber-400 mt-0.5 italic truncate">
+                                                                    Ghi chú: {order.note}
+                                                                </div>
+                                                            )}
                                                         </div>
-                                                        {type === 'Sale' && isAdmin && (
-                                                            <div className="text-[10.5px] font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums flex items-center justify-end gap-1 mt-0.5">
-                                                                <span className="text-[9px] uppercase tracking-wider opacity-75">Lãi</span>
-                                                                <span>+{formatCurrency(calculateOrderProfit(order))}</span>
-                                                            </div>
-                                                        )}
                                                     </div>
 
-                                                    <div className="flex items-center gap-1">
-                                                        {/* View Detail */}
-                                                        <ActionTooltip text="Xem chi tiết">
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => setSelectedDetailOrder(order)}
-                                                                className="w-8 h-8 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] hover:bg-sky-500/15 text-slate-500 dark:text-slate-300 hover:text-sky-600 dark:hover:text-sky-400 transition-colors active:scale-95 flex items-center justify-center shrink-0 cursor-pointer"
-                                                            >
-                                                                <Eye size={15} strokeWidth={2.2} />
-                                                            </button>
-                                                        </ActionTooltip>
+                                                    {/* Right: Total + Profit % + Compact Action Dock */}
+                                                    <div className="flex items-center justify-between md:justify-end gap-3 shrink-0 pt-1.5 md:pt-0 border-t md:border-t-0 border-black/[0.05] dark:border-white/[0.06]">
+                                                        <div className="text-right">
+                                                            <div className="text-[15.5px] font-black text-slate-900 dark:text-white tabular-nums leading-tight">
+                                                                {formatCurrency(order.total_amount)}
+                                                            </div>
+                                                            {type === 'Sale' && isAdmin && (
+                                                                <div className={cn(
+                                                                    "text-[10px] font-extrabold tabular-nums flex items-center justify-end gap-1 mt-0.5",
+                                                                    orderProfit < 0 ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400"
+                                                                )}>
+                                                                    <span>{orderProfit >= 0 ? `+${formatCurrency(orderProfit)}` : formatCurrency(orderProfit)}</span>
+                                                                    {orderMargin !== null && (
+                                                                        <span className="px-1 py-[0.5px] rounded bg-emerald-500/12 text-[9px] leading-tight">
+                                                                            {orderMargin}%
+                                                                        </span>
+                                                                    )}
+                                                                </div>
+                                                            )}
+                                                        </div>
 
-                                                        {/* Print Invoice */}
-                                                        {onPrintOrder && (
-                                                            <ActionTooltip text={type === 'Purchase' ? "In phiếu nhập" : "In hóa đơn"}>
+                                                        <div className="flex items-center gap-1">
+                                                            <ActionTooltip text="Xem chi tiết">
                                                                 <button
                                                                     type="button"
-                                                                    onClick={() => onPrintOrder(order, type === 'Purchase' ? 'Purchase' : 'Sale')}
-                                                                    className="w-8 h-8 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] hover:bg-primary/15 text-slate-500 dark:text-slate-300 hover:text-primary transition-colors active:scale-95 cursor-pointer flex items-center justify-center shrink-0"
+                                                                    onClick={() => setSelectedDetailOrder(order)}
+                                                                    className="w-7.5 h-7.5 rounded-lg bg-black/[0.04] dark:bg-white/[0.06] hover:bg-sky-500/15 text-slate-500 dark:text-slate-300 hover:text-sky-600 dark:hover:text-sky-400 transition-colors active:scale-95 flex items-center justify-center shrink-0 cursor-pointer"
                                                                 >
-                                                                    <Printer size={15} strokeWidth={2.2} />
+                                                                    <Eye size={14} strokeWidth={2.2} />
                                                                 </button>
                                                             </ActionTooltip>
-                                                        )}
 
-                                                        {/* Print Delivery Slip */}
-                                                        {onPrintOrder && type === 'Sale' && (
-                                                            <ActionTooltip text="In phiếu xuất kho">
+                                                            {onPrintOrder && (
+                                                                <ActionTooltip text={type === 'Purchase' ? "In phiếu nhập" : "In hóa đơn"}>
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => onPrintOrder(order, type === 'Purchase' ? 'Purchase' : 'Sale')}
+                                                                        className="w-7.5 h-7.5 rounded-lg bg-black/[0.04] dark:bg-white/[0.06] hover:bg-primary/15 text-slate-500 dark:text-slate-300 hover:text-primary transition-colors active:scale-95 cursor-pointer flex items-center justify-center shrink-0"
+                                                                    >
+                                                                        <Printer size={14} strokeWidth={2.2} />
+                                                                    </button>
+                                                                </ActionTooltip>
+                                                            )}
+
+                                                            {onPrintOrder && type === 'Sale' && (
+                                                                <ActionTooltip text="In phiếu xuất kho">
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => onPrintOrder(order, 'Delivery')}
+                                                                        className="w-7.5 h-7.5 rounded-lg bg-black/[0.04] dark:bg-white/[0.06] hover:bg-amber-500/15 text-slate-500 dark:text-slate-300 hover:text-amber-600 dark:hover:text-amber-400 transition-colors active:scale-95 flex items-center justify-center shrink-0 cursor-pointer"
+                                                                    >
+                                                                        <Package size={14} strokeWidth={2.2} />
+                                                                    </button>
+                                                                </ActionTooltip>
+                                                            )}
+
+                                                            <ActionTooltip text="Sửa / Nạp ra giỏ">
                                                                 <button
                                                                     type="button"
-                                                                    onClick={() => onPrintOrder(order, 'Delivery')}
-                                                                    className="w-8 h-8 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] hover:bg-amber-500/15 text-slate-500 dark:text-slate-300 hover:text-amber-600 dark:hover:text-amber-400 transition-colors active:scale-95 flex items-center justify-center shrink-0 cursor-pointer"
-                                                                >
-                                                                    <Package size={15} strokeWidth={2.2} />
-                                                                </button>
-                                                            </ActionTooltip>
-                                                        )}
-
-                                                        {/* Primary Edit / Load Order */}
-                                                        <ActionTooltip text="Sửa / Nạp ra giỏ">
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => {
-                                                                    const enrichedOrder = {
-                                                                        ...order,
-                                                                        partner: order.partner || (order.partner_id ? {
-                                                                            id: order.partner_id,
-                                                                            name: order.partner_name,
-                                                                            phone: order.partner_phone,
-                                                                            address: order.partner_address
-                                                                        } : null)
-                                                                    };
-                                                                    onEditOrder(enrichedOrder);
-                                                                    onClose();
-                                                                }}
-                                                                className="w-8 h-8 bg-primary hover:brightness-110 text-white rounded-xl shadow-xs flex items-center justify-center transition-all active:scale-95 shrink-0 cursor-pointer"
-                                                            >
-                                                                <SquarePen size={14} strokeWidth={2.5} />
-                                                            </button>
-                                                        </ActionTooltip>
-
-                                                        {/* Delete */}
-                                                        {onDeleteOrder && (
-                                                            <ActionTooltip text="Hủy đơn hàng">
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={async () => {
-                                                                        try {
-                                                                            await onDeleteOrder(order);
-                                                                        } catch (err) {
-                                                                            console.error(err);
-                                                                        }
+                                                                    onClick={() => {
+                                                                        const enrichedOrder = {
+                                                                            ...order,
+                                                                            partner: order.partner || (order.partner_id ? {
+                                                                                id: order.partner_id,
+                                                                                name: order.partner_name,
+                                                                                phone: order.partner_phone,
+                                                                                address: order.partner_address
+                                                                            } : null)
+                                                                        };
+                                                                        onEditOrder(enrichedOrder);
+                                                                        onClose();
                                                                     }}
-                                                                    className="w-8 h-8 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] hover:bg-rose-500/15 text-slate-400 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors active:scale-95 flex items-center justify-center shrink-0 cursor-pointer"
+                                                                    className="w-7.5 h-7.5 bg-primary hover:brightness-110 text-white rounded-lg shadow-xs flex items-center justify-center transition-all active:scale-95 shrink-0 cursor-pointer"
                                                                 >
-                                                                    <Trash2 size={15} strokeWidth={2.2} />
+                                                                    <SquarePen size={13.5} strokeWidth={2.5} />
                                                                 </button>
                                                             </ActionTooltip>
-                                                        )}
+
+                                                            {onDeleteOrder && (
+                                                                <ActionTooltip text="Hủy đơn hàng">
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={async () => {
+                                                                            try {
+                                                                                await onDeleteOrder(order);
+                                                                            } catch (err) {
+                                                                                console.error(err);
+                                                                            }
+                                                                        }}
+                                                                        className="w-7.5 h-7.5 rounded-lg bg-black/[0.04] dark:bg-white/[0.06] hover:bg-rose-500/15 text-slate-400 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors active:scale-95 flex items-center justify-center shrink-0 cursor-pointer"
+                                                                    >
+                                                                        <Trash2 size={14} strokeWidth={2.2} />
+                                                                    </button>
+                                                                </ActionTooltip>
+                                                            )}
+                                                        </div>
                                                     </div>
                                                 </div>
+
+                                                {/* Inline Expanded Items Breakdown */}
+                                                <AnimatePresence initial={false}>
+                                                    {isExpanded && details.length > 0 && (
+                                                        <m.div
+                                                            key={`expand-${order.id}`}
+                                                            initial={{ opacity: 0, height: 0 }}
+                                                            animate={{ opacity: 1, height: 'auto' }}
+                                                            exit={{ opacity: 0, height: 0 }}
+                                                            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                                                            className="overflow-hidden"
+                                                        >
+                                                            <div className="mt-1 pt-2 border-t border-black/[0.06] dark:border-white/[0.08] pl-3.5">
+                                                                <div className="rounded-xl bg-black/[0.025] dark:bg-white/[0.03] border border-black/[0.05] dark:border-white/[0.06] divide-y divide-black/[0.04] dark:divide-white/[0.05] text-[11px]">
+                                                                    {details.map((d, idx) => {
+                                                                        const unitPrice = Number(d.price ?? d.unit_price ?? 0);
+                                                                        const qty = Number(d.quantity) || 0;
+                                                                        const lineTotal = d.total_price !== undefined && d.total_price !== null ? Number(d.total_price) : unitPrice * qty;
+                                                                        return (
+                                                                            <div key={d.id || idx} className="px-2.5 py-1.5 flex items-center justify-between gap-2">
+                                                                                <div className="flex items-center gap-2 min-w-0">
+                                                                                    <span className="text-[10px] font-mono text-slate-400 w-4 shrink-0">{idx + 1}.</span>
+                                                                                    <span className="font-bold text-slate-800 dark:text-slate-100 truncate">{d.product_name}</span>
+                                                                                </div>
+                                                                                <div className="flex items-center gap-3 shrink-0 tabular-nums">
+                                                                                    <span className="text-slate-500 dark:text-slate-400">
+                                                                                        <strong className="text-primary">{qty}</strong> {d.unit || ''} × {formatNumber(unitPrice)}
+                                                                                    </span>
+                                                                                    <span className="font-extrabold text-slate-900 dark:text-white min-w-[72px] text-right">
+                                                                                        {formatCurrency(lineTotal)}
+                                                                                    </span>
+                                                                                </div>
+                                                                            </div>
+                                                                        );
+                                                                    })}
+                                                                </div>
+                                                            </div>
+                                                        </m.div>
+                                                    )}
+                                                </AnimatePresence>
                                             </div>
                                         );
                                     })
                                 )}
+                                </m.div>
+                                </AnimatePresence>
                             </div>
 
                             {/* Pagination Bar & Footer */}
@@ -1205,20 +1479,24 @@ export default function DailyOrderHistoryModal({
                 )}
             </AnimatePresence>
 
-            {/* Unified Order Detail View Modal (synced with POSHistoryPanel, History & PartnerHistoryModal) */}
-            <OrderDetailViewModal
-                isOpen={Boolean(selectedDetailOrder)}
-                order={selectedDetailOrder}
-                partner={selectedDetailOrder?.partner}
-                type={type}
-                onClose={() => setSelectedDetailOrder(null)}
-                onPrintOrder={onPrintOrder}
-                onEditOrder={(enrichedOrder) => {
-                    onEditOrder?.(enrichedOrder);
-                    setSelectedDetailOrder(null);
-                    onClose?.();
-                }}
-            />
+            {/* Unified Order Detail View Modal — only mounted when viewing an order */}
+            {Boolean(selectedDetailOrder) && (
+                <OrderDetailViewModal
+                    isOpen={true}
+                    order={selectedDetailOrder}
+                    partner={selectedDetailOrder?.partner}
+                    type={type}
+                    onClose={() => setSelectedDetailOrder(null)}
+                    onPrintOrder={onPrintOrder}
+                    onEditOrder={(enrichedOrder) => {
+                        onEditOrder?.(enrichedOrder);
+                        setSelectedDetailOrder(null);
+                        onClose?.();
+                    }}
+                />
+            )}
         </Portal>
     );
 }
+
+export default memo(DailyOrderHistoryModal);

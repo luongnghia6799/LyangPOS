@@ -12,7 +12,6 @@ import Portal from '../widgets/Portal';
 import { BACKDROP_MOTION, MODAL_CARD_MOTION, BACKDROP_STYLE, MODAL_CARD_STYLE } from '../../lib/modalMotion';
 import BubbleCustomizerTab, { getBubbleComputedStyle, getButtonComputedStyle, getBubbleBadgeStyle, adjustColor, BUBBLE_PRESETS } from './BubbleCustomizerTab';
 import BadgeCustomizerTab, { getBadgeComputedStyle, BADGE_PRESETS } from './BadgeCustomizerTab';
-import { getMangaTheme } from '../../lib/sakugaVfx';
 import { applyAppPaletteToDom, APP_PALETTES, getAppPaletteById } from '../../utils/appPalettes';
 
 export { APP_PALETTES, getAppPaletteById };
@@ -624,15 +623,6 @@ export default function CartColorCustomizerModal({
     const [activeTab, setActiveTab] = useState(() => getNormalizedTab(initialTab));
     const [bubblesSubTab, setBubblesSubTab] = useState(() => (initialTab === 'badges' ? 'badges' : 'bubbles'));
     const [showTab1Preview, setShowTab1Preview] = useState(false);
-    const [isMangaTheme, setIsMangaTheme] = useState(() => getMangaTheme());
-
-    useEffect(() => {
-        const onMangaChange = () => setIsMangaTheme(getMangaTheme());
-        window.addEventListener('manga_theme_changed', onMangaChange);
-        return () => {
-            window.removeEventListener('manga_theme_changed', onMangaChange);
-        };
-    }, []);
 
     // Additional display settings stored in localStorage
     const [transparentCartTable, setTransparentCartTable] = useState(() => localStorage.getItem("pos_transparent_cart_table") === "true");
